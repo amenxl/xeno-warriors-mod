@@ -106,6 +106,14 @@ public final class PartyClient {
                 mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, head.x + Math.cos(b) * 0.35, head.y + 0.35, head.z + Math.sin(b) * 0.35, 0, 0, 0);
             }
         }
+        // down in water: they float up and stay at the top (bots do the same on the server)
+        if (mc.player != null && knockedOut(mc.player) && mc.player.isInWater()) {
+            var v = mc.player.getDeltaMovement();
+            double h = mc.player.getFluidHeight(net.minecraft.tags.FluidTags.WATER);
+            if (h > FLOAT_DEPTH) mc.player.setDeltaMovement(v.x * 0.8, Math.min(0.12, v.y + 0.05), v.z * 0.8);
+            else mc.player.setDeltaMovement(v.x * 0.8, Math.max(v.y, -0.005) * 0.5, v.z * 0.8);
+            floated++;
+        }
         // third person while you're knocked out, so you can see yourself lying there
         boolean ko = mc.player != null && knockedOut(mc.player);
         if (ko && cameraBefore == null) {
@@ -122,11 +130,12 @@ public final class PartyClient {
     public static void onMoveInput(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
         if (!knockedOut(event.getEntity())) return;
         var in = event.getInput();
+        in.jumping = false;
+        in.shiftKeyDown = false;
+        if (canCrawl()) { event.getEntity().setSprinting(false); return; }         // (Crawl, an APL ability: slowly along the ground)
         in.forwardImpulse = 0F;
         in.leftImpulse = 0F;
         in.up = in.down = in.left = in.right = false;
-        in.jumping = false;
-        in.shiftKeyDown = false;
     }
 
     /** ...and no attacking, using items or picking blocks. */
@@ -157,8 +166,13 @@ public final class PartyClient {
         PoseStack pose = event.getPoseStack();
         com.xenowarriors.client.PoseGuard.push(pose);
         LAID.add(p.getId());
-        if (leaning(p)) { pose.translate(0, -0.42, 0); return; }               // (a sword in hand: down on one knee, leaning on it)
         float yaw = Mth.rotLerp(event.getPartialTick(), p.yBodyRotO, p.yBodyRot) * Mth.DEG_TO_RAD;
+        if (crawling(p)) {                                                      // crawling: face down, head first
+            pose.translate(0, 0.25, 0);
+            pose.mulPose(Axis.of(new org.joml.Vector3f(-Mth.cos(yaw), 0, -Mth.sin(yaw))).rotationDegrees(-90F));
+            return;
+        }
+        if (leaning(p)) { pose.translate(0, shortBlade(p.getMainHandItem()) ? -0.5 : -0.42, 0); return; }   // (a blade in hand: down on one knee, leaning on it)
         // fall back onto his back: rotate about his right-hand axis
         pose.translate(0, 0.15, 0);
         pose.mulPose(Axis.of(new org.joml.Vector3f(-Mth.cos(yaw), 0, -Mth.sin(yaw))).rotationDegrees(90F));
@@ -167,6 +181,52 @@ public final class PartyClient {
     @SubscribeEvent
     public static void onRenderPost(RenderPlayerEvent.Post event) {
         if (LAID.remove(event.getEntity().getId())) com.xenowarriors.client.PoseGuard.pop(event.getPoseStack());
+    }
+
+    /** Down in water: pushed up while deeper than this (the top of the water about their chest). */
+    static final double FLOAT_DEPTH = 0.6;
+    /** (Tests) ticks spent floating up. */
+    public static int floated;
+    /** (Tests) as if this player had the Crawl ability. */
+    public static boolean testCrawl;
+
+    /** You (the local player) have Crawl: you can move while down. */
+    public static boolean canCrawl() {
+        if (testCrawl) return true;
+        var r = com.xenowarriors.network.AplPacket.CLIENT.ranks();
+        int i = com.xenowarriors.apl.Apl.Ability.CRAWL.ordinal();
+        return i < r.length && r[i] > 0;
+    }
+
+    /** Down and moving along: crawling, face down. */
+    public static boolean crawling(Player p) { return knockedOut(p) && p.walkAnimation.speed() > 0.04F; }
+
+    /** A short blade (a dagger, a knife): too short to lean on - kneel and drive it into the ground instead. */
+    public static boolean shortBlade(net.minecraft.world.item.ItemStack it) {
+        if (it.isEmpty()) return false;
+        var key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(it.getItem());
+        String id = key == null ? "" : key.getPath();
+        for (String w : new String[]{"dagger", "knife", "kunai", "tanto", "dirk", "shiv", "stiletto", "sai", "shank", "kukri", "karambit"}) if (id.contains(w)) return true;
+        try {                                                                   // (Epic Fight knows what kind of weapon it is)
+            var cap = yesman.epicfight.world.capabilities.EpicFightCapabilities.getItemStackCapability(it);
+            if (cap != null && cap.getWeaponCategory() == yesman.epicfight.world.capabilities.item.CapabilityItem.WeaponCategories.DAGGER) return true;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /** Which way to turn the held blade (degrees, in the hand), so it points into the ground, set by the pose each frame. */
+    private static final Map<Integer, Float> BLADE = com.xenowarriors.client.ClientReset.track(new HashMap<>());
+    /** (Tests) a blade turn to use instead (NaN: the worked-out one). */
+    public static float testBladeSign = 1F;
+
+    /** For the held-item layer: this entity's main-hand blade turn right now, or 0. */
+    public static float bladeTurn(net.minecraft.world.entity.LivingEntity e) { Float f = BLADE.get(e.getId()); return f == null ? 0F : f; }
+
+    /** Turns the main-hand blade so it points along {@code want} (radians: 0 straight ahead of the body, +pi/2 down, -pi/2 up) with the arm at {@code armX}. */
+    private static void blade(Player p, float armX, float want) {
+        // a held blade points out of the fist, "forward" of the arm; turning the arm by armX turns it as much
+        float turn = want - armX;                                               // (the arm hanging, the blade points ahead: 0)
+        BLADE.put(p.getId(), (float) -Math.toDegrees(turn) * testBladeSign);
     }
 
     /** Limp, arms flung out. */
@@ -181,13 +241,47 @@ public final class PartyClient {
     }
 
     public static void applyPose(HumanoidModel<?> m, Player p, float age) {
-        if (age == 0F || !knockedOut(p)) return;
+        if (age == 0F || !knockedOut(p)) { BLADE.remove(p.getId()); return; }
+        BLADE.remove(p.getId());
+        boolean right = p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+        var main = right ? m.rightArm : m.leftArm;
+        var off = right ? m.leftArm : m.rightArm;
+        if (crawling(p)) {                                                      // face down, pulling along: arms reaching ahead in turn, legs pushing
+            float ph = p.walkAnimation.position() * 0.55F;
+            float s = Mth.sin(ph), c = Mth.cos(ph);
+            m.body.xRot = 0F;
+            m.head.xRot = -1.15F; m.head.yRot = s * 0.12F; m.head.zRot = 0F;       // (looking ahead, where they're going)
+            m.rightLeg.xRot = s * 0.32F; m.leftLeg.xRot = -s * 0.32F;
+            m.rightLeg.yRot = 0F; m.leftLeg.yRot = 0F;
+            m.rightLeg.zRot = 0.1F; m.leftLeg.zRot = -0.1F;
+            if (leaning(p)) {                                                   // a blade in hand: driven into the ground ahead, then pulled on
+                main.xRot = -2.55F - 0.4F * c; main.yRot = right ? -0.12F : 0.12F; main.zRot = 0F;
+                off.xRot = -2.35F + 0.55F * s; off.yRot = right ? 0.25F : -0.25F; off.zRot = right ? -0.15F * c : 0.15F * c;
+                blade(p, main.xRot, -0.35F);                                  // (face down, the body's front is the ground: into it, a little ahead)
+            } else {
+                m.rightArm.xRot = -2.5F + 0.55F * s; m.leftArm.xRot = -2.5F - 0.55F * s;
+                m.rightArm.yRot = -0.2F; m.leftArm.yRot = 0.2F;
+                m.rightArm.zRot = 0.12F * c; m.leftArm.zRot = -0.12F * c;
+            }
+            return;
+        }
+        if (leaning(p) && shortBlade(p.getMainHandItem())) {                    // a dagger: too short to lean on - down on one knee, hunched, driving it into the ground
+            m.body.xRot = 0.55F;
+            m.rightLeg.xRot = -1.2F; m.rightLeg.yRot = 0F; m.rightLeg.zRot = 0.05F;
+            m.leftLeg.xRot = 1.25F; m.leftLeg.yRot = 0F; m.leftLeg.zRot = -0.05F;
+            main.xRot = -0.42F; main.yRot = right ? 0.05F : -0.05F; main.zRot = 0F;     // (the dagger hand down at the ground, ahead of the knee)
+            off.xRot = -0.75F; off.yRot = right ? -0.35F : 0.35F; off.zRot = right ? 0.1F : -0.1F;   // (the other hand on the raised knee)
+            m.head.xRot = 0.7F + Mth.sin(age * 0.06F) * 0.06F; m.head.yRot = 0F; m.head.zRot = 0F;
+            blade(p, main.xRot, (float) Math.PI * 0.46F);                     // (straight down into the ground)
+            return;
+        }
         if (leaning(p)) {                                                       // on one knee, the blade planted ahead, head hanging
             m.body.xRot = 0.32F;
             m.rightLeg.xRot = -1.05F; m.rightLeg.yRot = 0F; m.rightLeg.zRot = 0.05F;      // (front leg: foot planted ahead)
             m.leftLeg.xRot = 1.2F; m.leftLeg.yRot = 0F; m.leftLeg.zRot = -0.05F;         // (back leg: knee on the ground)
             m.rightArm.xRot = -0.95F; m.rightArm.yRot = 0.1F; m.rightArm.zRot = 0F;       // (both hands on the hilt, the blade down in front)
             m.leftArm.xRot = -0.85F; m.leftArm.yRot = -0.45F; m.leftArm.zRot = 0F;
+            blade(p, main.xRot, (float) Math.PI * 0.4F);                      // (the point in the ground ahead of the knee)
             m.head.xRot = 0.55F + Mth.sin(age * 0.06F) * 0.06F;                            // (too dazed to look up)
             m.head.yRot = 0F; m.head.zRot = 0F;
             return;

@@ -67,9 +67,9 @@
         {"type": "survive", "place": "night_sky", "obj": "Lunar trial: stay calm in the dark", "seconds": 30, "allies": ["rhalix"], "waves": [
           [{"e": "corrupted_soul", "n": 3}]
         ]},
-        {"type": "scene", "place": "gov_hall_moon", "npcs": ["rhalix", "ultima"], "lines": [
+        {"type": "scene", "cine": true, "place": "gov_hall_moon", "npcs": ["rhalix", "ultima"], "lines": [
           {"s": "rhalix", "t": "Does that chip have a clock? 'Cause it's about time I kick your ass."},
-          {"s": "narrator", "t": "Rhalix blasts a hole in the roof. The moon pours in. Silver karma - and crescent moons in his eyes."},
+          {"s": "narrator", "fx": "flash", "shot": "low", "t": "Rhalix blasts a hole in the roof. The moon pours in. Silver karma - and crescent moons in his eyes."},
           {"s": "rhalix", "t": "So. Ready for the real battle to start?"},
           {"s": "ultima", "t": "What the F—"}
         ]},

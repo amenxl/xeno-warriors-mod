@@ -9,7 +9,7 @@
       "id": "g1", "title": "C3, Year 95", "karma": 7000, "lvl": 6,
       "desc": "Five years ago. A Government facility in the city of Aurora. Your first day in C3.",
       "steps": [
-        {"type": "scene", "place": "gov_facility", "npcs": ["max", "technica", "kyle"], "meet": ["max", "technica", "kyle"], "skyBond": {"kyle": 20}, "lines": [
+        {"type": "scene", "cine": true, "place": "gov_facility", "npcs": ["max", "technica", "kyle"], "meet": ["max", "technica", "kyle"], "skyBond": {"kyle": 20}, "lines": [
           {"s": "narrator", "t": "Year 95. Five years ago, at a Government facility in the city of Aurora."},
           {"s": "technica", "t": "Sintrie! Get up! The new hire's here and you're asleep again.", "group": "Sintrie! Get up! The new hires are here and you're asleep again.", "duo": "Sintrie! Get up! {names} are here - two new hires - and you're asleep again.", "trio": "Sintrie! Get up! Three new hires - {names} - and you're asleep again.", "full": "Sintrie! FOUR new hires - {names} - and you're asleep again!"},
           {"s": "max", "n": "Sintrie", "t": "Uh? ...Morning, Tech. Welcome to C3. Don't let her steal your stuff.", "sky": "Uh? ...Another Skylander? Huh. Nice not being the only one in this place for once."},
@@ -79,16 +79,16 @@
       "id": "g4", "title": "Project Ultima", "karma": 9500, "lvl": 8,
       "desc": "Security alert x10. Project Ultima has broken out.",
       "steps": [
-        {"type": "scene", "place": "gov_facility", "npcs": ["technica", "max"], "lines": [
-          {"s": "narrator", "t": "Intercom: Security alert x10. Project Ultima has broken out."},
+        {"type": "scene", "cine": true, "place": "gov_facility", "npcs": ["technica", "max"], "lines": [
+          {"s": "narrator", "fx": "shake", "shot": "wide", "t": "Intercom: Security alert x10. Project Ultima has broken out."},
           {"s": "max", "n": "Sintrie", "t": "Tech, we have to go!"},
           {"s": "technica", "t": "Not without my patients! I'm putting a shield on them. Hold him off - just for a minute!"}
         ]},
         {"type": "survive", "place": "gov_facility", "seconds": 60, "obj": "Hold off Project Ultima while Technica shields the patients", "allies": ["max"], "waves": [
           [{"e": "ultima_proto", "boss": true, "name": "Project Ultima"}, {"e": "gov", "n": 3}]
         ]},
-        {"type": "scene", "place": "gov_facility", "npcs": ["max", "kyle"], "lines": [
-          {"s": "narrator", "t": "The facility blew up."},
+        {"type": "scene", "cine": true, "place": "gov_facility", "npcs": ["max", "kyle"], "lines": [
+          {"s": "narrator", "fx": "flash,shake", "shot": "wide", "t": "The facility blew up."},
           {"s": "technica", "t": "(In pain) Sintrie... protect my patients..."},
           {"s": "max", "n": "Sintrie", "t": "Tech? TECH! ...She's gone."},
           {"s": "kyle", "t": "Not a mark on me. Invisible AND invincible. Sintrie - a deal. I take Tech's patients, you give me your blood. Deal?"},

@@ -38,7 +38,7 @@
       "id": "d2", "title": "Demon's Eye", "karma": 18500, "lvl": 12,
       "desc": "Today. Two floors under the fight with Ultima, Zack finally finds Kyle.",
       "steps": [
-        {"type": "scene", "place": "kyle_office", "npcs": ["zack", "kyle"], "lines": [
+        {"type": "scene", "cine": true, "place": "kyle_office", "npcs": ["zack", "kyle"], "lines": [
           {"s": "zack", "t": "You left us, Kyle! Me, Barry, Ava, Persephone, Kaitlyn!"},
           {"s": "kyle", "t": "Not my problem anymore. Bye!"},
           {"s": "zack", "t": "Your ass isn't going anywhere. DEMON'S EYE!"},

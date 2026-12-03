@@ -17,11 +17,11 @@
         {"type": "survive", "place": "battlefield", "obj": "Hold out against Ultima - he reads every move", "seconds": 40, "allies": ["mikiko", "rhalix"], "waves": [
           [{"e": "ultima", "boss": true, "name": "Ultima"}]
         ]},
-        {"type": "scene", "place": "battlefield", "npcs": ["mikiko", "rhalix", "ultima"], "lines": [
+        {"type": "scene", "cine": true, "place": "battlefield", "npcs": ["mikiko", "rhalix", "ultima"], "lines": [
           {"s": "rhalix", "t": "He knows what we're going to do before we do it!"},
           {"s": "ultima", "t": "My body can run for weeks without a break. I could fight you forever."},
           {"s": "mikiko", "t": "Then we end it fast. XENO BLAST!"},
-          {"s": "narrator", "t": "The Xeno Blast lands... and Ultima pushes it back."},
+          {"s": "narrator", "fx": "flash,shake", "shot": "wide", "t": "The Xeno Blast lands... and Ultima pushes it back."},
           {"s": "ultima", "t": "Strong. But nothing compared to my full power."},
           {"s": "rhalix", "t": "Mikiko, hold him off. I need time to come up with a plan."},
           {"s": "you", "choice": [{"text": "Hold Ultima off with Mikiko.", "set": "with_mikiko", "reply": [{"s": "mikiko", "t": "Orenji Clan... True Empathy! Let's see you read THIS!"}]}, {"text": "Help Rhalix think.", "set": "with_rhalix", "reply": [{"s": "rhalix", "t": "Netsu Burst... on me. Skylanders can take it. Probably."}]}]}
@@ -33,8 +33,8 @@
           {"s": "rhalix", "t": "Mikiko - Netsu Burst. On me. NOW!"},
           {"s": "mikiko", "t": "NETSU BURST!!!"}
         ]},
-        {"type": "scene", "place": "battlefield", "npcs": ["mikiko", "rhalix", "npc:hannah"], "lines": [
-          {"s": "narrator", "t": "A Government helicopter cuts across Ultima's path."},
+        {"type": "scene", "cine": true, "place": "battlefield", "npcs": ["mikiko", "rhalix", "npc:hannah"], "lines": [
+          {"s": "narrator", "fx": "shake", "shot": "high", "t": "A Government helicopter cuts across Ultima's path."},
           {"s": "hannah", "n": "Gov Girl", "t": "Land over here, Xeno Warriors!!"},
           {"s": "mikiko", "t": "We're gonna crash!"}
         ]}
@@ -142,8 +142,8 @@
         {"type": "fight", "place": "vr_room", "obj": "VR: fight in the air (Ultima at 0%)", "allies": ["mikiko", "rhalix"], "waves": [
           [{"e": "vr_ultima", "n": 2, "name": "VR Ultima (0%)"}]
         ]},
-        {"type": "scene", "place": "vr_room", "npcs": ["yuri", "mikiko", "rhalix"], "lines": [
-          {"s": "mikiko", "t": "XENO..."},
+        {"type": "scene", "cine": true, "place": "vr_room", "npcs": ["yuri", "mikiko", "rhalix"], "lines": [
+          {"s": "mikiko", "fx": "power", "shot": "low", "t": "XENO..."},
           {"s": "rhalix", "t": "Bruh I said ATTACK, not a—"},
           {"s": "mikiko", "t": "BLAST!!! ...Hahah, I was joking."},
           {"s": "yuri", "t": "My laptop says that hit 50% of Ultima's output. Both of you together could overpower him."},
@@ -158,7 +158,7 @@
       "id": "x6", "title": "A Visitor in the Rain", "karma": 15000, "lvl": 10, "extra": true,
       "desc": "Mikiko goes out for some air. Someone on the rooftops is using his old voice.",
       "steps": [
-        {"type": "scene", "place": "aurora_mall", "npcs": ["mikiko", "npc:mimicry"], "lines": [
+        {"type": "scene", "cine": true, "place": "aurora_mall", "npcs": ["mikiko", "npc:mimicry"], "lines": [
           {"s": "mikiko", "t": "Heku scatter! Now... umbrellaku! Haha, nice."},
           {"s": "mimicry", "t": "(in a kid Mikiko voice) You mean back when you were more like me?"},
           {"s": "mikiko", "t": "Mimicry!"},

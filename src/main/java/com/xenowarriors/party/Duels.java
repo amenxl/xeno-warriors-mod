@@ -138,7 +138,7 @@ public final class Duels {
 
     private static void disable(ServerPlayer p, int ticks) {
         p.removeAllEffects();
-        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks + 5, 10, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks + 5, com.xenowarriors.apl.Apl.downedSlowness(p), false, false));   // (Crawl: slowly)
         p.addEffect(new MobEffectInstance(MobEffects.JUMP, ticks + 5, 250, false, false));     // can't jump
         p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks + 5, 10, false, false));
         p.clearFire();
@@ -480,6 +480,10 @@ public final class Duels {
             if (p == null) continue;
             // can't move: held where they fell (falling straight down is fine)
             net.minecraft.world.phys.Vec3 at = p.level().dimension() == DOWNED_DIM.get(p.getUUID()) ? DOWNED_AT.get(p.getUUID()) : null;   // (moved to another world: no pulling back)
+            if (at != null && com.xenowarriors.apl.Apl.rank(p, com.xenowarriors.apl.Apl.Ability.CRAWL) > 0) {   // (Crawl: they can move; where they are is where they're down)
+                DOWNED_AT.put(p.getUUID(), p.position());
+                at = null;
+            }
             if (at != null && p.position().subtract(at).horizontalDistanceSqr() > 0.6 * 0.6) {
                 p.connection.teleport(at.x, Math.min(p.getY(), at.y + 0.5), at.z, p.getYRot(), p.getXRot());
             } else if (at != null && p.getY() < at.y) {

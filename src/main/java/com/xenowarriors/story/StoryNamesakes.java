@@ -202,6 +202,17 @@ public final class StoryNamesakes {
     /** Storylines set in the past (Year 90-95): no reactions there. */
     static final java.util.Set<String> FLASHBACKS = java.util.Set.of("past", "gov", "s2_demons");
 
+    /** Your namesake's bond with you: bond XP with them counts this much more, and this many levels when they first notice. */
+    public static final float BOND_MULT = 1.25F;
+    public static final int BOND_GIFT = 5;
+
+    /** The story character a player's named after (their id: "sam", "fox_girl"...), or null. */
+    public static String namesakeOf(ServerPlayer p) {
+        String key = match(StoryRun.nameOf(p));
+        Egg e = key == null ? null : EGGS.get(key);
+        return e == null ? null : e.self();
+    }
+
     /** (Tests) eggs shown. */
     public static int shown;
 
@@ -233,6 +244,12 @@ public final class StoryNamesakes {
                     if (Story.flag(p, flag)) continue;
                     Story.setFlag(p, flag);
                     shown++;
+                    if (k == 0) {                                                // (the first time they notice: a head start on your bond)
+                        com.xenowarriors.party.Bonds.set(p, e.self(), com.xenowarriors.party.Bonds.level(p, e.self()) + BOND_GIFT, 0F);
+                        p.displayClientMessage(net.minecraft.network.chat.Component.literal("Same name! Bond with "
+                                + com.xenowarriors.character.CharacterType.byId(e.self()).getDisplayName().getString() + " +" + BOND_GIFT
+                                + " (and it grows 25% faster)").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE), false);
+                    }
                     return mk(e.self(), shownAs.get(e.self()), e.selfLines().get(k), name);
                 }
             }

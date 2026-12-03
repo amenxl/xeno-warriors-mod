@@ -45,8 +45,8 @@
         ], "escape_lines": [
           {"s": "athrea", "t": "Ranrea's down... That's it. ZACK, GET OVER HERE!!!"}
         ]},
-        {"type": "scene", "place": "sr_hideout", "npcs": ["zack", "athrea", "kyrie"], "meet": ["zack"], "lines": [
-          {"s": "narrator", "t": "A light purple flash. One kick for Persephone, one punch for Logan."},
+        {"type": "scene", "cine": true, "place": "sr_hideout", "npcs": ["zack", "athrea", "kyrie"], "meet": ["zack"], "lines": [
+          {"s": "narrator", "fx": "flash", "shot": "wide", "t": "A light purple flash. One kick for Persephone, one punch for Logan."},
           {"s": "zack", "t": "You tried attacking my girl."},
           {"s": "kyrie", "t": "Who are you really, Zack?"},
           {"s": "zack", "t": "I'm... a demon. A lady named Technica tried to save us from the gas - her and a Skylander named Sintrie."},

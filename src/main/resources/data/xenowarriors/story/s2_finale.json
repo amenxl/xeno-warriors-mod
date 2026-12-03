@@ -23,15 +23,15 @@
           {"s": "mikiko", "t": "MANIFEST GREATNESS!"},
           {"s": "yuri", "t": "(radio) Lock your feet and don't look into his eyes!"}
         ]},
-        {"type": "scene", "place": "gov_hall_breach", "npcs": ["mikiko", "rhalix", "ultima"], "lines": [
-          {"s": "narrator", "t": "Mikiko burns Netsu into Rhalix. Rhalix pins Ultima down."},
+        {"type": "scene", "cine": true, "place": "gov_hall_breach", "npcs": ["mikiko", "rhalix", "ultima"], "lines": [
+          {"s": "narrator", "fx": "power,shake", "shot": "orbit", "t": "Mikiko burns Netsu into Rhalix. Rhalix pins Ultima down."},
           {"s": "you", "choice": [{"text": "Help Rhalix hold him.", "set": "hold", "reply": [{"s": "rhalix", "t": "Just give up!!"}]}, {"text": "Cover Mikiko and the bracelet.", "set": "cover", "reply": [{"s": "mikiko", "t": "Here's a gift from your sister, Ultima!"}]}]}
         ]},
         {"type": "survive", "place": "gov_hall_breach", "obj": "Hold Ultima for 15 seconds - the antivirus is uploading!", "seconds": 15, "allies": ["mikiko", "rhalix"], "waves": [
           [{"e": "ultima", "boss": true, "name": "Ultima"}]
         ]},
-        {"type": "scene", "place": "gov_hall_breach", "npcs": ["mikiko", "rhalix", "ultima"], "lines": [
-          {"s": "yuri", "t": "(radio) YOU GUYS DID IT!"},
+        {"type": "scene", "cine": true, "place": "gov_hall_breach", "npcs": ["mikiko", "rhalix", "ultima"], "lines": [
+          {"s": "yuri", "shot": "wide", "t": "(radio) YOU GUYS DID IT!"},
           {"s": "mikiko", "t": "My wristband... it broke. My arm hurts a lot for some reason."},
           {"s": "yuri", "t": "(radio) Uh. Probably the power output. Get to HQ and I'll heal you up."}
         ]}
@@ -42,7 +42,7 @@
       "id": "e2", "title": "Angels, Demons and Gods", "karma": 20000, "lvl": 14,
       "desc": "Everyone regroups around Sintrie and Technica. Kyrie wants Sintrie. Mikiko is... not okay.",
       "steps": [
-        {"type": "scene", "place": "gov_facility", "npcs": ["rhalix", "sam", "max", "technica", "kyrie", "mikiko"], "lines": [
+        {"type": "scene", "cine": true, "place": "gov_facility", "npcs": ["rhalix", "sam", "max", "technica", "kyrie", "mikiko"], "lines": [
           {"s": "sam", "t": "Captain! Three super strong demons were fighting like twenty Kyles! One was named Ai Oni!"},
           {"s": "kyrie", "t": "So it's true. Your name is Sintrie. I have to turn you in for killing Royals."},
           {"s": "narrator", "t": "Mikiko, deep in True Empathy withdrawal, eats the wings Sintrie tore off. His karma jumps."},
@@ -59,7 +59,7 @@
       "id": "e3", "title": "Queen of Section 1", "karma": 20000, "lvl": 14,
       "desc": "The Royal Council meets. Queen Lovery hasn't come back.",
       "steps": [
-        {"type": "scene", "place": "royal_palace", "npcs": ["kyrie", "npc:council", "npc:koixea", "npc:sainea"], "lines": [
+        {"type": "scene", "cine": true, "place": "royal_palace", "npcs": ["kyrie", "npc:council", "npc:koixea", "npc:sainea"], "lines": [
           {"s": "council", "n": "Royal Council", "t": "Your mother has not returned to her post. Kyrie - you are now Queen of Section 1."},
           {"s": "sainea", "n": "Queen Sainea", "t": "Sorry, Kyrie, the adults are talking."},
           {"s": "kyrie", "t": "(I'm twenty.) ...Can I wear my mom's crown instead?"},

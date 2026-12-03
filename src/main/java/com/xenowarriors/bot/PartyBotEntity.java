@@ -294,6 +294,8 @@ public class PartyBotEntity extends PathfinderMob {
     public int actMode() { return BotAuto.actMode(this); }
     public int botLevel() { return entityData.get(LEVEL); }
     public boolean downed() { return entityData.get(DOWNED); }
+    /** (Tests) ticks downed bots spent floating up in water. */
+    public static int floated;
     /** The bot it's sparring (BotSpar), null when it spars you or doesn't spar. */
     public UUID sparFoe;
     public boolean sparring() { return entityData.get(SPAR); }
@@ -1167,6 +1169,12 @@ public class PartyBotEntity extends PathfinderMob {
             if (++downedTicks > PartyBots.BLEED_OUT) { PartyBots.bleedOut(this); return; }
             if (tickCount % 10 == 0) ((ServerLevel) level()).sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR, getX(), getY() + 0.5, getZ(), 1, .3, .1, .3, 0);
             if (!journey()) com.xenowarriors.party.ReviveCircle.tickBot(this);
+            if (isInWater()) {                                                  // down in water: floats up and stays at the top
+                var v = getDeltaMovement();
+                if (getFluidHeight(net.minecraft.tags.FluidTags.WATER) > 0.6) setDeltaMovement(v.x * 0.8, Math.min(0.12, v.y + 0.05), v.z * 0.8);
+                else setDeltaMovement(v.x * 0.8, Math.max(v.y, -0.005) * 0.5, v.z * 0.8);
+                floated++;
+            }
             return;
         }
         if (getTarget() != null && tickCount % 10 == 0) { if (!rangedActive) BotGear.holdBestWeapon(this); PartyBots.trySkill(this, getTarget()); }

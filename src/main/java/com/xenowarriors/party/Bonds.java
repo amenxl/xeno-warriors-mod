@@ -120,6 +120,7 @@ public final class Bonds {
     /** Bond XP with a teammate character (both ways happen separately: each player keeps their own side). */
     public static void addXp(ServerPlayer p, String partnerChar, float amount) {
         if (amount <= 0 || partnerChar == null || partnerChar.equals("none") || p instanceof net.minecraftforge.common.util.FakePlayer) return;
+        if (partnerChar.equals(com.xenowarriors.story.StoryNamesakes.namesakeOf(p))) amount *= com.xenowarriors.story.StoryNamesakes.BOND_MULT;   // (same name as you: you get on)
         int before = level(p, partnerChar);
         int lv = grow(p, me(p), partnerChar, amount);
         if (lv > before) {

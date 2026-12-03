@@ -9,7 +9,7 @@
       "id": "r1", "title": "Day Two", "karma": 0, "lvl": 1,
       "desc": "Rhalix brings you to meet his new team.",
       "steps": [
-        {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "lexy", "sam", "max"], "meet": ["rhalix", "lexy", "sam", "max"], "lines": [
+        {"type": "scene", "cine": true, "place": "sp_hideout", "npcs": ["rhalix", "lexy", "sam", "max"], "meet": ["rhalix", "lexy", "sam", "max"], "lines": [
           {"s": "narrator", "t": "Year 100. Day two in the new world for Rhalix Murasaki... and for {you}."},
           {"s": "rhalix", "t": "It's your boy Rhalix! Team, say hi - I found someone else to join us.", "group": "It's your boy Rhalix! Team, say hi - I found a few more people to join us.", "duo": "It's your boy Rhalix! Team, say hi - this is {names}. They're joining us.", "trio": "It's your boy Rhalix! Team, say hi - {names}. Three new faces!", "full": "It's your boy Rhalix! Team, say hi - {names}. Four new members!"},
           {"s": "lexy", "t": "(Happy) Captain's back! And... hi.", "sky": "(Happy) Captain's back! Oh - you've got wings too!"},
@@ -77,7 +77,7 @@
           [{"e": "sr", "n": 5}],
           [{"e": "sr", "n": 6}]
         ]},
-        {"type": "scene", "place": "sr_cells", "npcs": ["rhalix", "sam"], "lines": [
+        {"type": "scene", "cine": true, "place": "sr_cells", "npcs": ["rhalix", "sam"], "lines": [
           {"s": "sam", "t": "Captain! Is that you?!"},
           {"s": "rhalix", "t": "Where's Lexy?"},
           {"s": "sam", "t": "They took her as soon as you got here. ...Captain, is it true? You're a fallen Skylander?"},
@@ -183,12 +183,12 @@
         {"type": "fight", "place": "night_sky", "obj": "Chase Kyrie (Ava) through the sky", "allies": ["sam", "rhalix"], "waves": [
           [{"e": "sr:ava@kyrie", "boss": true, "name": "Kyrie (Ava)"}]
         ]},
-        {"type": "scene", "place": "palace_balcony", "npcs": ["rhalix", "sam", "kyrie"], "meet": ["ava"], "lines": [
+        {"type": "scene", "cine": true, "place": "palace_balcony", "npcs": ["rhalix", "sam", "kyrie"], "meet": ["ava"], "lines": [
           {"s": "rhalix", "t": "Only Kyrie can break free. Come on, Kyrie!"},
           {"s": "kyrie", "t": "I'm NOT letting you take my body!!!"},
           {"s": "ava", "t": "Impossible... she pulled me out! This is all Logan's fault!"},
           {"s": "kyrie", "t": "Kishi!"},
-          {"s": "narrator", "t": "And so Ava fell. Max, thrown from the island, was caught by Rhalix on his way up."},
+          {"s": "narrator", "fx": "shake", "shot": "high", "t": "And so Ava fell. Max, thrown from the island, was caught by Rhalix on his way up."},
           {"s": "kyrie", "t": "SR took my mom. I'll handle the Capital. Go save Lexy."},
           {"s": "rhalix", "t": "Oh, and the Capital's SR-free. I knocked out every traitor on my way in."},
           {"s": "sam", "t": "You wiped out thousands of soldiers AND fought Ava??"},
@@ -233,7 +233,7 @@
           [{"e": "corrupted_villager", "n": 4}, {"e": "corrupted_soul", "n": 2}],
           [{"e": "csoul_boss", "boss": true, "name": "Corrupted Guy 3"}]
         ]},
-        {"type": "scene", "place": "village_city", "npcs": ["rhalix", "mikiko"], "meet": ["mikiko"], "lines": [
+        {"type": "scene", "cine": true, "place": "village_city", "npcs": ["rhalix", "mikiko"], "meet": ["mikiko"], "lines": [
           {"s": "rhalix", "t": "Don't worry Mikiko, I got your back!"},
           {"s": "mikiko", "t": "I was waiting for you to jump in! ...Who's this?"},
           {"s": "rhalix", "t": "Sky Patrol's newest. They've been holding it down.", "group": "Sky Patrol's newest. All of them. They've been holding it down.", "duo": "Sky Patrol's newest - {names}. They've been holding it down.", "trio": "Sky Patrol's newest - {names}. All three have been holding it down.", "full": "Sky Patrol's newest - {names}. Four of them, holding it down."},

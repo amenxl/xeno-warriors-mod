@@ -42,10 +42,10 @@
         {"type": "survive", "if": "heater", "place": "tenjo_house", "obj": "Hold the door while Yuri works", "seconds": 30, "allies": ["ultima"], "waves": [
           [{"e": "gov", "n": 3}]
         ]},
-        {"type": "scene", "place": "tenjo_house", "npcs": ["yuri", "ultima", "kyle", "technica"], "lines": [
+        {"type": "scene", "cine": true, "place": "tenjo_house", "npcs": ["yuri", "ultima", "kyle", "technica"], "lines": [
           {"s": "yuri", "t": "Take that, you jerks! My YURI BOMB!"},
           {"s": "kyle", "t": "Attack mode. ...Die."},
-          {"s": "narrator", "t": "Kyle cuts Minta down."},
+          {"s": "narrator", "fx": "flash,shake", "shot": "wide", "t": "Kyle cuts Minta down."},
           {"s": "ultima", "n": "Aniri Tenjo", "t": "Yuri! The heater - we have to RUN!"},
           {"s": "technica", "t": "Let them go, Kyle - or I tell the Gov about your illegal modifications."},
           {"s": "kyle", "t": "Caring for others is what's going to get you killed one day, Technica."}
@@ -104,9 +104,9 @@
       "id": "h5", "title": "The Day F2 Fell", "karma": 11000, "lvl": 9,
       "desc": "Year 95. Yuri finishes her brother's upgrades. Kyle has other plans for him.",
       "steps": [
-        {"type": "scene", "place": "lab_hallway", "npcs": ["yuri", "ultima"], "lines": [
+        {"type": "scene", "cine": true, "place": "lab_hallway", "npcs": ["yuri", "ultima"], "lines": [
           {"s": "yuri", "t": "Upgrades done, big bro. You just need a five-year rest..."},
-          {"s": "narrator", "t": "Unseen, Kyle slips a virus into Ultima. The pod glass breaks."},
+          {"s": "narrator", "shot": "low", "t": "Unseen, Kyle slips a virus into Ultima. The pod glass breaks."},
           {"s": "yuri", "t": "Big bro?! Put me down! ...I can't control him. I have to get out!"}
         ]},
         {"type": "survive", "place": "gov_facility", "obj": "F2 is falling - get Yuri out", "seconds": 45, "allies": ["yuri"], "waves": [
@@ -123,7 +123,7 @@
       "id": "h6", "title": "God Loves Us", "karma": 11500, "lvl": 9, "extra": true,
       "desc": "A quiet night at Yuri's HQ, before the last fight with Ultima.",
       "steps": [
-        {"type": "scene", "place": "lab_hallway", "npcs": ["yuri", "mikiko"], "lines": [
+        {"type": "scene", "cine": true, "place": "lab_hallway", "npcs": ["yuri", "mikiko"], "lines": [
           {"s": "yuri", "t": "Do you believe in God, Mikiko? ...Why my family?"},
           {"s": "mikiko", "t": "It wasn't God, Yuri. It was the Government. They say God gives his hardest challenges to his strongest warriors."},
           {"s": "mikiko", "t": "If we weren't demigods, we'd be called the Freedom Fighters."},

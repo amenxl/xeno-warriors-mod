@@ -9,7 +9,7 @@
       "id": "m1", "title": "The Job Interview", "karma": 0, "lvl": 1,
       "desc": "Mikiko is handing out flyers for Kitsune's Farm.",
       "steps": [
-        {"type": "scene", "place": "train_station", "npcs": ["mikiko", "zane"], "meet": ["mikiko", "zane"], "lines": [
+        {"type": "scene", "cine": true, "place": "train_station", "npcs": ["mikiko", "zane"], "meet": ["mikiko", "zane"], "lines": [
           {"s": "narrator", "t": "Year 100. Mikiko's second day in the new world. He's looking for farm workers."},
           {"s": "mikiko", "t": "Hey! I'm Mikiko. You looking for a job? Good old farm work - cutting grass, selling fruit.", "group": "Hey! I'm Mikiko. Y'all looking for work? Good old farm work - cutting grass, selling fruit.", "duo": "Hey! I'm Mikiko. {names}, right? You two looking for work? Farm work - cutting grass, selling fruit.", "trio": "Hey! I'm Mikiko. Three of you? {names}... Looking for farm work?", "full": "Hey! I'm Mikiko. Whoa, four of you - {names}. Looking for farm work?"},
           {"s": "you", "t": "...Sure."},
@@ -141,7 +141,7 @@
       "id": "m7", "title": "A New Hekublade", "karma": 6500, "lvl": 6,
       "desc": "A powerful man is coming for the village. Mikiko needs his blade - and Rhalix.",
       "steps": [
-        {"type": "scene", "place": "farm", "npcs": ["mikiko", "fox_girl"], "lines": [
+        {"type": "scene", "cine": true, "place": "farm", "npcs": ["mikiko", "fox_girl"], "lines": [
           {"s": "fox_girl", "n": "Kitsune", "t": "Someone stronger than you and Rhalix broke out of a Government facility. He's coming here."},
           {"s": "fox_girl", "n": "Kitsune", "t": "So... I made you a new Hekublade. Better than the last. Making it took my power - I can't help you fight."},
           {"s": "mikiko", "t": "You could've beaten him THEN made it!"},

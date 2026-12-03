@@ -14,11 +14,11 @@
           {"s": "yuri", "t": "Good luck, you two... bring my brother back."},
           {"s": "yuri", "t": "", "duo": "And {names} - you too. Watch their backs.", "trio": "{names}, all three of you - watch their backs.", "full": "{names} - all four of you. Watch their backs."}
         ]},
-        {"type": "scene", "place": "gov_facility", "npcs": ["ultima", "mikiko", "rhalix", "npc:henery"], "lines": [
+        {"type": "scene", "cine": true, "place": "gov_facility", "npcs": ["ultima", "mikiko", "rhalix", "npc:henery"], "lines": [
           {"s": "ultima", "t": "Just in time for my retribution. You'll be my key into the hideout."},
           {"s": "henery", "n": "Henery", "t": "Mikiko! He has Zane too!"},
           {"s": "mikiko", "t": "ULTIMA!"},
-          {"s": "narrator", "t": "Ultima slips inside and walls them off. Everything in a Gov facility is under his control."},
+          {"s": "narrator", "fx": "shake", "shot": "wide", "t": "Ultima slips inside and walls them off. Everything in a Gov facility is under his control."},
           {"s": "yuri", "t": "(radio) Don't waste a Xeno Blast on it! Cores around the facility power that wall - break them!"}
         ]},
         {"type": "fight", "place": "gov_facility", "obj": "Split up and break the wall's cores", "allies": ["mikiko", "rhalix"], "split": true, "waves": [
@@ -79,7 +79,7 @@
         {"type": "fight", "place": "gov_hall", "obj": "Stop Corrupted Mikiko", "allies": ["rhalix"], "waves": [
           [{"e": "csoul_boss", "boss": true, "name": "Mikiko (Corrupted)"}]
         ]},
-        {"type": "scene", "place": "gov_hall", "npcs": ["rhalix", "ultima", "mikiko"], "lines": [
+        {"type": "scene", "cine": true, "place": "gov_hall", "npcs": ["rhalix", "ultima", "mikiko"], "lines": [
           {"s": "yuri", "t": "(radio) Mikiko's heart readings... they're blank."},
           {"s": "ultima", "t": "He's dead."},
           {"s": "rhalix", "t": "Mikiko... who's gonna lead the Xeno Warriors if you die like this?!"}

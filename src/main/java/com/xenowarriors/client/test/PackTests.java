@@ -150,6 +150,7 @@ public final class PackTests {
         if (focus.startsWith("packside")) { PackSideTests.build(mc, l); return; }      // (side missions in their own map)
         if (focus.startsWith("packmikihurt")) { PackMikiHurtTests.build(mc, l); return; }      // (Mikiko hurt, every outfit: no missing textures)
         if (focus.startsWith("packcine")) { PackCineTests.build(mc, l); return; }      // (story cutscenes, name Easter eggs, Rage)
+        if (focus.startsWith("packdown")) { PackDownTests.build(mc, l); return; }      // (down: blade kneels, crawling, floating in water)
         if (focus.startsWith("packrace")) { PackRaceTests.build(mc, l); return; }      // (race passives, the Rebringer race, demon wings)
         if (focus.startsWith("packyouportrait")) { PackYouPortraitTests.build(mc, l); return; }      // (made warriors' HUD portrait, KA orb)
         if (focus.startsWith("packui")) { PackUiTests.build(mc, l); return; }      // (every screen: overlaps, off-screen, labels; Kaeru on the Orenji tab)

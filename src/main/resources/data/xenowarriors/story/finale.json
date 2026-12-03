@@ -17,8 +17,8 @@
           {"s": "rhalix", "t": "She sounds cute."},
           {"s": "you", "t": "...Let's go."}
         ]},
-        {"type": "scene", "place": "battlefield", "npcs": ["mikiko", "rhalix"], "lines": [
-          {"s": "ultima", "t": "MY golden time has finally come! Government property? Once I kill you all, there IS no Government."},
+        {"type": "scene", "cine": true, "place": "battlefield", "npcs": ["mikiko", "rhalix"], "lines": [
+          {"s": "ultima", "fx": "power", "shot": "low", "t": "MY golden time has finally come! Government property? Once I kill you all, there IS no Government."},
           {"s": "ultima", "t": "Mikiko, Rhalix... and you. I've read every file. Every video. I know what you'll do before you do it.", "group": "Mikiko, Rhalix... and all of you. I've read every file. I know what you'll do before you do it.", "duo": "Mikiko, Rhalix... {names}. I've read every file. I know what you two will do before you do it.", "trio": "Mikiko, Rhalix... {names}. Three more files. I know what you'll do before you do it.", "full": "Mikiko, Rhalix... {names}. Four more files. I've read every one."},
           {"s": "mikiko", "t": "Then you should know this too - we are the Xeno Warriors!"},
           {"s": "rhalix", "t": "And they're with us.", "group": "And they're all with us.", "duo": "And {names} are with us. Both of them.", "trio": "And {names} - all three - are with us.", "full": "And {names}. All four. They're with us."}
@@ -35,7 +35,7 @@
         {"type": "fight", "place": "battlefield", "obj": "Ultima himself", "allies": ["mikiko", "rhalix"], "waves": [
           [{"e": "ultima", "boss": true, "name": "Ultima"}]
         ]},
-        {"type": "scene", "place": "battlefield", "npcs": ["mikiko", "rhalix"], "lines": [
+        {"type": "scene", "cine": true, "place": "battlefield", "npcs": ["mikiko", "rhalix"], "lines": [
           {"s": "ultima", "t": "Hahaha... this isn't over. This is only my retribution's beginning."},
           {"s": "mikiko", "t": "He's gone... for now."},
           {"s": "rhalix", "t": "Sky Patrol, the farm, the Rebellion, the Government... you've been everywhere. You're one of us now.", "group": "Sky Patrol, the farm, the Rebellion, the Government... you've all been everywhere. You're Xeno Warriors now.", "duo": "{names} - Sky Patrol, the farm, the Rebellion, the Government. The two of you are Xeno Warriors now.", "trio": "{names} - you three have been everywhere. You're Xeno Warriors now.", "full": "{names} - all four of you. Everywhere and back. You're Xeno Warriors now."},

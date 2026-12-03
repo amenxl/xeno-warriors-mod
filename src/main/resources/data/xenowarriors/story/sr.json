@@ -9,7 +9,7 @@
       "id": "s1", "title": "Recruit", "karma": 7000, "lvl": 6,
       "desc": "Weeks before the Sky Patrol ever heard of them, the Sky Rebellion takes in a new member.",
       "steps": [
-        {"type": "scene", "place": "sr_hideout", "npcs": ["senju", "logan", "keita", "kill", "ava", "persephone"], "meet": ["senju", "logan", "keita", "kill", "ava", "persephone"], "lines": [
+        {"type": "scene", "cine": true, "place": "sr_hideout", "npcs": ["senju", "logan", "keita", "kill", "ava", "persephone"], "meet": ["senju", "logan", "keita", "kill", "ava", "persephone"], "lines": [
           {"s": "narrator", "t": "The Sky Rebellion's hideout. Fallen Skylanders, banished by the Royals - and one newcomer."},
           {"s": "senju", "n": "SR Leader", "t": "This one joins us. Don't question it.", "group": "These ones join us. Don't question it.", "duo": "These two join us - {names}. Don't question it.", "trio": "These three join us - {names}. Don't question it.", "full": "These four join us. {names}. Don't question it."},
           {"s": "logan", "t": "A new fallen one? Good. More hands for the Capital.", "ground": "...Not even a Skylander. Why is the leader letting them in?"},
@@ -68,7 +68,7 @@
       "id": "s4", "title": "A New Captain", "karma": 9500, "lvl": 8,
       "desc": "Ava is gone. The hideout is burned. Lexy - Persephone - walks in.",
       "steps": [
-        {"type": "scene", "place": "sr_hideout", "npcs": ["senju", "kill", "lexy:persephone"], "lines": [
+        {"type": "scene", "cine": true, "place": "sr_hideout", "npcs": ["senju", "kill", "lexy:persephone"], "lines": [
           {"s": "kill", "t": "Leader... they killed Ava. And the SP knows a hideout. We have to burn it."},
           {"s": "senju", "n": "SR Leader", "t": "Ava was weak. You never should have let her take a Royal."},
           {"s": "lexy:persephone", "n": "Lexy (Persephone)", "t": "...Was what I heard about Ava true?"},
@@ -100,7 +100,7 @@
           [{"e": "gov_elite", "n": 4}],
           [{"e": "ultima_proto", "boss": true, "name": "Government Prototype"}]
         ]},
-        {"type": "scene", "place": "gov_facility", "npcs": ["senju", "logan"], "lines": [
+        {"type": "scene", "cine": true, "place": "gov_facility", "npcs": ["senju", "logan"], "lines": [
           {"s": "senju", "n": "Senju", "t": "Good. The Government will remember the Sky Rebellion. And you."},
           {"s": "senju", "n": "Senju", "t": "Rhalix still owes me a battle. Not yet. ...You've earned your place here."}
         ]}

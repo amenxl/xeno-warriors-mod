@@ -1,0 +1,90 @@
+package com.xenowarriors.client.test;
+
+import com.xenowarriors.character.CharacterType;
+import com.xenowarriors.client.UiTest;
+import com.xenowarriors.client.UiTest.Step;
+import com.xenowarriors.client.party.PartyClient;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+
+import java.util.List;
+
+/**
+ * (focus "packdown") Down: kneeling on a sword with its point in the ground, a dagger driven into the ground (not the
+ * sword kneel), crawling face down (Crawl) empty-handed and with a blade - pictures of each, both ways the blade can turn;
+ * and floating up when down in water (you and a bot).
+ */
+final class PackDownTests {
+    private PackDownTests() {}
+
+    private static void hold(ItemStack s) { PackTests.server(p -> p.getInventory().setItem(p.getInventory().selected, s)); }
+
+    static void build(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); p.setYRot(0); p.setXRot(10); }), 20));
+        l.add(new Step(null, () -> { mc.setScreen(null); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 5));
+        Object[][] items = {{"sword", new ItemStack(net.minecraft.world.item.Items.IRON_SWORD)}, {"dagger", new ItemStack(com.xenowarriors.item.ModItems.MAX_KNIFE.get())}};
+        for (Object[] it : items) {
+            String name = (String) it[0]; ItemStack st = (ItemStack) it[1];
+            l.add(new Step(null, () -> { hold(st.copy()); PartyClient.setKnockedOut(mc.player.getUUID(), 2000); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 15));
+            for (float sign : new float[]{1F, -1F}) {
+                l.add(new Step(null, () -> PartyClient.testBladeSign = sign, 4));
+                l.add(new Step("down_" + name + (sign < 0 ? "_flip" : ""), () -> PackTests.log("down " + name + " short " + PartyClient.shortBlade(mc.player.getMainHandItem())
+                        + " leaning " + PartyClient.leaning(mc.player) + " turn " + PartyClient.bladeTurn(mc.player)), 3));
+            }
+            l.add(new Step(null, () -> { PartyClient.testBladeSign = 1F; mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); }, 4));
+            l.add(new Step("down_" + name + "_side", () -> {}, 3));
+        }
+        l.add(new Step(null, () -> PackTests.check("down: a dagger is a short blade, a sword isn't", PartyClient.shortBlade(new ItemStack(com.xenowarriors.item.ModItems.MAX_KNIFE.get()))
+                && !PartyClient.shortBlade(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD)), ""), 2));
+        // crawling (Crawl), empty-handed and with a sword: moved along each tick
+        for (int k = 0; k < 2; k++) {
+            boolean sword = k == 1;
+            l.add(new Step(null, () -> { hold(sword ? new ItemStack(net.minecraft.world.item.Items.IRON_SWORD) : ItemStack.EMPTY); PartyClient.testCrawl = true;
+                PackTests.server(p -> p.connection.teleport(p.getX(), p.getY(), p.getZ() - 6, 0F, 10F)); }, 10));
+            for (int t = 0; t < 30; t++) {
+                int tt = t;
+                l.add(new Step(tt == 20 ? "down_crawl" + (sword ? "_sword" : "") : null, () -> {
+                    var v = mc.player.getLookAngle();
+                    mc.player.setDeltaMovement(v.x * 0.12, mc.player.getDeltaMovement().y, 0.12);
+                    mc.options.setCameraType(tt < 25 ? CameraType.THIRD_PERSON_BACK : CameraType.THIRD_PERSON_FRONT);
+                }, 1));
+            }
+            l.add(new Step("down_crawl" + (sword ? "_sword" : "") + "_front", () -> PackTests.check("down: crawling" + (sword ? " with a blade" : ""), PartyClient.crawling(mc.player),
+                    "speed " + mc.player.walkAnimation.speed()), 2));
+        }
+        l.add(new Step(null, () -> { PartyClient.testCrawl = false; PartyClient.setKnockedOut(mc.player.getUUID(), 0); hold(ItemStack.EMPTY); }, 10));
+        // down in water: floating up (you, then a bot)
+        double[] bottom = {0};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            BlockPos c = p.blockPosition().offset(6, 0, 6);
+            for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = -8; y <= -1; y++)
+                p.serverLevel().setBlock(c.offset(x, y, z), Math.abs(x) == 3 || Math.abs(z) == 3 || y == -8 ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(), 2);
+            bottom[0] = c.getY() - 7;
+            p.connection.teleport(c.getX() + 0.5, c.getY() - 7, c.getZ() + 0.5, 0F, 0F);
+        }), 10));
+        l.add(new Step(null, () -> PartyClient.setKnockedOut(mc.player.getUUID(), 2000), 100));
+        l.add(new Step("down_water", () -> {
+            PackTests.check("down in water: you float up to the top", mc.player.getY() > bottom[0] + 4.5 && PartyClient.floated > 0,
+                    "y " + PackTests.f(mc.player.getY() - bottom[0]) + " above the bottom, floated " + PartyClient.floated);
+            PartyClient.setKnockedOut(mc.player.getUUID(), 0);
+        }, 3));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
+            if (b == null) return;
+            b.moveTo(p.getX() + 1, bottom[0], p.getZ() + 1, 0, 0);
+            b.hurt(p.damageSources().generic(), 100000F);
+        }), 100));
+        l.add(new Step("down_water_bot", () -> PackTests.server(p -> {
+            var bots = com.xenowarriors.bot.PartyBots.bots(p);
+            var b = bots.isEmpty() ? null : bots.get(0);
+            PackTests.check("down in water: a bot floats up too", b != null && b.downed() && b.getY() > bottom[0] + 4.5,
+                    b == null ? "no bot" : "downed " + b.downed() + " y " + PackTests.f(b.getY() - bottom[0]) + " floated " + com.xenowarriors.bot.PartyBotEntity.floated);
+            PackTests.clear(p);
+        }), 3));
+        l.add(new Step(null, () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; }, 3));
+    }
+}
