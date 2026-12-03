@@ -59,7 +59,8 @@ def xwLibs = [
     [file: 'mclib-20.jar', url: 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/com/eliotlash/mclib/mclib/20/mclib-20.jar'],
     [file: 'voicechat-api-2.6.24.jar', url: 'https://maven.maxhenkel.de/repository/public/de/maxhenkel/voicechat/voicechat-api/2.6.24/voicechat-api-2.6.24.jar'],
     [file: 'epicfight-forge-1.20.1-20.14.17.jar', modrinth: 'epic-fight', match: '20.14.17'],
-    [file: 'lodestone-1.20.1-1.6.4.1.257.jar', url: 'https://maven.blamejared.com/team/lodestar/lodestone/lodestone/1.20.1-1.6.4.1.257/lodestone-1.20.1-1.6.4.1.257.jar'],
+    [file: 'lodestone-1.20.1-1.6.4.1.257.jar', url: 'https://maven.blamejared.com/team/lodestar/lodestone/lodestone/1.20.1-1.6.4.1.257/lodestone-1.20.1-1.6.4.1.257.jar',
+     modrinth: 'lodestone', match: '1.6.4.1'],          // (Modrinth when blamejared's maven is down - it timed out)
 ]
 def xwDownload = { String from, File to ->
     def c = new URL(from).openConnection()
