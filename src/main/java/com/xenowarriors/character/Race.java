@@ -77,7 +77,7 @@ public enum Race {
             case LEXY, KILL -> DEMON_SKYLANDER;
             case AIONI -> DEVIL;
             case KYLE -> MODIFIED_HUMAN;
-            case ZACK, KAITLYN, AVA, PERSEPHONE -> DEMON;
+            case ZACK, KAITLYN, AVA, PERSEPHONE -> ARTIFICIAL_DEMON;   // (made by the Government, not born demons - from the user)
             case SENJU -> SKYLANDER;
             case FOX_GIRL -> FOX_KIN;
             case RHALIX, KYRIE, MAX, SAM, LOGAN, KEITA, ATHREA, RANREA -> SKYLANDER;
