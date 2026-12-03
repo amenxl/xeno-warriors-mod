@@ -148,7 +148,7 @@ final class PackDownTests {
         net.minecraft.world.entity.LivingEntity[] cow = {null};
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-            UiTest.character(CharacterType.RHALIX);
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.RHALIX);
             var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
             if (b != null) b.moveTo(p.getX() + 2, p.getY(), p.getZ() + 1, 0, 0);
             com.xenowarriors.party.Bonds.set(p, "sam", 50, 0);
