@@ -90,6 +90,7 @@ public enum CharacterType {
             case MIKIKO -> new String[]{"Recarnet 1", "Origins 1", "Origins 2", "Recarnet Season 3", "Recarnet Season 3 (Variant 2)"};
             case RHALIX -> new String[]{"Recarnet 1", "Origins 1", "Origins 2", "Recarnet Season 3"};
             case YURI -> new String[]{"Default", "C1 PJs"};
+            case ULTIMA -> new String[]{"Default", "Aniri (Flashback)"};
             case KYRIE -> new String[]{"Default", "Season 2"};
             case LEXY -> new String[]{"Default", "Season 2 (SR)"};
             case MAX, SAM -> new String[]{"Default", "Royal Capital", "Season 3"};
@@ -115,6 +116,7 @@ public enum CharacterType {
             case MIKIKO -> new String[]{"", "origins1", "origins2", "s3", "s3b"};
             case RHALIX -> new String[]{"", "origins1", "origins2", "s3"};
             case YURI -> new String[]{"", "c1pjs"};
+            case ULTIMA -> new String[]{"", "aniri"};                            // (Aniri Tenjo, before the Government made him Ultima: the flashbacks)
             case KYRIE -> new String[]{"", "s2"};
             case LEXY -> new String[]{"", "s2"};                              // (with the Sky Rebellion: the hood, the scarf-mask, red eyes)
             case MAX, SAM -> new String[]{"", "royal", "s3"};

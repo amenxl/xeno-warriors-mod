@@ -596,6 +596,7 @@ public final class StoryRun {
             PartyBotEntity b = com.xenowarriors.bot.PartyBots.spawn(h, t, new CompoundTag());
             if (b == null) continue;
             possess(b, c);
+            pastLook(b, r, c);
             b.addTag(BOT_TAG);
             b.getPersistentData().putBoolean("xw_journey_bot", true);
             Vec3 at = StoryScenes.entry(r.slot, r.place, k++);
@@ -830,6 +831,18 @@ public final class StoryRun {
         b.setCustomName(Component.literal(body.getDisplayName().getString() + " (" + soul.getDisplayName().getString() + ")"));
     }
 
+    /** Flashback missions where Ultima is still Aniri Tenjo: he wears his Aniri outfit. */
+    static final Set<String> ANIRI_MISSIONS = Set.of("h2");
+
+    /** In the flashbacks, people as they were then (Ultima as Aniri). */
+    private static void pastLook(PartyBotEntity b, Run r, String token) {
+        if (!"past".equals(r.path) || r.mission == null) return;
+        if (bodyOf(token).equals("ultima") && ANIRI_MISSIONS.contains(r.mission.id())) {
+            int k = java.util.Arrays.asList(CharacterType.ULTIMA.outfitKeys()).indexOf("aniri");
+            if (k > 0) b.setOutfit(k);
+        }
+    }
+
     /** Who a story bot stands for: its token ("lexy:persephone"), or its character. */
     private static void addWho(Set<String> out, PartyBotEntity b) {
         out.add(b.character().getId());
@@ -909,6 +922,7 @@ public final class StoryRun {
             b.setPersistenceRequired();
             b.addTag(NPC_TAG);
             possess(b, c);
+            pastLook(b, r, c);
             b.getPersistentData().putString("xw_story_run", r.host.toString());
             l.addFreshEntity(b);
             r.npcs.add(b.getUUID());

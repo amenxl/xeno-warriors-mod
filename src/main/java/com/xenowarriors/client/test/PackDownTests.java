@@ -85,6 +85,21 @@ final class PackDownTests {
                     b == null ? "no bot" : "downed " + b.downed() + " y " + PackTests.f(b.getY() - bottom[0]) + " floated " + com.xenowarriors.bot.PartyBotEntity.floated);
             PackTests.clear(p);
         }), 3));
+        // Ultima's Aniri outfit (the flashbacks), front and back, out of battle mode and in it
+        l.add(new Step(null, () -> UiTest.character(CharacterType.ULTIMA), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(10);
+            p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.outfit = 1);
+            com.xenowarriors.character.CharacterManager.syncToTrackingAndSelf(p); }), 20));
+        for (int ef = 0; ef < 2; ef++) {
+            boolean e = ef == 1;
+            l.add(new Step(null, () -> { mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                try { var pp = yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch(); if (pp != null) { if (e) pp.toEpicFightMode(true); else pp.toVanillaMode(true); } } catch (Throwable ignored) {} }, 20));
+            l.add(new Step("aniri" + (e ? "_ef" : ""), () -> {}, 3));
+            l.add(new Step(null, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK), 8));
+            l.add(new Step("aniri_back" + (e ? "_ef" : ""), () -> {}, 3));
+        }
+        l.add(new Step(null, () -> PackTests.server(p -> { p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.outfit = 0);
+            com.xenowarriors.character.CharacterManager.syncToTrackingAndSelf(p); }), 5));
         l.add(new Step(null, () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; }, 3));
     }
 }
