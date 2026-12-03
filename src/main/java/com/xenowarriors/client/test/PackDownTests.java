@@ -152,6 +152,8 @@ final class PackDownTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.RHALIX);
+            for (var m : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(64),
+                    m -> !(m instanceof com.xenowarriors.bot.PartyBotEntity))) m.discard();   // (nobody wandering in: a gang member nearby broke the party up)
             var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
             if (b != null) b.moveTo(p.getX() + 2, p.getY(), p.getZ() + 1, 0, 0);
             com.xenowarriors.party.Bonds.set(p, "sam", 50, 0);
@@ -248,7 +250,7 @@ final class PackDownTests {
         }), 6));
         l.add(new Step(null, () -> { mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 2));
         l.add(new Step("senzu_eat", () -> PackTests.check("senzu: the bite (client)", com.xenowarriors.client.SenzuClient.active(mc.player) || bean.get().isEmpty(), ""), 14));
-        l.add(new Step("senzu_ready", () -> {}, 3));
+        l.add(new Step("senzu_ready", () -> {}, 30));                               // (done eating before the next)
         l.add(new Step(null, () -> PackTests.server(p -> {
             if (bean.get().isEmpty()) return;
             var b = com.xenowarriors.bot.PartyBots.bots(p).stream().filter(x -> x.character() == CharacterType.SAM).findFirst().orElse(null);
