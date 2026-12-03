@@ -51,7 +51,7 @@
         },
         {
           "title": "Lock-on",
-          "text": "Press {key:lock_on} to lock onto whatever is closest to your crosshair: your view stays turned to it, a reticle spins on it and its health shows at the top of the screen. Press again to let go; it also lets go if the target dies, gets too far or stays out of sight. Some moves (Mikiko's rope blade throw) home in on your lock-on target.\n- Your own bots can be locked on to while you're sparring them.\n- In a PvP battle you're locked on to your opponent the moment it starts (even a party member), and let go when it ends.\n- In Epic Fight's battle mode the key uses Epic Fight's lock-on; if it finds nothing to lock on to, ours does it instead."
+          "text": "Press {key:lock_on} to lock onto whatever is closest to your crosshair: your view stays turned to it, a reticle spins on it and its health shows at the top of the screen. Press again to let go; it also lets go if the target dies, gets too far or stays out of sight. Some moves (Mikiko's rope blade throw) home in on your lock-on target.\n- Your own bots can be locked on to while you're sparring them.\n- In a PvP battle you're locked on to your opponent the moment it starts (even a party member), and let go when it ends.\n- In Epic Fight's battle mode the key uses Epic Fight's lock-on; if it finds nothing to lock on to, ours does it instead.\n- It works whatever you're holding - a sword, a gun, a bow, a tool or nothing - even when another mod uses the same key."
         },
         {
           "title": "Weapons of Miracles moves",

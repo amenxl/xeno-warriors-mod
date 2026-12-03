@@ -37,6 +37,9 @@ public final class ClientEvents {
     /** The ultimate key was pressed and may still be held (its charge: skill.UltCharge). */
 
     private static boolean ultHeld;
+    private static boolean lockWasDown;
+    /** (Tests) lock-on key presses acted on. */
+    public static int lockToggles;
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -75,7 +78,13 @@ public final class ClientEvents {
             if (mc.player != null && ClientCharacterData.getLocal() != CharacterType.NONE && !UltimateCutscene.active())
                 ModNetwork.sendToServer(new UseSkillPacket(com.xenowarriors.skill.SkillManager.SUPER_SLOT));
         }
-        while (ModKeyMappings.LOCK_ON.consumeClick()) LockOn.toggle();
+        // Lock-on: by the key being held down, not only by its clicks - other mods use the same key (TACZ's refit info,
+        // DragonMineZ's lock-on, Nightfall's...) and Forge gives a key's click to only one of them, so with some weapons
+        // in hand (a gun, ...) ours never got it. Held-down state goes to every mapping on the key.
+        boolean lockDown = mc.screen == null && ModKeyMappings.LOCK_ON.isDown(), lockClicked = false;
+        while (ModKeyMappings.LOCK_ON.consumeClick()) lockClicked = true;
+        if ((lockDown && !lockWasDown) || (lockClicked && !lockDown && !lockWasDown)) { LockOn.toggle(); lockToggles++; }   // (a tap too quick to be seen held)
+        lockWasDown = lockDown;
         TransformKeyClient.keyTick(mc);                                         // (tap: transform; hold: the toggle wheel)
         TransformKeyClient.ensureKnown(mc);
         while (ModKeyMappings.STATS_MENU.consumeClick()) {

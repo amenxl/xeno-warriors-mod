@@ -259,6 +259,20 @@ final class PackDownTests {
         }), 8));
         l.add(new Step("senzu_bot", () -> {}, 3));
         l.add(new Step(null, () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; PackTests.server(p -> { PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.CREATIVE); }); }, 30));
+        // lock-on works with anything in hand: the key held down is enough (another mod on the same key can take its clicks)
+        int[] lt0 = {0};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(5);
+            p.getInventory().clearContent(); p.getInventory().selected = 0;
+            p.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.BOW));
+            if (PackTests.husk(p, 0, 6) instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
+        }), 15));
+        l.add(new Step(null, () -> { if (com.xenowarriors.client.LockOn.target() != null) com.xenowarriors.client.LockOn.toggle(); lt0[0] = com.xenowarriors.client.ClientEvents.lockToggles;
+            com.xenowarriors.client.ModKeyMappings.LOCK_ON.setDown(true); }, 3));
+        l.add(new Step("lockon_bow", () -> { com.xenowarriors.client.ModKeyMappings.LOCK_ON.setDown(false);
+            PackTests.check("lock-on: holding the key locks on, a bow in hand", com.xenowarriors.client.ClientEvents.lockToggles == lt0[0] + 1 && com.xenowarriors.client.LockOn.target() != null,
+                    "toggles " + (com.xenowarriors.client.ClientEvents.lockToggles - lt0[0]) + " target " + com.xenowarriors.client.LockOn.target()); }, 3));
+        l.add(new Step(null, () -> { if (com.xenowarriors.client.LockOn.target() != null) com.xenowarriors.client.LockOn.toggle(); PackTests.server(PackTests::clear); }, 3));
         // Ultima's Aniri outfit (the flashbacks), front and back, out of battle mode and in it
         l.add(new Step(null, () -> UiTest.character(CharacterType.ULTIMA), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(10);
