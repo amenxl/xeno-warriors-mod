@@ -11,14 +11,16 @@ import net.minecraftforge.registries.ForgeRegistries;
  * Soulslike Universe (slu): its knights (Knight, Dark / Elite / Hollow / Noble / Mad... Knight) came in crowds
  * (the user's report). It adds them to every biome of every dimension, so where few other mobs spawn (the Nether, the
  * End, other mods' dimensions, the Recarnet) they filled the place. Natural and chunk-generation spawns of them are
- * cut to about one in twenty-five in the Overworld, one in a hundred in other dimensions and one in a hundred and fifty
+ * cut to about one in fifty in the Overworld, one in a hundred in other dimensions and one in a hundred and fifty
  * in the Recarnet - and never more than two near each other anywhere (one in other dimensions). Spawn eggs, spawners,
  * commands and their own structures' summons are left alone.
+ * In the dark (low light, or under a roof / an overhang - like the shade under Kami's Lookout, where they kept
+ * gathering) only a tenth of that is kept, and just one near another.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SluSpawns {
-    /** The share of their natural spawns that still happen: the Overworld (was 1 in 8: the user - still a lot). */
-    public static final float KEEP = 0.04F;
+    /** The share of their natural spawns that still happen: the Overworld (was 1 in 8, then 1 in 25: the user - still a lot). */
+    public static final float KEEP = 0.02F;
     /** Other dimensions (the Nether, the End, other mods'): they had little else spawning there. */
     public static final float KEEP_OTHER = 0.01F;
     /** In the Recarnet (few other mobs there, so they filled it). */
@@ -26,7 +28,15 @@ public final class SluSpawns {
     /** No more than this many near each other (48 blocks); one in other dimensions and the Recarnet. */
     public static final int NEAR = 2, RECARNET_NEAR = 1;
 
+    /** In the dark (light 7 or less, or no sky above): this share of the above is kept. */
+    public static final float DARK = 0.1F;
+
     private SluSpawns() {}
+
+    /** A dark spot: little light, or no open sky above it (under the Lookout, in a cave, under trees or a roof). */
+    public static boolean dark(net.minecraft.world.level.LevelAccessor l, net.minecraft.core.BlockPos pos) {
+        return l.getMaxLocalRawBrightness(pos) <= 7 || !l.canSeeSky(pos);
+    }
 
     public static boolean knight(net.minecraft.world.entity.EntityType<?> t) {
         var id = ForgeRegistries.ENTITY_TYPES.getKey(t);
@@ -46,8 +56,9 @@ public final class SluSpawns {
         if (!knight(event.getEntity().getType())) return;
         var e = event.getEntity();
         var dim = e.level().dimension();
-        if (e.getRandom().nextFloat() >= keep(dim)) { event.setSpawnCancelled(true); return; }
-        int near = dim == net.minecraft.world.level.Level.OVERWORLD ? NEAR : RECARNET_NEAR;
+        boolean dark = dark(event.getLevel(), e.blockPosition());
+        if (e.getRandom().nextFloat() >= keep(dim) * (dark ? DARK : 1F)) { event.setSpawnCancelled(true); return; }
+        int near = dim == net.minecraft.world.level.Level.OVERWORLD && !dark ? NEAR : RECARNET_NEAR;
         if (event.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, e.getBoundingBox().inflate(48), m -> knight(m.getType())).size() >= near)
             event.setSpawnCancelled(true);
     }

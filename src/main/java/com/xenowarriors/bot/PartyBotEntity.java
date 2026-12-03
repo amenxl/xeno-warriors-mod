@@ -417,6 +417,8 @@ public class PartyBotEntity extends PathfinderMob {
         return canFly() && !journey() && o != null && !ownerInDanger(o) && !(o.getAbilities().flying || o.isFallFlying()) ? FLIER_LEASH : 8;
     }
     public static final double FLIER_LEASH = 16;   // (was 32: winged bots stood 15-28 blocks off and looked like they weren't following)
+    /** A bot that can't fly by itself but has a Flying Nimbus rides it to catch up once it's this far behind. */
+    public static final double NIMBUS_CATCH_UP = 12;
 
     /** A spot to keep clear of for a while (a teammate putting the Dragon Balls down there), and till when. */
     public BlockPos keepOut;
@@ -468,7 +470,7 @@ public class PartyBotEntity extends PathfinderMob {
                 }
             }
             // a flier a long way off (it was ranging about, or the owner's in trouble): back through the air, fast
-            double flyBack = ownerInDanger(o) ? 16 : 26;                         // (just walking about: it walks to catch up, unless it's well behind)
+            double flyBack = ownerInDanger(o) ? 16 : nimbus() ? NIMBUS_CATCH_UP : 26;   // (just walking about: it walks to catch up, unless it's well behind - on a Flying Nimbus it hops on the cloud sooner)
             if (canFly() && d2 > flyBack * flyBack && d2 < 56 * 56) {
                 BotMoves.flyTo(PartyBotEntity.this, o.position().add(0, 1.5, 0), ownerInDanger(o) ? 1.0 : 0.8);
                 getLookControl().setLookAt(o);

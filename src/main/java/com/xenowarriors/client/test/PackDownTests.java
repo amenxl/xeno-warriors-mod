@@ -172,6 +172,16 @@ final class PackDownTests {
         }), 120));
         l.add(new Step("party_food", () -> PackTests.check("party: near the end the bots take the leftover food", com.xenowarriors.bot.PartyCrowd.grabbed > 0, "grabbed " + com.xenowarriors.bot.PartyCrowd.grabbed), 3));
         l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.bot.BotPartyTime.endForTest(p); PackTests.clear(p); }), 10));
+        // Souls-like knights: a dark spot (under a roof, like the shade under Kami's Lookout) counts as dark, open sky at noon doesn't
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); p.serverLevel().setDayTime(6000);
+            var at = p.blockPosition().offset(6, 0, 0);
+            boolean open = com.xenowarriors.compat.SluSpawns.dark(p.serverLevel(), at);
+            p.serverLevel().setBlockAndUpdate(at.above(3), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            boolean roofed = com.xenowarriors.compat.SluSpawns.dark(p.serverLevel(), at);
+            p.serverLevel().setBlockAndUpdate(at.above(3), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            PackTests.check("souls-like knights: under a roof is dark, open sky isn't", !open && roofed, "open " + open + " roofed " + roofed);
+        }), 10));
         // Ultima's Aniri outfit (the flashbacks), front and back, out of battle mode and in it
         l.add(new Step(null, () -> UiTest.character(CharacterType.ULTIMA), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(10);
