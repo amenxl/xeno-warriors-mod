@@ -1257,6 +1257,7 @@ public final class PartyBots {
             return;
         }
         if (!p.getUUID().equals(b.ownerId())) return;
+        if (p.isShiftKeyDown() && com.xenowarriors.race.RebringerBlood.tryTake(p, b)) return;      // (a Rebringer of yours takes their blood)
         List<String> names = new ArrayList<>(); List<Integer> ids = new ArrayList<>();
         for (LivingEntity pet : petsFor(p, b.character())) { names.add(pet.getDisplayName().getString()); ids.add(pet.getId()); }
         b.holdFor(p);                                                           // (it stands still while you talk to it)

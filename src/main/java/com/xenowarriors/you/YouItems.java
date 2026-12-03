@@ -57,7 +57,9 @@ public final class YouItems {
             Element el = element(st);
             YouSlot s = You.slot(p);
             String no = el == null ? "This crystal is empty" : !com.xenowarriors.character.Seasons.unlocked(p.server, com.xenowarriors.foes.Foes.SEASON) ? "Season 3 content - locked" : s == null ? "Only your own characters can take a second element" : s.element2 != null ? s.name + " already has a second element (" + s.element2.title() + ")"
-                    : s.element == el ? el.title() + " is already " + s.name + "'s element" : null;
+                    : s.element == el ? el.title() + " is already " + s.name + "'s element"
+                    : s.race == com.xenowarriors.character.Race.REBRINGER && com.xenowarriors.character.Race.skyOnly(el) && !com.xenowarriors.race.RacePassives.skyBlood(s)
+                    ? el.title() + " is a Skylander element - a Rebringer needs Skylander or Angel blood for it" : null;
             if (no != null) { p.displayClientMessage(Component.literal(no).withStyle(ChatFormatting.RED), true); return InteractionResultHolder.fail(st); }
             s.element2 = el;
             if (!p.isCreative()) st.shrink(1);

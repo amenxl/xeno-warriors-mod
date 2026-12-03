@@ -39,10 +39,12 @@ public final class YouKa {
     public static final float RARE_SHARE = 0.3F;
     public static final String WISH_NAME = "Awaken a new KA";
     public static final String RESTYLE_WISH = "Restyle my tail or wings";
+    public static final String WINGS_WISH = "Give my demon wings";
     /** Our wishes on DragonMineZ's dragons: name, description, command. */
     static final String[][] WISHES = {
             {WISH_NAME, "Xeno Warriors: a new KA (or a first one) for the character you made yourself that you're playing.", "xenokawish %player%"},
-            {RESTYLE_WISH, "Xeno Warriors: change the tail (Fox Kin) or wings (Skylander) of the character you made yourself that you're playing - pick again in Your Own Warriors.", "xenorestylewish %player%"}};
+            {RESTYLE_WISH, "Xeno Warriors: change the tail (Fox Kin) or wings (Skylander) of the character you made yourself that you're playing - pick again in Your Own Warriors.", "xenorestylewish %player%"},
+            {WINGS_WISH, "Xeno Warriors: wings for the wingless Demon or Artificial Demon you made yourself that you're playing (only some are born or made with them).", "xenowingswish %player%"}};
 
     /** (Tests) a fixed roll: true = awaken, false = not (null = random). */
     public static Boolean testAwaken;
@@ -144,12 +146,34 @@ public final class YouKa {
     /** (Tests) restyle wishes granted. */
     public static int restyleWishes;
 
+    /** The dragon's wish: wings for a demon of yours born / made without them. */
+    public static int wingsWish(ServerPlayer p) {
+        YouSlot s = You.slot(p);
+        if (s == null || !s.wingless || !(s.race == com.xenowarriors.character.Race.DEMON || s.path == YouSlot.PATH_DEMON)) {
+            p.sendSystemMessage(Component.literal("The dragon's eyes glow... but only a Demon or Artificial Demon you made yourself, born without wings, can wish for them. (Switch to one and wish again.)").withStyle(ChatFormatting.GRAY));
+            return 0;
+        }
+        s.wingless = false;
+        wingsWishes++;
+        p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME, p.getX(), p.getY() + 1.2, p.getZ(), 60, 0.6, 0.8, 0.6, 0.05);
+        p.sendSystemMessage(Component.literal("Your wish is granted! " + s.name + " grows demon wings - fly like any demon (H puts them away).").withStyle(ChatFormatting.GOLD));
+        com.xenowarriors.character.CharacterManager.syncToTrackingAndSelf(p);
+        return 1;
+    }
+    /** (Tests) wing wishes granted. */
+    public static int wingsWishes;
+
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("xenorestylewish").requires(s -> s.hasPermission(2))
                 .then(Commands.argument("player", StringArgumentType.word()).executes(c -> {
                     ServerPlayer p = c.getSource().getServer().getPlayerList().getPlayerByName(StringArgumentType.getString(c, "player"));
                     return p == null ? 0 : restyleWish(p);
+                })));
+        e.getDispatcher().register(Commands.literal("xenowingswish").requires(s -> s.hasPermission(2))
+                .then(Commands.argument("player", StringArgumentType.word()).executes(c -> {
+                    ServerPlayer p = c.getSource().getServer().getPlayerList().getPlayerByName(StringArgumentType.getString(c, "player"));
+                    return p == null ? 0 : wingsWish(p);
                 })));
         e.getDispatcher().register(Commands.literal("xenokawish").requires(s -> s.hasPermission(2))
                 .then(Commands.argument("player", StringArgumentType.word()).executes(c -> {

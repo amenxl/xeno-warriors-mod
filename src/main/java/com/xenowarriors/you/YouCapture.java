@@ -68,7 +68,7 @@ public final class YouCapture {
             return "Bosses are too strong to capture";
         if (t instanceof net.minecraft.world.entity.monster.Creeper) return "A creeper won't hold still - it'd blow up";
         if (t.getPersistentData().getBoolean("xw_tower") || t.getPersistentData().getBoolean("xw_journey") || t.getTags().contains("xw_journey")) return "Not here - only out in the world";
-        int pct = threshold(t);
+        int pct = Math.min(100, threshold(t) + com.xenowarriors.race.RacePassives.captureBonus(p));   // (the You race: easier)
         if (t.getHealth() > t.getMaxHealth() * pct / 100F) return "Weaken it first - under " + pct + "% health (" + Math.round(t.getHealth()) + "/" + Math.round(t.getMaxHealth()) + ")" + (pct == HEALTH_PCT ? " - or Suppress it" : "");
         return null;
     }

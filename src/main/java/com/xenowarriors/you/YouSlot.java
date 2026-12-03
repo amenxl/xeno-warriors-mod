@@ -58,6 +58,14 @@ public final class YouSlot {
     public int restyles;
     /** A character's outfit worn as a look ("" none; "mikiko", "ava_casual"... - see CharacterGear), over any armor. */
     public String look = "";
+    /** A Demon (20%) or Artificial Demon (10%) born / made without wings (rolled once; characters made before keep theirs). */
+    public boolean wingless;
+    /** A Rebringer's borrowed blood: the race whose passives they have now ("" none), and when they took it. */
+    public String blood = "";
+    public long bloodAt;
+
+    /** The race of the blood a Rebringer has taken (null: none). */
+    public Race bloodRace() { try { return blood.isEmpty() ? null : Race.valueOf(blood); } catch (IllegalArgumentException e) { return null; } }
 
     public static final String[] TAILS = {"Classic", "Fluffy", "Long", "Twin Tails", "Nine Tails"};
     /** The wing models a Skylander can wear (NpcRenderer "wing_" + id), and what they're called. */
@@ -90,7 +98,11 @@ public final class YouSlot {
     public boolean skylander() { return race == Race.SKYLANDER || path == PATH_SKYLANDER; }
 
     /** Has wings (put away or not). */
-    public boolean winged() { return race.wings() || path == PATH_DEMON || path == PATH_SKYLANDER || devil || ascended; }
+    public boolean winged() {
+        if (devil || ascended || path == PATH_SKYLANDER) return true;
+        if (path == PATH_DEMON || race == Race.DEMON) return !wingless;          // (only some demons have wings)
+        return race.wings();
+    }
 
     /** An Angel: made one in creative, or ascended (see YouAngel). */
     public boolean angel() { return race == Race.ANGEL || ascended; }
@@ -125,6 +137,8 @@ public final class YouSlot {
         t.putInt("wings", wings); t.putInt("wing_l", wingL); t.putInt("wing_r", wingR);
         t.putBoolean("features_set", featuresSet); t.putInt("restyles", restyles);
         t.putString("look", look);
+        t.putBoolean("wingless", wingless);
+        t.putString("blood", blood); t.putLong("blood_at", bloodAt);
         return t;
     }
 
@@ -159,6 +173,8 @@ public final class YouSlot {
         s.featuresSet = t.getBoolean("features_set");
         s.restyles = Math.max(0, t.getInt("restyles"));
         s.look = t.getString("look");
+        s.wingless = t.getBoolean("wingless");
+        s.blood = t.getString("blood"); s.bloodAt = t.getLong("blood_at");
         return s;
     }
 
@@ -186,6 +202,8 @@ public final class YouSlot {
         buf.writeInt(wings); buf.writeInt(wingL); buf.writeInt(wingR);
         buf.writeBoolean(featuresSet); buf.writeVarInt(restyles);
         buf.writeUtf(look, 64);
+        buf.writeBoolean(wingless);
+        buf.writeUtf(blood, 32);
     }
 
     public static YouSlot read(FriendlyByteBuf buf) {
@@ -215,6 +233,8 @@ public final class YouSlot {
         s.wings = validWings(buf.readInt()); s.wingL = validColour(buf.readInt()); s.wingR = validColour(buf.readInt());
         s.featuresSet = buf.readBoolean(); s.restyles = Math.max(0, buf.readVarInt());
         s.look = buf.readUtf(64);
+        s.wingless = buf.readBoolean();
+        s.blood = buf.readUtf(32);
         return s;
     }
 

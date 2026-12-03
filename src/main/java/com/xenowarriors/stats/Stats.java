@@ -99,6 +99,7 @@ public final class Stats {
     /** Adds XP and handles level ups (with a notification). */
     public static void addXp(ServerPlayer player, Stat stat, float amount) {
         if (amount <= 0 || player.isCreative() || player.isSpectator()) return;
+        amount *= com.xenowarriors.race.RacePassives.expMult(player);           // (Humans: +10%)
         int before = characterLevel(player);
         player.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> {
             int i = stat.ordinal();

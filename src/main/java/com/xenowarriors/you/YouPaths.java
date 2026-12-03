@@ -63,7 +63,7 @@ public final class YouPaths {
     public static final List<Path> PATHS = List.of(
             new Path(YouSlot.PATH_MODIFIED, "Modified Human", "The Government mods, for good: Speed Mod (Lv 20), Jump Boosters (30), Scanner Eye (40), Armor Plating (50) - switched on / off on the wheel. New skill: Overclock.",
                     20, Reputation.Tier.FRIENDLY, 15000, false, 2),
-            new Path(YouSlot.PATH_DEMON, "Artificial Demon", "The demon program: demon wings and flight, a human form, Devil Dash, Devil Flame and Devil Unleashed. Immune to the Aurora virus and poison. Townsfolk won't trust you (-100).",
+            new Path(YouSlot.PATH_DEMON, "Artificial Demon", "The demon program: a 1 in 10 chance of demon wings and flight (with DragonMineZ, wish for them on the Dragon Balls), a human form, Devil Dash, Devil Flame and Devil Unleashed. Immune to the Aurora virus and poison. Townsfolk won't trust you (-100).",
                     30, Reputation.Tier.FRIENDLY, 25000, true, 2),
             new Path(YouSlot.PATH_SKYLANDER, "Artificial Skylander", "Made a Skylander, like Technica: tech wings and flight, Wing Rush, and a Lunar or Solar form.",
                     40, Reputation.Tier.HONORED, 60000, false, 1));
@@ -148,6 +148,8 @@ public final class YouPaths {
 
     private static void finish(ServerPlayer p, YouSlot s, Path path, int form) {
         s.path = path.id;
+        if (path.id == YouSlot.PATH_DEMON && s.race != Race.DEMON)                   // (only 1 in 10 made demons get wings)
+            s.wingless = !(YouSlots.testWings != null ? YouSlots.testWings : p.getRandom().nextFloat() < 0.1F);
         if (path.id == YouSlot.PATH_SKYLANDER) s.form = form;
         s.humanForm = false;
         Reputation.add(p, Faction.GOV, 60);                                      // (one of theirs now)
@@ -159,7 +161,7 @@ public final class YouPaths {
         p.sendSystemMessage(Component.literal(s.name + " is now a" + (path.title.startsWith("A") ? "n " : " ") + path.title + ".").withStyle(st -> st.withColor(s.shown().color).withBold(true)));
         p.sendSystemMessage(Component.literal(switch (path.id) {
             case YouSlot.PATH_MODIFIED -> "Your mods are on the toggle wheel (hold the transform key). New skill: Overclock.";
-            case YouSlot.PATH_DEMON -> "Demon wings: fly like any demon. The transform key swaps human / demon form; sneak + the key: Devil Unleashed. New skills: Devil Dash, Devil Flame.";
+            case YouSlot.PATH_DEMON -> (s.wingless ? "No wings this time (only 1 in 10 get them) - with DragonMineZ, wish for them on the Dragon Balls." : "Demon wings: fly like any demon.") + " The transform key swaps human / demon form; sneak + the key: Devil Unleashed. New skills: Devil Dash, Devil Flame.";
             default -> "Tech wings: you can fly (H puts them away). New skills: Wing Rush and your " + (form == YouSlot.FORM_SOLAR ? "Solar" : "Lunar") + " form.";
         }).withStyle(ChatFormatting.GRAY));
         procedures++;

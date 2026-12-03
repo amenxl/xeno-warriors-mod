@@ -152,6 +152,7 @@ public final class SkillLevels {
         int[] v = get(p, ck, id);
         if (v[1] >= MAX_LEVEL) return;                                   // (waiting for the tier upgrade, or maxed)
         v[2]++;
+        if (com.xenowarriors.race.RacePassives.extraUse(p)) v[2]++;           // (Humans learn 20% faster)
         if (v[2] >= needed(v[0], v[1])) {
             v[2] = 0;
             v[1]++;

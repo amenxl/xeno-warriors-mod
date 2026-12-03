@@ -21,7 +21,7 @@ public enum Race {
     ARTIFICIAL_DEMON("Artificial Demon", 0xB83A5A);      // a human the Government made into a demon (the prototype demons: Zack, Kaitlyn)
 
     /** The races a You character can be made as, in creator order. ANGEL needs creative mode. */
-    public static final Race[] CREATABLE = {HUMAN, FOX_KIN, SEEDLING, SKYLANDER, DEMON, YOU, ANGEL};
+    public static final Race[] CREATABLE = {HUMAN, FOX_KIN, SEEDLING, SKYLANDER, DEMON, YOU, REBRINGER, ANGEL};
 
     /** Creator blurb: what this race is and what you get. */
     public String info() {
@@ -30,8 +30,9 @@ public enum Race {
             case FOX_KIN -> "Fox people, like Fox Girl. Nimble healers: Fox Heal from the start, and the Kitsune attack grows through three tiers as you level.";
             case SEEDLING -> "Plant people. You heal while in water and live on sunlight instead of food - at night, carry Sunlight. If you fall, you become a seed: 30 seconds in water and you sprout back with half your health, but an enemy can break the seed. On Namek, under its three suns, a Seedling is enormously powerful.";
             case SKYLANDER -> "Angel descendants with wings. You can fly (H puts the wings away), and you choose a Lunar or Solar form that empowers you at night or by day.";
-            case DEMON -> "Horned and winged, with a human form to blend in (the transform key switches). Demons hit hard - and from Level 50, a demon's hunger can awaken them as a Devil.";
             case YOU -> "Made by the Government to capture and control distortions. Hardy and balanced; weaken a creature and Capture it to fight for you.";
+            case REBRINGER -> "Copies of Xeno, brought back by Kid. A little better at everything (+5%), and once every 10 minutes a killing blow leaves you at 1 heart. Take the blood of a character of another race you're bonded with (75) to gain that race's passives - one race at a time. Skylander elements need Skylander or Angel blood.";
+            case DEMON -> "Horned, with a human form to blend in (the transform key switches) - and only 1 in 5 are born with wings (wish for them on the Dragon Balls with DragonMineZ). Demons hit hard - and from Level 50, a demon's hunger can awaken them as a Devil.";
             case ANGEL -> "The first winged ones. Far stronger than anyone else from level 1, with seraph wings. Creative mode only - in survival, a Skylander can ascend to become one.";
             default -> title;
         };
@@ -44,9 +45,21 @@ public enum Race {
             case DEMON -> new com.xenowarriors.ka.Element[]{com.xenowarriors.ka.Element.FIRE, com.xenowarriors.ka.Element.SHADOW, com.xenowarriors.ka.Element.SMOKE, com.xenowarriors.ka.Element.POISON, com.xenowarriors.ka.Element.LIGHTNING};
             case SEEDLING -> new com.xenowarriors.ka.Element[]{com.xenowarriors.ka.Element.PLANT, com.xenowarriors.ka.Element.WATER, com.xenowarriors.ka.Element.EARTH, com.xenowarriors.ka.Element.LIGHT, com.xenowarriors.ka.Element.POISON};
             case FOX_KIN -> new com.xenowarriors.ka.Element[]{com.xenowarriors.ka.Element.FIRE, com.xenowarriors.ka.Element.WIND, com.xenowarriors.ka.Element.SOUND, com.xenowarriors.ka.Element.LIGHTNING, com.xenowarriors.ka.Element.ICE};
+            case REBRINGER -> REBRINGER_ELEMENTS;
             default -> com.xenowarriors.ka.Element.HUMAN;
         };
     }
+
+    /** Elements only Skylanders (and Angels) are born to: a Rebringer needs that blood for them. */
+    public static final com.xenowarriors.ka.Element[] SKY_ONLY = {com.xenowarriors.ka.Element.WIND, com.xenowarriors.ka.Element.LIGHT,
+            com.xenowarriors.ka.Element.CRYSTAL, com.xenowarriors.ka.Element.CLOUD};
+    /** A Rebringer (a copy of Xeno, who has every race's traits): every element the other races have, except the Skylanders' own. */
+    public static final com.xenowarriors.ka.Element[] REBRINGER_ELEMENTS = {com.xenowarriors.ka.Element.FIRE, com.xenowarriors.ka.Element.WATER,
+            com.xenowarriors.ka.Element.EARTH, com.xenowarriors.ka.Element.ICE, com.xenowarriors.ka.Element.LIGHTNING, com.xenowarriors.ka.Element.SOUND,
+            com.xenowarriors.ka.Element.PLANT, com.xenowarriors.ka.Element.METAL, com.xenowarriors.ka.Element.SMOKE, com.xenowarriors.ka.Element.SHADOW,
+            com.xenowarriors.ka.Element.POISON};
+
+    public static boolean skyOnly(com.xenowarriors.ka.Element e) { for (var x : SKY_ONLY) if (x == e) return true; return false; }
 
     /** Has wings and can fly (as a You character). */
     public boolean wings() { return this == SKYLANDER || this == ANGEL || this == DEMON || this == ARTIFICIAL_DEMON || this == DEVIL || skylanderKind(); }

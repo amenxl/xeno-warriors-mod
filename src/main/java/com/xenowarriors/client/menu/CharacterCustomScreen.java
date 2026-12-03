@@ -605,6 +605,9 @@ public class CharacterCustomScreen extends Screen {
         g.fill(4, 48, VW - 4, 49, 0xFF2E2E38);
     }
 
+    /** (Tests) show the Race row's passives tooltip. */
+    public static boolean testRaceTip;
+
     private List<String> statsTab(GuiGraphics g, CharacterType type, int col, double mx, double my) {
         if (self == null || me == null) { g.drawCenteredString(font, "Loading...", VW / 2, 90, 0xA0A0B0); return null; }
         List<String> tip = null;
@@ -621,7 +624,7 @@ public class CharacterCustomScreen extends Screen {
 
         List<Object[]> rows = new ArrayList<>();      // label, value, xp (or -1), bar colour
         var ys = ClientCharacterData.you(minecraft.player);
-        rows.add(new Object[]{"Race", ys != null ? ys.shown().title + (ys.skylander() ? (ys.form == com.xenowarriors.you.YouSlot.FORM_SOLAR ? " (Solar)" : " (Lunar)") : ys.demon() && ys.humanForm ? " (human form)" : "") : com.xenowarriors.character.Race.label(type), -1F, 0});
+        rows.add(new Object[]{"Race", ys != null ? ys.shown().title + (ys.skylander() ? (ys.form == com.xenowarriors.you.YouSlot.FORM_SOLAR ? " (Solar)" : " (Lunar)") : ys.demon() && ys.humanForm ? " (human form)" : ys.bloodRace() != null ? " (" + ys.bloodRace().title + " blood)" : "") : com.xenowarriors.character.Race.label(type), -1F, 0});
         if (ys != null) rows.add(new Object[]{"Element", ys.element.title(), -1F, 0});
         if (ys != null) { var k = com.xenowarriors.ka.Ka.byId(ys.ka);
             rows.add(new Object[]{"KA", k != null ? k.title() + " (" + k.manipulates + ")" : ys.kaRolled ? "none" : "may awaken at Lv " + com.xenowarriors.you.YouKa.LEVEL, -1F, 0}); }
@@ -678,6 +681,12 @@ public class CharacterCustomScreen extends Screen {
             scaled(g, (String) o[0], x + 4, ty, 0.85F, 0xB8B8C8);
             String v = (String) o[1];
             scaled(g, v, x + colW - 4 - font.width(v) * 0.85F, ty, 0.85F, 0xFFFFFF);
+            if ("Race".equals(o[0]) && (testRaceTip || inBox(mx, my, x, yi, colW, hh))) {          // (its passives)
+                var race = ys != null ? ys.shown() : com.xenowarriors.character.Race.of(type);
+                var blood = type == CharacterType.KAERU ? com.xenowarriors.character.Race.FOX_KIN
+                        : ys != null && ys.race == com.xenowarriors.character.Race.REBRINGER ? ys.bloodRace() : null;
+                tip = com.xenowarriors.race.RacePassiveText.tooltip(race, blood);
+            }
             if ("Building".equals(o[0]) && (testBuildingTip || inBox(mx, my, x, yi, colW, hh)))
                 tip = com.xenowarriors.client.PlayerStatsScreen.buildingTip(me.building()).stream().map(Component::getString).toList();
             if ("Mining".equals(o[0]) && !testBuildingTip && (com.xenowarriors.client.PlayerStatsScreen.testMiningTip || inBox(mx, my, x, yi, colW, hh)))

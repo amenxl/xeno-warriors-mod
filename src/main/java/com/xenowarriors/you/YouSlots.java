@@ -17,6 +17,9 @@ import net.minecraft.server.level.ServerPlayer;
 public final class YouSlots {
     private YouSlots() {}
 
+    /** (Tests) a fixed wing roll for new Demons / Artificial Demons: true = wings (null = random). */
+    public static Boolean testWings;
+
     public static void send(ServerPlayer p, boolean open) {
         PlayerCharacter d = p.getCapability(ModCapabilities.PLAYER_CHARACTER).orElse(null);
         if (d == null) return;
@@ -73,6 +76,9 @@ public final class YouSlots {
                 s.humanForm = false;
                 s.skin = YouSkins.usable(p.server, data.skin) ? data.skin : "";
                 s.colour = YouSlot.validColour(data.colour);
+                // only some demons are born with wings (1 in 5); a Rebringer starts with no one's blood
+                s.wingless = data.race == Race.DEMON && !(testWings != null ? testWings : p.getRandom().nextFloat() < 0.2F);
+                s.blood = ""; s.bloodAt = 0;
                 d.charStats.remove(PlayerCharacter.key(CharacterType.YOU, slot));
                 d.loadouts.remove(PlayerCharacter.key(CharacterType.YOU, slot));
                 forgetSaves(p, PlayerCharacter.key(CharacterType.YOU, slot));
