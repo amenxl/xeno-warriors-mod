@@ -43,7 +43,7 @@ public final class DmzBotFoes {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onJoin(EntityJoinLevelEvent e) {
         if (capturing == null || e.getLevel().isClientSide || e.isCanceled()) return;
-        if (e.getEntity() instanceof Mob m && !(m instanceof PartyBotEntity) && !(m instanceof Player)) claim(capturing, m);
+        if (e.getEntity() instanceof Mob m && !(m instanceof PartyBotEntity)) claim(capturing, m);
     }
 
     /** This enemy is the bot's: they go for each other. */
