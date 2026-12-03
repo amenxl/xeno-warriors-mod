@@ -1,0 +1,147 @@
+package com.xenowarriors.client.test;
+
+import com.xenowarriors.bot.PartyBotEntity;
+import com.xenowarriors.bot.PartyBots;
+import com.xenowarriors.character.CharacterManager;
+import com.xenowarriors.character.CharacterType;
+import com.xenowarriors.character.ModCapabilities;
+import com.xenowarriors.character.Race;
+import com.xenowarriors.client.UiTest.Step;
+import com.xenowarriors.ka.Element;
+import com.xenowarriors.network.YouActionPacket;
+import com.xenowarriors.race.RacePassives;
+import com.xenowarriors.race.RebringerBlood;
+import com.xenowarriors.you.YouSlot;
+import com.xenowarriors.you.YouSlots;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+
+import java.util.List;
+
+/**
+ * (focus "packrace") Race passives, for story and custom characters: what each hit / kill / fall / EXP does by race,
+ * the Rebringer you make (no Skylander element; blood from a bonded bot), demons' wing chances and the wings wish,
+ * Fox Kin's keen nose, and the Race row's tooltip.
+ */
+final class PackRaceTests {
+    private PackRaceTests() {}
+
+    /** What a hit of `amt` comes to after race passives (the event, as the game sends it). */
+    private static float hit(net.minecraft.world.entity.LivingEntity target, net.minecraft.world.damagesource.DamageSource src, float amt) {
+        var e = new LivingHurtEvent(target, src, amt);
+        RacePassives.onHurt(e);
+        return e.isCanceled() ? -1 : e.getAmount();
+    }
+
+    private static YouSlot make(ServerPlayer p, int slot, String name, Race race, Element el) {
+        var d = p.getCapability(ModCapabilities.PLAYER_CHARACTER).orElse(null);
+        d.youSlots[slot] = new YouSlot();
+        YouSlot s = new YouSlot(); s.name = name; s.race = race; s.element = el;
+        YouSlots.act(p, YouActionPacket.CREATE, slot, s);
+        return d.youSlots[slot];
+    }
+
+    static void build(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            com.xenowarriors.character.Seasons.set(p.server, 5); }); }, 30));                    // (Kaeru is Season 2)
+
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var gen = p.damageSources().generic();
+            // Human (Garry): grit under 30% health, +10% EXP
+            CharacterManager.setCharacter(p, CharacterType.GARRY);
+            p.setHealth(p.getMaxHealth());
+            float full = hit(p, gen, 10F);
+            p.setHealth(p.getMaxHealth() * 0.2F);
+            float low = hit(p, gen, 10F);
+            PackTests.check("race human: grit under 30% health (Garry)", full == 10F && Math.abs(low - 8.5F) < 0.01F, "full " + full + " low " + low);
+            PackTests.check("race human: +10% EXP", RacePassives.expMult(p) == 1.10F, "" + RacePassives.expMult(p));
+            // Skylander (Rhalix): Featherfall; +15% in the air
+            CharacterManager.setCharacter(p, CharacterType.RHALIX);
+            PackTests.check("race skylander: Rhalix has Featherfall", RacePassives.winged(p), "");
+            var fall = new net.minecraftforge.event.entity.living.LivingFallEvent(p, 12F, 1F);
+            RacePassives.onFall(fall);
+            PackTests.check("race skylander: no fall damage", fall.getDistance() == 0F && fall.getDamageMultiplier() == 0F, "dist " + fall.getDistance());
+            // Modified Human (Ultima): Government ID
+            CharacterManager.setCharacter(p, CharacterType.ULTIMA);
+            var agent = com.xenowarriors.gov.GovEntities.GOV_AGENT.get().create(p.serverLevel());
+            PackTests.check("race modified human: Government agents leave Ultima be", agent != null && RacePassives.govIgnores(p, agent), "");
+            // Rebringer (Mikiko): +5%, Rebirth once
+            CharacterManager.setCharacter(p, CharacterType.MIKIKO);
+            RacePassives.resetRebirth(p);
+            var d1 = new LivingDeathEvent(p, gen);
+            RacePassives.onDeath(d1);
+            var d2 = new LivingDeathEvent(p, gen);
+            RacePassives.onDeath(d2);
+            PackTests.check("race rebringer: Rebirth once, then not for 10 minutes (Mikiko)", d1.isCanceled() && !d2.isCanceled() && p.getHealth() <= 2.01F, "first " + d1.isCanceled() + " second " + d2.isCanceled());
+            p.setHealth(p.getMaxHealth());
+            PackTests.check("race rebringer: Mikiko isn't a Fox Kin", !RacePassives.has(p, Race.FOX_KIN), "");
+            // Kaeru: Rebringer and Fox Kin
+            CharacterManager.setCharacter(p, CharacterType.KAERU);
+            PackTests.check("race: Kaeru has Rebringer and Fox Kin passives", RacePassives.has(p, Race.REBRINGER) && RacePassives.has(p, Race.FOX_KIN), "" + RacePassives.races(p));
+            // Artificial Demons (Zack): half fire
+            PackTests.check("race: Zack is an Artificial Demon, Fox Girl is Human", Race.of(CharacterType.ZACK) == Race.ARTIFICIAL_DEMON && Race.of(CharacterType.FOX_GIRL) == Race.HUMAN, "");
+        }), 10));
+
+        // a Demon you make: fire / lava resistance; wings 1 in 5 (fixed here), the wish
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            YouSlots.testWings = false;
+            YouSlot s = make(p, 6, "Ashen", Race.DEMON, Element.FIRE);
+            PackTests.check("race demon: made without wings this time", s.exists() && s.wingless && !s.winged(), "wingless " + s.wingless);
+            float lava = hit(p, p.damageSources().lava(), 8F), plain = hit(p, p.damageSources().generic(), 8F);
+            PackTests.check("race demon: half damage from lava, not immune", Math.abs(lava - 4F) < 0.01F && plain == 8F, "lava " + lava + " plain " + plain);
+            int got = com.xenowarriors.you.YouKa.wingsWish(p);
+            PackTests.check("race demon: the Dragon Ball wish gives wings", got == 1 && s.winged() && !s.wingless, "");
+            YouSlots.testWings = true;
+            YouSlot s2 = make(p, 6, "Ashen", Race.DEMON, Element.FIRE);
+            PackTests.check("race demon: and sometimes born with them", !s2.wingless && s2.winged(), "");
+            YouSlots.testWings = null;
+        }), 20));
+
+        // a Rebringer you make: no Skylander element; blood from a bonded bot
+        PartyBotEntity[] garry = {null};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            YouSlot bad = make(p, 5, "Echo", Race.REBRINGER, Element.WIND);
+            PackTests.check("race rebringer: can't be made with a Skylander element", !bad.exists(), "made " + bad.exists());
+            YouSlot s = make(p, 5, "Echo", Race.REBRINGER, Element.FIRE);
+            PackTests.check("race rebringer: made with Fire", s.exists() && Race.of(p) == Race.REBRINGER, "race " + Race.of(p));
+            p.getPersistentData().remove("xw_bot_rejoin_garry");
+            garry[0] = PartyBots.spawn(p, CharacterType.GARRY, null);
+            if (garry[0] != null) { garry[0].setNoAi(true); garry[0].moveTo(p.getX() + 2, p.getY(), p.getZ(), 0, 0); }
+            com.xenowarriors.party.Bonds.set(p, CharacterType.GARRY.getId(), 40, 0);
+            p.setShiftKeyDown(true);
+            boolean low = garry[0] != null && RebringerBlood.tryTake(p, garry[0]);
+            PackTests.check("race rebringer: bond 40 isn't enough", low && s.blood.isEmpty(), "blood '" + s.blood + "'");
+            com.xenowarriors.party.Bonds.set(p, CharacterType.GARRY.getId(), 80, 0);
+            if (garry[0] != null) { RebringerBlood.tryTake(p, garry[0]); RebringerBlood.tryTake(p, garry[0]); }
+            p.setShiftKeyDown(false);
+            PackTests.check("race rebringer: takes Garry's Human blood (sneak-click twice)", "HUMAN".equals(s.blood) && RacePassives.has(p, Race.HUMAN) && RacePassives.has(p, Race.REBRINGER),
+                    "blood '" + s.blood + "' races " + RacePassives.races(p));
+        }), 20));
+
+        // the Race row's passives tooltip (Kaeru: both)
+        l.add(new Step(null, () -> PackTests.server(p -> CharacterManager.setCharacter(p, CharacterType.KAERU)), 20));
+        l.add(new Step(null, () -> { com.xenowarriors.client.menu.CharacterCustomScreen.testRaceTip = true; mc.setScreen(new com.xenowarriors.client.menu.CharacterCustomScreen(null)); }, 25));
+        l.add(new Step("race_tooltip_kaeru", () -> {}, 3));
+        l.add(new Step(null, () -> { com.xenowarriors.client.menu.CharacterCustomScreen.testRaceTip = false; mc.setScreen(null); }, 5));
+
+        // Fox Kin's keen nose (Kaeru, sneaking): the zombie nearby glows on her screen
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
+            z.moveTo(p.getX() + 4, p.getY(), p.getZ() + 4, 0, 0); z.setNoAi(true); z.addTag("xw_pack");
+            p.serverLevel().addFreshEntity(z);
+        }), 20));
+        l.add(new Step(null, () -> mc.options.keyShift.setDown(true), 10));
+        l.add(new Step("race_keen_nose", () -> {
+            var z = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, mc.player.getBoundingBox().inflate(10)).stream().findFirst().orElse(null);
+            PackTests.check("race fox kin: Kaeru smells the zombie while sneaking", z != null && com.xenowarriors.client.RaceClient.smells(z) && mc.shouldEntityAppearGlowing(z), "zombie " + (z != null));
+        }, 3));
+        l.add(new Step(null, () -> {
+            mc.options.keyShift.setDown(false);
+            var z = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, mc.player.getBoundingBox().inflate(10)).stream().findFirst().orElse(null);
+            PackTests.check("race fox kin: not when standing", z == null || !com.xenowarriors.client.RaceClient.smells(z), "");
+            PackTests.server(p -> { PackTests.clear(p); CharacterManager.setCharacter(p, CharacterType.MIKIKO); });
+        }, 10));
+    }
+}
