@@ -399,9 +399,32 @@ public final class DmzBotTraining {
             retry = r.reached() ? 0 : r.tpLeft + 1;
             break;
         }
+        if (nothing && (tp >= 1 || res.getInt("PendingAttributePoints") > 0)) {     // nothing to train for: it puts its TP and free points into its stats anyway
+            Result rr = train(d.sd, lv + PER_LOOK);
+            if (rr.points > 0) {
+                d.touched.add("Stats"); d.touched.add("Resources");
+                d.commit();
+                if (d.tag != null) DmzPerCharacter.store(d.owner, d.key, d.tag.copy());
+                trainings++; tpSpent += rr.tpSpent; freeSpent += rr.freePoints;
+                float before = d.bot.getMaxHealth();
+                DmzBotStats.apply(d.bot);
+                float gained = d.bot.getMaxHealth() - before;
+                if (gained > 0 && d.bot.isAlive() && !d.bot.downed()) d.bot.heal(gained);
+                note("spent on its stats: " + d.key + " level " + rr.levelBefore + " -> " + rr.levelAfter + " (" + rr.split() + ") " + rr.tpSpent + " TP, " + rr.freePoints + " free");
+                if (rr.levelAfter > rr.levelBefore) DmzNews.bot(d.owner, d.bot, "Training", Component.empty().append(d.bot.character().getDisplayName())
+                        .append(" put its TP into its stats: DragonMineZ level " + rr.levelAfter + " (" + rr.split() + ")").withStyle(ChatFormatting.AQUA));
+                out = "spent: level " + rr.levelBefore + " -> " + rr.levelAfter;
+                nothing = false;
+            }
+        }
         MEMO.put(b, new Memo(sig, nothing, retry));
         return out;
     }
+
+    /** Levels a bot raises at most per look (every 5 s) with spare TP, so a big pile goes in over a little while. */
+    public static final int PER_LOOK = 5;
+    /** (Tests) free attribute points a bot put in by itself. */
+    public static long freeSpent;
 
     /** The next step of each saga this mission data has begun: the first one not done, or the one after it if it's on it. */
     @SuppressWarnings("unchecked")

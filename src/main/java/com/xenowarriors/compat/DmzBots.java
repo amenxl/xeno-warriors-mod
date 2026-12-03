@@ -249,11 +249,32 @@ public final class DmzBots {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p instanceof FakePlayer || !ready()) return;
         if (p.tickCount % 20 == 3) DmzPerCharacter.checkView(p);
         if (p.tickCount % 100 != 11) return;
+        float earned = playerGain(p);                                           // (what you earned these 5 s: missions, kills... - your bots out with you get a share)
         for (PartyBotEntity b : PartyBots.bots(p)) {
             if (b.journey() || b.downed()) continue;
             ensureRace(b);
-            giveTp(b, (float) (passive() * DmzBotWeights.multiplier(b)));   // (training weights it wears: DragonMineZ's weight bonus)
+            float share = earned > 0 && b.level() == p.level() && b.distanceToSqr(p) < 64 * 64 ? earned * SHARE : 0F;
+            if (share > 0) shared += share;
+            giveTp(b, (float) (passive() * DmzBotWeights.multiplier(b)) + share);   // (training weights it wears: DragonMineZ's weight bonus)
         }
+    }
+
+    /** Your bots out with you (within 64 blocks) get this share of the TP you earn - from your missions too, theirs or not. */
+    public static final float SHARE = 0.35F;
+    /** (Tests) TP shared with bots so far. */
+    public static float shared;
+    private static final java.util.Map<String, Float> LAST_TP = new java.util.HashMap<>();
+
+    /** TP you've earned since the last look (spending it doesn't count). */
+    static float playerGain(ServerPlayer p) {
+        float now;
+        try {
+            Object sd = DmzPerCharacter.live(p);
+            if (sd == null) return 0F;
+            now = ((Number) getTp.invoke(getResources.invoke(sd))).floatValue();
+        } catch (Throwable t) { return 0F; }
+        Float was = LAST_TP.put(p.getUUID() + "|" + PartyBots.myKey(p), now);      // (per character: switching isn't earning)
+        return was == null ? 0F : Math.max(0F, now - was);
     }
 
     // ------------------------------------------------------------------ 3: the bot's DMZ menu stays safe
