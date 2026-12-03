@@ -120,6 +120,49 @@ final class PackRaceTests {
                     "blood '" + s.blood + "' races " + RacePassives.races(p));
         }), 20));
 
+        // Fox Kin you make: Kitsune I -> II -> III replace each other; Kitsune IV holds the target 3 s
+        net.minecraft.world.entity.monster.Zombie[] dummy = {null};
+        double[] zAt = new double[3];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            YouSlot s = make(p, 4, "Vix", Race.FOX_KIN, Element.FIRE);
+            var pool = com.xenowarriors.skill.SkillPool.of(p);
+            int k1 = -1, k2 = -1, k3 = -1, k4 = -1;
+            for (int i = 0; i < pool.size(); i++) {
+                var sk = pool.get(i).skill();
+                if (sk instanceof com.xenowarriors.you.YouSkillSet.KitsuneTier) { if (k1 < 0) k1 = i; else if (k2 < 0) k2 = i; else k3 = i; }
+                if (sk instanceof com.xenowarriors.you.YouSkillSet.KitsuneFinal) k4 = i;
+            }
+            var t = CharacterType.YOU;
+            var at10 = com.xenowarriors.skill.SkillPool.menuIndices(t, pool, 10, false);
+            var at30 = com.xenowarriors.skill.SkillPool.menuIndices(t, pool, 30, false);
+            var at50 = com.xenowarriors.skill.SkillPool.menuIndices(t, pool, 50, false);
+            PackTests.check("fox kin kitsune: one tier shows at a time (I at Lv 10, II at 30, III at 50)",
+                    at10.contains(k1) && !at30.contains(k1) && at30.contains(k2) && !at50.contains(k2) && at50.contains(k3), "k " + k1 + "," + k2 + "," + k3 + " lists " + at10 + " | " + at30 + " | " + at50);
+            int[] moved = com.xenowarriors.skill.SkillPool.upgradeLoadout(pool, new int[]{k1, 0, 1, 2}, 50, false);
+            PackTests.check("fox kin kitsune: an equipped Kitsune I moves up to III at Lv 50", moved != null && moved[0] == k3, moved == null ? "no change" : "slot 0 -> " + moved[0]);
+            PackTests.check("fox kin kitsune: Kitsune IV is its own skill (Lv 75)", k4 >= 0 && pool.get(k4).unlockLevel() == 75 && at50.contains(k3), "k4 " + k4);
+            // Kitsune IV on a zombie in front
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
+            z.moveTo(p.getX(), p.getY(), p.getZ() + 5, 180F, 0F); z.addTag("xw_pack");
+            z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400); z.setHealth(400);
+            p.serverLevel().addFreshEntity(z);
+            dummy[0] = z;
+            p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0F, 10F);
+        }), 10));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            boolean used = new com.xenowarriors.you.YouSkillSet.KitsuneFinal().use(p);
+            PackTests.check("fox kin kitsune IV: used on the zombie", used, "");
+        }), 12));
+        l.add(new Step(null, () -> PackTests.server(p -> { if (dummy[0] != null) { zAt[0] = dummy[0].getX(); zAt[1] = dummy[0].getZ(); }
+            if (dummy[0] != null) dummy[0].setDeltaMovement(1.5, 0.3, 1.5); }), 10));                 // (shoved: it should stay put)
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var z = dummy[0];
+            double moved = z == null ? 99 : Math.hypot(z.getX() - zAt[0], z.getZ() - zAt[1]);
+            PackTests.check("fox kin kitsune IV: big damage, and the target can't move", z != null && 400 - z.getHealth() >= 40 && moved < 0.5 && com.xenowarriors.you.YouSkillSet.KitsuneFinal.held > 0,
+                    "dealt " + (z == null ? -1 : Math.round(400 - z.getHealth())) + " moved " + String.format(java.util.Locale.ROOT, "%.2f", moved));
+            if (z != null) z.discard();
+        }), 3));
+
         // the Race row's passives tooltip (Kaeru: both)
         l.add(new Step(null, () -> PackTests.server(p -> CharacterManager.setCharacter(p, CharacterType.KAERU)), 20));
         l.add(new Step(null, () -> { com.xenowarriors.client.menu.CharacterCustomScreen.testRaceTip = true; mc.setScreen(new com.xenowarriors.client.menu.CharacterCustomScreen(null)); }, 25));
