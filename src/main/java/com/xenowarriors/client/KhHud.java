@@ -223,7 +223,7 @@ public final class KhHud implements IGuiOverlay {
         if (HudFaces.hasArt(type)) {                 // (the face your model is making right now; the drawn set if it can't be shown)
             if (!HudPortrait.draw(g, p, type, px, py, size, flash)) portrait(g, HudFaces.texture(type, face), px, py, size, flash);
         }
-        else HudHead.draw(g, p, type, px, py, size, flash);
+        else if (!YouPortrait.draw(g, p, type, px, py, size, flash)) HudHead.draw(g, p, type, px, py, size, flash);   // (your own warriors: a portrait like the others')
         g.blit(BADGE, px - 3, py + size - 15, 16, 16, 0, 0, 32, 32, 32, 32);
         String lv = String.valueOf(LevelHud.level());
         small(g, font, lv, px + 5 - font.width(lv) * (lv.length() > 2 ? 0.25F : 0.3F), py + size - 10, 0x201408, lv.length() > 2 ? 0.5F : 0.6F);
@@ -240,9 +240,11 @@ public final class KhHud implements IGuiOverlay {
         }
         // KA orb (super ultimate)
         var ka = ClientSkillState.ka();
-        g.blit(ORB, px - 20, py + size - 16, 14, 14, 0, 0, 32, 32, 32, 32);
+        // (on the portrait's bottom-right corner, across from the level badge: it used to sit on the ends of the bars)
+        int ox = px + size - 12, oy = py + size - 15;
+        g.blit(ORB, ox, oy, 14, 14, 0, 0, 32, 32, 32, 32);
         String kl = ka == null ? (type == CharacterType.ULTIMA ? "O" : "?") : ka.title().substring(0, 1);
-        small(g, font, kl, px - 13 - font.width(kl) * 0.3F, py + size - 12, ka == null ? 0xB070FF : ka.color, 0.6F);
+        small(g, font, kl, ox + 7 - font.width(kl) * 0.3F, oy + 4, ka == null ? 0xB070FF : ka.color, 0.6F);
 
         int up = armor > 0 ? 7 : 0;                                            // (room for the armour line)
         kishiLine(g, font, mc, bx, by - 24 - up);

@@ -41,17 +41,22 @@ public final class BlazingHud {
 
         // the portrait, then the emblem over it in the character's colour
         disc(g, pcx, pcy, pr, 0xFF000000 | mix(col, 0.35F));
+        boolean youPic = false;
         if (HudFaces.hasArt(type)) {
             // the framed portrait, a little bigger and nudged left and down so it sits snug in the emblem's opening (nothing shows through)
             int s = Math.round(pr * 2 * 0.97F / 0.828F);
             int qx = Math.round(pcx - s / 2F - 1.5F), qy = Math.round(pcy - s / 2F + 2F);
             if (!HudPortrait.draw(g, p, type, qx, qy, s, flash)) KhHud.portrait(g, HudFaces.texture(type, face), qx, qy, s, flash);
+        } else {
+            // your own warriors: a portrait like the others' (their head straight on, skin and DragonMineZ hair)
+            int s = Math.round(pr * 2 * 0.97F / 0.828F);
+            youPic = YouPortrait.draw(g, p, type, Math.round(pcx - s / 2F - 1.5F), Math.round(pcy - s / 2F + 2F), s, flash);
         }
         RenderSystem.enableBlend();
         HudFade.color(((col >> 16) & 255) / 255F, ((col >> 8) & 255) / 255F, (col & 255) / 255F, 1F);
         g.blit(EMBLEM, ex, ey, E, H, 0, 0, EW, EH, EW, EH);
         HudFade.reset();
-        if (!HudFaces.hasArt(type)) {
+        if (!HudFaces.hasArt(type) && !youPic) {
             // a live head, big and in front of the ring: hair spills over the top and sides, shoulders stop at the ring's bottom
             int s = Math.round(pr * 2.6F);
             g.enableScissor(Math.round(pcx - pr * 1.3F), Math.round(pcy - pr * 1.4F), Math.round(pcx + pr * 1.3F), Math.round(pcy + pr * 0.95F));

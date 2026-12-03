@@ -58,7 +58,7 @@ public class KhParty implements IGuiOverlay {
                     if (!com.xenowarriors.client.HudPortrait.draw(g, com.xenowarriors.client.HudHead.find(m.id()), type, x + 1, y + 1, 26, flash))
                         KhHud.portrait(g, HudFaces.texture(type, face), x + 1, y + 1, 26, flash);
                 }
-                else com.xenowarriors.client.HudHead.draw(g, com.xenowarriors.client.HudHead.find(m.id()), type, x + 1, y + 1, 26, flash);
+                else if (!com.xenowarriors.client.YouPortrait.draw(g, com.xenowarriors.client.HudHead.find(m.id()), type, x + 1, y + 1, 26, flash)) com.xenowarriors.client.HudHead.draw(g, com.xenowarriors.client.HudHead.find(m.id()), type, x + 1, y + 1, 26, flash);
             }
             KhHud.small(g, font, m.name(), x + 30, y + 4, 0xFFFFFF, 0.65F);
             if (m.bot()) {                                   // bot teammates get a little BOT tag on their portrait
@@ -136,7 +136,7 @@ public class KhParty implements IGuiOverlay {
                     if (!com.xenowarriors.client.HudPortrait.draw(g, com.xenowarriors.client.HudHead.find(m.id()), type, 3, 24, 40, flash))
                         KhHud.portrait(g, HudFaces.texture(type, face), 3, 24, 40, flash);
                 }
-                else com.xenowarriors.client.HudHead.draw(g, com.xenowarriors.client.HudHead.find(m.id()), type, 5, 26, 36, flash);
+                else if (!com.xenowarriors.client.YouPortrait.draw(g, com.xenowarriors.client.HudHead.find(m.id()), type, 5, 26, 36, flash)) com.xenowarriors.client.HudHead.draw(g, com.xenowarriors.client.HudHead.find(m.id()), type, 5, 26, 36, flash);
             }
             KhHud.small(g, font, String.valueOf(Math.max(1, m.level())), 27, 11, 0xFFFFFF, 1F);
             String hp = PartyHud.nums(m.health(), m.maxHealth());              // (current / max)
