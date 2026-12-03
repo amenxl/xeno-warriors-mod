@@ -160,6 +160,40 @@ public final class YouSkillSet {
         @Override public int getKarmaCost() { return 30 + tier * 5; }
     }
 
+    /**
+     * Fox Kin's Kitsune IV: a skill of its own (Kitsune I-III replace each other as you level). It hits far harder,
+     * and whoever it hits can't move for 3 seconds.
+     */
+    public static final class KitsuneFinal extends com.xenowarriors.skill.mikiko.KitsuneSkill {
+        public static final int LEVEL = 75, HOLD = 60;
+        /** (Tests) targets held. */
+        public static int held;
+        @Override protected float power() { return 3.6F; }
+        @Override public String getId() { return "kitsune4"; }
+        @Override public Component getName() { return Component.literal("Kitsune IV"); }
+        @Override public int getKarmaCost() { return 60; }
+        @Override public int getCooldownTicks() { return 30 * 20; }
+        @Override public boolean use(ServerPlayer p) {
+            LivingEntity target = com.xenowarriors.skill.SkillTargeting.aimed(p, 22, 10);
+            boolean ok = super.use(p);
+            if (!ok || target == null) return ok;
+            held++;
+            // can't move for 3 seconds, from the first hit (held in place through the finisher too)
+            net.minecraft.world.phys.Vec3[] at = {null};
+            for (int t = 6; t < 6 + HOLD; t++) {
+                int tt = t;
+                com.xenowarriors.skill.ServerScheduler.later(t, () -> {
+                    if (!target.isAlive()) return;
+                    if (at[0] == null) at[0] = target.position();
+                    com.xenowarriors.skill.Rooting.hold(target, at[0]);
+                    if (tt % 6 == 0) p.serverLevel().sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1F, 0.55F, 0.1F), 1.2F),
+                            target.getX(), target.getY() + 0.1, target.getZ(), 6, target.getBbWidth() * 0.6, 0.05, target.getBbWidth() * 0.6, 0);
+                });
+            }
+            return true;
+        }
+    }
+
     /** Skylander: Lunar or Solar form - 30 seconds of power, strongest at the matching time of day. */
     public static final class SkyForm implements Skill {
         private final boolean lunar;

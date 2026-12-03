@@ -52,7 +52,11 @@ public final class YouSkills {
         l.add(e(new YouSkillSet.BurstStep(), r == Race.HUMAN ? 3 : 8));
         l.add(e(new YouSkillSet.Wave(el), r == Race.HUMAN ? 10 : 15));
         switch (r) {
-            case FOX_KIN -> { l.add(e(new YouSkillSet.KitsuneTier(1), 5)); l.add(e(new YouSkillSet.KitsuneTier(2), 20)); l.add(e(new YouSkillSet.KitsuneTier(3), 45)); }
+            case FOX_KIN -> {                                  // (each tier replaces the last; Kitsune IV is a skill of its own)
+                l.add(new SkillPool.Entry(new YouSkillSet.KitsuneTier(1), 5, 1, 20));
+                l.add(new SkillPool.Entry(new YouSkillSet.KitsuneTier(2), 20, 1, 45));
+                l.add(e(new YouSkillSet.KitsuneTier(3), 45));
+            }
             case SKYLANDER -> l.add(e(new YouSkillSet.SkyForm(s.form != YouSlot.FORM_SOLAR), 10));
             case ANGEL -> { l.add(e(new YouSkillSet.DivineLight(), 0)); l.add(e(new YouSkillSet.SkyForm(true), 0)); l.add(e(new YouSkillSet.SkyForm(false), 0)); }
             case DEMON -> l.add(e(new com.xenowarriors.skill.ffr.SrSkills.DevilFlame(), 15));
@@ -71,6 +75,7 @@ public final class YouSkills {
         if (r == Race.SKYLANDER) l.add(e(new YouSkillSet.SkyForm(s.form == YouSlot.FORM_SOLAR), YouAngel.SECOND_FORM_LEVEL));   // (a born Skylander's other path, from Lv 50)
         if (s.element2 != null) { l.add(e(new YouSkillSet.Bolt(s.element2, true), 0)); l.add(e(new YouSkillSet.Wave(s.element2, true), 0)); }   // (an Element Crystal's)
         if (s.ascended) { l.add(e(new YouSkillSet.DivineLight(), 0)); l.add(e(new YouAngel.AngelEye(), 0)); }
+        if (r == Race.FOX_KIN) l.add(e(new YouSkillSet.KitsuneFinal(), YouSkillSet.KitsuneFinal.LEVEL));   // (after the rest: saved loadouts keep their skills)
         return List.copyOf(l);
     }
 

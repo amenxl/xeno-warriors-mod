@@ -210,7 +210,7 @@ public class CharacterCustomScreen extends Screen {
     private List<SkillPool.Entry> ultChoices() { return minecraft.player == null ? List.of() : SkillPool.ultimates(minecraft.player); }
     private int ultCardStart() { int n = menu().size(); return n + (n % 2); }
     /** The pool indices on the skill cards (the right+left click skills live in their own tab). */
-    private List<Integer> menu() { return SkillPool.menuIndices(type(), SkillPool.of(minecraft.player)); }
+    private List<Integer> menu() { return SkillPool.menuIndices(type(), SkillPool.of(minecraft.player), ClientSkillState.level(), creative()); }
 
     /** The "upgrade to the next tier" button on a level-10 skill card (virtual units, relative to the card). */
     private static final int UP_W = 24, UP_H = 9;

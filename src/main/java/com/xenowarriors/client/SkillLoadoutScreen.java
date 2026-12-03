@@ -43,7 +43,7 @@ public class SkillLoadoutScreen extends Screen {
     private int listScroll;
 
     /** The pool indices on the cards (right+left click skills are picked in Character Customization > R+L Click). */
-    private List<Integer> shown() { return SkillPool.menuIndices(type(), SkillPool.of(minecraft.player)); }
+    private List<Integer> shown() { return SkillPool.menuIndices(type(), SkillPool.of(minecraft.player), ClientSkillState.level(), creative()); }
 
     private int cardY(int i) { return 104 + (i / cols()) * (CARD_H + 6) - listScroll; }
 

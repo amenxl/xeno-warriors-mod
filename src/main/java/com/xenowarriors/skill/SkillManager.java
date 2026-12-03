@@ -66,9 +66,18 @@ public final class SkillManager {
         return SkillPool.inSlot(type, SkillPool.defaultLoadout(type), slot);
     }
 
+    /** A skill whose next tier is reached (Fox Kin's Kitsune I -> II -> III): its slot moves up to the new one. */
+    public static void upgradeTiers(ServerPlayer player, CharacterType type) {
+        player.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> {
+            int[] up = SkillPool.upgradeLoadout(SkillPool.of(player), d.loadout(type), com.xenowarriors.stats.Stats.characterLevel(player), player.isCreative());
+            if (up != null) d.setLoadout(type, up);
+        });
+    }
+
     /** This player's equipped skill in a slot. */
     public static Skill get(ServerPlayer player, int slot) {
         CharacterType type = ModCapabilities.getType(player);
+        upgradeTiers(player, type);                                        // (a tier reached since: the slot moves up)
         return player.getCapability(ModCapabilities.PLAYER_CHARACTER).resolve().map(d -> SkillPool.inSlot(player, ultUsable(player, d.ultChoice(type))
                 ? d.loadoutWithUlt(type) : d.loadout(type), slot)).orElse(null);   // (resolve(): an empty slot maps to null, which LazyOptional.map throws on)
     }
@@ -143,6 +152,7 @@ public final class SkillManager {
 
     public static void syncLoadout(ServerPlayer player) {
         CharacterType type = ModCapabilities.getType(player);
+        upgradeTiers(player, type);
         player.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d ->
                 ModNetwork.sendToPlayer(new com.xenowarriors.network.SkillLoadoutPacket(d.loadoutWithUlt(type), com.xenowarriors.stats.Stats.characterLevel(player), kaIdOf(player), com.xenowarriors.character.Seasons.highest(player.server)), player));
         SkillLevels.sync(player);                                             // (this character's ability levels)

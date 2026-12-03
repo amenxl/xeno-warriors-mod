@@ -14,8 +14,49 @@ import java.util.Map;
  */
 public final class SkillPool {
     /** season = the story season it comes from (1 always on; 2/3 need /xeno season unlock). */
-    public record Entry(Skill skill, int unlockLevel, int season) {
-        Entry(Skill skill, int unlockLevel) { this(skill, unlockLevel, 1); }
+    /**
+     * hideAt: from this level the entry is replaced by a stronger one (the next tier of the same skill, unlocking at
+     * that level) - hidden from the list, and a slot it's in moves up to the new one. 0 = never.
+     */
+    public record Entry(Skill skill, int unlockLevel, int season, int hideAt) {
+        Entry(Skill skill, int unlockLevel) { this(skill, unlockLevel, 1, 0); }
+        public Entry(Skill skill, int unlockLevel, int season) { this(skill, unlockLevel, season, 0); }
+    }
+
+    /** Replaced by its next tier (at this level; in creative the top tier shows). */
+    public static boolean hidden(Entry e, int level, boolean creative) { return e.hideAt() > 0 && (creative || level >= e.hideAt()); }
+
+    /** The list a player sees: the menu's skills, without tiers that were replaced. */
+    public static List<Integer> menuIndices(CharacterType t, List<Entry> pool, int level, boolean creative) {
+        List<Integer> l = new java.util.ArrayList<>();
+        for (int i : menuIndices(t, pool)) if (!hidden(pool.get(i), level, creative)) l.add(i);
+        return l;
+    }
+
+    /** Where a replaced tier went: the entry of the same skill that unlocks when it hides (or itself). */
+    public static int upgraded(List<Entry> pool, int index, int level, boolean creative) {
+        for (int guard = 0; guard < 8 && index >= 0 && index < pool.size(); guard++) {
+            Entry e = pool.get(index);
+            if (!hidden(e, level, creative)) return index;
+            int next = -1;
+            for (int j = 0; j < pool.size(); j++)
+                if (j != index && pool.get(j).skill().getId().equals(e.skill().getId()) && pool.get(j).unlockLevel() == e.hideAt()) { next = j; break; }
+            if (next < 0) return index;
+            index = next;
+        }
+        return index;
+    }
+
+    /** A loadout with each replaced tier moved up to its new one (null: nothing changed). */
+    public static int[] upgradeLoadout(List<Entry> pool, int[] loadout, int level, boolean creative) {
+        if (loadout == null) return null;
+        int[] out = loadout.clone();
+        boolean changed = false;
+        for (int i = 0; i < out.length; i++) {
+            int u = upgraded(pool, out[i], level, creative);
+            if (u != out[i]) { out[i] = u; changed = true; }
+        }
+        return changed ? out : null;
     }
 
     private static final Map<CharacterType, List<Entry>> POOL = new EnumMap<>(CharacterType.class);
