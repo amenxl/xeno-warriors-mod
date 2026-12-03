@@ -218,6 +218,47 @@ final class PackDownTests {
         }), 20));
         l.add(new Step("requests_after", () -> {}, 3));
         l.add(new Step(null, () -> { if (mc.screen != null) mc.screen.onClose(); PackTests.server(p -> { PackTests.clear(p); com.xenowarriors.bot.BotItemRequests.clearForTest(p); }); }, 5));
+        // Senzu Beans: eaten instead of going down (yours, or one your bot tosses you), a bite then up and ready; a bot eats its own too
+        java.util.function.Supplier<ItemStack> bean = () -> { var it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("dragonminez", "senzu_bean"));
+            return it == null || it == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(it); };
+        int[] senzu0 = {0};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getInventory().clearContent(); p.getCooldowns().removeCooldown(bean.get().getItem());
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
+            if (b != null) b.moveTo(p.getX() + 2, p.getY(), p.getZ() + 3, 180, 0);
+            if (bean.get().isEmpty()) { PackTests.log("senzu: no DragonMineZ - skipped"); return; }
+            p.getInventory().add(bean.get());
+            senzu0[0] = com.xenowarriors.party.SenzuRevive.eaten;
+            com.xenowarriors.party.Duels.downForTest(p);
+            PackTests.check("senzu: your own bean - eaten instead of going down, full health", !com.xenowarriors.party.Duels.isKnockedOut(p) && com.xenowarriors.party.SenzuRevive.eaten > senzu0[0]
+                    && p.getHealth() >= p.getMaxHealth() - 0.01F && com.xenowarriors.party.SenzuRevive.slot(p.getInventory(), p) < 0, "down " + com.xenowarriors.party.Duels.isKnockedOut(p) + " hp " + p.getHealth());
+        }), 6));
+        l.add(new Step(null, () -> { mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 2));
+        l.add(new Step("senzu_eat", () -> PackTests.check("senzu: the bite (client)", com.xenowarriors.client.SenzuClient.active(mc.player) || bean.get().isEmpty(), ""), 14));
+        l.add(new Step("senzu_ready", () -> {}, 3));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (bean.get().isEmpty()) return;
+            var b = com.xenowarriors.bot.PartyBots.bots(p).stream().filter(x -> x.character() == CharacterType.SAM).findFirst().orElse(null);
+            if (b == null) { PackTests.check("senzu: a bot", false, "no bot"); return; }
+            p.getCooldowns().removeCooldown(bean.get().getItem());
+            b.inventory.setItem(0, bean.get());
+            int lent0 = com.xenowarriors.party.SenzuRevive.lent;
+            com.xenowarriors.party.Duels.downForTest(p);
+            PackTests.check("senzu: no bean of your own - your bot tosses you its one", !com.xenowarriors.party.Duels.isKnockedOut(p) && com.xenowarriors.party.SenzuRevive.lent > lent0
+                    && !com.xenowarriors.party.SenzuRevive.has(b.inventory, b), "down " + com.xenowarriors.party.Duels.isKnockedOut(p) + " lent " + (com.xenowarriors.party.SenzuRevive.lent - lent0));
+        }), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (bean.get().isEmpty()) return;
+            var b = com.xenowarriors.bot.PartyBots.bots(p).stream().filter(x -> x.character() == CharacterType.SAM).findFirst().orElse(null);
+            if (b == null) return;
+            b.inventory.setItem(0, bean.get());
+            b.invulnerableTime = 0;
+            b.hurt(p.damageSources().generic(), 9999F);
+            PackTests.check("senzu: a bot with a bean eats it instead of going down", !b.downed() && b.getHealth() >= b.getMaxHealth() - 0.01F && com.xenowarriors.party.SenzuRevive.eating(b), "downed " + b.downed() + " hp " + b.getHealth());
+        }), 8));
+        l.add(new Step("senzu_bot", () -> {}, 3));
+        l.add(new Step(null, () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; PackTests.server(p -> { PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.CREATIVE); }); }, 30));
         // Ultima's Aniri outfit (the flashbacks), front and back, out of battle mode and in it
         l.add(new Step(null, () -> UiTest.character(CharacterType.ULTIMA), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(10);

@@ -578,6 +578,8 @@ public final class ModNetwork {
                 .encoder(RequestsPacket::encode).decoder(RequestsPacket::decode).consumerMainThread(RequestsPacket::handle).add();
         CHANNEL.messageBuilder(RequestActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(RequestActionPacket::encode).decoder(RequestActionPacket::decode).consumerMainThread(RequestActionPacket::handle).add();
+        CHANNEL.messageBuilder(SenzuPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)   // (eating a Senzu Bean instead of going down)
+                .encoder(SenzuPacket::encode).decoder(SenzuPacket::decode).consumerMainThread(SenzuPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

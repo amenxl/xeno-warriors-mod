@@ -40,6 +40,7 @@ public final class Busy {
                 || com.xenowarriors.client.mikiko.MikikoAnimations.attacking(p)
                 || AttackHooks.externalGuard.test(p)
                 || com.xenowarriors.client.party.PartyClient.knockedOut(p)
+                || com.xenowarriors.client.SenzuClient.active(p)
                 || com.xenowarriors.client.mikiko.CombatStance.wanted(p) != com.xenowarriors.client.mikiko.CombatStance.NONE   // on guard
                 || (efWeapon(p) && !DiscTracker.anyNear(p));
     }

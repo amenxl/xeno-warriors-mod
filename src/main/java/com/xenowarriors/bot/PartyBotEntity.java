@@ -1356,6 +1356,7 @@ public class PartyBotEntity extends PathfinderMob {
             if (BotSpar.inMatch(this)) { BotSpar.out(this); return; }
             if (sparring() && sparFoe != null) { PartyBotEntity f = level() instanceof ServerLevel sl && sl.getEntity(sparFoe) instanceof PartyBotEntity pf ? pf : null; BotSpar.endBots(this, f, f, owner(), "won"); return; }
             if (sparring()) { PartyBots.sparOver(this, false); return; }
+            if (com.xenowarriors.party.SenzuRevive.tryBot(this)) return;       // (a Senzu Bean in its bag: eats it and jumps back up)
             entityData.set(DOWNED, true);
             downedTicks = 0;
             setTarget(null);

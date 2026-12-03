@@ -37,7 +37,7 @@ public class BotAvatar extends RemotePlayer {
     }
 
     /** The same UUID as the bot's stand-in player on the server (see PartyBots.fake), or the bot's own for a display bot. */
-    static UUID uuidFor(PartyBotEntity b) {
+    public static UUID uuidFor(PartyBotEntity b) {
         return b.ownerId() == null ? b.getUUID() : UUID.nameUUIDFromBytes(("xwbot" + b.ownerId() + b.charKey()).getBytes());
     }
 

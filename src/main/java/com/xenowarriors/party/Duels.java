@@ -156,6 +156,7 @@ public final class Duels {
 
     /** Down instead of dead: 30 seconds for a party member to come and revive them. */
     private static void down(ServerPlayer p) {
+        if (SenzuRevive.tryPlayer(p)) return;                                  // (a Senzu Bean - theirs, or one a bot tosses them: up again at once)
         p.setHealth(1F);
         DOWNED.put(p.getUUID(), ALONE_TICKS);
         DOWNED_AT.put(p.getUUID(), p.position());
