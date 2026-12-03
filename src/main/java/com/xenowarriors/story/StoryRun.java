@@ -281,6 +281,7 @@ public final class StoryRun {
             p.sendSystemMessage(Component.literal(host.getGameProfile().getName() + " started \"" + m.title() + "\" - you're in their story.").withStyle(ChatFormatting.AQUA));
         }
         RUNS.put(r.host, r);
+        StoryAwards.start(r.host);                                              // (MVP and the other awards: counted from now)
         for (ServerPlayer p : players(host.server, r)) title(p, m.title(), StoryDefs.path(r.path) == null ? "" : StoryDefs.path(r.path).title());
         next(host.server, r);
     }
@@ -295,6 +296,7 @@ public final class StoryRun {
         r.diff = Story.difficulty(host);
         enter(host, r);
         RUNS.put(r.host, r);
+        StoryAwards.start(r.host);
         r.step = stepIndex - 1;
         next(host.server, r);
         return true;
@@ -739,12 +741,23 @@ public final class StoryRun {
         return e;
     }
 
-    /** Stronger with the mission's level and the party's size (and DragonMineZ power); bosses get a name and a boss-sized health pool. */
+    /** A story enemy's set level (EnemyScaling uses it instead of pulling toward the nearest player's): from the Karma Level the mission needs. */
+    public static final String FOE_LEVEL = "xw_story_lvl";
+    /** Karma Level per enemy level, and a boss's extra levels. */
+    public static final int KL_PER_LEVEL = 400, BOSS_LEVELS = 5;
+
+    static int foeLevel(Run r, StoryDefs.Spawn sp) {
+        int k = r.mission == null ? 0 : r.mission.karma();
+        return Math.max(1, k / KL_PER_LEVEL + 1) + (sp.boss() ? BOSS_LEVELS : 0);
+    }
+
+    /** Stronger with the mission's level and the party's size; bosses get a name and a boss-sized health pool. The enemies' level is set by the mission (not the party's power). */
     private static void prepare(Mob m, StoryDefs.Spawn sp, Run r, float dmz) {
         m.addTag(FOE_TAG);
         m.addTag("xw_pack");
         m.setPersistenceRequired();
         m.getPersistentData().putString("xw_story_run", r.host.toString());
+        if (!"dummy".equals(sp.e())) m.getPersistentData().putInt(FOE_LEVEL, foeLevel(r, sp));   // (a set level for the mission - not pulled toward the party's)
         int lvl = r.mission == null ? 1 : r.mission.lvl();
         var mh = m.getAttribute(Attributes.MAX_HEALTH);
         if (mh != null && !"dummy".equals(sp.e())) {
@@ -762,7 +775,6 @@ public final class StoryRun {
         }
         hard(m, sp.e());
         m.setHealth(m.getMaxHealth());
-        if (dmz > 1F && !"dummy".equals(sp.e())) com.xenowarriors.journey.JourneyWorld.scale(m, dmz);
         if (sp.name() != null) { m.setCustomName(Component.literal(sp.name()).withStyle(sp.boss() ? ChatFormatting.DARK_RED : ChatFormatting.WHITE)); m.setCustomNameVisible(true); }
         if (m instanceof net.minecraft.world.entity.animal.Wolf w) w.setRemainingPersistentAngerTime(20 * 120);
         if (m instanceof net.minecraft.world.entity.animal.PolarBear b) b.setRemainingPersistentAngerTime(20 * 120);
@@ -941,6 +953,7 @@ public final class StoryRun {
         r.phase = DONE;
         r.endAt = 60;
         clearFoes(s, r);
+        StoryAwards.award(s, r);                                                // (MVP / MVB, most damage taken, best healer: bonus XP)
         StoryDefs.Mission m = r.mission;
         for (ServerPlayer p : players(s, r)) {
             title(p, "MISSION COMPLETE", m.title());
@@ -980,6 +993,7 @@ public final class StoryRun {
         }
         for (UUID id : r.members) MEMBER.remove(id);
         RUNS.remove(r.host);
+        StoryAwards.drop(r.host);
         for (ServerPlayer p : players(s, r)) Story.sync(p);
         for (UUID id : new ArrayList<>(r.members)) { ServerPlayer p = s.getPlayerList().getPlayer(id); if (p != null) Story.sync(p); }
     }

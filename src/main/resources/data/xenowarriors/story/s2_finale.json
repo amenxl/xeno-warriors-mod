@@ -5,7 +5,7 @@
   "npcs": ["mikiko", "rhalix", "yuri", "ultima"],
   "missions": [
     {
-      "id": "e1", "title": "THE HANDS", "karma": 20000, "lvl": 14,
+      "id": "e1", "title": "THE HANDS", "karma": 36000, "lvl": 14,
       "desc": "No retries on the game over screen. Mikiko and Rhalix against Ultima, for the last time.",
       "steps": [
         {"type": "scene", "place": "gov_hall_breach", "npcs": ["mikiko", "rhalix", "ultima"], "lines": [
@@ -39,7 +39,7 @@
       "reward": {"money": 800, "bond": {"mikiko": 15, "rhalix": 15, "ultima": 15}}
     },
     {
-      "id": "e2", "title": "Angels, Demons and Gods", "karma": 20000, "lvl": 14,
+      "id": "e2", "title": "Angels, Demons and Gods", "karma": 36000, "lvl": 14,
       "desc": "Everyone regroups around Sintrie and Technica. Kyrie wants Sintrie. Mikiko is... not okay.",
       "steps": [
         {"type": "scene", "cine": true, "place": "gov_facility", "npcs": ["rhalix", "sam", "max", "technica", "kyrie", "mikiko"], "lines": [
@@ -56,7 +56,7 @@
       "reward": {"money": 600, "bond": {"kyrie": 10, "max": 10, "technica": 10}}
     },
     {
-      "id": "e3", "title": "Queen of Section 1", "karma": 20000, "lvl": 14,
+      "id": "e3", "title": "Queen of Section 1", "karma": 36000, "lvl": 14,
       "desc": "The Royal Council meets. Queen Lovery hasn't come back.",
       "steps": [
         {"type": "scene", "cine": true, "place": "royal_palace", "npcs": ["kyrie", "npc:council", "npc:koixea", "npc:sainea"], "lines": [
@@ -69,7 +69,7 @@
       "reward": {"money": 400, "bond": {"kyrie": 15}}
     },
     {
-      "id": "e4", "title": "A New Hideout", "karma": 20000, "lvl": 14,
+      "id": "e4", "title": "A New Hideout", "karma": 36000, "lvl": 14,
       "desc": "Five days later. The Sky Patrol moves into the Royal Capital - and Fox Girl has a cure for Mikiko.",
       "steps": [
         {"type": "scene", "place": "royal_capital", "npcs": ["sam", "max", "rhalix"], "lines": [

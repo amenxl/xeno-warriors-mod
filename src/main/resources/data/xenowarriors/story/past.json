@@ -5,7 +5,7 @@
   "npcs": ["yuri", "technica", "kyle"],
   "missions": [
     {
-      "id": "h1", "title": "Ava and Persephone", "karma": 9000, "lvl": 7,
+      "id": "h1", "title": "Ava and Persephone", "karma": 10000, "lvl": 7,
       "desc": "Year 90. Ava has the Aurora virus. Persephone is her only friend. A Government man has an offer.",
       "steps": [
         {"type": "scene", "place": "underclass_city", "npcs": ["ava", "persephone", "kyle"], "meet": ["ava", "persephone"], "lines": [
@@ -22,7 +22,7 @@
       "reward": {"money": 250, "bond": {"ava": 10, "persephone": 10}}
     },
     {
-      "id": "h2", "title": "The Tenjo Family", "karma": 9500, "lvl": 7,
+      "id": "h2", "title": "The Tenjo Family", "karma": 10500, "lvl": 7,
       "desc": "Year 90. Minta, Aniri and little Yuri Tenjo hide in a run-down house. Kyle and Technica are scanning for heat.",
       "steps": [
         {"type": "scene", "place": "tenjo_house", "npcs": ["npc:minta", "ultima", "yuri"], "meet": ["yuri"], "lines": [
@@ -54,7 +54,7 @@
       "reward": {"money": 300, "bond": {"yuri": 10, "technica": 5}}
     },
     {
-      "id": "h3", "title": "The Draft Test", "karma": 10000, "lvl": 8,
+      "id": "h3", "title": "The Draft Test", "karma": 11000, "lvl": 8,
       "desc": "Year 95. Yuri Tenjo, caught trespassing at F1, takes the Government's drafting exam.",
       "steps": [
         {"type": "scene", "place": "gov_facility", "npcs": ["npc:examiner", "yuri"], "lines": [
@@ -74,7 +74,7 @@
       "reward": {"money": 300, "bond": {"yuri": 10}}
     },
     {
-      "id": "h4", "title": "Gracie and Euphoria", "karma": 10500, "lvl": 8,
+      "id": "h4", "title": "Gracie and Euphoria", "karma": 11500, "lvl": 8,
       "desc": "Yuri has locked herself in C1 with her brother for a month. Two girls are camping outside her door.",
       "steps": [
         {"type": "scene", "place": "lab_hallway", "npcs": ["npc:gracie", "npc:euphoria", "technica", "max"], "lines": [
@@ -101,7 +101,7 @@
       "reward": {"money": 300, "bond": {"yuri": 10}}
     },
     {
-      "id": "h5", "title": "The Day F2 Fell", "karma": 11000, "lvl": 9,
+      "id": "h5", "title": "The Day F2 Fell", "karma": 12500, "lvl": 9,
       "desc": "Year 95. Yuri finishes her brother's upgrades. Kyle has other plans for him.",
       "steps": [
         {"type": "scene", "cine": true, "place": "lab_hallway", "npcs": ["yuri", "ultima"], "lines": [
@@ -120,7 +120,7 @@
       "reward": {"money": 350, "bond": {"yuri": 15}}
     },
     {
-      "id": "h6", "title": "God Loves Us", "karma": 11500, "lvl": 9, "extra": true,
+      "id": "h6", "title": "God Loves Us", "karma": 13000, "lvl": 9, "extra": true,
       "desc": "A quiet night at Yuri's HQ, before the last fight with Ultima.",
       "steps": [
         {"type": "scene", "cine": true, "place": "lab_hallway", "npcs": ["yuri", "mikiko"], "lines": [

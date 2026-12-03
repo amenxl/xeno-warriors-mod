@@ -99,7 +99,7 @@
       "reward": {"money": 250, "bond": {"mikiko": 15}}
     },
     {
-      "id": "m5", "title": "The Elementalist School", "karma": 4500, "lvl": 4,
+      "id": "m5", "title": "The Elementalist School", "karma": 5500, "lvl": 4,
       "desc": "First day of class. The teachers are... ghosts?",
       "steps": [
         {"type": "scene", "place": "school", "npcs": ["mikiko", "zane", "npc:henery"], "lines": [
@@ -119,7 +119,7 @@
       "reward": {"money": 200, "bond": {"zane": 10, "mikiko": 5}}
     },
     {
-      "id": "m6", "title": "The Haunted Halls", "karma": 5500, "lvl": 5, "extra": true,
+      "id": "m6", "title": "The Haunted Halls", "karma": 6500, "lvl": 5, "extra": true,
       "desc": "Something real is hiding behind the school's fake ghosts.",
       "steps": [
         {"type": "scene", "place": "school", "npcs": ["zane"], "lines": [
@@ -138,7 +138,7 @@
       "reward": {"money": 250, "bond": {"zane": 15}}
     },
     {
-      "id": "m7", "title": "A New Hekublade", "karma": 6500, "lvl": 6,
+      "id": "m7", "title": "A New Hekublade", "karma": 8500, "lvl": 6,
       "desc": "A powerful man is coming for the village. Mikiko needs his blade - and Rhalix.",
       "steps": [
         {"type": "scene", "cine": true, "place": "farm", "npcs": ["mikiko", "fox_girl"], "lines": [

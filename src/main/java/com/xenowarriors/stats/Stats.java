@@ -99,7 +99,8 @@ public final class Stats {
     /** Adds XP and handles level ups (with a notification). */
     public static void addXp(ServerPlayer player, Stat stat, float gained) {
         if (gained <= 0 || player.isCreative() || player.isSpectator()) return;
-        final float amount = gained * com.xenowarriors.race.RacePassives.expMult(player);   // (Humans: +10%)
+        final float amount = gained * com.xenowarriors.race.RacePassives.expMult(player)   // (Humans: +10%)
+                * com.xenowarriors.story.StoryAwards.diffXp(player);                          // (a story mission on a harder difficulty: more)
         int before = characterLevel(player);
         player.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> {
             int i = stat.ordinal();

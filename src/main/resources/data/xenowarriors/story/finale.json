@@ -6,7 +6,7 @@
   "npcs": [],
   "missions": [
     {
-      "id": "f1", "title": "The Ultimate Weapon", "karma": 15000, "lvl": 10,
+      "id": "f1", "title": "The Ultimate Weapon", "karma": 18000, "lvl": 10,
       "desc": "Year 100. A Government car pulls up beside the Xeno Warriors.",
       "steps": [
         {"type": "scene", "place": "village_city", "npcs": ["mikiko", "rhalix"], "lines": [

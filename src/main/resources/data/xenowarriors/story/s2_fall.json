@@ -5,7 +5,7 @@
   "npcs": ["yuri", "mikiko", "rhalix", "zane"],
   "missions": [
     {
-      "id": "f1", "title": "The Antivirus", "karma": 16000, "lvl": 11,
+      "id": "f1", "title": "The Antivirus", "karma": 27000, "lvl": 11,
       "desc": "The antivirus is done - in Mikiko's red bracelet. Ultima is sitting on top of the Gov hideout, waiting.",
       "steps": [
         {"type": "scene", "place": "lab_hallway", "npcs": ["yuri", "mikiko", "rhalix"], "lines": [
@@ -34,7 +34,7 @@
       "reward": {"money": 450, "bond": {"mikiko": 5, "rhalix": 5, "yuri": 5}}
     },
     {
-      "id": "f2", "title": "Kyle's Present", "karma": 17000, "lvl": 11,
+      "id": "f2", "title": "Kyle's Present", "karma": 28000, "lvl": 11,
       "desc": "The whole team storms Kyle's lab. Ultima has left Mikiko a present ahead.",
       "steps": [
         {"type": "scene", "place": "kyle_office", "npcs": ["kyle", "mikiko", "rhalix", "sam", "max"], "lines": [
@@ -67,7 +67,7 @@
       "reward": {"money": 500, "bond": {"rhalix": 10, "zane": 5}}
     },
     {
-      "id": "f3", "title": "The Unbreakable Corruption", "karma": 18000, "lvl": 12,
+      "id": "f3", "title": "The Unbreakable Corruption", "karma": 30500, "lvl": 12,
       "desc": "Corrupted Mikiko overpowers Ultima, sees through Kyle's invisibility - and won't stop.",
       "steps": [
         {"type": "scene", "place": "gov_hall", "npcs": ["mikiko:corrupted", "ultima", "rhalix"], "lines": [

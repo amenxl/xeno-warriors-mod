@@ -6,7 +6,7 @@
   "npcs": ["senju", "logan", "keita", "kill", "persephone"],
   "missions": [
     {
-      "id": "s1", "title": "Recruit", "karma": 7000, "lvl": 6,
+      "id": "s1", "title": "Recruit", "karma": 9500, "lvl": 6,
       "desc": "Weeks before the Sky Patrol ever heard of them, the Sky Rebellion takes in a new member.",
       "steps": [
         {"type": "scene", "cine": true, "place": "sr_hideout", "npcs": ["senju", "logan", "keita", "kill", "ava", "persephone"], "meet": ["senju", "logan", "keita", "kill", "ava", "persephone"], "lines": [
@@ -24,7 +24,7 @@
       "reward": {"money": 150, "bond": {"logan": 5, "keita": 5, "kill": 5, "ava": 5, "persephone": 5}}
     },
     {
-      "id": "s2", "title": "The Capital Falls", "karma": 7500, "lvl": 7,
+      "id": "s2", "title": "The Capital Falls", "karma": 10000, "lvl": 7,
       "desc": "Help Logan and Keita take full control of the Royal Capital.",
       "steps": [
         {"type": "fight", "place": "royal_capital", "obj": "Take the Royal Capital: beat the knights loyal to the Royals", "allies": ["logan", "keita"], "waves": [
@@ -47,7 +47,7 @@
       "reward": {"money": 250, "bond": {"logan": 10, "keita": 10}}
     },
     {
-      "id": "s3", "title": "Portal Practice", "karma": 8500, "lvl": 7, "extra": true,
+      "id": "s3", "title": "Portal Practice", "karma": 11000, "lvl": 7, "extra": true,
       "desc": "Kill shows you Aurora's room and portal tech - by throwing you into it.",
       "steps": [
         {"type": "scene", "place": "aurora_street", "npcs": ["kill"], "lines": [
@@ -65,7 +65,7 @@
       "reward": {"money": 200, "bond": {"kill": 15}}
     },
     {
-      "id": "s4", "title": "A New Captain", "karma": 9500, "lvl": 8,
+      "id": "s4", "title": "A New Captain", "karma": 12000, "lvl": 8,
       "desc": "Ava is gone. The hideout is burned. Lexy - Persephone - walks in.",
       "steps": [
         {"type": "scene", "cine": true, "place": "sr_hideout", "npcs": ["senju", "kill", "lexy:persephone"], "lines": [
@@ -87,7 +87,7 @@
       "reward": {"money": 300, "bond": {"persephone": 15, "kill": 5, "senju": 10}}
     },
     {
-      "id": "s5", "title": "Betrayal", "karma": 11000, "lvl": 9,
+      "id": "s5", "title": "Betrayal", "karma": 14500, "lvl": 9,
       "desc": "\"Betraying the Government is our next step to greatness.\"",
       "steps": [
         {"type": "scene", "place": "sr_hideout", "npcs": ["senju", "logan", "keita", "kill", "lexy:persephone"], "lines": [

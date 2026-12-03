@@ -6,7 +6,7 @@
   "npcs": ["kyle", "max", "technica", "yuri"],
   "missions": [
     {
-      "id": "g1", "title": "C3, Year 95", "karma": 7000, "lvl": 6,
+      "id": "g1", "title": "C3, Year 95", "karma": 9500, "lvl": 6,
       "desc": "Five years ago. A Government facility in the city of Aurora. Your first day in C3.",
       "steps": [
         {"type": "scene", "cine": true, "place": "gov_facility", "npcs": ["max", "technica", "kyle"], "meet": ["max", "technica", "kyle"], "skyBond": {"kyle": 20}, "lines": [
@@ -33,7 +33,7 @@
       "reward": {"money": 150, "bond": {"technica": 10, "max": 10}}
     },
     {
-      "id": "g2", "title": "Escape Keys", "karma": 7500, "lvl": 7,
+      "id": "g2", "title": "Escape Keys", "karma": 10000, "lvl": 7,
       "desc": "Technica secretly gives the gas patients a way out. Help her hand out the keys.",
       "steps": [
         {"type": "scene", "place": "gov_facility", "npcs": ["technica", "max"], "lines": [
@@ -59,7 +59,7 @@
       "reward": {"money": 250, "bond": {"technica": 15, "max": 10}}
     },
     {
-      "id": "g3", "title": "Kyle's Errand", "karma": 8500, "lvl": 7, "extra": true,
+      "id": "g3", "title": "Kyle's Errand", "karma": 11000, "lvl": 7, "extra": true,
       "desc": "Kyle needs test data from C2's modified soldiers. He asked for you specifically.",
       "steps": [
         {"type": "scene", "place": "gov_facility", "npcs": ["kyle"], "lines": [
@@ -76,7 +76,7 @@
       "reward": {"money": 250, "bond": {"kyle": 15}}
     },
     {
-      "id": "g4", "title": "Project Ultima", "karma": 9500, "lvl": 8,
+      "id": "g4", "title": "Project Ultima", "karma": 12500, "lvl": 8,
       "desc": "Security alert x10. Project Ultima has broken out.",
       "steps": [
         {"type": "scene", "cine": true, "place": "gov_facility", "npcs": ["technica", "max"], "lines": [

@@ -164,7 +164,7 @@
       "reward": {"money": 200, "bond": {"rhalix": 5, "sam": 5, "max": 5, "kyrie": 10}}
     },
     {
-      "id": "r5", "title": "Kyrie (Ava)", "karma": 4500, "lvl": 4,
+      "id": "r5", "title": "Kyrie (Ava)", "karma": 5500, "lvl": 4,
       "desc": "The SR got to Kyrie first. Up on the palace balcony, something is wrong with her.",
       "steps": [
         {"type": "scene", "place": "palace_balcony", "npcs": ["sam", "max", "kyrie:ava"], "lines": [
@@ -198,7 +198,7 @@
       "reward": {"money": 300, "bond": {"rhalix": 10, "sam": 10, "kyrie": 15, "max": 10}}
     },
     {
-      "id": "r6", "title": "A New Hideout", "karma": 5500, "lvl": 5, "extra": true,
+      "id": "r6", "title": "A New Hideout", "karma": 6500, "lvl": 5, "extra": true,
       "desc": "Kyrie paid the SP 70,000. Time for a new hideout - if the Sky Haters let you.",
       "steps": [
         {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "sam", "max"], "lines": [
@@ -220,7 +220,7 @@
       "reward": {"money": 250, "bond": {"max": 15, "sam": 10}}
     },
     {
-      "id": "r7", "title": "The Xeno Warriors Reunite", "karma": 6500, "lvl": 6,
+      "id": "r7", "title": "The Xeno Warriors Reunite", "karma": 8500, "lvl": 6,
       "desc": "A government weapon is heading for the Mountain Village. Rhalix goes to find Mikiko.",
       "steps": [
         {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "sam", "max"], "lines": [

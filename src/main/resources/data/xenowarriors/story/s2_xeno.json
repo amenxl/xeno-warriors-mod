@@ -5,7 +5,7 @@
   "npcs": ["mikiko", "rhalix", "yuri"],
   "missions": [
     {
-      "id": "x1", "title": "Xeno Warriors vs Ultima", "karma": 12000, "lvl": 8,
+      "id": "x1", "title": "Xeno Warriors vs Ultima", "karma": 20000, "lvl": 8,
       "desc": "The Highway of Broken Dreams. Ultima reads every move before you make it.",
       "steps": [
         {"type": "scene", "place": "battlefield", "npcs": ["mikiko", "rhalix", "ultima"], "lines": [
@@ -42,7 +42,7 @@
       "reward": {"money": 400, "bond": {"mikiko": 10, "rhalix": 10}}
     },
     {
-      "id": "x2", "title": "The Gov Hideout", "karma": 13000, "lvl": 8,
+      "id": "x2", "title": "The Gov Hideout", "karma": 21000, "lvl": 8,
       "desc": "Rhalix is in a healing pod. The Government wants Ultima's sister - and a lieutenant named Kyle wants Rhalix.",
       "steps": [
         {"type": "scene", "place": "gov_facility", "npcs": ["mikiko", "npc:hannah", "kyle"], "lines": [
@@ -77,7 +77,7 @@
       "reward": {"money": 400, "bond": {"sam": 5, "max": 5}}
     },
     {
-      "id": "x3", "title": "Finding Yuri", "karma": 13500, "lvl": 9,
+      "id": "x3", "title": "Finding Yuri", "karma": 21500, "lvl": 9,
       "desc": "Aurora is crawling with Government patrols. Somewhere in it is the girl who built Ultima.",
       "steps": [
         {"type": "fight", "place": "aurora_street", "obj": "Search Aurora for Yuri (past the Gov patrols)", "allies": ["rhalix", "sam", "max"], "waves": [
@@ -103,7 +103,7 @@
       "reward": {"money": 450, "bond": {"yuri": 10}}
     },
     {
-      "id": "x4", "title": "VR Training", "karma": 14000, "lvl": 9,
+      "id": "x4", "title": "VR Training", "karma": 22000, "lvl": 9,
       "desc": "Yuri's HQ: an antivirus a month away, and a VR room with an exact copy of her brother.",
       "steps": [
         {"type": "scene", "place": "lab_hallway", "npcs": ["yuri", "mikiko", "rhalix"], "lines": [
@@ -131,7 +131,7 @@
       "reward": {"money": 450, "bond": {"yuri": 10, "mikiko": 5, "rhalix": 5}}
     },
     {
-      "id": "x5", "title": "Learning to Fly", "karma": 14500, "lvl": 9, "extra": true,
+      "id": "x5", "title": "Learning to Fly", "karma": 22500, "lvl": 9, "extra": true,
       "desc": "Rhalix teaches Mikiko to fight in the air. Yuri's cameras show the Gov hideout - and an alarm.",
       "steps": [
         {"type": "scene", "place": "vr_room", "npcs": ["yuri", "mikiko", "rhalix"], "lines": [
@@ -155,7 +155,7 @@
       "reward": {"money": 350, "bond": {"rhalix": 10}}
     },
     {
-      "id": "x6", "title": "A Visitor in the Rain", "karma": 15000, "lvl": 10, "extra": true,
+      "id": "x6", "title": "A Visitor in the Rain", "karma": 24500, "lvl": 10, "extra": true,
       "desc": "Mikiko goes out for some air. Someone on the rooftops is using his old voice.",
       "steps": [
         {"type": "scene", "cine": true, "place": "aurora_mall", "npcs": ["mikiko", "npc:mimicry"], "lines": [
@@ -173,7 +173,7 @@
       "reward": {"money": 300, "bond": {"mikiko": 10}}
     },
     {
-      "id": "x7", "title": "Soul Splitter", "karma": 15500, "lvl": 10,
+      "id": "x7", "title": "Soul Splitter", "karma": 26000, "lvl": 10,
       "desc": "The Gov hideout went dark. Rhalix meditates every night. One week left on the antivirus.",
       "steps": [
         {"type": "scene", "place": "lab_hallway", "npcs": ["yuri", "mikiko", "rhalix"], "lines": [

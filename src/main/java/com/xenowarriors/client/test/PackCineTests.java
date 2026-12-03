@@ -51,6 +51,20 @@ final class PackCineTests {
             PackTests.check("cine: holding Backspace skips it (your camera's back)", !StoryCinematic.active() && StoryCinematic.skipped >= 1
                     && mc.options.getCameraType() == CameraType.FIRST_PERSON, "active " + StoryCinematic.active() + " skipped " + StoryCinematic.skipped + " cam " + mc.options.getCameraType());
         }, 3));
+        // the mission's awards: MVP (you) with bonus XP; story enemies have the mission's set level
+        l.add(new Step("cine_awards", () -> PackTests.server(p -> {
+            var foes = StoryRun.testFoes(p);
+            int lv = foes.isEmpty() ? -1 : com.xenowarriors.scaling.EnemyScaling.level(foes.get(0));
+            com.xenowarriors.story.StoryAwards.addForTest(p, p, "dealt", 500F);
+            com.xenowarriors.story.StoryAwards.addForTest(p, p, "taken", 40F);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            com.xenowarriors.story.StoryAwards.awardForTest(p);
+            PackTests.check("awards: MVP and Most Damage Taken, with bonus XP", "Sam".equals(com.xenowarriors.story.StoryAwards.LAST.get("MVP"))
+                    && com.xenowarriors.story.StoryAwards.LAST.containsKey("Most Damage Taken") && com.xenowarriors.story.StoryAwards.lastXp > 0,
+                    "" + com.xenowarriors.story.StoryAwards.LAST + " xp " + com.xenowarriors.story.StoryAwards.lastXp);
+            PackTests.log("story foe level " + lv + " (foes " + foes.size() + ")");
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        }), 5));
         l.add(new Step(null, () -> { mc.setScreen(null); StoryRun.testCine = false; PackTests.server(p -> StoryRun.quit(p, null)); }, 40));
         l.add(new Step(null, () -> PackTests.check("cine: everything's back after (HUD, camera)", !StoryCinematic.active() && !mc.options.hideGui
                 && mc.options.getCameraType() == CameraType.FIRST_PERSON, "hide " + mc.options.hideGui + " cam " + mc.options.getCameraType()), 3));

@@ -5,7 +5,7 @@
   "npcs": ["kaeru", "mikiko", "fox_girl"],
   "missions": [
     {
-      "id": "b1", "title": "Inside the Hekublade", "karma": 18500, "lvl": 12,
+      "id": "b1", "title": "Inside the Hekublade", "karma": 31000, "lvl": 12,
       "desc": "Mikiko's heart has stopped. His soul lands somewhere quiet - and someone there is very annoyed about it.",
       "steps": [
         {"type": "scene", "place": "night_sky", "npcs": ["mikiko", "kaeru"], "meet": ["kaeru"], "lines": [
@@ -32,7 +32,7 @@
       "reward": {"money": 500, "bond": {"kaeru": 15, "mikiko": 5}}
     },
     {
-      "id": "b2", "title": "Catch Kyle", "karma": 19000, "lvl": 12,
+      "id": "b2", "title": "Catch Kyle", "karma": 32000, "lvl": 12,
       "desc": "Without Kaeru inside, the Hekublade is an empty shell - and Kyle has it. Follow her nose.",
       "steps": [
         {"type": "scene", "place": "lab_hallway", "npcs": ["kaeru", "mikiko"], "lines": [
@@ -56,7 +56,7 @@
       "reward": {"money": 450, "bond": {"kaeru": 10}}
     },
     {
-      "id": "b3", "title": "Lunar", "karma": 19500, "lvl": 13,
+      "id": "b3", "title": "Lunar", "karma": 34000, "lvl": 13,
       "desc": "Rhalix's nights of meditating were trials: butterflies, ice, and the memories he lost. Under the moon, he's someone calmer.",
       "steps": [
         {"type": "scene", "place": "night_sky", "npcs": ["rhalix"], "lines": [

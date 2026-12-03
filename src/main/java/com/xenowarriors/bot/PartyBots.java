@@ -418,9 +418,10 @@ public final class PartyBots {
     }
 
     /** XP the bot earns goes to the owner's saved stats for that character (so switching to it keeps the level). */
-    public static void addXp(PartyBotEntity b, Stat stat, float amount) {
+    public static void addXp(PartyBotEntity b, Stat stat, float gained) {
         ServerPlayer o = b.owner();
-        if (o == null || amount <= 0) return;
+        if (o == null || gained <= 0) return;
+        final float amount = gained * com.xenowarriors.story.StoryAwards.diffXp(o);          // (a story mission on a harder difficulty: more)
         String key = b.charKey();
         o.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> {
             if (d.playing(key)) return;                                              // you're playing it yourself

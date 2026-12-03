@@ -5,7 +5,7 @@
   "npcs": ["zack", "kaitlyn", "aioni"],
   "missions": [
     {
-      "id": "d1", "title": "Year 95: New Homes", "karma": 17000, "lvl": 11,
+      "id": "d1", "title": "Year 95: New Homes", "karma": 29000, "lvl": 11,
       "desc": "Five years ago. The gas patients wake up as demons, and Kyle shows them to their new homes.",
       "steps": [
         {"type": "scene", "place": "underclass_city", "npcs": ["kyle", "zack", "kaitlyn", "ava", "persephone", "npc:barry"], "meet": ["zack", "kaitlyn", "ava", "persephone"], "lines": [
@@ -35,7 +35,7 @@
       "reward": {"money": 450, "bond": {"zack": 10, "kaitlyn": 10}}
     },
     {
-      "id": "d2", "title": "Demon's Eye", "karma": 18500, "lvl": 12,
+      "id": "d2", "title": "Demon's Eye", "karma": 31000, "lvl": 12,
       "desc": "Today. Two floors under the fight with Ultima, Zack finally finds Kyle.",
       "steps": [
         {"type": "scene", "cine": true, "place": "kyle_office", "npcs": ["zack", "kyle"], "lines": [
@@ -59,7 +59,7 @@
       "reward": {"money": 500, "bond": {"zack": 10, "aioni": 10}}
     },
     {
-      "id": "d3", "title": "The Akuma Squad", "karma": 19000, "lvl": 12, "extra": true,
+      "id": "d3", "title": "The Akuma Squad", "karma": 32000, "lvl": 12, "extra": true,
       "desc": "Back at the hideout, Ai Oni needs to hear about a KA that steals KAs.",
       "steps": [
         {"type": "scene", "place": "akuma_hq", "npcs": ["aioni", "zack", "kaitlyn"], "lines": [

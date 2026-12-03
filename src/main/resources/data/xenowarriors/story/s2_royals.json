@@ -5,7 +5,7 @@
   "npcs": ["kyrie", "athrea", "ranrea"],
   "missions": [
     {
-      "id": "q1", "title": "The Royal Sisters", "karma": 16000, "lvl": 11,
+      "id": "q1", "title": "The Royal Sisters", "karma": 27000, "lvl": 11,
       "desc": "Kyrie, Atherea and Ranrea go after the Sky Rebellion - to bring Kyrie's mother home.",
       "steps": [
         {"type": "scene", "place": "kyrie_room", "npcs": ["kyrie", "athrea", "ranrea"], "lines": [
@@ -25,7 +25,7 @@
       "reward": {"money": 400, "bond": {"kyrie": 10, "athrea": 10, "ranrea": 10}}
     },
     {
-      "id": "q2", "title": "The Bait Hideout", "karma": 17000, "lvl": 11,
+      "id": "q2", "title": "The Bait Hideout", "karma": 28000, "lvl": 11,
       "desc": "SR sends Persephone - in Lexy's body - to say hi. Then Logan.",
       "steps": [
         {"type": "scene", "place": "sr_hideout", "npcs": ["lexy:persephone", "kyrie", "athrea", "ranrea"], "lines": [
@@ -59,7 +59,7 @@
       "reward": {"money": 500, "bond": {"kyrie": 10, "zack": 10}}
     },
     {
-      "id": "q3", "title": "Meanwhile, at the Keepers' Palace", "karma": 17500, "lvl": 11, "extra": true,
+      "id": "q3", "title": "Meanwhile, at the Keepers' Palace", "karma": 29000, "lvl": 11, "extra": true,
       "desc": "Duo's Keepers - Chase, Mimicry, the Seedling King, the Tree Demon and the old Fox King. And a visitor with a sleeping giant.",
       "steps": [
         {"type": "scene", "place": "keepers_palace", "npcs": ["chase", "npc:mimicry", "npc:seedling", "npc:old_fox_king"], "lines": [

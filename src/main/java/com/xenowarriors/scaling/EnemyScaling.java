@@ -94,6 +94,13 @@ public final class EnemyScaling {
         // spread: 30% weaker, 55% close, 15% tougher
         float roll = r.nextFloat();
         float pull = roll < 0.3F ? 0.35F + r.nextFloat() * 0.3F : roll < 0.85F ? 0.7F + r.nextFloat() * 0.3F : 1.0F + r.nextFloat() * 0.25F;
+        var tag0 = m.getPersistentData();
+        if (tag0.contains(com.xenowarriors.story.StoryRun.FOE_LEVEL)) {      // a story mission's enemy: its set level, whoever's in the party
+            int sl = tag0.getInt(com.xenowarriors.story.StoryRun.FOE_LEVEL);
+            tag0.putInt(LVL, sl);                                            // (its strength is the mission's own - StoryRun.prepare: no level modifiers on top, as before)
+            ModNetwork.sendToTrackingEntityAndSelf(new EnemyLevelPacket(m.getId(), sl), m);
+            return;
+        }
         // Journey, Tower and VR enemies are scaled by their mode alone (stacking this on top made Easy impossible, more so with DragonMineZ)
         var tag = m.getPersistentData();
         if (tag.getBoolean("xw_journey") || tag.getBoolean("xw_tower") || com.xenowarriors.modes.ModeRules.arena(level)) {

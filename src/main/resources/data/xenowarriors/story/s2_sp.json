@@ -5,7 +5,7 @@
   "npcs": ["sam", "max", "kyle"],
   "missions": [
     {
-      "id": "p1", "title": "Back in the Gov", "karma": 13000, "lvl": 8,
+      "id": "p1", "title": "Back in the Gov", "karma": 21000, "lvl": 8,
       "desc": "Sam and Max follow 3523 into the Government's hideout - and to Kyle.",
       "steps": [
         {"type": "scene", "place": "gov_facility", "npcs": ["sam", "max", "npc:hannah"], "lines": [
@@ -26,7 +26,7 @@
       "reward": {"money": 400, "bond": {"max": 10, "sam": 5}}
     },
     {
-      "id": "p2", "title": "Training at F3", "karma": 14000, "lvl": 9,
+      "id": "p2", "title": "Training at F3", "karma": 22000, "lvl": 9,
       "desc": "A week of training in the Gov hideout. 3523 is starting to warm up.",
       "steps": [
         {"type": "fight", "place": "gov_facility", "obj": "Spar with the Gov's training squad", "allies": ["sam", "max"], "waves": [
@@ -44,7 +44,7 @@
       "reward": {"money": 350, "bond": {"sam": 5, "max": 5}}
     },
     {
-      "id": "p3", "title": "Psychotic Time Bomb", "karma": 15000, "lvl": 10,
+      "id": "p3", "title": "Psychotic Time Bomb", "karma": 23000, "lvl": 10,
       "desc": "Ultima walks the halls of F3. Sam and Sintrie are in his way.",
       "steps": [
         {"type": "scene", "cine": true, "place": "gov_facility", "npcs": ["sam", "max", "ultima"], "lines": [
@@ -70,7 +70,7 @@
       "reward": {"money": 450, "bond": {"sam": 10, "max": 10}}
     },
     {
-      "id": "p4", "title": "The Corpse in the Pod", "karma": 16500, "lvl": 11,
+      "id": "p4", "title": "The Corpse in the Pod", "karma": 25500, "lvl": 11,
       "desc": "Kyle's project is finished. Sintrie knows the face.",
       "steps": [
         {"type": "scene", "place": "kyle_office", "npcs": ["kyle", "max", "sam", "technica"], "lines": [
