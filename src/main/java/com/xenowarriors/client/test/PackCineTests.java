@@ -69,6 +69,7 @@ final class PackCineTests {
         l.add(new Step(null, () -> PackTests.check("cine: everything's back after (HUD, camera)", !StoryCinematic.active() && !mc.options.hideGui
                 && mc.options.getCameraType() == CameraType.FIRST_PERSON, "hide " + mc.options.hideGui + " cam " + mc.options.getCameraType()), 3));
         // Rage
+        l.add(new Step(null, () -> { PackTests.log("rage: starting, screen " + mc.screen); mc.setScreen(null); }, 40));   // (a pause screen would hold the server)
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); EfRage.resetForTest(p);
             var a = PackTests.husk(p, 2, 0); var b = PackTests.husk(p, -2, 0);
@@ -77,10 +78,11 @@ final class PackCineTests {
             p.invulnerableTime = 0;
             boolean h2 = p.hurt(p.damageSources().mobAttack(b), 1F);
             PackTests.log("rage hits " + h1 + " " + h2 + " creative " + p.isCreative() + " rages " + EfRage.rages);
-        }), 10));
+        }), 30));
         l.add(new Step("rage", () -> PackTests.server(p -> {
             PackTests.check("rage: hit by two at once", EfRage.raging(p) && EfRage.cooldownLeft(p) > EfRage.COOLDOWN_TICKS, "raging " + EfRage.raging(p) + " cool " + EfRage.cooldownLeft(p) + " rages " + EfRage.rages);
             PackTests.clear(p); p.setHealth(p.getMaxHealth());
         }), 3));
+        l.add(new Step(null, () -> PackTests.log("rage: done"), 60));
     }
 }
