@@ -128,6 +128,17 @@ public class StoryDialogueScreen extends Screen {
         }
     }
 
+    /** A picture for the name a line's speaker goes by ("Aniri Tenjo" -> textures/gui/story/portrait_aniri.png), if there is one. */
+    private ResourceLocation named(CompoundTag l) {
+        if (!l.contains("n")) return null;
+        String n = l.getString("n").trim().toLowerCase(java.util.Locale.ROOT);
+        int sp = n.indexOf(' ');
+        if (sp > 0) n = n.substring(0, sp);
+        if (n.isEmpty() || !n.chars().allMatch(c -> c >= 'a' && c <= 'z')) return null;
+        ResourceLocation r = com.xenowarriors.XenoWarriors.id("textures/gui/story/portrait_" + n + ".png");
+        return minecraft.getResourceManager().getResource(r).isPresent() ? r : null;
+    }
+
     private String speakerName(CompoundTag l) {
         if (l.contains("n")) return l.getString("n");
         String s = l.getString("s");
@@ -172,7 +183,9 @@ public class StoryDialogueScreen extends Screen {
         if (!narr) {
             int ps = 58, px = bx + 8, py = by + 8;
             ResourceLocation pr = t != CharacterType.NONE && t != CharacterType.YOU ? com.xenowarriors.XenoWarriors.id("textures/gui/hud/portrait_" + t.getId() + (body != null ? "_possessed" : "") + "_normal.png") : null;
-            if (pr != null && minecraft.getResourceManager().getResource(pr).isPresent()) g.blit(pr, px, py, 0, 0, ps, ps, ps, ps);
+            ResourceLocation named = named(l);                                    // (someone shown by another name with a picture of their own: Aniri, before he was Ultima)
+            if (named != null) g.blit(named, px, py, 0, 0, ps, ps, ps, ps);
+            else if (pr != null && minecraft.getResourceManager().getResource(pr).isPresent()) g.blit(pr, px, py, 0, 0, ps, ps, ps, ps);
             else if (t != CharacterType.NONE) com.xenowarriors.client.journey.JourneyScreen.face(g, t, px, py, ps);
             else if (minecraft.getResourceManager().getResource(com.xenowarriors.XenoWarriors.id("textures/gui/story/portrait_" + s + ".png")).isPresent())   // (someone who isn't a character: Henery)
                 g.blit(com.xenowarriors.XenoWarriors.id("textures/gui/story/portrait_" + s + ".png"), px, py, 0, 0, ps, ps, ps, ps);

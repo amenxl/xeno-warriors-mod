@@ -123,6 +123,7 @@ final class PackRaceTests {
         // Fox Kin you make: Kitsune I -> II -> III replace each other; Kitsune IV holds the target 3 s
         net.minecraft.world.entity.monster.Zombie[] dummy = {null};
         double[] zAt = new double[3];
+        float[] hp0 = {0F};
         l.add(new Step(null, () -> PackTests.server(p -> {
             YouSlot s = make(p, 4, "Vix", Race.FOX_KIN, Element.FIRE);
             var pool = com.xenowarriors.skill.SkillPool.of(p);
@@ -150,6 +151,7 @@ final class PackRaceTests {
             p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0F, 10F);
         }), 10));
         l.add(new Step(null, () -> PackTests.server(p -> {
+            if (dummy[0] != null) hp0[0] = dummy[0].getHealth();                 // (its health right before: other systems scale a fresh mob's)
             boolean used = new com.xenowarriors.you.YouSkillSet.KitsuneFinal().use(p);
             PackTests.check("fox kin kitsune IV: used on the zombie", used, "");
         }), 12));
@@ -158,8 +160,9 @@ final class PackRaceTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             var z = dummy[0];
             double moved = z == null ? 99 : Math.hypot(z.getX() - zAt[0], z.getZ() - zAt[1]);
-            PackTests.check("fox kin kitsune IV: big damage, and the target can't move", z != null && 400 - z.getHealth() >= 40 && moved < 0.5 && com.xenowarriors.you.YouSkillSet.KitsuneFinal.held > 0,
-                    "dealt " + (z == null ? -1 : Math.round(400 - z.getHealth())) + " moved " + String.format(java.util.Locale.ROOT, "%.2f", moved));
+            PackTests.check("fox kin kitsune IV: big damage, and the target can't move", z != null && hp0[0] - z.getHealth() >= 40 && moved < 0.5 && com.xenowarriors.you.YouSkillSet.KitsuneFinal.held > 0,
+                    "dealt " + (z == null ? -1 : Math.round(hp0[0] - z.getHealth())) + " of " + Math.round(hp0[0]) + " moved " + String.format(java.util.Locale.ROOT, "%.2f", moved) + " held " + com.xenowarriors.you.YouSkillSet.KitsuneFinal.held
+                    + " max " + (z == null ? -1 : Math.round(z.getMaxHealth())) + " hurt " + (z == null ? -1 : z.getLastHurtByMob() == p ? 1 : 0));
             if (z != null) z.discard();
         }), 3));
 
@@ -175,7 +178,7 @@ final class PackRaceTests {
             z.moveTo(p.getX() + 4, p.getY(), p.getZ() + 4, 0, 0); z.setNoAi(true); z.addTag("xw_pack");
             p.serverLevel().addFreshEntity(z);
         }), 20));
-        l.add(new Step(null, () -> mc.options.keyShift.setDown(true), 10));
+        l.add(new Step(null, () -> { mc.options.keyShift.setDown(true); com.xenowarriors.client.RaceClient.testSneak = true; }, 10));
         l.add(new Step("race_keen_nose", () -> {
             var z = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, mc.player.getBoundingBox().inflate(10)).stream().findFirst().orElse(null);
             PackTests.check("race fox kin: Kaeru smells the zombie while sneaking", z != null && com.xenowarriors.client.RaceClient.smells(z) && mc.shouldEntityAppearGlowing(z),
@@ -183,7 +186,7 @@ final class PackRaceTests {
                     + " type " + com.xenowarriors.client.ClientCharacterData.getLocal() + (z == null ? "" : " dist " + Math.round(z.distanceTo(mc.player))));
         }, 3));
         l.add(new Step(null, () -> {
-            mc.options.keyShift.setDown(false);
+            mc.options.keyShift.setDown(false); com.xenowarriors.client.RaceClient.testSneak = false;
             var z = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, mc.player.getBoundingBox().inflate(10)).stream().findFirst().orElse(null);
             PackTests.check("race fox kin: not when standing", z == null || !com.xenowarriors.client.RaceClient.smells(z), "");
             PackTests.server(p -> { PackTests.clear(p); CharacterManager.setCharacter(p, CharacterType.MIKIKO); });

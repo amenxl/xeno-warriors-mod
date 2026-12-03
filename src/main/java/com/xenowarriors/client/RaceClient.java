@@ -25,10 +25,13 @@ public final class RaceClient {
     }
 
     /** Keen nose: a living thing near you while you sneak. */
+    /** (Tests) as if sneaking (the test can't hold a key down). */
+    public static boolean testSneak;
+
     public static boolean smells(Entity e) {
         Minecraft mc = Minecraft.getInstance();
         var p = mc.player;
-        if (p == null || e == p || !p.isShiftKeyDown() || !(e instanceof LivingEntity) || e instanceof ArmorStand || e.isInvisible()) return false;
+        if (p == null || e == p || !(p.isShiftKeyDown() || testSneak) || !(e instanceof LivingEntity) || e instanceof ArmorStand || e.isInvisible()) return false;
         if (e.distanceToSqr(p) > NOSE * NOSE) return false;
         return foxKin();
     }

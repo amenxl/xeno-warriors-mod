@@ -429,6 +429,37 @@ def henery_fit(f):
         f.add('body', [x0 + (0.8 if s_ > 0 else 0), 17.0, 2.95], [x1 - (0 if s_ > 0 else 0.8), 21.8, 3.2], '#3e2618', rot=[0, s_ * 18, s_ * -12], origin=[s_ * 0.6, 21.0, 2.6])
 CH['henery']['fit'] = henery_fit
 
+# Minta Tenjo (the user's picture): long black hair with a side ponytail and a fringe, green eyes, a green halter top,
+# light green trousers, grey lace-up boots
+MT_G, MT_G2, MT_P, MT_B = '#3e9a3e', '#9ad88e', '#86c87a', '#a2a2aa'
+def minta_paint(part, face, x, y, W, H, o):
+    if part == 'body':
+        if y < 2 and face in ('front', 'back') and (x < 2 or x > 5): return '#f2d4cc'   # bare shoulders (a halter)
+        return MT_G2 if y >= 10 else MT_G
+    if part in ('rarm', 'larm'): return None                                      # bare arms
+    if part in ('rleg', 'lleg'):
+        if y >= 8: return MT_B
+        return MT_P
+    return None
+CH['minta'] = dict(skin='#f2d4cc', eyes='#22b84a', hair=['#101012', '#1c1c20'], paint=minta_paint,
+    brow=['.kkkkkk..', 'k........'], eye=['..kkkkkk.', 'kkkkkkkkk', '.kooppok.', '.kWopook.', '.kooooOk.', '..kkkkk..', ''],
+    mouth=['k....k', '.kkkk.'], mouth_x=13, mouth_y=23)
+def minta_fit(f):
+    hair(f, '#101012', '#1c1c20', back_len=20, side_len=22, locks=fringe_locks(6, 31.2, 7.6, 3.4, 1.6, 0.3)
+         + [([s * 4.6, 30, z], [s * 0.3, -1, 0.1], 8.0, 1.8) for s in (1, -1) for z in (-2.6, -0.4, 1.8)]
+         + [([x, 30, 4.6], [0, -1, 0.15], 9.0, 2.0) for x in (-2.6, 0, 2.6)])
+    # the side ponytail, high on her right, tied with a black band
+    f.add('head', [4.4, 29.4, 0.4], [6.0, 31.2, 2.2], '#101012')
+    m = Adapter(f)
+    core.lock(m, 'Head', [5.6, 30.0, 1.4], [0.55, -1, 0.25], 7.5, 2.4, 0.8, ('#1c1c20', '#1c1c20', '#101012'), wide='x', taper=(0.8, 0.5), tip_len=(0.3, 0.2))
+    # the halter top: a tie round the neck, the top, its lighter hem
+    shell(f, 'body', [-4, 13.0, -2], [4, 23.0, 2], 0.28, MT_G, {'front': lambda x, y: MT_G2 if y < .14 else MT_G})
+    f.add('body', [-2.6, 23.0, -2.4], [-1.6, 24.3, 2.4], MT_G); f.add('body', [1.6, 23.0, -2.4], [2.6, 24.3, 2.4], MT_G)
+    pants(f, MT_P, 3.4, baggy=0.25)
+    shoes(f, MT_B, '#5a5a62', 4.2, lace='#d8d8de')
+    f.both('right_leg', [-0.5, 3.6, -2.7], [4.5, 4.4, 2.5], '#7a7a84')                 # boot tops
+CH['minta']['fit'] = minta_fit
+
 ORDER = ['capboy', 'redhair', 'messy', 'spiky', 'waver', 'gunner', 'briefcase', 'woman', 'girl', 'phone', 'soldier',
          'dark_slime', 'dark_vest', 'dark_kick', 'dark_hood']
 
