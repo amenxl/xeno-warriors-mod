@@ -19,7 +19,7 @@ import java.util.UUID;
 public final class SenzuClient {
     private SenzuClient() {}
 
-    private static final Map<UUID, Long> START = ClientReset.perLife(new HashMap<>());
+    private static final Map<UUID, Long> START = new HashMap<>();
 
     public static void start(int id) {
         var level = Minecraft.getInstance().level;
