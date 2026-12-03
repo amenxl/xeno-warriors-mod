@@ -119,25 +119,167 @@ public final class BotCrafting {
         return craft(b, new Idea("craft", id, r.getResultItem(s.registryAccess()).copy(), 0, null, ItemStack.EMPTY, 1F, -1, 0));
     }
 
-    /** (tests) mission items crafted. */
-    public static int missionCrafts;
+    /** (tests) mission items crafted, and how many of those needed a part made first. */
+    public static int missionCrafts, missionParts;
+    /** (tests) what the missions want, instead of asking DragonMineZ. */
+    public static java.util.Set<String> testWanted;
+    /** What a bot keeps of an ingot / gem / dust it might want for its own gear later (it only spends what's over). */
+    public static final int KEEP_METAL = 8;
+    /** Repair material it keeps for each worn piece of its own gear. */
+    public static final int KEEP_REPAIR = 4;
 
     /**
-     * With DragonMineZ: an item a Dragon Ball mission still wants (yours or a teammate bot's) that it can craft right now
-     * from its own bag - it crafts one, and it goes in the party's Mission Bag (or its own bag). Returns what it made, or null.
+     * With DragonMineZ: an item a Dragon Ball mission still wants (yours or a teammate bot's) that it can craft from its
+     * spare materials - what's left over after what it keeps for itself (see {@link #keep}) - making a part first if it
+     * has to (gete scrap into an ingot, redstone into a block...). It goes in the party's Mission Bag, where it counts for
+     * the mission (its own bag only if the Mission Bag is full). Returns what it made, or null.
      */
     public static ItemStack missionCraft(PartyBotEntity b, ServerPlayer o) {
         if (!(b.level() instanceof ServerLevel s) || o == null || !net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")) return null;
-        java.util.Set<String> wanted = com.xenowarriors.compat.DmzBotQuests.wantedItems(o);
+        java.util.Set<String> wanted = testWanted != null ? testWanted : com.xenowarriors.compat.DmzBotQuests.wantedItems(o);
         if (wanted.isEmpty()) return null;
-        ItemStack made = craftOneOf(b, wanted);
+        boolean[] part = {false};
+        ItemStack made = craftSpare(b, s, wanted, keep(b), part);
         if (made == null) return null;
         ItemStack left = com.xenowarriors.compat.MissionBag.on() ? com.xenowarriors.compat.MissionBag.add(o, made.copy()) : made.copy();
         if (!left.isEmpty()) put(b, left);
         missionCrafts++;
-        o.sendSystemMessage(Component.literal("").append(b.label()).append(" crafted ").append(made.getHoverName()).append(" for a Dragon Ball mission.").withStyle(ChatFormatting.AQUA));
-        log(b, "mission craft " + BotErrands.id(made));
+        if (part[0]) missionParts++;
+        o.sendSystemMessage(Component.literal("").append(b.label()).append(" had spare materials: crafted ").append(made.getHoverName())
+                .append(made.getCount() > 1 ? " x" + made.getCount() : "").append(" for a Dragon Ball mission and put it in the ")
+                .append(left.isEmpty() ? "Mission Bag." : "bag (the Mission Bag is full).").withStyle(ChatFormatting.AQUA));
+        log(b, "mission craft " + BotErrands.id(made) + (part[0] ? " (made a part first)" : ""));
         return made;
+    }
+
+    /**
+     * What a bot keeps for itself - never spent on missions: food, potions, arrows and its spare gear (all of it); some of
+     * each ingot, gem and dust; the material that mends its worn gear; and what its next gear upgrade takes.
+     */
+    public static Map<Item, Integer> keep(PartyBotEntity b) {
+        Map<Item, Integer> k = new HashMap<>();
+        for (int i = 0; i < b.inventory.getContainerSize(); i++) {
+            ItemStack st = b.inventory.getItem(i);
+            if (st.isEmpty()) continue;
+            Item it = st.getItem();
+            if (st.isEdible() || it instanceof PotionItem || it instanceof ArrowItem || st.isDamageableItem() || it instanceof ArmorItem
+                    || it == Items.TOTEM_OF_UNDYING || it == Items.ENDER_PEARL || it instanceof BlockItem bi && bi.getBlock() == Blocks.CRAFTING_TABLE)
+                k.put(it, Integer.MAX_VALUE);
+            else if (st.is(net.minecraftforge.common.Tags.Items.INGOTS) || st.is(net.minecraftforge.common.Tags.Items.GEMS) || st.is(net.minecraftforge.common.Tags.Items.DUSTS))
+                k.merge(it, KEEP_METAL, Math::max);
+        }
+        for (EquipmentSlot sl : GEAR) {                                          // (mending its own gear)
+            ItemStack g = b.getItemBySlot(sl);
+            Ingredient rep = g.isEmpty() || !g.isDamageableItem() ? null : repairIngredient(g);
+            if (rep == null) continue;
+            for (int i = 0; i < b.inventory.getContainerSize(); i++) if (rep.test(b.inventory.getItem(i))) k.merge(b.inventory.getItem(i).getItem(), KEEP_REPAIR, Math::max);
+        }
+        if (b.level() instanceof ServerLevel s) for (Idea idea : ideas(b)) {      // (its next upgrade)
+            if (!idea.kind.equals("craft") || idea.recipe == null) continue;
+            var r = s.getRecipeManager().byKey(idea.recipe).orElse(null);
+            if (!(r instanceof CraftingRecipe cr)) continue;
+            Map<Item, Integer> per = new HashMap<>();
+            for (Ingredient x : cr.getIngredients()) {
+                if (x.isEmpty()) continue;
+                for (int i = 0; i < b.inventory.getContainerSize(); i++) if (x.test(b.inventory.getItem(i))) { per.merge(b.inventory.getItem(i).getItem(), 1, Integer::sum); break; }
+            }
+            for (var e : per.entrySet()) k.merge(e.getKey(), e.getValue(), Integer::sum);
+        }
+        return k;
+    }
+
+    /**
+     * Crafts one of the wanted items from what's over what it keeps, making one missing part first if it has to. The
+     * bag ends up as it would after the crafting (the kept things untouched); returns the item made (not stored), or null.
+     */
+    private static ItemStack craftSpare(PartyBotEntity b, ServerLevel s, java.util.Set<String> wanted, Map<Item, Integer> keep, boolean[] part) {
+        int n = b.inventory.getContainerSize();
+        // the spare view: its bag minus what it keeps (taken from the last stacks of each kind first)
+        SimpleContainer spare = copyOf(b.inventory);
+        int[] kept = new int[n];
+        Map<Item, Integer> toKeep = new HashMap<>(keep);
+        for (int i = n - 1; i >= 0; i--) {
+            ItemStack st = spare.getItem(i);
+            if (st.isEmpty()) continue;
+            int want = toKeep.getOrDefault(st.getItem(), 0);
+            if (want <= 0) continue;
+            int t = Math.min(want, st.getCount());
+            kept[i] = t; st.shrink(t);
+            if (st.isEmpty()) spare.setItem(i, ItemStack.EMPTY);
+            toKeep.put(st.getItem(), want == Integer.MAX_VALUE ? want : want - t);
+        }
+        boolean table = hasStation(b, Items.CRAFTING_TABLE, Blocks.CRAFTING_TABLE);
+        List<CraftingRecipe> all = s.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING);
+        for (CraftingRecipe r : all) {
+            if (r.isSpecial()) continue;
+            ItemStack res;
+            try { res = r.getResultItem(s.registryAccess()); } catch (Throwable t) { continue; }
+            if (res.isEmpty() || !wanted.contains(String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(res.getItem())))) continue;
+            List<Ingredient> ing = new ArrayList<>();
+            for (Ingredient i : r.getIngredients()) if (!i.isEmpty()) ing.add(i);
+            if (ing.isEmpty()) continue;
+            SimpleContainer sim = copyOf(spare);
+            boolean usedTable = table;
+            List<Ingredient> missing = match(sim, ing, null);
+            boolean madePart = false;
+            if (!missing.isEmpty()) {                                           // one part short: make it from spare materials first
+                if (missing.size() > 4) continue;
+                boolean ok = true;
+                for (Ingredient need : missing) {
+                    CraftingRecipe pr = partRecipe(s, all, sim, need, wanted);
+                    if (pr == null) { ok = false; break; }
+                    if (!pr.canCraftInDimensions(2, 2) && !usedTable) { if (!makeTable(sim)) { ok = false; break; } usedTable = true; }
+                    List<Ingredient> pi = new ArrayList<>();
+                    for (Ingredient x : pr.getIngredients()) if (!x.isEmpty()) pi.add(x);
+                    List<ItemStack> rem = new ArrayList<>();
+                    if (!match(sim, pi, rem).isEmpty()) { ok = false; break; }
+                    rem.add(pr.getResultItem(s.registryAccess()).copy());
+                    for (ItemStack x : rem) if (!sim.addItem(x).isEmpty()) { ok = false; break; }
+                    if (!ok) break;
+                    madePart = true;
+                }
+                if (!ok || !match(sim, ing, null).isEmpty()) continue;
+            }
+            if (!r.canCraftInDimensions(2, 2) && !usedTable) { if (!makeTable(sim) || !match(sim, ing, null).isEmpty()) continue; usedTable = true; }
+            List<ItemStack> back = new ArrayList<>();
+            if (!match(sim, ing, back).isEmpty()) continue;
+            for (ItemStack x : back) sim.addItem(x);
+            // it works: the bag becomes what's left of the spare view, plus what it kept
+            ItemStack[] before = new ItemStack[n];
+            for (int i = 0; i < n; i++) before[i] = b.inventory.getItem(i).copy();
+            for (int i = 0; i < n; i++) b.inventory.setItem(i, sim.getItem(i));
+            for (int i = 0; i < n; i++) if (kept[i] > 0) {
+                ItemStack back = before[i].copyWithCount(kept[i]), cur = b.inventory.getItem(i);
+                if (cur.isEmpty()) b.inventory.setItem(i, back);
+                else if (ItemStack.isSameItemSameTags(cur, back) && cur.getCount() + back.getCount() <= cur.getMaxStackSize()) cur.grow(back.getCount());
+                else put(b, back);
+            }
+            ItemStack made = res.copy();
+            made.onCraftedBy(b.level(), PartyBots.standIn(b), made.getCount());
+            b.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            if (usedTable && !table) b.tablesMade++;
+            part[0] = madePart;
+            return made;
+        }
+        return null;
+    }
+
+    /** A recipe for a part that fills this ingredient (not one of the wanted items itself), from what's in {@code inv}. */
+    private static CraftingRecipe partRecipe(ServerLevel s, List<CraftingRecipe> all, net.minecraft.world.Container inv, Ingredient need, java.util.Set<String> wanted) {
+        for (CraftingRecipe pr : all) {
+            if (pr.isSpecial()) continue;
+            ItemStack out;
+            try { out = pr.getResultItem(s.registryAccess()); } catch (Throwable t) { continue; }
+            if (out.isEmpty() || !need.test(out)) continue;
+            List<Ingredient> pi = new ArrayList<>();
+            for (Ingredient x : pr.getIngredients()) if (!x.isEmpty()) pi.add(x);
+            if (pi.isEmpty()) continue;
+            boolean loop = false;                                                  // (not undoing a block back into what it's made of to make the block again)
+            for (Ingredient x : pi) if (x.test(new ItemStack(out.getItem()))) loop = true;
+            if (loop) continue;
+            if (match(inv, pi, null).isEmpty()) return pr;
+        }
+        return null;
     }
 
     /** (tests) Dragon Radars crafted. */

@@ -85,6 +85,41 @@ final class PackDownTests {
                     b == null ? "no bot" : "downed " + b.downed() + " y " + PackTests.f(b.getY() - bottom[0]) + " floated " + com.xenowarriors.bot.PartyBotEntity.floated);
             PackTests.clear(p);
         }), 3));
+        // bots craft what a Dragon Ball mission wants from spare materials, into the Mission Bag
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.clear(p);
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
+            if (b == null) { PackTests.check("mission craft: a bot", false, "no bot"); return; }
+            b.moveTo(p.getX() + 2, p.getY(), p.getZ() + 2, 0, 0);
+            for (int i = 0; i < b.inventory.getContainerSize(); i++) b.inventory.setItem(i, ItemStack.EMPTY);
+            var bag = com.xenowarriors.compat.MissionBag.of(p);
+            for (int i = 0; i < bag.getContainerSize(); i++) bag.setItem(i, ItemStack.EMPTY);
+            // 9 redstone only: it keeps 8 of a dust, so nothing to spare
+            b.inventory.setItem(0, new ItemStack(net.minecraft.world.item.Items.REDSTONE, 9));
+            com.xenowarriors.bot.BotCrafting.testWanted = java.util.Set.of("minecraft:redstone_block");
+            var none = com.xenowarriors.bot.BotCrafting.missionCraft(b, p);
+            PackTests.check("mission craft: nothing from what it keeps (9 redstone, keeps 8)", none == null && b.inventory.getItem(0).getCount() == 9, "made " + none);
+            // 20 redstone: 12 spare - a block for the mission, into the Mission Bag; it still has its 8 (11 left)
+            b.inventory.setItem(0, new ItemStack(net.minecraft.world.item.Items.REDSTONE, 20));
+            var made = com.xenowarriors.bot.BotCrafting.missionCraft(b, p);
+            int left = 0, inBag = 0;
+            for (int i = 0; i < b.inventory.getContainerSize(); i++) if (b.inventory.getItem(i).is(net.minecraft.world.item.Items.REDSTONE)) left += b.inventory.getItem(i).getCount();
+            for (int i = 0; i < bag.getContainerSize(); i++) if (bag.getItem(i).is(net.minecraft.world.item.Items.REDSTONE_BLOCK)) inBag += bag.getItem(i).getCount();
+            PackTests.check("mission craft: from spare redstone, into the Mission Bag", made != null && inBag == 1 && left == 11, "made " + made + " in bag " + inBag + " left " + left);
+            // a part first: a bucket from 27 iron nuggets (ingots made first) and planks for a table
+            for (int i = 0; i < b.inventory.getContainerSize(); i++) b.inventory.setItem(i, ItemStack.EMPTY);
+            b.inventory.setItem(0, new ItemStack(net.minecraft.world.item.Items.IRON_NUGGET, 30));
+            b.inventory.setItem(1, new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 8));
+            com.xenowarriors.bot.BotCrafting.testWanted = java.util.Set.of("minecraft:bucket");
+            int parts = com.xenowarriors.bot.BotCrafting.missionParts;
+            var bucket = com.xenowarriors.bot.BotCrafting.missionCraft(b, p);
+            int buckets = 0;
+            for (int i = 0; i < bag.getContainerSize(); i++) if (bag.getItem(i).is(net.minecraft.world.item.Items.BUCKET)) buckets++;
+            PackTests.check("mission craft: makes the parts first (ingots from nuggets), then the item", bucket != null && buckets == 1
+                    && com.xenowarriors.bot.BotCrafting.missionParts > parts, "made " + bucket + " buckets in bag " + buckets);
+            com.xenowarriors.bot.BotCrafting.testWanted = null;
+            PackTests.clear(p);
+        }), 5));
         // Ultima's Aniri outfit (the flashbacks), front and back, out of battle mode and in it
         l.add(new Step(null, () -> UiTest.character(CharacterType.ULTIMA), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(10);
