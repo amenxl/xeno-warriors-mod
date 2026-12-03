@@ -72,9 +72,11 @@ final class PackCineTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); EfRage.resetForTest(p);
             var a = PackTests.husk(p, 2, 0); var b = PackTests.husk(p, -2, 0);
-            p.hurt(p.damageSources().mobAttack(a), 1F);
+            p.removeAllEffects(); p.invulnerableTime = 0;
+            boolean h1 = p.hurt(p.damageSources().mobAttack(a), 1F);
             p.invulnerableTime = 0;
-            p.hurt(p.damageSources().mobAttack(b), 1F);
+            boolean h2 = p.hurt(p.damageSources().mobAttack(b), 1F);
+            PackTests.log("rage hits " + h1 + " " + h2 + " creative " + p.isCreative() + " rages " + EfRage.rages);
         }), 10));
         l.add(new Step("rage", () -> PackTests.server(p -> {
             PackTests.check("rage: hit by two at once", EfRage.raging(p) && EfRage.cooldownLeft(p) > EfRage.COOLDOWN_TICKS, "raging " + EfRage.raging(p) + " cool " + EfRage.cooldownLeft(p) + " rages " + EfRage.rages);
