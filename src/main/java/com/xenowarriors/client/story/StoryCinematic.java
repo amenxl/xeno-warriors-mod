@@ -210,27 +210,63 @@ public final class StoryCinematic {
         cam = next;
     }
 
-    /** {x, y, z, yaw, pitch} for this tick's shot. */
+    /** Turns tried round the subject when someone's standing in the way of a shot (degrees). */
+    private static final double[] TRY = {0, 35, -35, 70, -70, 110, -110};
+
+    /** {x, y, z, yaw, pitch} for this tick's shot - turned round the subject if a wall or someone else is in the way. */
     private static double[] aim(Minecraft mc, Entity sp, Entity ls) {
+        Vec3[] best = null;
+        for (double turn : TRY) {
+            Vec3[] pl = place(mc, sp, ls, Math.toRadians(turn));
+            Vec3 cleared = clear(mc, pl[1], pl[0], sp);
+            boolean walled = cleared.distanceToSqr(pl[0]) > 0.04;
+            if (!walled && !blocked(mc, pl[1], pl[0], sp, ls)) { best = pl; break; }
+            if (best == null) best = new Vec3[]{cleared, pl[1]};
+        }
+        Vec3 pos = best[0], look = best[1];
+        Vec3 d = look.subtract(pos);
+        double yw = Math.toDegrees(Mth.atan2(-d.x, d.z));
+        double pt = -Math.toDegrees(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
+        return new double[]{pos.x, pos.y, pos.z, yw, Mth.clamp(pt, -80, 80)};
+    }
+
+    /** Someone (not who it's on) standing between the camera and who it's looking at. */
+    private static boolean blocked(Minecraft mc, Vec3 eye, Vec3 cam, Entity sp, Entity ls) {
+        if (mc.level == null) return false;
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(eye, cam).inflate(0.5);
+        for (Entity e : mc.level.getEntities(sp, box)) {
+            if (e == ls && "over".equals(shot)) continue;                       // (over a shoulder: that shoulder's meant to be there)
+            if (!(e instanceof LivingEntity) || e == mc.getCameraEntity() && "over".equals(shot)) continue;
+            if (e.getBoundingBox().inflate(0.05).clip(cam, eye).isPresent() || e.getBoundingBox().contains(cam)) return true;
+        }
+        return false;
+    }
+
+    /** {camera, look-at} for the shot, turned {@code turn} radians round the subject. */
+    private static Vec3[] place(Minecraft mc, Entity sp, Entity ls, double turn) {
         Vec3 eye = sp.getEyePosition();
         float t = lineAge / 20F;
-        double yaw = Math.toRadians(sp instanceof LivingEntity le ? le.yBodyRot : sp.getYRot());
+        double yaw = Math.toRadians(sp instanceof LivingEntity le ? le.yBodyRot : sp.getYRot()) + turn;
         Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), right = new Vec3(-fwd.z, 0, fwd.x);
         Vec3 pos, look;
         switch (shot) {
-            case "over" -> {                                                          // over the listener's shoulder
+            case "over" -> {                                                          // over the listener's shoulder, well back
                 Entity o = ls != null ? ls : mc.player;
                 Vec3 oe = o.getEyePosition();
                 Vec3 d = oe.subtract(eye);
                 Vec3 dir = d.lengthSqr() < 0.01 ? fwd : new Vec3(d.x, 0, d.z).normalize();
+                double c = Math.cos(turn * 0.5), s2 = Math.sin(turn * 0.5);
+                dir = new Vec3(dir.x * c - dir.z * s2, 0, dir.x * s2 + dir.z * c);
                 Vec3 r = new Vec3(-dir.z, 0, dir.x);
-                pos = oe.add(dir.scale(1.1 + t * 0.02)).add(r.scale(0.55)).add(0, 0.2, 0);
+                pos = oe.add(dir.scale(1.7 + t * 0.02)).add(r.scale(0.95)).add(0, 0.45, 0);
                 look = eye;
             }
             case "wide" -> {                                                          // everyone in it, drifting sideways
                 Vec3 mid = ls != null && ls.distanceTo(sp) < 20 ? eye.add(ls.getEyePosition()).scale(0.5) : eye;
                 Vec3 across = ls != null && ls.distanceTo(sp) < 20 ? new Vec3(ls.getZ() - sp.getZ(), 0, sp.getX() - ls.getX()) : fwd;
                 across = across.lengthSqr() < 0.01 ? fwd : across.normalize();
+                double c = Math.cos(turn), s2 = Math.sin(turn);
+                across = new Vec3(across.x * c - across.z * s2, 0, across.x * s2 + across.z * c);
                 double back = 6.5 + (ls != null ? Math.min(8, ls.distanceTo(sp) * 0.5) : 0);
                 Vec3 side = new Vec3(-across.z, 0, across.x);
                 pos = mid.add(across.scale(back)).add(side.scale(-1.5 + t * 0.12)).add(0, 2.4, 0);
@@ -255,11 +291,7 @@ public final class StoryCinematic {
                 look = eye.add(0, -0.05, 0);
             }
         }
-        pos = clear(mc, look, pos, sp);
-        Vec3 d = look.subtract(pos);
-        double yw = Math.toDegrees(Mth.atan2(-d.x, d.z));
-        double pt = -Math.toDegrees(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
-        return new double[]{pos.x, pos.y, pos.z, yw, Mth.clamp(pt, -80, 80)};
+        return new Vec3[]{pos, look};
     }
 
     /** The camera not inside a wall: pulled in front of whatever's between it and who it's looking at. */
