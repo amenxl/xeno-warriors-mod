@@ -73,6 +73,9 @@ final class PackCineTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); EfRage.resetForTest(p);
             var a = PackTests.husk(p, 2, 0); var b = PackTests.husk(p, -2, 0);
+            PackTests.log("rage: difficulty " + p.level().getDifficulty() + " invulnerable " + p.getAbilities().invulnerable + " story " + (com.xenowarriors.story.StoryRun.runOf(p) != null));
+            p.server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);   // (peaceful: a mob's hit does nothing)
+            p.getAbilities().invulnerable = false;
             p.removeAllEffects(); p.invulnerableTime = 0;
             boolean h1 = p.hurt(p.damageSources().mobAttack(a), 1F);
             p.invulnerableTime = 0;
