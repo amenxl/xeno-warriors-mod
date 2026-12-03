@@ -201,12 +201,13 @@ public final class BotCrafting {
         for (int i = n - 1; i >= 0; i--) {
             ItemStack st = spare.getItem(i);
             if (st.isEmpty()) continue;
-            int want = toKeep.getOrDefault(st.getItem(), 0);
+            Item kind = st.getItem();                                           // (before shrinking: an emptied stack is air)
+            int want = toKeep.getOrDefault(kind, 0);
             if (want <= 0) continue;
             int t = Math.min(want, st.getCount());
             kept[i] = t; st.shrink(t);
             if (st.isEmpty()) spare.setItem(i, ItemStack.EMPTY);
-            toKeep.put(st.getItem(), want == Integer.MAX_VALUE ? want : want - t);
+            toKeep.put(kind, want == Integer.MAX_VALUE ? want : want - t);
         }
         boolean table = hasStation(b, Items.CRAFTING_TABLE, Blocks.CRAFTING_TABLE);
         List<CraftingRecipe> all = s.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING);

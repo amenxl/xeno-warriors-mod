@@ -61,7 +61,9 @@ public final class PartyCrowd {
             if (l.getEntity(id) instanceof LivingEntity e && e.isAlive() && e.position().distanceTo(c) < JOIN_RANGE * 2) crowd.add(e);
             else set.remove(id);
         }
-        if (set.size() < MAX_JOIN) for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, new AABB(center).inflate(JOIN_RANGE), PartyCrowd::friendly)) {
+        List<LivingEntity> near = new ArrayList<>(l.getEntitiesOfClass(LivingEntity.class, new AABB(center).inflate(JOIN_RANGE), PartyCrowd::friendly));
+        for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, o.getBoundingBox().inflate(JOIN_RANGE), PartyCrowd::friendly)) if (!near.contains(e)) near.add(e);   // (around the host too)
+        if (set.size() < MAX_JOIN) for (LivingEntity e : near) {
             if (set.size() >= MAX_JOIN) break;
             if (set.add(e.getUUID())) {
                 crowd.add(e); joined++;

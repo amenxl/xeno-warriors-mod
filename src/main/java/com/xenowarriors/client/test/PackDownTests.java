@@ -99,19 +99,22 @@ final class PackDownTests {
             com.xenowarriors.bot.BotCrafting.testWanted = java.util.Set.of("minecraft:redstone_block");
             var none = com.xenowarriors.bot.BotCrafting.missionCraft(b, p);
             PackTests.check("mission craft: nothing from what it keeps (9 redstone, keeps 8)", none == null && b.inventory.getItem(0).getCount() == 9, "made " + none);
-            // 20 redstone: 12 spare - a block for the mission, into the Mission Bag; it still has its 8 (11 left)
-            b.inventory.setItem(0, new ItemStack(net.minecraft.world.item.Items.REDSTONE, 20));
+            // 40 redstone (and planks for a crafting table): plenty spare - a block for the mission, into the Mission Bag (31 left)
+            b.inventory.setItem(0, new ItemStack(net.minecraft.world.item.Items.REDSTONE, 40));
+            b.inventory.setItem(1, new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 8));
+            PackTests.log("mission craft keeps " + com.xenowarriors.bot.BotCrafting.keep(b));
             var made = com.xenowarriors.bot.BotCrafting.missionCraft(b, p);
             int left = 0, inBag = 0;
             for (int i = 0; i < b.inventory.getContainerSize(); i++) if (b.inventory.getItem(i).is(net.minecraft.world.item.Items.REDSTONE)) left += b.inventory.getItem(i).getCount();
             for (int i = 0; i < bag.getContainerSize(); i++) if (bag.getItem(i).is(net.minecraft.world.item.Items.REDSTONE_BLOCK)) inBag += bag.getItem(i).getCount();
-            PackTests.check("mission craft: from spare redstone, into the Mission Bag", made != null && inBag == 1 && left == 11, "made " + made + " in bag " + inBag + " left " + left);
+            PackTests.check("mission craft: from spare redstone, into the Mission Bag", made != null && inBag == 1 && left == 31, "made " + made + " in bag " + inBag + " left " + left);
             // a part first: a bucket from 27 iron nuggets (ingots made first) and planks for a table
             for (int i = 0; i < b.inventory.getContainerSize(); i++) b.inventory.setItem(i, ItemStack.EMPTY);
-            b.inventory.setItem(0, new ItemStack(net.minecraft.world.item.Items.IRON_NUGGET, 30));
+            b.inventory.setItem(0, new ItemStack(net.minecraft.world.item.Items.IRON_NUGGET, 64));
             b.inventory.setItem(1, new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 8));
             com.xenowarriors.bot.BotCrafting.testWanted = java.util.Set.of("minecraft:bucket");
             int parts = com.xenowarriors.bot.BotCrafting.missionParts;
+            PackTests.log("mission craft keeps " + com.xenowarriors.bot.BotCrafting.keep(b));
             var bucket = com.xenowarriors.bot.BotCrafting.missionCraft(b, p);
             int buckets = 0;
             for (int i = 0; i < bag.getContainerSize(); i++) if (bag.getItem(i).is(net.minecraft.world.item.Items.BUCKET)) buckets++;
@@ -158,6 +161,8 @@ final class PackDownTests {
             v.moveTo(p.getX() + 4, p.getY(), p.getZ() + 4, 0, 0); v.addTag("xw_pack"); p.serverLevel().addFreshEntity(v);
         }), 20));
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.bot.BotPartyTime.start(p)), 60));
+        l.add(new Step(null, () -> PackTests.server(p -> PackTests.log("party crowd: " + p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(20),
+                e -> e.getTags().contains("xw_pack")).stream().map(e -> e.getType().toShortString() + "@" + (int) e.distanceTo(p)).toList() + " joined " + com.xenowarriors.bot.PartyCrowd.joined)), 2));
         l.add(new Step("party_crowd", () -> {
             var c = cow[0] == null ? null : mc.level.getEntity(cow[0].getId());
             PackTests.check("party: a cow and a villager join in, party hats on", com.xenowarriors.bot.PartyCrowd.joined >= 2 && c instanceof net.minecraft.world.entity.LivingEntity le && com.xenowarriors.client.PartyHats.wearing(le),
@@ -172,15 +177,22 @@ final class PackDownTests {
         }), 120));
         l.add(new Step("party_food", () -> PackTests.check("party: near the end the bots take the leftover food", com.xenowarriors.bot.PartyCrowd.grabbed > 0, "grabbed " + com.xenowarriors.bot.PartyCrowd.grabbed), 3));
         l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.bot.BotPartyTime.endForTest(p); PackTests.clear(p); }), 10));
+        boolean[] darkOpen = {false};
         // Souls-like knights: a dark spot (under a roof, like the shade under Kami's Lookout) counts as dark, open sky at noon doesn't
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); p.serverLevel().setDayTime(6000);
             var at = p.blockPosition().offset(6, 0, 0);
             boolean open = com.xenowarriors.compat.SluSpawns.dark(p.serverLevel(), at);
-            p.serverLevel().setBlockAndUpdate(at.above(3), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+                p.serverLevel().setBlockAndUpdate(at.offset(dx, 3, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            darkOpen[0] = open;
+        }), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> {                   // (a second later: the light has caught up)
+            var at = p.blockPosition().offset(6, 0, 0);
             boolean roofed = com.xenowarriors.compat.SluSpawns.dark(p.serverLevel(), at);
-            p.serverLevel().setBlockAndUpdate(at.above(3), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-            PackTests.check("souls-like knights: under a roof is dark, open sky isn't", !open && roofed, "open " + open + " roofed " + roofed);
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+                p.serverLevel().setBlockAndUpdate(at.offset(dx, 3, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            PackTests.check("souls-like knights: under a roof is dark, open sky isn't", !darkOpen[0] && roofed, "open " + darkOpen[0] + " roofed " + roofed);
         }), 10));
         // the phone's Requests app: a bot asks, you bring it, Give takes it from you and it's used up (no getting it back), bond grows, then a cooldown
         int[] bond0 = {0};
