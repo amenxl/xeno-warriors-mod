@@ -178,7 +178,9 @@ final class PackRaceTests {
         l.add(new Step(null, () -> mc.options.keyShift.setDown(true), 10));
         l.add(new Step("race_keen_nose", () -> {
             var z = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, mc.player.getBoundingBox().inflate(10)).stream().findFirst().orElse(null);
-            PackTests.check("race fox kin: Kaeru smells the zombie while sneaking", z != null && com.xenowarriors.client.RaceClient.smells(z) && mc.shouldEntityAppearGlowing(z), "zombie " + (z != null));
+            PackTests.check("race fox kin: Kaeru smells the zombie while sneaking", z != null && com.xenowarriors.client.RaceClient.smells(z) && mc.shouldEntityAppearGlowing(z),
+                    "zombie " + (z != null) + " sneaking " + mc.player.isShiftKeyDown() + " key " + mc.options.keyShift.isDown() + " fox " + com.xenowarriors.client.RaceClient.foxKin()
+                    + " type " + com.xenowarriors.client.ClientCharacterData.getLocal() + (z == null ? "" : " dist " + Math.round(z.distanceTo(mc.player))));
         }, 3));
         l.add(new Step(null, () -> {
             mc.options.keyShift.setDown(false);
