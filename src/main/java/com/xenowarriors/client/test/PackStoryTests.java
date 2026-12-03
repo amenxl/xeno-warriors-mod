@@ -97,7 +97,7 @@ final class PackStoryTests {
         l.add(new Step(null, () -> { mc.options.hideGui = false; PackTests.server(p -> com.xenowarriors.story.StorySides.talkForTest(p, "sam")); }, 20));
         l.add(new Step("story_side_offer", () -> {}, 40));
         for (int k = 0; k < 6; k++) l.add(new Step(null, () -> { if (mc.screen instanceof StoryDialogueScreen d) d.testNext(0); }, 8));
-        l.add(new Step(null, () -> PackTests.server(p -> PackTests.check("story: Sam's side mission started (back in the world)", com.xenowarriors.story.StorySides.testActive(p) && !StoryRun.inRun(p), "side " + com.xenowarriors.story.StorySides.testActive(p))), 60));
+        l.add(new Step(null, () -> PackTests.server(p -> PackTests.check("story: Sam's side mission started (in its own map)", com.xenowarriors.story.StorySides.testActive(p) && !StoryRun.inRun(p), "side " + com.xenowarriors.story.StorySides.testActive(p))), 60));
         for (int k = 0; k < 50; k++) l.add(new Step(k == 2 ? "story_side_fight" : null, () -> {
             if (mc.screen instanceof StoryDialogueScreen d) { d.testNext(0); return; }
             PackTests.server(p -> { for (Mob m : com.xenowarriors.story.StorySides.testFoes(p)) m.hurt(p.damageSources().genericKill(), Float.MAX_VALUE); });

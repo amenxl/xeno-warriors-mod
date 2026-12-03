@@ -39,6 +39,8 @@ public final class StorySides {
     static final class Side {
         final UUID host; final StoryDefs.Side def; final List<UUID> members = new ArrayList<>(); final Set<UUID> alive = new HashSet<>();
         int total, killed, spawned; long until;
+        /** Its arena in the side missions' own map (-1: none). */
+        int slot = -1;
         Side(UUID host, StoryDefs.Side def) { this.host = host; this.def = def; }
     }
 
@@ -46,6 +48,9 @@ public final class StorySides {
     private static final Map<UUID, UUID> MEMBER = new HashMap<>();
 
     private static Side sideOf(Player p) { UUID h = MEMBER.get(p.getUUID()); return h == null ? null : SIDES.get(h); }
+
+    /** On a side mission right now. */
+    public static boolean inSide(Player p) { return sideOf(p) != null; }
 
     /** Game ticks until this character's side mission can be taken again (0: now). */
     public static long readyIn(Player p, String ch) {
@@ -105,8 +110,16 @@ public final class StorySides {
         long wait = readyIn(p, ch);
         if (wait > 0) { send(p, List.of(line(ch, "Thanks for earlier. Come back later, I might need you again."), line("narrator", status + " (" + (wait / 1200 + 1) + " min until their next request)")), "side:" + ch, null); return; }
         List<StoryDefs.Line> l = new ArrayList<>(d.start());
-        l.add(line("narrator", "Side mission: " + d.title() + " - beat " + d.n() + " " + what(d.e()) + " out in the world. " + status));
+        l.add(line("narrator", "Side mission: " + d.title() + " - beat " + d.n() + " " + what(d.e()) + " in " + place(d.e()) + ". " + status));
         send(p, l, "side:" + ch, List.of("Accept (" + d.title() + ")", "Not now"));
+    }
+
+    /** Where the side mission's arena is (its own map, themed for the trouble). */
+    static String place(String e) {
+        return switch (SideArenas.theme(e)) {
+            case "street" -> "a city street"; case "facility" -> "a Government facility"; case "forest" -> "a dark forest";
+            case "sky" -> "a floating sky island"; case "ruins" -> "the ruins"; case "crystal" -> "a crystal cave"; default -> "a training yard";
+        };
     }
 
     static String what(String e) {
@@ -132,8 +145,15 @@ public final class StorySides {
         s.total = d.n() + 2 * (ps.size() - 1);
         s.until = p.level().getGameTime() + TIME_LIMIT;
         SIDES.put(s.host, s);
+        // its own map: a themed arena, the party taken there (their bots follow), back where they were after
+        ServerLevel arena = SideArenas.level(p.server);
+        if (arena != null) {
+            s.slot = SideArenas.take();
+            SideArenas.build(arena, s.slot, SideArenas.theme(d.e()));
+            for (int i = 0; i < ps.size(); i++) SideArenas.enter(ps.get(i), s.slot, i);
+        }
         for (ServerPlayer m : ps) {
-            m.sendSystemMessage(Component.literal("Side mission: " + d.title() + " (" + CharacterType.byId(ch).getDisplayName().getString() + ") - " + s.total + " " + what(d.e()) + " will show up around you. 10 minutes.").withStyle(ChatFormatting.AQUA));
+            m.sendSystemMessage(Component.literal("Side mission: " + d.title() + " (" + CharacterType.byId(ch).getDisplayName().getString() + ") - " + s.total + " " + what(d.e()) + " in " + place(d.e()) + ". 10 minutes.").withStyle(ChatFormatting.AQUA));
             Story.sync(m);
         }
     }
@@ -177,10 +197,12 @@ public final class StorySides {
     private static void end(MinecraftServer server, Side s, boolean won) {
         for (UUID id : s.alive) for (ServerLevel l : server.getAllLevels()) { Entity e = l.getEntity(id); if (e != null) e.discard(); }
         SIDES.remove(s.host);
+        if (s.slot >= 0) SideArenas.free(s.slot);
         for (UUID id : s.members) {
             MEMBER.remove(id);
             ServerPlayer m = server.getPlayerList().getPlayer(id);
             if (m == null) continue;
+            SideArenas.leave(m);                                                   // (back where they were)
             if (won) {
                 CharacterType t = CharacterType.byId(s.def.ch());
                 int lv = com.xenowarriors.party.Bonds.level(m, s.def.ch());
@@ -239,7 +261,10 @@ public final class StorySides {
     private static Mob spawnNear(ServerPlayer p, Side s) {
         ServerLevel l = p.serverLevel();
         int x = p.getBlockX(), y = p.getBlockY(), z = p.getBlockZ();
-        for (int t = 0; t < 16; t++) {                                                  // (on ground near you - never in mid-air past a ledge, where it'd just fall)
+        if (s.slot >= 0 && SideArenas.is(l)) {                                         // (in its arena: on the arena floor)
+            var at = SideArenas.spot(l, s.slot, p.getRandom());
+            x = (int) Math.floor(at.x); y = (int) Math.floor(at.y); z = (int) Math.floor(at.z);
+        } else for (int t = 0; t < 16; t++) {                                                  // (on ground near you - never in mid-air past a ledge, where it'd just fall)
             double a = p.getRandom().nextDouble() * Math.PI * 2, d = (t < 10 ? 10 : 4) + p.getRandom().nextDouble() * (t < 10 ? 8 : 4);
             int tx = (int) Math.floor(p.getX() + Math.cos(a) * d), tz = (int) Math.floor(p.getZ() + Math.sin(a) * d);
             int ty = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, tx, tz);
@@ -280,5 +305,17 @@ public final class StorySides {
     }
 
     /** The world closed (back to the title screen / another world): nothing of this one carries over. (ServerReset) */
-    public static void serverReset() { SIDES.clear(); MEMBER.clear(); }
+    public static void serverReset() { SIDES.clear(); MEMBER.clear(); SideArenas.serverReset(); }
+
+    /** Died on a side mission: back into its arena (it isn't over). */
+    @SubscribeEvent
+    public static void onRespawn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerRespawnEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || e.isEndConquered()) return;
+        Side s = sideOf(p);
+        if (s == null || s.slot < 0 || SideArenas.is(p.level())) return;
+        com.xenowarriors.skill.ServerScheduler.later(2, () -> { if (!p.hasDisconnected() && sideOf(p) == s) SideArenas.enter(p, s.slot, 0); });
+    }
+
+    /** (Tests) the side mission's arena slot (-1: none). */
+    public static int slotForTest(ServerPlayer p) { Side s = sideOf(p); return s == null ? -1 : s.slot; }
 }
