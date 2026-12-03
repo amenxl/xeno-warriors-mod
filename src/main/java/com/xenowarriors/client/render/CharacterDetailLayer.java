@@ -549,6 +549,14 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
 
     private static final java.util.Set<String> OWN_MOUTH = java.util.Set.of("sleep", "snore", "eat", "eat2", "shout", "hurt", "yawn", "panic", "wince", "hurt_heavy");
 
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, Boolean> EXISTS = new java.util.HashMap<>();
+    /** Is there such a texture? (Asked once each: a missing one would draw as the purple-and-black missing texture.) */
+    static boolean exists(net.minecraft.resources.ResourceLocation r) {
+        return EXISTS.computeIfAbsent(r, k -> net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(k).isPresent());
+    }
+    /** (Tests / resource reloads) forget what was looked up. */
+    public static void forgetTextures() { EXISTS.clear(); }
+
     /** 0 = not talking, otherwise the mouth shape (1-5) following the voice. */
     private static int talkingMouth(AbstractClientPlayer p, String expr) {
         if (expr != null && OWN_MOUTH.contains(expr)) return 0;
@@ -779,9 +787,9 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
             if (model.bangs != null) model.bangs.render(poseStack, hairBuf, packedLight, overlay, hr, hg, hb, 1F);
             poseStack.popPose();
         }
-        if (torn > 0) {
-            parent.renderToBuffer(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(com.xenowarriors.XenoWarriors.id(
-                    "textures/entity/character/" + type.getId() + "_torn" + torn + ".png"))), packedLight, overlay, 1F, 1F, 1F, 1F);
+        net.minecraft.resources.ResourceLocation tornTex = torn > 0 ? com.xenowarriors.XenoWarriors.id("textures/entity/character/" + type.getId() + "_torn" + torn + ".png") : null;
+        if (torn > 0 && exists(tornTex)) {
+            parent.renderToBuffer(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(tornTex)), packedLight, overlay, 1F, 1F, 1F, 1F);
             BattleDamageModel.get().renderCloth(parent, poseStack, buffers, packedLight, overlay, Math.min(2, torn),
                     clothColor(type));
         }
@@ -790,10 +798,10 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
         int damage = damageLevel(player);
         if (damage > 0 && !ClientCharacterData.isPreviewing()) {
             String base = "textures/entity/character/" + type.getId();
-            if (outfit == 0) parent.renderToBuffer(poseStack, buffers.getBuffer(RenderType.entityTranslucent(   // (painted for his normal clothes)
-                    com.xenowarriors.XenoWarriors.id(base + "_damage" + damage + ".png"))), packedLight, overlay, 1F, 1F, 1F, 1F);
-            if (!king && outfit == 0) model.root.render(poseStack, buffers.getBuffer(RenderType.entityTranslucent(
-                    com.xenowarriors.XenoWarriors.id(base + "_details_damage" + damage + ".png"))), packedLight, overlay);
+            net.minecraft.resources.ResourceLocation dmgTex = com.xenowarriors.XenoWarriors.id(base + "_damage" + damage + ".png"), dmgDet = com.xenowarriors.XenoWarriors.id(base + "_details_damage" + damage + ".png");
+            if (outfit == 0 && exists(dmgTex)) parent.renderToBuffer(poseStack, buffers.getBuffer(RenderType.entityTranslucent(dmgTex)),   // (painted for the normal clothes; only where there is one - your own warriors have none)
+                    packedLight, overlay, 1F, 1F, 1F, 1F);
+            if (!king && outfit == 0 && exists(dmgDet)) model.root.render(poseStack, buffers.getBuffer(RenderType.entityTranslucent(dmgDet)), packedLight, overlay);
             // 3D: bandages and torn, hanging cloth
             BattleDamageModel.get().render(parent, poseStack, buffers, packedLight, overlay, damage,
                     clothColor(type));
@@ -806,7 +814,7 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
             VertexConsumer faceBuffer = buffers.getBuffer(RenderType.entityCutoutNoCull(ff.face));
             renderFace(model, parent, player, poseStack, faceBuffer, packedLight, overlay);
 
-            if (ff.damage != null)
+            if (ff.damage != null && exists(ff.damage))
                 renderFace(model, parent, player, poseStack, buffers.getBuffer(RenderType.entityTranslucent(ff.damage)), packedLight, overlay);
 
             // talking in voice chat: an animated mouth drawn over the face
