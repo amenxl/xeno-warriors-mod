@@ -249,10 +249,10 @@ public final class BotCrafting {
             for (int i = 0; i < n; i++) before[i] = b.inventory.getItem(i).copy();
             for (int i = 0; i < n; i++) b.inventory.setItem(i, sim.getItem(i));
             for (int i = 0; i < n; i++) if (kept[i] > 0) {
-                ItemStack back = before[i].copyWithCount(kept[i]), cur = b.inventory.getItem(i);
-                if (cur.isEmpty()) b.inventory.setItem(i, back);
-                else if (ItemStack.isSameItemSameTags(cur, back) && cur.getCount() + back.getCount() <= cur.getMaxStackSize()) cur.grow(back.getCount());
-                else put(b, back);
+                ItemStack kb = before[i].copyWithCount(kept[i]), cur = b.inventory.getItem(i);
+                if (cur.isEmpty()) b.inventory.setItem(i, kb);
+                else if (ItemStack.isSameItemSameTags(cur, kb) && cur.getCount() + kb.getCount() <= cur.getMaxStackSize()) cur.grow(kb.getCount());
+                else put(b, kb);
             }
             ItemStack made = res.copy();
             made.onCraftedBy(b.level(), PartyBots.standIn(b), made.getCount());
