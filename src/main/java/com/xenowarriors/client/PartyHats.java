@@ -81,6 +81,31 @@ public final class PartyHats {
         return true;
     }
 
+    /** (Tests) hats drawn on people and animals who joined in (no hat layer of their own). */
+    public static int crowdDraws;
+
+    /** People and animals who joined the party: a hat on top of their head (players and bots have the layer). */
+    @SubscribeEvent
+    public static void onRenderLiving(net.minecraftforge.client.event.RenderLivingEvent.Post<?, ?> e) {
+        LivingEntity en = e.getEntity();
+        if (en instanceof net.minecraft.world.entity.player.Player || en instanceof com.xenowarriors.bot.PartyBotEntity || !wearing(en) || en.isInvisible()) return;
+        if (efHat == null) efHat = Minecraft.getInstance().getEntityModels().bakeLayer(LAYER);
+        PoseStack pose = e.getPoseStack();
+        float pt = e.getPartialTick();
+        float headYaw = net.minecraft.util.Mth.rotLerp(pt, en.yHeadRotO, en.yHeadRot);
+        pose.pushPose();
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-headYaw));
+        boolean upright = e.getRenderer().getModel() instanceof net.minecraft.client.model.HumanoidModel<?> || en instanceof net.minecraft.world.entity.npc.AbstractVillager;
+        double fwd = upright ? 0 : en.getBbWidth() * 0.45;                       // (an animal: over its head, at the front)
+        pose.translate(0, en.getBbHeight() - 0.5 + (upright ? 0.02 : 0.05), fwd);
+        pose.scale(-1F, -1F, 1F);
+        int c = COLORS[Math.floorMod(en.getId(), COLORS.length)];
+        efHat.render(pose, e.getMultiBufferSource().getBuffer(RenderType.entityCutoutNoCull(TEX)), e.getPackedLight(), OverlayTexture.NO_OVERLAY,
+                ((c >> 16) & 255) / 255F, ((c >> 8) & 255) / 255F, (c & 255) / 255F, 1F);
+        pose.popPose();
+        crowdDraws++;
+    }
+
     /** The hat on a humanoid's head. */
     public static final class Layer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
         private ModelPart hat;

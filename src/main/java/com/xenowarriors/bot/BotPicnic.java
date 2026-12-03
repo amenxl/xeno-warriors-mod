@@ -54,7 +54,7 @@ public final class BotPicnic {
     private static final String LAST = "xw_picnic_at";
 
     private static final class Picnic {
-        long end; BlockPos center, basket; final Map<BlockPos, BlockState> placed = new LinkedHashMap<>();
+        long end; BlockPos center, basket; boolean hats; final Map<BlockPos, BlockState> placed = new LinkedHashMap<>();
         final List<BlockPos> seats = new ArrayList<>(); final Set<UUID> guests = new HashSet<>();
     }
     private static final Map<UUID, Picnic> PICNICS = new HashMap<>();
@@ -182,6 +182,17 @@ public final class BotPicnic {
         if (now >= pc.end || fight || !o.isAlive() || o.level() != l || o.position().distanceTo(Vec3.atCenterOf(pc.center)) > 48) { end(o, pc, !fight && now >= pc.end); return; }
         if (o.tickCount % 10 != 0) return;
         List<LivingEntity> gs = guests(o, pc);
+        if (o.tickCount % 20 == 0) {                                          // friendly people and animals join in (party hats, hopping about) - and go for trouble
+            List<LivingEntity> crowd = PartyCrowd.tick(o, pc.center, gs);
+            if (pc.basket != null) PartyCrowd.grabFood(o, List.of(pc.basket), gs, pc.end - now);   // (near the end: the bots take the food left in the basket)
+            if (!crowd.isEmpty() && !BotPartyTime.active(o)) {
+                List<LivingEntity> hatted = new ArrayList<>(gs); hatted.addAll(crowd);
+                int[] ids = hatted.stream().mapToInt(LivingEntity::getId).toArray();
+                for (ServerPlayer p : l.players()) if (p.distanceToSqr(o) < 64 * 64)
+                    com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.PartyHatsPacket(ids, (int) (pc.end - now), pc.center), p);
+                pc.hats = true;
+            }
+        }
         int seat = 0;
         for (LivingEntity g : gs) if (g instanceof PartyBotEntity b) {
             BlockPos s = pc.seats.isEmpty() ? null : pc.seats.get(seat++ % pc.seats.size());
@@ -225,7 +236,10 @@ public final class BotPicnic {
         for (BlockPos p : order) if (l.getBlockState(p).is(pc.placed.get(p).getBlock())) l.removeBlock(p, false);
         finished += full ? 1 : 0;
         float got = full ? 1F : net.minecraft.util.Mth.clamp(1F - (pc.end - l.getGameTime()) / (float) LENGTH, 0F, 1F) * EARLY_SHARE;   // (packed up early: some bond, by how far it got)
-        float bond = BOND_END * got;
+        float bond = BOND_END * got * PartyCrowd.bondMult(o);                   // (a crowd joined in: more)
+        PartyCrowd.over(o);
+        if (pc.hats && !BotPartyTime.active(o)) for (ServerPlayer p : l.players()) if (p.distanceToSqr(o) < 64 * 64)
+            com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.PartyHatsPacket(new int[0], 0, pc.center), p);
         if (full || bond >= 1F) {
             if (!full) earlyBond++;
             List<LivingEntity> gs = guests(o, pc);

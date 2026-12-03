@@ -210,7 +210,10 @@ public final class BotPartyTime {
         if (now >= pt.end || fight || !o.isAlive() || pt.away >= AWAY_TICKS) { end(o, pt, !fight && now >= pt.end); return; }
         List<LivingEntity> gs = guests(o, pt);
         if (o.tickCount % 20 == 0) {                                          // hats on (and the confetti) for everyone near
-            int[] ids = gs.stream().mapToInt(LivingEntity::getId).toArray();
+            List<LivingEntity> crowd = PartyCrowd.tick(o, pt.center, gs);       // (friendly people and animals join in - and go for party crashers)
+            PartyCrowd.grabFood(o, pt.barrels, gs, pt.end - now);                // (near the end: the bots take the food left in the barrels)
+            List<LivingEntity> hatted = new ArrayList<>(gs); hatted.addAll(crowd);
+            int[] ids = hatted.stream().mapToInt(LivingEntity::getId).toArray();
             int left = (int) (pt.end - now);
             for (ServerPlayer p : l.players()) if (p.distanceToSqr(o) < 64 * 64) ModNetwork.sendToPlayer(new PartyHatsPacket(ids, left, pt.center), p);
         }
@@ -488,7 +491,7 @@ public final class BotPartyTime {
 
     /** Bond for everyone at a party (doubled once the party crashers are seen off), and kept count of. */
     private static void partyBond(ServerPlayer o, Party pt, List<LivingEntity> gs, float xp) {
-        float x = pt.doubled ? xp * 2 : xp;
+        float x = (pt.doubled ? xp * 2 : xp) * PartyCrowd.bondMult(o);          // (a crowd joined in: more)
         pt.given += xp;
         bondTick(o, gs, x);
     }
@@ -511,6 +514,7 @@ public final class BotPartyTime {
 
     private static void end(ServerPlayer o, Party pt, boolean full) {
         PARTIES.remove(o.getUUID());
+        com.xenowarriors.skill.ServerScheduler.later(1, () -> PartyCrowd.over(o));   // (after the end's bond, which counts the crowd)
         BotRps.partyEnded(o);
         BotPartyGames.partyEnded(o);
         ServerLevel l = o.serverLevel();
@@ -552,6 +556,9 @@ public final class BotPartyTime {
 
     /** (Tests) breaks a party up halfway through. */
     public static void endEarlyForTest(ServerPlayer o) { Party pt = PARTIES.get(o.getUUID()); if (pt != null) { pt.end = o.level().getGameTime() + LENGTH / 2; end(o, pt, false); } }
+
+    /** (Tests) the party ends in this many ticks. */
+    public static void endInForTest(ServerPlayer o, int ticks) { Party pt = PARTIES.get(o.getUUID()); if (pt != null) pt.end = o.level().getGameTime() + ticks; }
 
     /** (Tests) ends a party now (as if its time were up). */
     public static void endForTest(ServerPlayer o) { Party pt = PARTIES.get(o.getUUID()); if (pt != null) end(o, pt, true); }

@@ -160,7 +160,7 @@ public final class BotPartyGames {
             List<String> faces = new ArrayList<>(Arrays.asList(FACES));
             Collections.shuffle(faces, new Random(o.getRandom().nextLong()));
             String deck = String.join(",", faces.subList(0, MEM_PAIRS));
-            float skill = Mth.clamp(0.45F + b.botLevel() * 0.004F, 0.45F, 0.85F);   // (how well it remembers)
+            float skill = Mth.clamp(0.3F + b.botLevel() * 0.003F, 0.3F, 0.6F);   // (how well it remembers - a party game: kept easy-going)
             ModNetwork.sendToPlayer(new com.xenowarriors.network.PartyGamePacket(2, b.getId(), n, skill, deck + ";" + o.getRandom().nextLong()), o);
         }
     }

@@ -144,6 +144,34 @@ final class PackDownTests {
             PackTests.check("karma sense: its aura flashes (you see it noticed)", flashing, "");
         }, 3));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.clear(p); p.setHealth(p.getMaxHealth()); }), 5));
+        // a party: a cow and a villager join in (hats, hopping), go for a party crasher, and the bots take the leftover food at the end
+        net.minecraft.world.entity.LivingEntity[] cow = {null};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            UiTest.character(CharacterType.RHALIX);
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
+            if (b != null) b.moveTo(p.getX() + 2, p.getY(), p.getZ() + 1, 0, 0);
+            com.xenowarriors.party.Bonds.set(p, "sam", 50, 0);
+            var c = net.minecraft.world.entity.EntityType.COW.create(p.serverLevel());
+            c.moveTo(p.getX() - 4, p.getY(), p.getZ() + 3, 0, 0); c.addTag("xw_pack"); p.serverLevel().addFreshEntity(c); cow[0] = c;
+            var v = net.minecraft.world.entity.EntityType.VILLAGER.create(p.serverLevel());
+            v.moveTo(p.getX() + 4, p.getY(), p.getZ() + 4, 0, 0); v.addTag("xw_pack"); p.serverLevel().addFreshEntity(v);
+        }), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.bot.BotPartyTime.start(p)), 60));
+        l.add(new Step("party_crowd", () -> {
+            var c = cow[0] == null ? null : mc.level.getEntity(cow[0].getId());
+            PackTests.check("party: a cow and a villager join in, party hats on", com.xenowarriors.bot.PartyCrowd.joined >= 2 && c instanceof net.minecraft.world.entity.LivingEntity le && com.xenowarriors.client.PartyHats.wearing(le),
+                    "joined " + com.xenowarriors.bot.PartyCrowd.joined);
+            PackTests.server(com.xenowarriors.bot.BotPartyTime::crashNow);
+        }, 3));
+        l.add(new Step(null, () -> {}, 200));
+        l.add(new Step("party_defend", () -> PackTests.check("party: the crowd goes for the party crashers", com.xenowarriors.bot.PartyCrowd.defended > 0, "hits " + com.xenowarriors.bot.PartyCrowd.defended), 3));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            for (var m : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, p.getBoundingBox().inflate(40))) m.discard();
+            com.xenowarriors.bot.BotPartyTime.endInForTest(p, 20 * 15);
+        }), 120));
+        l.add(new Step("party_food", () -> PackTests.check("party: near the end the bots take the leftover food", com.xenowarriors.bot.PartyCrowd.grabbed > 0, "grabbed " + com.xenowarriors.bot.PartyCrowd.grabbed), 3));
+        l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.bot.BotPartyTime.endForTest(p); PackTests.clear(p); }), 10));
         // Ultima's Aniri outfit (the flashbacks), front and back, out of battle mode and in it
         l.add(new Step(null, () -> UiTest.character(CharacterType.ULTIMA), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(10);
