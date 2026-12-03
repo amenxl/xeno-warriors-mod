@@ -574,6 +574,10 @@ public final class ModNetwork {
                 .encoder(BeatboxFansPacket::encode).decoder(BeatboxFansPacket::decode).consumerMainThread(BeatboxFansPacket::handle).add();
         CHANNEL.messageBuilder(KarmaNoticedPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(KarmaNoticedPacket::encode).decoder(KarmaNoticedPacket::decode).consumerMainThread(KarmaNoticedPacket::handle).add();
+        CHANNEL.messageBuilder(RequestsPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)   // (the phone's Requests app)
+                .encoder(RequestsPacket::encode).decoder(RequestsPacket::decode).consumerMainThread(RequestsPacket::handle).add();
+        CHANNEL.messageBuilder(RequestActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(RequestActionPacket::encode).decoder(RequestActionPacket::decode).consumerMainThread(RequestActionPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

@@ -23,6 +23,21 @@ public class PhoneScreen extends Screen {
     private final com.xenowarriors.network.PhoneTeamPacket team;
     /** The Factions page: call one you're on good terms with for backup. */
     private boolean factions;
+    /** The Requests app (null = not on it): what your bots are asking you for. */
+    private com.xenowarriors.network.RequestsPacket requests;
+
+    /** The server sent the Requests app: show it (or refresh it). */
+    public static void showRequests(com.xenowarriors.network.RequestsPacket m) {
+        Minecraft mc = Minecraft.getInstance();
+        int page = mc.screen instanceof PhoneScreen ps && ps.requests != null ? ps.page : 0;
+        PhoneScreen s = new PhoneScreen();
+        s.requests = m;
+        s.page = Math.max(0, Math.min(page, (m.entries().size() - 1) / REQ_PER_PAGE));
+        mc.setScreen(s);
+    }
+
+    /** (Tests too) opens the Requests app (asks the server for the list). */
+    public static void openRequests() { ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(0, "")); }
 
     /** (Tests too) opens the Factions page (asks the server for your standing first). */
     public static void openFactions() {
@@ -57,12 +72,13 @@ public class PhoneScreen extends Screen {
         clearWidgets();
         if (team != null) { initTeam(); return; }
         if (factions) { initFactions(); return; }
+        if (requests != null) { initRequests(); return; }
         Minecraft mc = Minecraft.getInstance();
         List<net.minecraft.client.multiplayer.PlayerInfo> people = new ArrayList<>();
         if (mc.getConnection() != null && mc.player != null)
             for (var info : mc.getConnection().getOnlinePlayers()) if (!info.getProfile().getId().equals(mc.player.getUUID())) people.add(info);
         people.sort((a, b) -> a.getProfile().getName().compareToIgnoreCase(b.getProfile().getName()));
-        int perPage = 7, x = left() + 12, y = top() + 30;
+        int perPage = 6, x = left() + 12, y = top() + 30;
         int start = page * perPage;
         for (int i = start; i < Math.min(people.size(), start + perPage); i++) {
             var info = people.get(i);
@@ -76,6 +92,9 @@ public class PhoneScreen extends Screen {
         if (people.isEmpty()) addRenderableOnly((g, mx, my, pt) -> g.drawCenteredString(font, "Nobody else online", left() + W / 2, top() + 60, 0x9090A0));
         if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
         if (start + perPage < people.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 32, top() + 180, 20, 16).build());
+        addRenderableWidget(Button.builder(Component.literal("📋 Requests"), b -> openRequests())
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("What your bots are asking you for - bring it and give it to them for bond")))
+                .bounds(x, top() + 159, W - 24, 16).build());
         addRenderableWidget(Button.builder(Component.literal("Pretend call"), b -> {
             ModNetwork.sendToServer(new PhoneActionPacket(2, new UUID(0, 0)));
             onClose();
@@ -129,7 +148,53 @@ public class PhoneScreen extends Screen {
     }
     private boolean factionsReady;
 
-    private static final int TEAM_PER_PAGE = 4;
+    private static final int TEAM_PER_PAGE = 4, REQ_PER_PAGE = 4;
+    private static final int[] TIER_COLOR = {0xFFB0B8C8, 0xFF60D0FF, 0xFFFFB040, 0xFFFF60D0};
+
+    private void initRequests() {
+        int x = left() + 10, y = top() + 28, bw = W - 20;
+        var list = requests.entries();
+        int start = page * REQ_PER_PAGE;
+        for (int i = start; i < Math.min(list.size(), start + REQ_PER_PAGE); i++) {
+            var e = list.get(i);
+            if (e.minutes() >= 0) continue;                                       // (waiting: nothing to press)
+            int yy = y + (i - start) * 36;
+            Button give = addRenderableWidget(Button.builder(Component.literal("Give"), btn ->
+                    ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(1, e.key())))
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Takes " + e.n() + " from your inventory and gives them to " + e.name())))
+                    .bounds(x + bw - 46, yy + 2, 34, 13).build());
+            give.active = e.have() >= e.n();
+            addRenderableWidget(Button.builder(Component.literal("✕"), btn ->
+                    ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(2, e.key())))
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Say no - they'll ask for something else in a few minutes")))
+                    .bounds(x + bw - 11, yy + 2, 11, 13).build());
+        }
+        if (list.isEmpty()) addRenderableOnly((g, mx, my, pt) -> g.drawCenteredString(font, "No requests right now", left() + W / 2, top() + 60, 0x9090A0));
+        if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
+        if (start + REQ_PER_PAGE < list.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 30, top() + 180, 20, 16).build());
+        addRenderableWidget(Button.builder(Component.literal("Contacts"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
+    }
+
+    private void renderRequests(GuiGraphics g) {
+        int x = left() + 10, y = top() + 28;
+        var list = requests.entries();
+        int start = page * REQ_PER_PAGE;
+        for (int i = start; i < Math.min(list.size(), start + REQ_PER_PAGE); i++) {
+            var e = list.get(i);
+            var t = com.xenowarriors.character.CharacterType.byId(e.type());
+            int yy = y + (i - start) * 36;
+            g.fill(x - 2, yy - 2, x + W - 18, yy + 32, 0x60000000);
+            if (e.minutes() < 0) g.fill(x - 2, yy - 2, x + 1, yy + 32, TIER_COLOR[Math.max(0, Math.min(3, e.tier()))]);
+            com.xenowarriors.client.journey.JourneyScreen.face(g, t, x + 2, yy, 16);
+            small(g, e.name(), x + 21, yy + 1, 0xFF000000 | (t.getColor() & 0xFFFFFF), W - 20 - 21 - 50);
+            if (e.minutes() >= 0) { small(g, "Thinking of what to ask next (~" + e.minutes() + " min)", x + 21, yy + 12, 0xFF9AA0B8, W - 20 - 21); continue; }
+            int tier = Math.max(0, Math.min(3, e.tier()));
+            small(g, com.xenowarriors.bot.BotRequests.TIER[tier] + " request  ♥ +" + com.xenowarriors.bot.BotRequests.BOND_LEVELS[tier] + " bond", x + 21, yy + 9, TIER_COLOR[tier], W - 20 - 21 - 50);
+            g.renderItem(e.item(), x + 2, yy + 16);
+            small(g, e.n() + "x " + e.item().getHoverName().getString(), x + 21, yy + 18, 0xFFFFFFFF, W - 20 - 21);
+            small(g, "You have " + Math.min(e.have(), 9999) + "/" + e.n(), x + 21, yy + 25, e.have() >= e.n() ? 0xFF70E070 : 0xFFE07070, W - 20 - 21);
+        }
+    }
 
     private void initTeam() {
         int x = left() + 10, y = top() + 28, bw = W - 20;
@@ -183,9 +248,10 @@ public class PhoneScreen extends Screen {
         g.fill(x - 4, y - 4, x + W + 4, y + H + 4, 0xFF101014);           // the phone's case
         g.fill(x, y, x + W, y + H, 0xFF1A1E2C);                            // screen
         g.fill(x + W / 2 - 14, y - 2, x + W / 2 + 14, y + 2, 0xFF050507);  // notch
-        g.drawCenteredString(font, team != null ? "Teammates" : factions ? "Factions" : "Contacts", x + W / 2, y + 12, 0xFFFFFF);
+        g.drawCenteredString(font, team != null ? "Teammates" : factions ? "Factions" : requests != null ? "Requests" : "Contacts", x + W / 2, y + 12, 0xFFFFFF);
         if (team != null) renderTeam(g);
         if (factions) renderFactions(g);
+        if (requests != null) renderRequests(g);
         g.fill(x + W / 2 - 18, y + H - 10, x + W / 2 + 18, y + H - 7, 0xFF404660);
         super.render(g, mouseX, mouseY, partialTick);
     }

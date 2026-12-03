@@ -1,0 +1,23 @@
+package com.xenowarriors.network;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.function.Supplier;
+
+/** Client -> server from the Requests app: 0 = open it, 1 = give (fulfill) this request, 2 = decline it. */
+public record RequestActionPacket(int action, String key) {
+    public static void encode(RequestActionPacket m, FriendlyByteBuf b) { b.writeVarInt(m.action); b.writeUtf(m.key, 64); }
+    public static RequestActionPacket decode(FriendlyByteBuf b) { return new RequestActionPacket(b.readVarInt(), b.readUtf(64)); }
+
+    public static void handle(RequestActionPacket m, Supplier<NetworkEvent.Context> ctx) {
+        var p = ctx.get().getSender();
+        if (p != null) switch (m.action) {
+            case 0 -> com.xenowarriors.bot.BotRequests.open(p);
+            case 1 -> com.xenowarriors.bot.BotRequests.fulfill(p, m.key);
+            case 2 -> com.xenowarriors.bot.BotRequests.decline(p, m.key);
+            default -> {}
+        }
+        ctx.get().setPacketHandled(true);
+    }
+}
