@@ -303,7 +303,14 @@ public final class OffDuty {
         switch (a) {
             case TRAINING -> { float heavy = t == CharacterType.ULTIMA ? 1.5F : 1F;   // Ultima's heavy weight sessions
                 charXp(p, t, Stat.ATTACK, 6F * heavy, c); charXp(p, t, Stat.DEFENSE, 5F * heavy, c); if (DmzOffDuty.addTp(p, t, 3F)) gain(c, "dmz_tp", 3); }
-            case DMZ -> { charXp(p, t, Stat.ATTACK, 3F, c); charXp(p, t, Stat.DEFENSE, 3F, c); if (DmzOffDuty.addTp(p, t, 8F)) gain(c, "dmz_tp", 8); }
+            case DMZ -> { charXp(p, t, Stat.ATTACK, 3F, c); charXp(p, t, Stat.DEFENSE, 3F, c); if (DmzOffDuty.addTp(p, t, 8F)) gain(c, "dmz_tp", 8);
+                // its own missions, really worked through: a finished one is completed with all its rewards (and a good chunk of XP)
+                String done = com.xenowarriors.compat.DmzBotQuests.offDuty(p, t, key(p, t), st -> { int put = find(p, t, c, st); if (put < st.getCount()) { ItemStack rest = st.copyWithCount(st.getCount() - put); if (!p.getInventory().add(rest)) p.drop(rest, false); } });   // (what its bag can't take comes to you)
+                if (done != null) {
+                    gain(c, "dmz_missions", 1);
+                    for (Stat st : Stat.values()) charXp(p, t, st, MISSION_XP, c);
+                    p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " (off duty) completed a Dragon Ball mission: " + done + " - +" + (int) MISSION_XP + " XP each stat").withStyle(ChatFormatting.GOLD));
+                } }
             case PARTY -> charXp(p, t, Stat.SPEED, 5F, c);
             case BUILDING -> { Building.addXp(p, key(p, t), 4F); gain(c, "building_xp", 4); }
             case MINING -> {
@@ -358,6 +365,9 @@ public final class OffDuty {
     private static String key(ServerPlayer p, CharacterType t) {
         return p.getCapability(ModCapabilities.PLAYER_CHARACTER).map(d -> d.key(t)).orElse(t.getId());
     }
+
+    /** Stat XP (each stat) for a Dragon Ball mission an off-duty character completes. */
+    public static final float MISSION_XP = 40F;
 
     private static void gain(CompoundTag c, String what, float n) {
         CompoundTag g = c.getCompound("gain"); g.putFloat(what, g.getFloat(what) + n); c.put("gain", g);
@@ -564,6 +574,7 @@ public final class OffDuty {
         for (String k : g.getAllKeys()) if (k.endsWith("_lv")) parts.add("+" + (int) g.getFloat(k) + " " + cap(k.substring(0, k.length() - 3)) + " lv");
         if (g.getFloat("building_xp") > 0) parts.add("+" + (int) g.getFloat("building_xp") + " Building XP");
         if (g.getFloat("dmz_tp") > 0) parts.add("+" + (int) g.getFloat("dmz_tp") + " DMZ TP");
+        if (g.getFloat("dmz_missions") > 0) parts.add((int) g.getFloat("dmz_missions") + " Dragon Ball mission" + (g.getFloat("dmz_missions") >= 2 ? "s" : "") + " done");
         c.remove("haul"); c.remove("gain");
         if (!parts.isEmpty()) p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " brought back: " + String.join(", ", parts) + " (in their bag)").withStyle(ChatFormatting.GREEN));
     }

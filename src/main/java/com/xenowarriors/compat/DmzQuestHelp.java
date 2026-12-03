@@ -261,12 +261,12 @@ public final class DmzQuestHelp {
         return null;
     }
 
-    static void summon(ServerPlayer p, EntityType<?> type, String key, int index, double hp) {
-        if (!p.isAlive() || p.hasDisconnected()) return;
+    static LivingEntity summon(ServerPlayer p, EntityType<?> type, String key, int index, double hp) {
+        if (!p.isAlive() || p.hasDisconnected()) return null;
         BlockPos at = safeSpot(p, type);
         if (at == null) at = p.blockPosition();
         var e = type.create(p.serverLevel());
-        if (!(e instanceof LivingEntity le)) { if (e != null) e.discard(); return; }
+        if (!(e instanceof LivingEntity le)) { if (e != null) e.discard(); return null; }
         le.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getRandom().nextFloat() * 360F, 0F);
         if (le instanceof Mob mob) {
             mob.finalizeSpawn(p.serverLevel(), p.serverLevel().getCurrentDifficultyAt(at), MobSpawnType.EVENT, null, null);
@@ -286,6 +286,7 @@ public final class DmzQuestHelp {
         p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, le.getX(), le.getY() + 1, le.getZ(), 2, 0.3, 0.5, 0.3, 0);
         p.serverLevel().playSound(null, le.blockPosition(), net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_THUNDER, net.minecraft.sounds.SoundSource.HOSTILE, 0.6F, 1.6F);
         note("summoned " + ForgeRegistries.ENTITY_TYPES.getKey(type) + " at " + at.toShortString() + " (" + String.format(Locale.ROOT, "%.1f", Math.sqrt(le.distanceToSqr(p))) + " blocks) hp " + le.getMaxHealth());
+        return le;
     }
 
     // ------------------------------------------------------------------ item objectives

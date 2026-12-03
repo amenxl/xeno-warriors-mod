@@ -273,6 +273,38 @@ final class PackDownTests {
             PackTests.check("lock-on: holding the key locks on, a bow in hand", com.xenowarriors.client.ClientEvents.lockToggles == lt0[0] + 1 && com.xenowarriors.client.LockOn.target() != null,
                     "toggles " + (com.xenowarriors.client.ClientEvents.lockToggles - lt0[0]) + " target " + com.xenowarriors.client.LockOn.target()); }, 3));
         l.add(new Step(null, () -> { if (com.xenowarriors.client.LockOn.target() != null) com.xenowarriors.client.LockOn.toggle(); PackTests.server(PackTests::clear); }, 3));
+        // a bot's own Dragon Ball mission target: it goes for the bot, and the bot for it
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
+            if (b == null) { PackTests.check("mission foe: a bot", false, "no bot"); return; }
+            b.moveTo(p.getX() - 4, p.getY(), p.getZ() + 2, 0, 0);
+            var h = PackTests.husk(p, 5, 8);
+            com.xenowarriors.compat.DmzBotFoes.claim(b, h);
+        }), 50));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var b = com.xenowarriors.bot.PartyBots.bots(p).stream().filter(x -> x.character() == CharacterType.SAM).findFirst().orElse(null);
+            var h = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(30)).stream().findFirst().orElse(null);
+            PackTests.check("mission foe: the enemy goes for the bot that started it, the bot for it", b != null && h != null && h.getTarget() == b && b.getTarget() == h,
+                    "husk target " + (h == null ? "-" : h.getTarget()) + " bot target " + (b == null ? "-" : b.getTarget()));
+            PackTests.clear(p);
+        }), 5));
+        // off duty on DMZ missions: they're really done - completed, with their rewards
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (!com.xenowarriors.compat.DmzBotQuests.ready()) { PackTests.log("offduty dmz: no DragonMineZ - skipped"); return; }
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
+            if (b == null) { PackTests.check("offduty dmz: a bot", false, "no bot"); return; }
+            com.xenowarriors.compat.DmzBots.ensureRace(b);
+            String key = com.xenowarriors.compat.DmzPerCharacter.botKey(b);
+            int done0 = com.xenowarriors.compat.DmzBotQuests.offDutyDone;
+            float tp0 = com.xenowarriors.compat.DmzPerCharacter.saved(p, key).getCompound("Resources").getFloat("TrainingPointsF");
+            for (int i = 0; i < 40 && com.xenowarriors.compat.DmzBotQuests.offDutyDone == done0; i++)
+                com.xenowarriors.compat.DmzBotQuests.offDuty(p, CharacterType.SAM, key, st -> {});
+            float tp1 = com.xenowarriors.compat.DmzPerCharacter.saved(p, key).getCompound("Resources").getFloat("TrainingPointsF");
+            PackTests.check("offduty dmz: a mission done off duty is completed, with its rewards (TP)", com.xenowarriors.compat.DmzBotQuests.offDutyDone > done0 && tp1 >= tp0,
+                    "done " + (com.xenowarriors.compat.DmzBotQuests.offDutyDone - done0) + " tp " + tp0 + " -> " + tp1);
+            PackTests.clear(p);
+        }), 10));
         // Ultima's Aniri outfit (the flashbacks), front and back, out of battle mode and in it
         l.add(new Step(null, () -> UiTest.character(CharacterType.ULTIMA), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(10);

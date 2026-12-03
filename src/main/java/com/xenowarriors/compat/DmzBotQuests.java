@@ -72,7 +72,7 @@ public final class DmzBotQuests {
         XenoWarriors.LOGGER.info("XW dmz bot missions: {}", s);
     }
 
-    static boolean ready() {
+    public static boolean ready() {
         if (loaded == null) loaded = ModList.get() != null && ModList.get().isLoaded("dragonminez");
         if (!loaded || broken) return false;
         if (spawnKill != null) return true;
@@ -188,6 +188,9 @@ public final class DmzBotQuests {
     static final class Data {
         final PartyBotEntity bot; final ServerPlayer owner; final String key; final boolean live; final Object sd, pqd; final CompoundTag tag;
         final Set<String> touched = new HashSet<>();
+        /** Off duty (no bot entity): who it is, and where its item rewards go (its saved bag). */
+        com.xenowarriors.character.CharacterType type;
+        java.util.function.Consumer<ItemStack> sink;
         Data(PartyBotEntity bot, ServerPlayer owner, String key, boolean live, Object sd, Object pqd, CompoundTag tag) {
             this.bot = bot; this.owner = owner; this.key = key; this.live = live; this.sd = sd; this.pqd = pqd; this.tag = tag;
         }
@@ -400,7 +403,10 @@ public final class DmzBotQuests {
         String got = claim(d, key, q);
         completions++;
         note("mission complete for " + d.key + ": " + key + " rewards " + got);
-        DmzNews.bot(d.owner, d.bot, "Mission complete", Component.empty().append(d.bot.character().getDisplayName()).append(" completed: ").append(title(key))
+        lastGot = got;
+        if (d.bot == null) DmzNews.self(d.owner, "Mission complete", Component.empty().append(d.type == null ? Component.literal(d.key) : d.type.getDisplayName()).append(" (off duty) completed: ").append(title(key))
+                .append(got.isEmpty() ? "" : " (" + got + ")").withStyle(ChatFormatting.GOLD));
+        else DmzNews.bot(d.owner, d.bot, "Mission complete", Component.empty().append(d.bot.character().getDisplayName()).append(" completed: ").append(title(key))
                 .append(got.isEmpty() ? "" : " (" + got + ")").withStyle(ChatFormatting.GOLD));
         return true;
     }
@@ -480,8 +486,11 @@ public final class DmzBotQuests {
                 int n = (Integer) m(r, "scaledCount", mult);
                 Item it = ForgeRegistries.ITEMS.getValue(new ResourceLocation(id));
                 if (it == null || n <= 0) return null;
-                ItemStack left = d.bot.inventory.addItem(new ItemStack(it, n));       // (in its bag; what doesn't fit goes to you)
-                if (!left.isEmpty() && !d.owner.getInventory().add(left)) d.owner.drop(left, false);
+                if (d.bot == null) { if (d.sink != null) d.sink.accept(new ItemStack(it, n)); }   // (off duty: into its saved bag)
+                else {
+                    ItemStack left = d.bot.inventory.addItem(new ItemStack(it, n));   // (in its bag; what doesn't fit goes to you)
+                    if (!left.isEmpty() && !d.owner.getInventory().add(left)) d.owner.drop(left, false);
+                }
                 return n + "x " + new ItemStack(it).getHoverName().getString();
             }
             default -> {                                                              // (a command: it's written for a player, not run for bots)
@@ -602,7 +611,7 @@ public final class DmzBotQuests {
         DmzNews.bot(p, bot, "Mission target", Component.empty().append(bot.character().getDisplayName()).append(t.biome() ? "'s mission targets don't live around here, so they came: " : "'s mission target is coming: ")
                 .append(type.getDescription()).withStyle(ChatFormatting.GOLD));
         note("summoning " + n + " x " + ForgeRegistries.ENTITY_TYPES.getKey(type) + " for " + botKey + " " + key + "#" + index + (t.biome() ? " (they only live in other biomes)" : ""));
-        for (int k = 0; k < n; k++) com.xenowarriors.skill.ServerScheduler.later(100 + k * 30, () -> DmzQuestHelp.summon(p, type, key, index, hp));
+        for (int k = 0; k < n; k++) com.xenowarriors.skill.ServerScheduler.later(100 + k * 30, () -> DmzBotFoes.claim(bot, DmzQuestHelp.summon(p, type, key, index, hp)));   // (the bot's own mission target: it goes for the bot, and the bot for it)
     }
 
     @SubscribeEvent
@@ -952,14 +961,77 @@ public final class DmzBotQuests {
         if (m(d.pqd, "getTrackedQuestId") == null) m(d.pqd, "setTrackedQuestId", key);
         if (spawn) {
             try {
+                DmzBotFoes.capture(d.bot);                                       // (whatever it summons is the bot's: they go for each other)
                 if (spawnKill.getParameterCount() == 4) spawnKill.invoke(null, d.owner, resolve.invoke(null, key), partySize, diff);
                 else spawnKill.invoke(null, d.owner, resolve.invoke(null, key), d.pqd, partySize, diff);
             }
             catch (Throwable t) { XenoWarriors.LOGGER.warn("Couldn't summon the enemies of a bot's DragonMineZ mission", t); }
+            finally { DmzBotFoes.capture(null); }
         }
         d.commit();
         autoStarts++;
         note(d.key + " started " + key + (spawn ? " (its own; enemies summoned)" : " (same as " + d.owner.getGameProfile().getName() + "'s)"));
+    }
+
+    // ------------------------------------------------------------------ off duty (bot.OffDuty): its own missions, really done
+
+    /** The rewards of the last mission completed (a short summary). */
+    static String lastGot = "";
+    /** (Tests) off-duty missions completed. */
+    public static int offDutyDone;
+
+    /**
+     * A minute of an off-duty character on its DMZ missions (no entity): it works through the mission it has going - the
+     * first open objective gets a share done each minute (about five minutes an objective, at most) - and a finished one
+     * is completed with every reward, the way DragonMineZ gives them (TP, skills, techniques, forms, alignment; items go
+     * to its bag). With none going it takes the next one it can (its saga's next, then side missions). Returns the
+     * completed mission's title and rewards, or null.
+     */
+    @SuppressWarnings("unchecked")
+    public static String offDuty(ServerPlayer o, com.xenowarriors.character.CharacterType type, String key, java.util.function.Consumer<ItemStack> bag) {
+        if (!ready() || o == null || o instanceof FakePlayer || DmzPerCharacter.isLive(o, key) || key.equals(DmzPerCharacter.viewing(o))) return null;
+        CompoundTag tag = DmzPerCharacter.saved(o, key);
+        if (tag == null || !tag.getCompound("Status").getBoolean("HasCreatedChar")) return null;
+        try {
+            Player stand = net.minecraftforge.common.util.FakePlayerFactory.get(o.serverLevel(),
+                    new com.mojang.authlib.GameProfile(UUID.nameUUIDFromBytes(("xwoff" + o.getUUID() + key).getBytes()), "xwoffduty"));
+            Object sd = DmzPerCharacter.blank(stand);
+            tag = tag.copy();
+            if (sd == null || !DmzPerCharacter.loadData(sd, tag.copy())) return null;
+            Object pqd = m(sd, "getPlayerQuestData");
+            Data d = new Data(null, o, key, false, sd, pqd, tag);
+            d.type = type; d.sink = bag;
+            String cur = null;
+            for (String k : accepted(pqd)) if (!(Boolean) m(pqd, "isQuestCompleted", k) && quest(k) != null) { cur = k; break; }
+            if (cur == null) {                                                    // none going: the next it can take
+                List<String> keys = new ArrayList<>();
+                for (Object sg : ((Map<String, Object>) registry.getMethod("getAllSagas").invoke(null)).values())
+                    for (Object sq : (List<Object>) m(sg, "getQuests"))
+                        keys.add((String) pqdClass.getMethod("sagaQuestKey", String.class, int.class).invoke(null, m(sg, "getId"), m(sq, "getId")));
+                keys.addAll(((Map<String, Object>) registry.getMethod("getAllQuests").invoke(null)).keySet());
+                for (String k : keys) if (eligible(d, k)) { start(d, k, 1, false); cur = k; break; }
+                if (cur == null) { d.commit(); return null; }
+                note(key + " (off duty) took " + cur);
+                return null;                                                      // (started: it gets going next minute)
+            }
+            Object q = quest(cur);
+            int n = ((List<?>) m(q, "getObjectives")).size();
+            for (int i = 0; i < n; i++) {
+                int prog = progress(pqd, cur, i), req = required(q, pqd, cur, i);
+                if (prog >= req) continue;
+                m(pqd, "setObjectiveProgress", cur, i, Math.min(req, prog + Math.max(1, (int) Math.ceil(req / 5.0))));
+                break;                                                            // (one objective at a time, in order)
+            }
+            String turnIn = (Boolean) needsTurnIn.invoke(null, q) ? (String) m(q, "getTurnIn") : null;
+            String done = null;
+            lastGot = "";
+            if (complete(d, cur, q, turnIn)) { offDutyDone++; done = title(cur).getString() + (lastGot.isEmpty() ? "" : " (" + lastGot + ")"); }
+            d.commit();
+            return done;
+        } catch (Throwable t) {
+            XenoWarriors.LOGGER.warn("An off-duty character's DragonMineZ missions failed", t);
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------ for the tests
