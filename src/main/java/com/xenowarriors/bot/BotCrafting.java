@@ -331,19 +331,6 @@ public final class BotCrafting {
     private static ItemStack craftOneOf(PartyBotEntity b, java.util.Set<String> wanted) {
         if (!(b.level() instanceof ServerLevel s)) return null;
         boolean table = hasStation(b, Items.CRAFTING_TABLE, Blocks.CRAFTING_TABLE);
-        if (!table && !tableStuff(spare)) {                                    // (a table's worth of the planks / a log it keeps: it gets the table back)
-            for (int i = 0; i < n; i++) {
-                if (kept[i] <= 0) continue;
-                ItemStack k = b.inventory.getItem(i);
-                boolean plank = k.is(net.minecraft.tags.ItemTags.PLANKS), log = k.is(net.minecraft.tags.ItemTags.LOGS);
-                if (!plank && !log) continue;
-                int give = Math.min(kept[i], plank ? 4 : 1);
-                kept[i] -= give;
-                ItemStack cur = spare.getItem(i);
-                if (cur.isEmpty()) spare.setItem(i, k.copyWithCount(give)); else cur.grow(give);
-                if (tableStuff(spare)) break;
-            }
-        }
         for (CraftingRecipe r : s.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
             if (r.isSpecial()) continue;
             ItemStack res;
@@ -412,19 +399,6 @@ public final class BotCrafting {
         List<Idea> out = new ArrayList<>();
         if (!(b.level() instanceof ServerLevel s)) return out;
         boolean table = hasStation(b, Items.CRAFTING_TABLE, Blocks.CRAFTING_TABLE);
-        if (!table && !tableStuff(spare)) {                                    // (a table's worth of the planks / a log it keeps: it gets the table back)
-            for (int i = 0; i < n; i++) {
-                if (kept[i] <= 0) continue;
-                ItemStack k = b.inventory.getItem(i);
-                boolean plank = k.is(net.minecraft.tags.ItemTags.PLANKS), log = k.is(net.minecraft.tags.ItemTags.LOGS);
-                if (!plank && !log) continue;
-                int give = Math.min(kept[i], plank ? 4 : 1);
-                kept[i] -= give;
-                ItemStack cur = spare.getItem(i);
-                if (cur.isEmpty()) spare.setItem(i, k.copyWithCount(give)); else cur.grow(give);
-                if (tableStuff(spare)) break;
-            }
-        }
         boolean full = freeSlots(b.inventory) == 0;                             // (a full bag: nothing new made - it would only end up on the ground)
         for (CraftingRecipe r : full ? List.<CraftingRecipe>of() : candidates(s)) {
             ItemStack res = r.getResultItem(s.registryAccess());
