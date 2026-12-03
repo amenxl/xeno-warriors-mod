@@ -189,7 +189,7 @@ public class PhoneScreen extends Screen {
             small(g, e.name(), x + 21, yy + 1, 0xFF000000 | (t.getColor() & 0xFFFFFF), W - 20 - 21 - 50);
             if (e.minutes() >= 0) { small(g, "Thinking of what to ask next (~" + e.minutes() + " min)", x + 21, yy + 12, 0xFF9AA0B8, W - 20 - 21); continue; }
             int tier = Math.max(0, Math.min(3, e.tier()));
-            small(g, com.xenowarriors.bot.BotRequests.TIER[tier] + " request  ♥ +" + com.xenowarriors.bot.BotRequests.BOND_LEVELS[tier] + " bond", x + 21, yy + 9, TIER_COLOR[tier], W - 20 - 21 - 50);
+            small(g, com.xenowarriors.bot.BotItemRequests.TIER[tier] + " request  ♥ +" + com.xenowarriors.bot.BotItemRequests.BOND_LEVELS[tier] + " bond", x + 21, yy + 9, TIER_COLOR[tier], W - 20 - 21 - 50);
             g.renderItem(e.item(), x + 2, yy + 16);
             small(g, e.n() + "x " + e.item().getHoverName().getString(), x + 21, yy + 18, 0xFFFFFFFF, W - 20 - 21);
             small(g, "You have " + Math.min(e.have(), 9999) + "/" + e.n(), x + 21, yy + 25, e.have() >= e.n() ? 0xFF70E070 : 0xFFE07070, W - 20 - 21);

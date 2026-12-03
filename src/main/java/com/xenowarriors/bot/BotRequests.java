@@ -2,226 +2,84 @@ package com.xenowarriors.bot;
 
 import com.xenowarriors.XenoWarriors;
 import com.xenowarriors.network.ModNetwork;
-import com.xenowarriors.network.RequestsPacket;
-import com.xenowarriors.party.Bonds;
+import com.xenowarriors.network.RequestPopupPacket;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraftforge.event.TickEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 /**
- * The phone's Requests app: your bots ask you for things (one request each at a time). Bring the items, open the app and
- * press Give: they're taken out of your inventory and handed over - and used up right away (they never land in the
- * bot's bag, so they can't be taken back out and given again). Each request grows your bond with that character - the
- * big ones a lot - and then that character waits a while (longer after a bigger one) before asking for something new.
+ * The requests bots make in quiet times (spar, 2v2, a party, a picnic, the Dragon Radar, "I'm one short"): sent
+ * through here so that, the moment an enemy attacks you or one of your bots, any still waiting is turned down by
+ * itself and its card goes away - nobody stops for a picnic in the middle of a fight.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class BotRequests {
     private BotRequests() {}
 
-    static final String KEY = "xw_requests";
-    /** The tiers: Small, Medium, Big, Huge. */
-    public static final String[] TIER = {"Small", "Medium", "Big", "Huge"};
-    /** Bond levels a finished request is worth (bond XP for that many levels, from where you are now). */
-    public static final int[] BOND_LEVELS = {1, 2, 4, 8};
-    /** The wait before that character asks again, by tier (minutes). */
-    public static final int[] COOLDOWN_MIN = {10, 20, 45, 90};
-    /** Declining one: a short wait before they ask for something else (minutes). */
-    public static final int DECLINE_MIN = 5;
-    /** How often (ticks) a bot out with you thinks of asking, and the chance it does. */
-    static final int THINK = 20 * 30; static final float ASK = 0.35F;
-    /** At most this many open requests at once. */
-    public static final int MAX_OPEN = 6;
+    private record Pending(String accept, String decline, long until) {}
+    private static final Map<UUID, List<Pending>> PENDING = new HashMap<>();
+    /** (Tests) requests turned down by an attack. */
+    public static int autoDeclined;
 
-    record Want(Item item, int n) {}
-    static final Want[][] POOL = {
-            {new Want(Items.BREAD, 8), new Want(Items.COOKED_BEEF, 8), new Want(Items.ARROW, 32), new Want(Items.TORCH, 32), new Want(Items.OAK_LOG, 32),
-             new Want(Items.APPLE, 6), new Want(Items.COOKED_CHICKEN, 8), new Want(Items.COAL, 16), new Want(Items.STRING, 12), new Want(Items.LEATHER, 8),
-             new Want(Items.WHEAT, 24), new Want(Items.SUGAR_CANE, 16)},
-            {new Want(Items.IRON_INGOT, 12), new Want(Items.GOLD_INGOT, 8), new Want(Items.REDSTONE, 32), new Want(Items.LAPIS_LAZULI, 24), new Want(Items.BOOK, 8),
-             new Want(Items.GLOWSTONE_DUST, 16), new Want(Items.GOLDEN_CARROT, 8), new Want(Items.ENDER_PEARL, 4), new Want(Items.SLIME_BALL, 8), new Want(Items.EMERALD, 6),
-             new Want(Items.CAKE, 1), new Want(Items.COPPER_INGOT, 32)},
-            {new Want(Items.DIAMOND, 5), new Want(Items.GOLDEN_APPLE, 3), new Want(Items.BLAZE_ROD, 8), new Want(Items.OBSIDIAN, 16), new Want(Items.ENDER_PEARL, 12),
-             new Want(Items.AMETHYST_SHARD, 24), new Want(Items.EMERALD, 24), new Want(Items.EXPERIENCE_BOTTLE, 16), new Want(Items.GHAST_TEAR, 3)},
-            {new Want(Items.DIAMOND, 16), new Want(Items.NETHERITE_INGOT, 1), new Want(Items.TOTEM_OF_UNDYING, 1), new Want(Items.ENCHANTED_GOLDEN_APPLE, 1),
-             new Want(Items.NETHERITE_SCRAP, 4), new Want(Items.DIAMOND_BLOCK, 3), new Want(Items.HEART_OF_THE_SEA, 1), new Want(Items.ELYTRA, 1)}
-    };
-
-    /** (Tests) */
-    public static int fulfilled, asked;
-
-    private static CompoundTag root(Player p) {
-        CompoundTag pers = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
-        if (!pers.contains(KEY)) { pers.put(KEY, new CompoundTag()); p.getPersistentData().put(Player.PERSISTED_NBT_TAG, pers); }
-        return pers.getCompound(KEY);
+    /** Shows a bot's request card to its player and remembers it until it's answered or runs out. */
+    public static void send(ServerPlayer o, RequestPopupPacket card) {
+        ModNetwork.sendToPlayer(card, o);
+        List<Pending> l = PENDING.computeIfAbsent(o.getUUID(), k -> new ArrayList<>());
+        long now = o.level().getGameTime();
+        l.removeIf(p -> p.until < now || p.accept.equals(card.accept()));
+        l.add(new Pending(card.accept(), card.decline(), now + card.ticks()));
     }
 
-    private static long now(ServerPlayer p) { return p.server.overworld().getGameTime(); }
-
-    /** A tier for this bond: the closer you are, the bigger the things they'll ask you for. */
-    static int rollTier(ServerPlayer p, int bond) {
-        float r = p.getRandom().nextFloat();
-        float huge = 0.04F + bond * 0.0011F, big = 0.12F + bond * 0.0015F, med = 0.32F;
-        if (r < huge) return 3;
-        if (r < huge + big) return 2;
-        if (r < huge + big + med) return 1;
-        return 0;
+    /** Any bot request still waiting for this player? */
+    public static boolean waiting(ServerPlayer o) {
+        List<Pending> l = PENDING.get(o.getUUID());
+        if (l == null) return false;
+        long now = o.level().getGameTime();
+        l.removeIf(p -> p.until < now);
+        return !l.isEmpty();
     }
 
-    @SubscribeEvent
-    public static void onTick(TickEvent.PlayerTickEvent e) {
-        if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p.tickCount % THINK != 0) return;
-        think(p, false);
-    }
-
-    /** Each bot out with you that isn't waiting may ask for something. */
-    static void think(ServerPlayer p, boolean always) {
-        CompoundTag r = root(p);
-        int open = 0;
-        for (String k : r.getAllKeys()) if (r.getCompound(k).getBoolean("open")) open++;
-        long t = now(p);
-        for (PartyBotEntity b : PartyBots.bots(p)) {
-            if (open >= MAX_OPEN) return;
-            if (b.downed() || b.getTags().contains(com.xenowarriors.story.StoryRun.BOT_TAG)) continue;
-            String key = b.charKey();
-            CompoundTag q = r.getCompound(key);
-            if (q.getBoolean("open") || t < q.getLong("until")) continue;
-            if (!always && p.getRandom().nextFloat() >= ASK) continue;
-            int tier = rollTier(p, Bonds.level(p, key));
-            Want w = POOL[tier][p.getRandom().nextInt(POOL[tier].length)];
-            CompoundTag n = new CompoundTag();
-            n.putBoolean("open", true);
-            n.putString("item", ForgeRegistries.ITEMS.getKey(w.item()).toString());
-            n.putInt("n", w.n());
-            n.putInt("tier", tier);
-            n.putString("type", b.character().getId());
-            n.putString("name", b.label().getString());
-            r.put(key, n);
-            open++; asked++;
-            p.displayClientMessage(Component.literal("📋 " + b.label().getString() + " has a " + TIER[tier].toLowerCase() + " request for you (Phone > Requests)")
-                    .withStyle(tier >= 2 ? ChatFormatting.GOLD : ChatFormatting.AQUA), false);
-            p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS, 0.6F, 1.4F);
+    /** Turns down everything waiting (the decline command runs as if they'd pressed Decline). */
+    public static void declineAll(ServerPlayer o, String why) {
+        List<Pending> l = PENDING.remove(o.getUUID());
+        if (l == null) return;
+        long now = o.level().getGameTime();
+        boolean any = false;
+        for (Pending p : l) {
+            if (p.until < now) continue;
+            any = true;
+            autoDeclined++;
+            RequestPopupPacket.dismiss(o, p.accept);
+            if (!p.decline.isEmpty())
+                o.server.getCommands().performPrefixedCommand(o.createCommandSourceStack().withSuppressedOutput(), p.decline.startsWith("/") ? p.decline.substring(1) : p.decline);
         }
+        if (any) o.displayClientMessage(Component.literal("Request called off - " + why + "!").withStyle(ChatFormatting.RED), true);
     }
 
-    private static Item item(CompoundTag q) {
-        Item i = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(q.getString("item")));
-        return i == null ? Items.AIR : i;
+    /** An enemy hits you or one of your bots: the quiet-time requests are off. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onHurt(LivingAttackEvent e) {
+        if (e.isCanceled() || PENDING.isEmpty()) return;
+        Entity src = com.xenowarriors.combat.Allies.actor(e.getSource().getEntity());
+        if (src == null || src == e.getEntity()) return;
+        ServerPlayer o = null;
+        if (e.getEntity() instanceof ServerPlayer p && !(p instanceof FakePlayer)) o = p;
+        else if (e.getEntity() instanceof PartyBotEntity b) o = b.owner();
+        if (o == null || !PENDING.containsKey(o.getUUID())) return;
+        if (PartyBots.sparFoes(e.getEntity(), src) || src instanceof PartyBotEntity) return;   // (a spar is not an attack)
+        boolean enemy = src instanceof Enemy || src instanceof Mob m && m.getTarget() != null
+                || src instanceof ServerPlayer sp && !com.xenowarriors.party.Parties.sameParty(sp.getUUID(), o.getUUID()) && sp != o;
+        if (!enemy) return;
+        declineAll(o, e.getEntity() == o ? "you're under attack" : "your team's under attack");
     }
-
-    /** Plain stacks of it (not renamed or enchanted: your own special things are never taken). */
-    private static boolean plain(ItemStack s, Item i) { return s.is(i) && !s.hasCustomHoverName() && !s.isEnchanted(); }
-
-    public static int have(ServerPlayer p, Item i) {
-        int c = 0;
-        for (ItemStack s : p.getInventory().items) if (plain(s, i)) c += s.getCount();
-        for (ItemStack s : p.getInventory().offhand) if (plain(s, i)) c += s.getCount();
-        return c;
-    }
-
-    /** The app's list: open requests first, then who's waiting and for how long. */
-    public static void open(ServerPlayer p) {
-        CompoundTag r = root(p);
-        long t = now(p);
-        List<RequestsPacket.Entry> out = new ArrayList<>(), waiting = new ArrayList<>();
-        for (String k : r.getAllKeys()) {
-            CompoundTag q = r.getCompound(k);
-            if (q.getBoolean("open")) {
-                Item i = item(q);
-                out.add(new RequestsPacket.Entry(k, q.getString("type"), q.getString("name"), new ItemStack(i), q.getInt("n"), q.getInt("tier"), have(p, i), -1));
-            } else if (t < q.getLong("until") && !q.getString("name").isEmpty()) {
-                waiting.add(new RequestsPacket.Entry(k, q.getString("type"), q.getString("name"), ItemStack.EMPTY, 0, 0, 0, (int) Math.ceil((q.getLong("until") - t) / 1200.0)));
-            }
-        }
-        out.addAll(waiting);
-        ModNetwork.sendToPlayer(new RequestsPacket(out), p);
-    }
-
-    /** Give: takes the items from your inventory, hands them over (used up at once) and grows the bond. */
-    public static boolean fulfill(ServerPlayer p, String key) {
-        CompoundTag r = root(p);
-        CompoundTag q = r.getCompound(key);
-        if (!q.getBoolean("open")) return false;
-        Item i = item(q);
-        int n = q.getInt("n"), tier = Math.max(0, Math.min(3, q.getInt("tier")));
-        if (i == Items.AIR || have(p, i) < n) {
-            p.displayClientMessage(Component.literal("You don't have enough yet").withStyle(ChatFormatting.RED), true);
-            open(p);
-            return false;
-        }
-        int left = n;
-        for (List<ItemStack> list : List.of(p.getInventory().items, p.getInventory().offhand))
-            for (ItemStack s : list) {
-                if (left <= 0) break;
-                if (!plain(s, i)) continue;
-                int take = Math.min(left, s.getCount());
-                s.shrink(take); left -= take;
-            }
-        p.getInventory().setChanged();
-        p.containerMenu.broadcastChanges();
-        // bond: that many levels' worth from where you are now
-        int lv = Bonds.level(p, key);
-        float xp = 0;
-        for (int k = 0; k < BOND_LEVELS[tier]; k++) xp += Bonds.needed(Math.min(Bonds.MAX - 1, lv + k));
-        Bonds.addXp(p, key, xp);
-        q.putBoolean("open", false);
-        q.putLong("until", now(p) + COOLDOWN_MIN[tier] * 1200L);
-        r.put(key, q);
-        fulfilled++;
-        String name = q.getString("name");
-        PartyBotEntity bot = null;
-        for (PartyBotEntity b : PartyBots.bots(p)) if (b.charKey().equals(key)) bot = b;
-        if (bot != null && bot.level() instanceof net.minecraft.server.level.ServerLevel l) {
-            bot.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-            bot.getLookControl().setLookAt(p);
-            l.sendParticles(ParticleTypes.HEART, bot.getX(), bot.getY() + bot.getBbHeight() + 0.3, bot.getZ(), 4 + tier * 3, 0.4, 0.3, 0.4, 0);
-        }
-        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), tier >= 2 ? SoundEvents.PLAYER_LEVELUP : SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.8F, 1.1F);
-        p.displayClientMessage(Component.literal("✔ " + name + " got " + n + " " + new ItemStack(i).getHoverName().getString() + " - thank you! (bond +" + BOND_LEVELS[tier] + " level" + (BOND_LEVELS[tier] > 1 ? "s" : "") + "' worth)")
-                .withStyle(ChatFormatting.LIGHT_PURPLE), false);
-        open(p);
-        return true;
-    }
-
-    /** Not this one: they'll think of something else in a bit. */
-    public static void decline(ServerPlayer p, String key) {
-        CompoundTag r = root(p);
-        CompoundTag q = r.getCompound(key);
-        if (!q.getBoolean("open")) return;
-        q.putBoolean("open", false);
-        q.putLong("until", now(p) + DECLINE_MIN * 1200L);
-        r.put(key, q);
-        open(p);
-    }
-
-    // ---------------------------------------------------------------- tests
-
-    /** (Tests) a request from this bot now: this tier, this item and count. */
-    public static void askForTest(ServerPlayer p, PartyBotEntity b, int tier, Item i, int n) {
-        CompoundTag n2 = new CompoundTag();
-        n2.putBoolean("open", true);
-        n2.putString("item", ForgeRegistries.ITEMS.getKey(i).toString());
-        n2.putInt("n", n); n2.putInt("tier", tier);
-        n2.putString("type", b.character().getId()); n2.putString("name", b.label().getString());
-        root(p).put(b.charKey(), n2);
-    }
-    public static boolean openForTest(ServerPlayer p, String key) { return root(p).getCompound(key).getBoolean("open"); }
-    public static long waitForTest(ServerPlayer p, String key) { return root(p).getCompound(key).getLong("until") - now(p); }
-    public static void clearForTest(ServerPlayer p) { CompoundTag pers = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG); pers.remove(KEY); p.getPersistentData().put(Player.PERSISTED_NBT_TAG, pers); }
-    public static void thinkForTest(ServerPlayer p) { think(p, true); }
 }

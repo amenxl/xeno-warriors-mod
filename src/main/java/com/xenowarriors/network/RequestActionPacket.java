@@ -13,9 +13,9 @@ public record RequestActionPacket(int action, String key) {
     public static void handle(RequestActionPacket m, Supplier<NetworkEvent.Context> ctx) {
         var p = ctx.get().getSender();
         if (p != null) switch (m.action) {
-            case 0 -> com.xenowarriors.bot.BotRequests.open(p);
-            case 1 -> com.xenowarriors.bot.BotRequests.fulfill(p, m.key);
-            case 2 -> com.xenowarriors.bot.BotRequests.decline(p, m.key);
+            case 0 -> com.xenowarriors.bot.BotItemRequests.open(p);
+            case 1 -> com.xenowarriors.bot.BotItemRequests.fulfill(p, m.key);
+            case 2 -> com.xenowarriors.bot.BotItemRequests.decline(p, m.key);
             default -> {}
         }
         ctx.get().setPacketHandled(true);

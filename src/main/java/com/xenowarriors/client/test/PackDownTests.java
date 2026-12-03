@@ -186,14 +186,14 @@ final class PackDownTests {
         int[] bond0 = {0};
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p);
-            com.xenowarriors.bot.BotRequests.clearForTest(p);
+            com.xenowarriors.bot.BotItemRequests.clearForTest(p);
             var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
             if (b == null) { PackTests.check("requests: a bot", false, "no bot"); return; }
             b.moveTo(p.getX() + 2, p.getY(), p.getZ() + 2, 0, 0);
-            int a0 = com.xenowarriors.bot.BotRequests.asked;
-            com.xenowarriors.bot.BotRequests.thinkForTest(p);
-            PackTests.check("requests: a bot out with you asks for something", com.xenowarriors.bot.BotRequests.asked > a0 && com.xenowarriors.bot.BotRequests.openForTest(p, b.charKey()), "asked " + (com.xenowarriors.bot.BotRequests.asked - a0));
-            com.xenowarriors.bot.BotRequests.askForTest(p, b, 3, net.minecraft.world.item.Items.DIAMOND, 16);
+            int a0 = com.xenowarriors.bot.BotItemRequests.asked;
+            com.xenowarriors.bot.BotItemRequests.thinkForTest(p);
+            PackTests.check("requests: a bot out with you asks for something", com.xenowarriors.bot.BotItemRequests.asked > a0 && com.xenowarriors.bot.BotItemRequests.openForTest(p, b.charKey()), "asked " + (com.xenowarriors.bot.BotItemRequests.asked - a0));
+            com.xenowarriors.bot.BotItemRequests.askForTest(p, b, 3, net.minecraft.world.item.Items.DIAMOND, 16);
             p.getInventory().clearContent();
             p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 20));
             bond0[0] = com.xenowarriors.party.Bonds.level(p, b.charKey());
@@ -203,21 +203,21 @@ final class PackDownTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             var b = com.xenowarriors.bot.PartyBots.bots(p).stream().filter(x -> x.character() == CharacterType.SAM).findFirst().orElse(null);
             if (b == null) { PackTests.check("requests: give", false, "no bot"); return; }
-            boolean ok = com.xenowarriors.bot.BotRequests.fulfill(p, b.charKey());
-            int left = com.xenowarriors.bot.BotRequests.have(p, net.minecraft.world.item.Items.DIAMOND);
+            boolean ok = com.xenowarriors.bot.BotItemRequests.fulfill(p, b.charKey());
+            int left = com.xenowarriors.bot.BotItemRequests.have(p, net.minecraft.world.item.Items.DIAMOND);
             int inBot = 0;
             for (int i = 0; i < b.inventory.getContainerSize(); i++) if (b.inventory.getItem(i).is(net.minecraft.world.item.Items.DIAMOND)) inBot += b.inventory.getItem(i).getCount();
             int bond = com.xenowarriors.party.Bonds.level(p, b.charKey());
             PackTests.check("requests: Give takes 16 diamonds from you, and they're used up (not in the bot's bag)", ok && left == 4 && inBot == 0, "ok " + ok + " left " + left + " in bot " + inBot);
             PackTests.check("requests: a Huge request is worth 8 bond levels", bond >= Math.min(100, bond0[0] + 8), bond0[0] + " -> " + bond);
-            long wait = com.xenowarriors.bot.BotRequests.waitForTest(p, b.charKey());
-            PackTests.check("requests: then a cooldown (90 min for a Huge one), and no second Give", !com.xenowarriors.bot.BotRequests.openForTest(p, b.charKey()) && wait > 80 * 1200
-                    && !com.xenowarriors.bot.BotRequests.fulfill(p, b.charKey()), "wait " + wait);
-            com.xenowarriors.bot.BotRequests.thinkForTest(p);
-            PackTests.check("requests: no new one while it's cooling down", !com.xenowarriors.bot.BotRequests.openForTest(p, b.charKey()), "");
+            long wait = com.xenowarriors.bot.BotItemRequests.waitForTest(p, b.charKey());
+            PackTests.check("requests: then a cooldown (90 min for a Huge one), and no second Give", !com.xenowarriors.bot.BotItemRequests.openForTest(p, b.charKey()) && wait > 80 * 1200
+                    && !com.xenowarriors.bot.BotItemRequests.fulfill(p, b.charKey()), "wait " + wait);
+            com.xenowarriors.bot.BotItemRequests.thinkForTest(p);
+            PackTests.check("requests: no new one while it's cooling down", !com.xenowarriors.bot.BotItemRequests.openForTest(p, b.charKey()), "");
         }), 20));
         l.add(new Step("requests_after", () -> {}, 3));
-        l.add(new Step(null, () -> { if (mc.screen != null) mc.screen.onClose(); PackTests.server(p -> { PackTests.clear(p); com.xenowarriors.bot.BotRequests.clearForTest(p); }); }, 5));
+        l.add(new Step(null, () -> { if (mc.screen != null) mc.screen.onClose(); PackTests.server(p -> { PackTests.clear(p); com.xenowarriors.bot.BotItemRequests.clearForTest(p); }); }, 5));
         // Ultima's Aniri outfit (the flashbacks), front and back, out of battle mode and in it
         l.add(new Step(null, () -> UiTest.character(CharacterType.ULTIMA), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(10);
