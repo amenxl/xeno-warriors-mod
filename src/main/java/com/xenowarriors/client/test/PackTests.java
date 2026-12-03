@@ -148,6 +148,7 @@ public final class PackTests {
         if (focus.startsWith("packbotrace")) { PackGloveTests.botRace(mc, l); return; }      // (new bots' race auto-pick)
         if (focus.startsWith("packglove")) { PackGloveTests.build(mc, l); return; }      // (Mikiko's bare hands as fast as the glove)
         if (focus.startsWith("packside")) { PackSideTests.build(mc, l); return; }      // (side missions in their own map)
+        if (focus.startsWith("packmikihurt")) { PackMikiHurtTests.build(mc, l); return; }      // (Mikiko hurt, every outfit: no missing textures)
         if (focus.startsWith("packrace")) { PackRaceTests.build(mc, l); return; }      // (race passives, the Rebringer race, demon wings)
         if (focus.startsWith("packyouportrait")) { PackYouPortraitTests.build(mc, l); return; }      // (made warriors' HUD portrait, KA orb)
         if (focus.startsWith("packui")) { PackUiTests.build(mc, l); return; }      // (every screen: overlaps, off-screen, labels; Kaeru on the Orenji tab)
