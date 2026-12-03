@@ -54,6 +54,7 @@ public abstract class CameraMixin implements com.xenowarriors.client.XwCamera {
         // the cutscenes
         double[] cam = UltimateCutscene.camera(partialTick);
         if (cam == null) cam = com.xenowarriors.client.TeamUltCutscene.camera(partialTick);
+        if (cam == null) cam = com.xenowarriors.client.story.StoryCinematic.camera(partialTick);   // (story cutscenes)
         if (cam == null) return;
         this.detached = true;
         setRotation((float) cam[3], (float) cam[4]);

@@ -36,6 +36,16 @@ public class StoryDialogueScreen extends Screen {
         for (Tag t : tag.getList("lines", Tag.TAG_COMPOUND)) lines.add((CompoundTag) t);
         host = tag.getBoolean("host");
         ctx = tag.getString("ctx");
+        cine = tag.getBoolean("cine");
+    }
+
+    /** a story cutscene: the camera on whoever's talking, black bars (StoryCinematic) */
+    private final boolean cine;
+    private int skipHeld;
+    private boolean begun;
+
+    private void shoot() {
+        if (cine && StoryCinematic.active()) StoryCinematic.line(i, line(), i > 0 ? lines.get(Math.min(i, lines.size()) - 1) : null);
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -48,6 +58,8 @@ public class StoryDialogueScreen extends Screen {
 
     @Override
     protected void init() {
+        if (cine && !begun) { begun = true; StoryCinematic.begin(); }
+        shoot();
         clearWidgets();
         if (choosing() && host) {
             ListTag ch = line().getList("choice", Tag.TAG_STRING);
@@ -58,6 +70,9 @@ public class StoryDialogueScreen extends Screen {
             }
         }
     }
+
+    /** (Tests) holding the skip key. */
+    public static boolean testSkip;
 
     /** (Tests) pick a choice / move on. */
     public void testNext(int choice) { if (choosing()) finish(choice); else advance(); }
@@ -102,6 +117,15 @@ public class StoryDialogueScreen extends Screen {
     @Override
     public void tick() {
         if (choosing() && host && children().isEmpty()) init();
+        if (cine && StoryCinematic.active()) {                                     // hold Backspace: skip the cutscene
+            boolean down = com.mojang.blaze3d.platform.InputConstants.isKeyDown(minecraft.getWindow().getWindow(), StoryCinematic.SKIP_KEY) || testSkip;
+            skipHeld = down ? skipHeld + 1 : 0;
+            if (skipHeld >= StoryCinematic.SKIP_HOLD) {
+                skipHeld = 0;
+                StoryCinematic.skip();
+                if (host && !last()) { i = lines.size() - 1; shown = 0; init(); }   // (the host: on to the scene's last line - and its choice, if it has one)
+            }
+        }
     }
 
     private String speakerName(CompoundTag l) {
@@ -120,6 +144,17 @@ public class StoryDialogueScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        if (cine && StoryCinematic.active()) {                                     // the cutscene's black bars (and a white flash)
+            float fl = StoryCinematic.flash();
+            if (fl > 0) g.fill(0, 0, width, height, ((int) (fl * 200) << 24) | 0xFFFFFF);
+            int bar = Math.round(height * 0.11F * StoryCinematic.bars());
+            g.fill(0, 0, width, bar, 0xFF000000);
+            g.fill(0, height - bar, width, height, 0xFF000000);
+            String sk = "Hold BACKSPACE to skip";
+            int sw = font.width(sk), sx = width - sw - 8;
+            g.drawString(font, sk, sx, Math.max(4, bar / 2 - 4), 0xFF8890A0, false);
+            if (skipHeld > 0) g.fill(sx, Math.max(4, bar / 2 - 4) + 10, sx + sw * skipHeld / StoryCinematic.SKIP_HOLD, Math.max(4, bar / 2 - 4) + 11, 0xFFE8B030);
+        }
         CompoundTag l = line();
         String s = l.getString("s");
         int bw = Math.min(440, width - 24), bh = 74, bx = (width - bw) / 2, by = height - bh - 12;

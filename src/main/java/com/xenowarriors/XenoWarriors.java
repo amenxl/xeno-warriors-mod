@@ -27,6 +27,7 @@ public class XenoWarriors {
         if (net.minecraftforge.fml.ModList.get().isLoaded("epicfight")) com.xenowarriors.compat.epicfight.EfNpcPatches.register(modBus);
         if (net.minecraftforge.fml.ModList.get().isLoaded("epicfight")) com.xenowarriors.compat.epicfight.EfDmzWeapons.register(modBus);
         if (net.minecraftforge.fml.ModList.get().isLoaded("epicfight")) com.xenowarriors.compat.epicfight.EfAnimations.register(modBus);
+        if (net.minecraftforge.fml.ModList.get().isLoaded("epicfight")) com.xenowarriors.compat.epicfight.EfRage.register();   // (Defense holds your attack through hits; Rage)
         com.xenowarriors.corrupted.ModCorrupted.init();
         com.xenowarriors.boss.ZombieSaiyans.init();
         com.xenowarriors.boss.EnderSaiyans.init();

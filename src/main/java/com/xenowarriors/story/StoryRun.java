@@ -84,6 +84,8 @@ public final class StoryRun {
 
         /** The party's been named at a scene already (once a mission). */
         boolean greeted;
+        /** A namesake Easter egg's been shown (once a mission: StoryNamesakes). */
+        boolean egged;
 
         Run(UUID host, String path, StoryDefs.Mission m, int slot, boolean hub) { this.host = host; this.path = path; this.mission = m; this.slot = slot; this.hub = hub; }
 
@@ -443,6 +445,15 @@ public final class StoryRun {
                 List<StoryDefs.Line> lines = new ArrayList<>();
                 if (!r.greeted && r.size() > 1) { r.greeted = true; lines.add(partyLine(r)); }   // (a party: who's here, by name, at the mission's first scene)
                 lines.addAll(st.lines());
+                if (!r.egged) {                                                     // Easter egg: someone reacts to a player named like a story character
+                    StoryDefs.Line egg = StoryNamesakes.line(s, r, st.lines());
+                    if (egg != null) {
+                        r.egged = true;
+                        int at = lines.size() - st.lines().size();                    // (after the scene's opening line, if it's a plain one)
+                        if (!st.lines().isEmpty() && st.lines().get(0).choice().isEmpty()) at++;
+                        lines.add(Math.min(at, lines.size()), egg);
+                    }
+                }
                 dialogue(s, r, filter(s, r, lines), "step");
             }
         }
@@ -475,6 +486,8 @@ public final class StoryRun {
         CompoundTag t = lineTag(s, r, chunk);
         t.putString("ctx", ctx);
         t.putString("place", r.place == null ? "" : StoryScenes.title(r.place));
+        StoryDefs.Step cs = r.cur();
+        if (cs != null && cs.cine() && (ctx.equals("step") || ctx.equals("escape"))) t.putBoolean("cine", true);   // (a big moment: a cutscene)
         r.last = t.copy();
         for (ServerPlayer p : players(s, r)) {
             CompoundTag mine = t.copy();
@@ -526,6 +539,8 @@ public final class StoryRun {
         String text = l.text(size, sky).replace("{you}", you).replace("{You}", you.isEmpty() ? you : Character.toUpperCase(you.charAt(0)) + you.substring(1))
                 .replace("{names}", names).replace("{count}", COUNT[Math.max(0, Math.min(4, size))]);
         c.putString("t", text);
+        if (l.variants().containsKey("shot")) c.putString("shot", l.variants().get("shot"));   // (a cutscene's camera for this line)
+        if (l.variants().containsKey("fx")) c.putString("fx", l.variants().get("fx"));
         if (!l.choice().isEmpty()) {
             ListTag ch = new ListTag();
             for (StoryDefs.Choice o : l.choice()) ch.add(net.minecraft.nbt.StringTag.valueOf(o.text()));
