@@ -77,6 +77,73 @@
       "reward": {"money": 200, "bond": {"zane": 10, "mikiko": 5}}
     },
     {
+      "id": "m3x",
+      "title": "Delivery Dash",
+      "karma": 3000,
+      "lvl": 3,
+      "extra": true,
+      "desc": "A rush order for the Mountain Village, and the cart's broken. Run it there before the market closes.",
+      "steps": [
+        {
+          "type": "scene",
+          "place": "farm",
+          "npcs": [
+            "fox_girl",
+            "mikiko",
+            "zane"
+          ],
+          "lines": [
+            {
+              "s": "fox_girl",
+              "t": "Rush order! The Mountain Village wants three crates before the market closes, and SOMEONE broke the cart."
+            },
+            {
+              "s": "zane",
+              "t": "In my defense, the cart started it."
+            },
+            {
+              "s": "mikiko",
+              "t": "Leave it to me! ...And {you}. Mostly {you}. I'll cheer."
+            },
+            {
+              "s": "fox_girl",
+              "t": "The farm road's a mess since the storm - fences down, ditches everywhere. Run it, jump it, just get there."
+            }
+          ]
+        },
+        {
+          "type": "run",
+          "place": "run_farm",
+          "seconds": 45
+        },
+        {
+          "type": "scene",
+          "place": "farm",
+          "npcs": [
+            "fox_girl",
+            "zane"
+          ],
+          "lines": [
+            {
+              "s": "fox_girl",
+              "t": "They said the crates got there before the bell. ...Not bad. Not bad at all."
+            },
+            {
+              "s": "zane",
+              "t": "I'll fix the cart. Probably. Maybe."
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "money": 300,
+        "bond": {
+          "fox_girl": 3,
+          "zane": 2
+        }
+      }
+    },
+    {
       "id": "m4", "title": "Long Time No See", "karma": 3500, "lvl": 3,
       "desc": "Someone's following Mikiko and Zane on the way back.",
       "steps": [

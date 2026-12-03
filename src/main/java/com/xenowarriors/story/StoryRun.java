@@ -45,7 +45,7 @@ public final class StoryRun {
     private StoryRun() {}
 
     public static final String NPC_TAG = "xw_story_npc", BOT_TAG = "xw_story_bot", FOE_TAG = "xw_story_foe", BACK = "xw_story_back";
-    static final int SCENE = 0, FIGHT = 1, SURVIVE = 2, TALKING = 3, DONE = 4, HUB = 5;
+    static final int SCENE = 0, FIGHT = 1, SURVIVE = 2, TALKING = 3, DONE = 4, HUB = 5, RUN = 6;
     private static final UUID HP = UUID.fromString("3a7f2c11-5b6e-4c1d-9e0f-1a2b3c4d5e01"), DMG = UUID.fromString("3a7f2c11-5b6e-4c1d-9e0f-1a2b3c4d5e02");
     private static final UUID DIFF_HP = UUID.fromString("3a7f2c11-5b6e-4c1d-9e0f-1a2b3c4d5e05"), DIFF_DMG = UUID.fromString("3a7f2c11-5b6e-4c1d-9e0f-1a2b3c4d5e06"),
             DIFF_SPD = UUID.fromString("3a7f2c11-5b6e-4c1d-9e0f-1a2b3c4d5e07");
@@ -437,6 +437,18 @@ public final class StoryRun {
                 r.surviveUntil = (l == null ? 0 : l.getGameTime()) + st.seconds() * 20L;
                 spawnWave(s, r);
                 for (ServerPlayer p : players(s, r)) p.displayClientMessage(Component.literal(r.objective()).withStyle(ChatFormatting.YELLOW), true);
+            }
+            case "run" -> {                                                          // a timed run: start line to the finish arch before the time's up
+                clearNpcs(s, r);
+                r.phase = RUN;
+                ServerLevel l = world(s);
+                ParkourCourse.Course c = l == null ? null : StoryScenes.course(l, r.slot, st.place());
+                if (c == null) { next(s, r); return; }
+                StoryRaces.timed(r, players(s, r), c, l, st.seconds(), won -> {
+                    if (RUNS.get(r.host) != r) return;
+                    if (won) next(s, r);
+                    else close(s, r, "Out of time - the mission failed. Start it again from the Story menu.");
+                });
             }
             default -> {
                 r.phase = SCENE;
@@ -993,6 +1005,7 @@ public final class StoryRun {
         }
         for (UUID id : r.members) MEMBER.remove(id);
         RUNS.remove(r.host);
+        StoryRaces.cancel(r.host);
         StoryAwards.drop(r.host);
         for (ServerPlayer p : players(s, r)) Story.sync(p);
         for (UUID id : new ArrayList<>(r.members)) { ServerPlayer p = s.getPlayerList().getPlayer(id); if (p != null) Story.sync(p); }

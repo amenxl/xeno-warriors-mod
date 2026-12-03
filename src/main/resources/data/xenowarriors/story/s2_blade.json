@@ -56,6 +56,67 @@
       "reward": {"money": 450, "bond": {"kaeru": 10}}
     },
     {
+      "id": "b2x",
+      "title": "Kyle's Trail",
+      "karma": 33000,
+      "lvl": 12,
+      "extra": true,
+      "desc": "Kaeru caught Kyle's scent - and it's getting away.",
+      "steps": [
+        {
+          "type": "scene",
+          "place": "royal_capital",
+          "npcs": [
+            "kaeru",
+            "mikiko"
+          ],
+          "lines": [
+            {
+              "s": "kaeru",
+              "t": "I've got him! He went over the roofs - the scent's fading fast!"
+            },
+            {
+              "s": "mikiko",
+              "t": "Then we don't stop. {You}, go - we'll follow your trail!"
+            }
+          ]
+        },
+        {
+          "type": "run",
+          "place": "run_rooftops",
+          "seconds": 35
+        },
+        {
+          "type": "scene",
+          "place": "royal_capital",
+          "npcs": [
+            "kaeru",
+            "mikiko"
+          ],
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "The trail ends at an open window. Kyle's gone - but he dropped a keycard."
+            },
+            {
+              "s": "kaeru",
+              "t": "He's close. I can still smell him on it."
+            },
+            {
+              "s": "mikiko",
+              "t": "Good work. Next time we get him."
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "money": 600,
+        "bond": {
+          "kaeru": 3
+        }
+      }
+    },
+    {
       "id": "b3", "title": "Lunar", "karma": 34000, "lvl": 13,
       "desc": "Rhalix's nights of meditating were trials: butterflies, ice, and the memories he lost. Under the moon, he's someone calmer.",
       "steps": [

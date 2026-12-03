@@ -21,20 +21,38 @@ public final class StoryScenes {
     public static final List<String> PLACES = List.of("sp_hideout", "aurora_street", "sr_hideout", "royal_capital", "sky_island", "farm",
             "train_station", "school", "mountain_village", "gov_facility", "battlefield", "sr_tunnels", "sr_barracks", "sr_cells",
             "royal_palace", "f2_ruins", "palace_balcony", "night_sky", "aurora_mall", "underclass_city", "village_city", "capital_arcade", "akuma_hq", "lab_hallway", "keepers_palace",
-            "gov_hall", "gov_hall_moon", "gov_hall_breach", "tenjo_village", "tenjo_house", "kyle_office", "vr_room", "kyrie_room");
+            "gov_hall", "gov_hall_moon", "gov_hall_breach", "tenjo_village", "tenjo_house", "kyle_office", "vr_room", "kyrie_room",
+            "run_farm", "run_rooftops", "run_facility");
     public static final int R = 22, Y = 100, SPACING = 512, Z0 = 60000, PLACE_GAP = 160;
 
     /** How far a place reaches (its floor's radius): bigger places for the big fights, so a crowd doesn't all end up in one spot. */
     public static int radius(String place) {
         if (place == null) return R;
+        if (place.startsWith("run_")) return RUN_R;                               // (a timed run's course: 100 blocks long)
         return switch (place) {
-            case "sr_hideout", "sr_tunnels", "sr_barracks", "sr_cells", "battlefield" -> 34;
-            case "royal_capital", "aurora_street", "gov_facility", "school", "sp_hideout", "farm", "mountain_village",
-                 "royal_palace", "f2_ruins", "night_sky", "aurora_mall", "underclass_city", "village_city", "akuma_hq", "keepers_palace", "gov_hall", "gov_hall_moon", "gov_hall_breach", "tenjo_village", "vr_room" -> 30;
+            case "battlefield" -> 44;                                            // (bigger, with things to climb and jump: PARKOUR)
+            case "farm", "mountain_village" -> 38;
+            case "tenjo_village", "aurora_street" -> 36;
+            case "sky_island" -> 28;
+            case "sr_hideout", "sr_tunnels", "sr_barracks", "sr_cells" -> 34;
+            case "royal_capital", "gov_facility", "school", "sp_hideout",
+                 "royal_palace", "f2_ruins", "night_sky", "aurora_mall", "underclass_city", "village_city", "akuma_hq", "keepers_palace", "gov_hall", "gov_hall_moon", "gov_hall_breach", "vr_room" -> 30;
             default -> R;
         };
     }
     private static final Set<String> BUILT = new HashSet<>();
+    /** A timed run course's reach (it runs from 50 blocks south of the middle to 50 north). */
+    public static final int RUN_R = 58;
+    /** The timed-run courses built (slot|place -> course). */
+    static final Map<String, ParkourCourse.Course> COURSES = new HashMap<>();
+
+    private static int slotOf(BlockPos c) { return Math.floorDiv(c.getX() - SPACING / 2, SPACING); }
+
+    /** A run place's course (built if it isn't yet). */
+    static ParkourCourse.Course course(ServerLevel l, int slot, String place) {
+        ensure(l, slot, place);
+        return COURSES.get(slot + "|" + place);
+    }
 
     public static String title(String place) {
         return switch (place) {
@@ -48,7 +66,8 @@ public final class StoryScenes {
             case "gov_hall", "gov_hall_moon", "gov_hall_breach" -> "Government Facility F3 - the Hall"; case "tenjo_village" -> "The Tenjos' Village (Year 90)";
             case "tenjo_house" -> "The Tenjos' Hideaway"; case "kyle_office" -> "Kyle's Office";
             case "vr_room" -> "Yuri's HQ - the VR Room"; case "kyrie_room" -> "Kyrie's Room";
-            case "sr_tunnels" -> "SR Hideout - the Tunnels"; case "sr_barracks" -> "SR Hideout - the Barracks"; case "sr_cells" -> "SR Hideout - the Cells"; default -> place;
+            case "sr_tunnels" -> "SR Hideout - the Tunnels"; case "sr_barracks" -> "SR Hideout - the Barracks"; case "sr_cells" -> "SR Hideout - the Cells";
+            case "run_farm" -> "The Farm Road"; case "run_rooftops" -> "The Capital Rooftops"; case "run_facility" -> "The Facility's Escape Route"; default -> place;
         };
     }
 
@@ -61,6 +80,7 @@ public final class StoryScenes {
     /** Where the party arrives (south edge, facing north into the place). */
     public static Vec3 entry(int slot, String place, int k) {
         BlockPos c = center(slot, place);
+        if (place != null && place.startsWith("run_")) return new Vec3(c.getX() + 0.5 + (k - 1.5) * 1.6, Y + 1, c.getZ() - 50 + 1.5);   // (a course: at its start line)
         return new Vec3(c.getX() + 0.5 + (k - 1.5) * 1.6, Y + 1, c.getZ() + 8.5);
     }
 
@@ -198,6 +218,10 @@ public final class StoryScenes {
     static boolean inside(int x, int z, int r) { return x * x + z * z <= r * r; }
 
     static void build(ServerLevel l, BlockPos c, String place) {
+        if (place.startsWith("run_")) {                                          // a timed run: just its course
+            COURSES.put(slotOf(c) + "|" + place, ParkourCourse.build(l, c.offset(0, 0, -50), place.substring(4), place.hashCode() * 31L + c.getX()));
+            return;
+        }
         final int R = radius(place);                                             // (this place's own size)
         RandomSource rnd = RandomSource.create(place.hashCode());
         // clear the space
@@ -278,6 +302,64 @@ public final class StoryScenes {
             case "kyrie_room" -> StoryPlaces2.kyrieRoom(l, c, rnd);
             default -> {}
         }
+        if (PARKOUR.contains(place)) parkour(l, c, rnd, R, place);
+    }
+
+    /** The bigger battle places with things to climb and jump in their outer ring (the user, Dec 2026). */
+    static final Set<String> PARKOUR = Set.of("battlefield", "farm", "mountain_village", "tenjo_village", "aurora_street", "sky_island");
+    /** (Tests) parkour spots placed. */
+    public static int parkourSpots;
+
+    /**
+     * Parkour spots round the edge of a place: steps up onto a ledge, pillars to hop between, a stack to climb, a
+     * plank bridge between two posts - each only where the ground's clear (nothing built there).
+     */
+    static void parkour(ServerLevel l, BlockPos c, RandomSource rnd, int R, String place) {
+        boolean country = place.equals("farm") || place.equals("tenjo_village") || place.equals("sky_island");
+        BlockState low = country ? b(Blocks.HAY_BLOCK) : place.equals("battlefield") ? b(Blocks.COBBLESTONE) : b(Blocks.STONE_BRICKS);
+        BlockState tall = country ? b(Blocks.OAK_LOG) : place.equals("battlefield") ? b(Blocks.STONE) : b(Blocks.BRICKS);
+        BlockState top = country ? b(Blocks.OAK_PLANKS) : b(Blocks.SMOOTH_STONE);
+        int spots = 7 + R / 8;
+        for (int i = 0; i < spots; i++) {
+            double a = Math.PI * 2 * (i + rnd.nextDouble() * 0.5) / spots;
+            double d = R - 9 - rnd.nextInt(5);
+            int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d);
+            if (z > 2 && Math.abs(x) < 10) continue;                             // (not where the party comes in, south of the middle)
+            if (!clear(l, c, x - 3, z - 3, x + 3, z + 3)) continue;
+            int kind = rnd.nextInt(4);
+            // turned to run along the circle
+            int ux = (int) Math.round(-Math.sin(a)), uz = (int) Math.round(Math.cos(a));
+            if (ux == 0 && uz == 0) uz = 1;
+            switch (kind) {
+                case 0 -> {                                                        // steps up onto a ledge
+                    for (int k = 0; k < 3; k++) for (int y = 1; y <= k + 1; y++) set(l, c.offset(x + ux * k, y, z + uz * k), low);
+                    for (int k = 3; k < 6; k++) { for (int y = 1; y <= 2; y++) set(l, c.offset(x + ux * k, y, z + uz * k), tall); set(l, c.offset(x + ux * k, 3, z + uz * k), top); }
+                }
+                case 1 -> {                                                        // pillars to hop between
+                    for (int k = 0; k < 3; k++) for (int y = 1; y <= 1 + k; y++) set(l, c.offset(x + ux * k * 2, y, z + uz * k * 2), tall);
+                }
+                case 2 -> {                                                        // a stack to climb: a 3x3, 2x2, 1 pyramid
+                    for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) set(l, c.offset(x + dx, 1, z + dz), low);
+                    for (int dx = 0; dx <= 1; dx++) for (int dz = 0; dz <= 1; dz++) set(l, c.offset(x + dx, 2, z + dz), low);
+                    set(l, c.offset(x + 1, 3, z + 1), tall);
+                }
+                default -> {                                                       // a plank bridge between two posts
+                    for (int y = 1; y <= 2; y++) { set(l, c.offset(x, y, z), tall); set(l, c.offset(x + ux * 4, y, z + uz * 4), tall); }
+                    set(l, c.offset(x - ux, 1, z - uz), low);
+                    for (int k = 0; k <= 4; k++) set(l, c.offset(x + ux * k, 3, z + uz * k), top);
+                }
+            }
+            parkourSpots++;
+        }
+    }
+
+    /** Nothing built on the floor here (air above it all). */
+    private static boolean clear(ServerLevel l, BlockPos c, int x0, int z0, int x1, int z1) {
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+            if (!l.getBlockState(c.offset(x, 0, z)).isSolid()) return false;          // (off the floor)
+            for (int y = 1; y <= 4; y++) if (!l.getBlockState(c.offset(x, y, z)).isAir()) return false;
+        }
+        return true;
     }
 
     static void box(ServerLevel l, BlockPos c, int x0, int z0, int x1, int z1, int h, BlockState wall, BlockState roof, BlockState window) {

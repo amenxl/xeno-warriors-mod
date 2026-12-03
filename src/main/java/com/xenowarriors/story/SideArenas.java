@@ -252,6 +252,19 @@ public final class SideArenas {
         p.fallDistance = 0;
     }
 
+    /** Into the side missions' map at this spot (a race course), remembering where they were. */
+    static void enterAt(ServerPlayer p, Vec3 at, float yaw) {
+        ServerLevel to = level(p.server);
+        if (to == null) return;
+        CompoundTag t = new CompoundTag();
+        t.putString("dim", p.level().dimension().location().toString());
+        t.putDouble("x", p.getX()); t.putDouble("y", p.getY()); t.putDouble("z", p.getZ());
+        t.putFloat("yRot", p.getYRot()); t.putFloat("xRot", p.getXRot());
+        if (!is(p.level())) p.getPersistentData().put(BACK, t);
+        p.teleportTo(to, at.x, at.y, at.z, yaw, 0F);
+        p.fallDistance = 0;
+    }
+
     /** Back where they were before the side mission (or to their spawn). */
     public static void leave(ServerPlayer p) {
         CompoundTag t = p.getPersistentData().getCompound(BACK);

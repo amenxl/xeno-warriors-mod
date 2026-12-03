@@ -105,13 +105,39 @@ public final class StorySides {
         String name = t.getDisplayName().getString();
         int bond = Story.bond(p, t), need = Story.need(t);
         String status = Story.playable(p, t) ? name + " is playable." : "Bond " + bond + "/" + need + " to play " + name + ".";
-        if (d == null) { send(p, List.of(line(ch, "Hey."), line("narrator", status)), "side:" + ch, null); return; }
+        boolean race = canRace(p, ch);
+        if (d == null) {
+            if (race) { offer(p, ch, List.of(line(ch, "Hey. ...You look fast. Wanna race?"), line("narrator", status)), List.of("race"), List.of("Race " + name, "Not now")); return; }
+            send(p, List.of(line(ch, "Hey."), line("narrator", status)), "side:" + ch, null); return;
+        }
         if (sideOf(p) != null) { send(p, List.of(line(ch, "You're already helping someone. Finish that first."), line("narrator", status)), "side:" + ch, null); return; }
         long wait = readyIn(p, ch);
-        if (wait > 0) { send(p, List.of(line(ch, "Thanks for earlier. Come back later, I might need you again."), line("narrator", status + " (" + (wait / 1200 + 1) + " min until their next request)")), "side:" + ch, null); return; }
+        if (wait > 0) {
+            if (race) { offer(p, ch, List.of(line(ch, "Thanks for earlier. Nothing else right now... but I'll race you."), line("narrator", status + " (" + (wait / 1200 + 1) + " min until their next request)")),
+                    List.of("race"), List.of("Race " + name, "Not now")); return; }
+            send(p, List.of(line(ch, "Thanks for earlier. Come back later, I might need you again."), line("narrator", status + " (" + (wait / 1200 + 1) + " min until their next request)")), "side:" + ch, null); return;
+        }
         List<StoryDefs.Line> l = new ArrayList<>(d.start());
         l.add(line("narrator", "Side mission: " + d.title() + " - beat " + d.n() + " " + what(d.e()) + " in " + place(d.e()) + ". " + status));
-        send(p, l, "side:" + ch, List.of("Accept (" + d.title() + ")", "Not now"));
+        if (race) offer(p, ch, l, List.of("side", "race"), List.of("Accept (" + d.title() + ")", "Race " + name, "Not now"));
+        else offer(p, ch, l, List.of("side"), List.of("Accept (" + d.title() + ")", "Not now"));
+    }
+
+    /** What each choice they were offered does ("side", "race"; the last is always "not now"). */
+    private static final Map<UUID, List<String>> OFFERED = new HashMap<>();
+
+    private static void offer(ServerPlayer p, String ch, List<StoryDefs.Line> l, List<String> kinds, List<String> choices) {
+        OFFERED.put(p.getUUID(), kinds);
+        send(p, l, "side:" + ch, choices);
+    }
+
+    /** Mikiko's storyline's racers can be raced from its hub (once you've met them, and not as yourself). */
+    static boolean canRace(ServerPlayer p, String ch) {
+        if (!StoryRaces.racer(ch) || StoryRaces.busy(p)) return false;
+        StoryRun.Run r = StoryRun.runOf(p);
+        if (r == null || !r.hub || !"mikiko".equals(r.path)) return false;
+        if (com.xenowarriors.character.ModCapabilities.getType(p).getId().equals(ch)) return false;
+        return Story.met(p, ch);
     }
 
     /** Where the side mission's arena is (its own map, themed for the trouble). */
@@ -132,7 +158,19 @@ public final class StorySides {
 
     static void dialogueDone(ServerPlayer p, String ctx, int choice) {
         String ch = ctx.substring(5);
-        if (ch.equals("end") || choice != 0) return;
+        if (ch.equals("end")) return;
+        List<String> kinds = OFFERED.remove(p.getUUID());
+        String kind = kinds == null ? (choice == 0 ? "side" : "no") : choice >= 0 && choice < kinds.size() ? kinds.get(choice) : "no";
+        if (kind.equals("race")) {
+            if (!canRace(p, ch) || sideOf(p) != null) return;
+            StoryRun.Run hub = StoryRun.runOf(p);
+            List<ServerPlayer> ps = new ArrayList<>();
+            if (hub != null) { ps.addAll(StoryRun.players(p.server, hub)); StoryRun.close(p.server, hub, null); }
+            if (!ps.contains(p)) ps.add(p);
+            StoryRaces.race(p, ch, ps);
+            return;
+        }
+        if (!kind.equals("side")) return;
         StoryDefs.Side d = StoryDefs.SIDES.get(ch);
         if (d == null || sideOf(p) != null || readyIn(p, ch) > 0) return;
         // the whole party comes along: out of the hub, back into the world

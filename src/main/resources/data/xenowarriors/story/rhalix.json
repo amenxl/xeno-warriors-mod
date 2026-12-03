@@ -164,6 +164,72 @@
       "reward": {"money": 200, "bond": {"rhalix": 5, "sam": 5, "max": 5, "kyrie": 10}}
     },
     {
+      "id": "r4x",
+      "title": "Rooftop Chase",
+      "karma": 4500,
+      "lvl": 4,
+      "extra": true,
+      "desc": "A pickpocket in the Royal Capital grabbed Sam's bat and took to the rooftops.",
+      "steps": [
+        {
+          "type": "scene",
+          "place": "royal_capital",
+          "npcs": [
+            "sam",
+            "max"
+          ],
+          "lines": [
+            {
+              "s": "sam",
+              "t": "HEY! That guy took my bat! MY BAT!"
+            },
+            {
+              "s": "max",
+              "t": "He's on the roofs. Of course he's on the roofs."
+            },
+            {
+              "s": "sam",
+              "t": "{You}, you're fast - after him! Over the chimneys, I'll catch up!"
+            }
+          ]
+        },
+        {
+          "type": "run",
+          "place": "run_rooftops",
+          "seconds": 40
+        },
+        {
+          "type": "scene",
+          "place": "royal_capital",
+          "npcs": [
+            "sam",
+            "max"
+          ],
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "The pickpocket drops the bat and keeps running."
+            },
+            {
+              "s": "sam",
+              "t": "My baby! ...I mean. Thanks. Detective Sam owes you one."
+            },
+            {
+              "s": "max",
+              "t": "He's going to call it his baby for a week now."
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "money": 350,
+        "bond": {
+          "sam": 3,
+          "max": 2
+        }
+      }
+    },
+    {
       "id": "r5", "title": "Kyrie (Ava)", "karma": 5500, "lvl": 4,
       "desc": "The SR got to Kyrie first. Up on the palace balcony, something is wrong with her.",
       "steps": [

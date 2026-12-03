@@ -76,6 +76,61 @@
       "reward": {"money": 250, "bond": {"kyle": 15}}
     },
     {
+      "id": "g3x",
+      "title": "The Escape Drill",
+      "karma": 12000,
+      "lvl": 7,
+      "extra": true,
+      "desc": "Technica times an escape route out of the facility - for the patients, if it ever comes to it.",
+      "steps": [
+        {
+          "type": "scene",
+          "place": "gov_facility",
+          "npcs": [
+            "technica"
+          ],
+          "lines": [
+            {
+              "s": "technica",
+              "t": "If the patients ever have to get out of here, they'll have one shot. I need to know the route works."
+            },
+            {
+              "s": "technica",
+              "t": "Crates, gaps in the catwalks, the works. Run it for me. I'll time you. Don't tell Kyle."
+            }
+          ]
+        },
+        {
+          "type": "run",
+          "place": "run_facility",
+          "seconds": 40
+        },
+        {
+          "type": "scene",
+          "place": "gov_facility",
+          "npcs": [
+            "technica"
+          ],
+          "lines": [
+            {
+              "s": "technica",
+              "t": "(smiles) ...Yeah. It works. Thank you."
+            },
+            {
+              "s": "narrator",
+              "t": "Technica writes the route on fifty little cards."
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "money": 400,
+        "bond": {
+          "technica": 3
+        }
+      }
+    },
+    {
       "id": "g4", "title": "Project Ultima", "karma": 12500, "lvl": 8,
       "desc": "Security alert x10. Project Ultima has broken out.",
       "steps": [

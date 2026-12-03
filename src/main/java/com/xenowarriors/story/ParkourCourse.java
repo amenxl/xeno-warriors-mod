@@ -1,0 +1,188 @@
+package com.xenowarriors.story;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A straight parkour course (races and timed runs): a lane 9 wide running north from a start line to a finish arch, with
+ * an obstacle every 10 blocks - hurdles to hop, gaps to jump, steps to climb, a narrow beam and stepping stones over a
+ * pit, a wall to clamber over, pillars to weave round. Falling into a pit puts you back at the last checkpoint. Themed:
+ * the farm (hay, fences, crops), rooftops (brick, chimneys, gaps between roofs), the facility (concrete and iron).
+ * Also works out the line a racer runs: down the middle, hopping each obstacle.
+ */
+public final class ParkourCourse {
+    private ParkourCourse() {}
+
+    public static final int LENGTH = 100, HALF = 4;
+    /** Obstacle kinds, in the order a course cycles through them (shuffled by its seed). */
+    static final String[] KINDS = {"hurdle", "gap", "steps", "beam", "stones", "wall", "slalom", "hurdle", "gap"};
+
+    /** A built course: where it is, its checkpoints (z offsets), and the racer's line (absolute positions, 4 a block). */
+    public record Course(BlockPos origin, int length, List<Integer> checkpoints, List<Vec3> line) {
+        public Vec3 start(int lane, int lanes) {
+            double x = lanes <= 1 ? 0 : -3 + 6.0 * lane / (lanes - 1);
+            return new Vec3(origin.getX() + 0.5 + x, origin.getY() + 1, origin.getZ() + 1.5);
+        }
+        public double finishZ() { return origin.getZ() + length; }
+        public boolean finished(net.minecraft.world.entity.Entity e) {
+            return e.getZ() >= finishZ() && Math.abs(e.getX() - (origin.getX() + 0.5)) < HALF + 1.5 && e.getY() > origin.getY() - 1;
+        }
+        /** Fell into a pit (or off the course). */
+        public boolean fell(net.minecraft.world.entity.Entity e) { return e.getY() < origin.getY() - 1.5; }
+        /** The last checkpoint behind this entity (where a fall puts it back). */
+        public Vec3 checkpoint(net.minecraft.world.entity.Entity e) {
+            int best = 0;
+            for (int cp : checkpoints) if (origin.getZ() + cp <= e.getZ()) best = Math.max(best, cp);
+            return new Vec3(origin.getX() + 0.5, origin.getY() + 1, origin.getZ() + best + 0.5);
+        }
+        /** How far along (0-1). */
+        public double progress(net.minecraft.world.entity.Entity e) { return Math.max(0, Math.min(1, (e.getZ() - origin.getZ()) / length)); }
+    }
+
+    static BlockState b(Block k) { return k.defaultBlockState(); }
+
+    /** Builds one (clearing the space first). {@code origin} is the start line's middle, at floor level. */
+    public static Course build(ServerLevel l, BlockPos o, String theme, long seed) {
+        int L = LENGTH;
+        RandomSource rnd = RandomSource.create(seed);
+        for (int cx = (o.getX() - 12) >> 4; cx <= (o.getX() + 12) >> 4; cx++)
+            for (int cz = (o.getZ() - 8) >> 4; cz <= (o.getZ() + L + 12) >> 4; cz++) l.getChunk(cx, cz);
+        BlockState floor, floor2, under, rail, low, tall, beam, deco;
+        switch (theme) {
+            case "rooftops" -> { floor = b(Blocks.BRICKS); floor2 = b(Blocks.GRAY_TERRACOTTA); under = b(Blocks.STONE_BRICKS); rail = b(Blocks.STONE_BRICK_WALL);
+                low = b(Blocks.STONE_BRICKS); tall = b(Blocks.BRICKS); beam = b(Blocks.SPRUCE_PLANKS); deco = b(Blocks.LANTERN); }
+            case "facility" -> { floor = b(Blocks.LIGHT_GRAY_CONCRETE); floor2 = b(Blocks.GRAY_CONCRETE); under = b(Blocks.IRON_BLOCK); rail = b(Blocks.IRON_BARS);
+                low = b(Blocks.SMOOTH_STONE); tall = b(Blocks.POLISHED_ANDESITE); beam = b(Blocks.IRON_BLOCK); deco = b(Blocks.SEA_LANTERN); }
+            default -> { floor = b(Blocks.GRASS_BLOCK); floor2 = b(Blocks.DIRT_PATH); under = b(Blocks.DIRT); rail = b(Blocks.OAK_FENCE);
+                low = b(Blocks.HAY_BLOCK); tall = b(Blocks.OAK_LOG); beam = b(Blocks.OAK_LOG); deco = b(Blocks.SUNFLOWER); }
+        }
+        BlockState air = b(Blocks.AIR), barrier = b(Blocks.BARRIER);
+        // clear and lay the lane
+        for (int x = -8; x <= 8; x++) for (int z = -5; z <= L + 7; z++) for (int y = -7; y <= 10; y++) l.setBlock(o.offset(x, y, z), air, 2);
+        for (int z = -3; z <= L + 5; z++) for (int x = -HALF; x <= HALF; x++) {
+            l.setBlock(o.offset(x, 0, z), Math.abs(x) <= 1 && !theme.equals("facility") ? floor2 : (rnd.nextInt(6) == 0 ? floor2 : floor), 2);
+            l.setBlock(o.offset(x, -1, z), under, 2);
+        }
+        // the sides: a low rail, and walls of light so nobody leaves the course
+        for (int z = -4; z <= L + 6; z++) for (int s : new int[]{-HALF - 1, HALF + 1}) {
+            l.setBlock(o.offset(s, 0, z), under, 2);
+            l.setBlock(o.offset(s, 1, z), rail, 3);
+            for (int y = 2; y <= 8; y++) l.setBlock(o.offset(s, y, z), barrier, 2);
+            if (z % 8 == 0 && !theme.equals("facility")) l.setBlock(o.offset(s + (s > 0 ? 1 : -1), 1, z), deco, 3);
+        }
+        for (int x = -HALF - 1; x <= HALF + 1; x++) for (int y = 1; y <= 8; y++) { l.setBlock(o.offset(x, y, -4), barrier, 2); l.setBlock(o.offset(x, y, L + 6), barrier, 2); }
+        // start line and finish arch
+        for (int x = -HALF; x <= HALF; x++) {
+            l.setBlock(o.offset(x, 0, 0), b((x & 1) == 0 ? Blocks.WHITE_CONCRETE : Blocks.BLACK_CONCRETE), 2);
+            l.setBlock(o.offset(x, 0, L), b((x & 1) == 0 ? Blocks.GOLD_BLOCK : Blocks.BLACK_CONCRETE), 2);
+            l.setBlock(o.offset(x, 0, L + 1), b((x & 1) == 1 ? Blocks.GOLD_BLOCK : Blocks.BLACK_CONCRETE), 2);
+            l.setBlock(o.offset(x, 6, L), b(Blocks.GOLD_BLOCK), 2);
+        }
+        for (int y = 1; y <= 5; y++) { l.setBlock(o.offset(-HALF, y, L), b(Blocks.GOLD_BLOCK), 2); l.setBlock(o.offset(HALF, y, L), b(Blocks.GOLD_BLOCK), 2); }
+        // the obstacles
+        List<String> kinds = new ArrayList<>(List.of(KINDS));
+        for (int i = kinds.size() - 1; i > 0; i--) { int j = rnd.nextInt(i + 1); String t = kinds.get(i); kinds.set(i, kinds.get(j)); kinds.set(j, t); }
+        List<Integer> cps = new ArrayList<>();
+        cps.add(0);
+        int k = 0;
+        for (int z = 10; z <= L - 12; z += 10) {
+            cps.add(z - 2);
+            String kind = kinds.get(k++ % kinds.size());
+            obstacle(l, o, z, kind, low, tall, beam, air);
+        }
+        return new Course(o, L, cps, line(l, o, L));
+    }
+
+    private static void pit(ServerLevel l, BlockPos o, int z0, int z1, BlockState air) {
+        for (int z = z0; z <= z1; z++) for (int x = -HALF; x <= HALF; x++) for (int y = -1; y <= 0; y++) l.setBlock(o.offset(x, y, z), air, 2);
+    }
+
+    private static void obstacle(ServerLevel l, BlockPos o, int z, String kind, BlockState low, BlockState tall, BlockState beam, BlockState air) {
+        switch (kind) {
+            case "hurdle" -> { for (int x = -HALF; x <= HALF; x++) l.setBlock(o.offset(x, 1, z), low, 2); }
+            case "gap" -> pit(l, o, z, z + 1, air);                                 // (two wide: a running jump)
+            case "steps" -> {                                                       // up one block at a time, along the top, a drop
+                for (int x = -HALF; x <= HALF; x++) {
+                    l.setBlock(o.offset(x, 1, z), low, 2);
+                    for (int y = 1; y <= 2; y++) l.setBlock(o.offset(x, y, z + 1), low, 2);
+                    for (int dz = 2; dz <= 4; dz++) for (int y = 1; y <= 3; y++) l.setBlock(o.offset(x, y, z + dz), dz == 2 && y < 3 ? low : tall, 2);
+                }
+            }
+            case "beam" -> { pit(l, o, z, z + 5, air); for (int dz = 0; dz <= 5; dz++) l.setBlock(o.offset(0, 0, z + dz), beam, 2); }
+            case "stones" -> {
+                pit(l, o, z, z + 6, air);
+                int[] xs = {-2, 1, -1, 2};
+                for (int i = 0; i < 4; i++) l.setBlock(o.offset(xs[i], 0, z + 1 + i * 2 - (i == 3 ? 1 : 0)), low, 2);
+            }
+            case "wall" -> {                                                        // a step, then a two-high wall to climb over
+                for (int x = -HALF; x <= HALF; x++) { l.setBlock(o.offset(x, 1, z), low, 2); for (int y = 1; y <= 2; y++) l.setBlock(o.offset(x, y, z + 1), tall, 2); }
+            }
+            case "slalom" -> {
+                for (int i = 0; i < 3; i++) {
+                    int zz = z + i * 3, from = (i & 1) == 0 ? -HALF : 1, to = (i & 1) == 0 ? -1 : HALF;
+                    for (int x = from; x <= to; x++) for (int y = 1; y <= 3; y++) l.setBlock(o.offset(x, y, zz), tall, 2);
+                }
+            }
+            default -> {}
+        }
+    }
+
+    /** The racer's line: down the middle (round the slalom pillars), on top of whatever's there, hopping the gaps. */
+    private static List<Vec3> line(ServerLevel l, BlockPos o, int L) {
+        int n = L + 3;
+        double[] top = new double[n];
+        double[] xs = new double[n];
+        for (int z = 0; z < n; z++) {
+            double x = 0;
+            // the slalom's pillars stand on one side or the other: go round
+            boolean leftBlocked = solid(l, o.offset(-2, 1, z)), rightBlocked = solid(l, o.offset(2, 1, z));
+            if (leftBlocked && !rightBlocked && solid(l, o.offset(-1, 3, z))) x = 2.5;
+            else if (rightBlocked && !leftBlocked && solid(l, o.offset(1, 3, z))) x = -2.5;
+            xs[z] = x;
+            int xi = (int) Math.round(x);
+            double t = Double.NaN;
+            for (int y = 6; y >= -1; y--) if (solid(l, o.offset(xi, y, z))) { t = y; break; }
+            top[z] = t;
+        }
+        // across a pit: a jump from one edge to the other
+        for (int z = 0; z < n; z++) if (Double.isNaN(top[z])) {
+            int a = z - 1, b2 = z;
+            while (b2 < n && Double.isNaN(top[b2])) b2++;
+            double ya = a >= 0 ? top[a] : 0, yb = b2 < n ? top[b2] : 0;
+            for (int zz = z; zz < b2; zz++) {
+                double f = (zz - a) / (double) (b2 - a);
+                top[zz] = ya + (yb - ya) * f + Math.sin(Math.PI * f) * 1.2;
+            }
+            z = b2;
+        }
+        List<Vec3> out = new ArrayList<>();
+        for (int i = 0; i <= (n - 1) * 4; i++) {
+            double z = i / 4.0;
+            int zi = (int) Math.floor(z);
+            // look a little ahead so it hops up a step before reaching it
+            double h = top[Math.min(n - 1, zi)];
+            if (zi + 1 < n) h = Math.max(h, top[zi + 1] - (1 - (z - zi)) * 0.9);
+            double x = xs[Math.min(n - 1, zi)];
+            out.add(new Vec3(o.getX() + 0.5 + x, o.getY() + 1 + h, o.getZ() + z + 0.5));
+        }
+        // smooth the sideways weaving
+        for (int pass = 0; pass < 4; pass++) for (int i = 1; i + 1 < out.size(); i++) {
+            Vec3 a = out.get(i - 1), m = out.get(i), c = out.get(i + 1);
+            out.set(i, new Vec3((a.x + m.x * 2 + c.x) / 4, m.y, m.z));
+        }
+        return out;
+    }
+
+    private static boolean solid(ServerLevel l, BlockPos p) {
+        BlockState s = l.getBlockState(p);
+        return !s.isAir() && !s.is(Blocks.BARRIER) && s.isCollisionShapeFullBlock(l, p) || s.is(Blocks.OAK_LOG) || s.is(Blocks.HAY_BLOCK);
+    }
+}

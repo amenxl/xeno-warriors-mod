@@ -110,7 +110,22 @@ public final class Story {
     /** The storyline being played (null: none picked). */
     public static String current(Player p) { String c = root(p).getString("cur"); return c.isEmpty() ? null : c; }
     /** How many missions of the current storyline are done. */
-    public static int missionIndex(Player p) { return root(p).getInt("mi"); }
+    public static int missionIndex(Player p) { migrate(p); return root(p).getInt("mi"); }
+
+    /**
+     * Saves from before the timed-run missions were added (Dec 2026): a storyline you're part-way through keeps its place
+     * - the missions after the new one moved up one, so the count of those you've done moves with them.
+     */
+    static final int STORY_VER = 2;
+    static final Map<String, Integer> INSERTED_AT = Map.of("mikiko", 3, "rhalix", 4, "gov", 3, "s2_blade", 2);
+    private static void migrate(Player p) {
+        CompoundTag r = root(p);
+        if (r.getInt("ver") >= STORY_VER) return;
+        r.putInt("ver", STORY_VER);
+        String cur = r.getString("cur");
+        Integer at = INSERTED_AT.get(cur);
+        if (at != null && r.getInt("mi") > at) r.putInt("mi", r.getInt("mi") + 1);
+    }
 
     /** Meets a character (they can come along as bots now); a Skylander's first meeting with someone can start at a higher bond. */
     public static void meet(ServerPlayer p, String charId) {
