@@ -285,6 +285,100 @@ public final class KarmaSensing {
         return chunks * 16.0;
     }
 
+    // ------------------------------------------------------------------ being noticed
+
+    /** The chance an enemy feels your sense, untrained and mastered (it falls with practice). */
+    public static final float NOTICE_UNTRAINED = 0.5F, NOTICE_MASTERED = 0.03F;
+    /** How long a noticing enemy keeps coming (it runs to you - it never teleports). */
+    public static final int NOTICE_TICKS = 30 * 20;
+    public static final double NOTICE_SPEED = 1.3;
+    /** Holding it to focus: each second's widening is a quarter as likely to be felt. */
+    public static final float FOCUS_NOTICE = 0.25F;
+    private static final java.util.UUID NOTICE_RANGE_ID = java.util.UUID.fromString("5d1c9e2a-7b44-4c21-9a0e-3f6b2d8c4e71");
+    private static final String NOTICED_BY = "xw_noticed_by", NOTICED_UNTIL = "xw_noticed_until";
+    /** (Tests) enemies that noticed; set to force the roll (0-1), NaN for the real chance. */
+    public static int noticedCount;
+    public static float testNoticeChance = Float.NaN;
+
+    /** How likely an enemy is to feel your sense: your practice (uses) against mastery. */
+    public static float noticeChance(int uses) {
+        if (!Float.isNaN(testNoticeChance)) return testNoticeChance;
+        float m = Math.min(uses, MASTERY) / (float) MASTERY;
+        return NOTICE_UNTRAINED + (NOTICE_MASTERED - NOTICE_UNTRAINED) * m;
+    }
+
+    /** Each enemy in reach (not already after you) rolls to feel your sense; those that do come running, their aura flashing. */
+    private static void noticed(ServerPlayer player, List<LivingEntity> found, boolean first) {
+        if (player.isCreative()) return;
+        float chance = noticeChance(uses(player)) * (first ? 1F : FOCUS_NOTICE);
+        long now = player.level().getGameTime();
+        java.util.List<Integer> ids = new java.util.ArrayList<>();
+        for (LivingEntity e : found) {
+            if (!(e instanceof net.minecraft.world.entity.PathfinderMob mob) || !(e instanceof net.minecraft.world.entity.monster.Enemy)) continue;
+            if (mob.isNoAi() || mob.getTarget() == player || mob.getPersistentData().getLong(NOTICED_UNTIL) > now) continue;
+            if (e instanceof com.xenowarriors.bot.PartyBotEntity || corrupted(e) && e.getPersistentData().getBoolean("xw_hidden_soul")) continue;
+            if (player.getRandom().nextFloat() >= chance) continue;
+            mob.getPersistentData().putUUID(NOTICED_BY, player.getUUID());
+            mob.getPersistentData().putLong(NOTICED_UNTIL, now + NOTICE_TICKS);
+            var range = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);   // (far off: it doesn't lose you on the way)
+            if (range != null && range.getModifier(NOTICE_RANGE_ID) == null)
+                range.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(NOTICE_RANGE_ID, "xw karma noticed", 160, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+            mob.setTarget(player);
+            mob.getNavigation().moveTo(player, NOTICE_SPEED);
+            NOTICING.add(mob.getUUID());
+            ids.add(mob.getId());
+            noticedCount++;
+        }
+        if (ids.isEmpty()) return;
+        int[] arr = ids.stream().mapToInt(Integer::intValue).toArray();
+        ModNetwork.sendToPlayer(new com.xenowarriors.network.KarmaNoticedPacket(arr, NOTICE_TICKS), player);
+        for (ServerPlayer m : partyNearby(player)) ModNetwork.sendToPlayer(new com.xenowarriors.network.KarmaNoticedPacket(arr, NOTICE_TICKS), m);
+        player.displayClientMessage(Component.literal(arr.length == 1 ? "Something felt you sensing it - it's coming!" : arr.length + " enemies felt you sensing them - they're coming!")
+                .withStyle(net.minecraft.ChatFormatting.RED), false);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_NEARBY_CLOSER, SoundSource.HOSTILE, 0.6F, 1.4F);
+    }
+
+    private static final java.util.Set<UUID> NOTICING = new java.util.HashSet<>();
+
+    /** The ones coming for you: they keep running to you (never teleporting) until they reach you or it wears off. */
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || NOTICING.isEmpty()) return;
+        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null || server.getTickCount() % 10 != 0) return;
+        java.util.Iterator<UUID> it = NOTICING.iterator();
+        while (it.hasNext()) {
+            UUID id = it.next();
+            net.minecraft.world.entity.Mob mob = null;
+            for (var l : server.getAllLevels()) if (l.getEntity(id) instanceof net.minecraft.world.entity.Mob m) { mob = m; break; }
+            if (mob == null || !mob.isAlive()) { it.remove(); continue; }
+            long now = mob.level().getGameTime();
+            var tag = mob.getPersistentData();
+            ServerPlayer p = tag.hasUUID(NOTICED_BY) ? server.getPlayerList().getPlayer(tag.getUUID(NOTICED_BY)) : null;
+            if (p == null || !p.isAlive() || p.level() != mob.level() || p.isCreative() || p.isSpectator() || now > tag.getLong(NOTICED_UNTIL)) {
+                forget(mob); it.remove(); continue;
+            }
+            if (mob.getTarget() == null || !mob.getTarget().isAlive()) mob.setTarget(p);
+            if (mob.getTarget() == p && mob.distanceToSqr(p) > 3.5 * 3.5 && (mob.getNavigation().isDone() || mob.tickCount % 40 == 0))
+                mob.getNavigation().moveTo(p, NOTICE_SPEED);
+        }
+    }
+
+    private static void forget(net.minecraft.world.entity.Mob mob) {
+        mob.getPersistentData().remove(NOTICED_BY); mob.getPersistentData().remove(NOTICED_UNTIL);
+        var range = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+        if (range != null) range.removeModifier(NOTICE_RANGE_ID);
+    }
+
+    /** (Tests) as if these were just sensed (first press). */
+    public static void noticedForTest(ServerPlayer p, List<LivingEntity> found) { noticed(p, found, true); }
+
+    /** (Tests) is this mob coming for this player because it felt their sense? */
+    public static boolean noticedBy(net.minecraft.world.entity.Mob mob, ServerPlayer p) {
+        var t = mob.getPersistentData();
+        return t.hasUUID(NOTICED_BY) && t.getUUID(NOTICED_BY).equals(p.getUUID()) && t.getLong(NOTICED_UNTIL) > mob.level().getGameTime();
+    }
+
     private static void scan(ServerPlayer player, double wanted, int DURATION, boolean friendly, boolean first) {
         int uses = uses(player);
         // never further than you can see; reaching past that, your sense is strong enough to read everyone's stats
@@ -335,6 +429,7 @@ public final class KarmaSensing {
         player.displayClientMessage(Component.literal(first ? "" : "Focusing: " + Math.round(RADIUS) + " blocks - ")
                 .append(Component.translatable("message.xenowarriors.karma_sense.found", ids.length)), true);
         traceSkyOre(player, Math.min(RADIUS, 64), DURATION);
+        noticed(player, found, first);                                     // (a weak sense: enemies may feel it, and come for you)
         if (!first) return;
         // "I think someone is trying to trace my karma"
         for (LivingEntity e : found) {

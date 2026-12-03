@@ -240,6 +240,24 @@ public final class KarmaSense {
     /** Sensed as a boss. */
     public static boolean boss(Entity e) { return BOSSES.contains(e.getId()); }
 
+    /** Enemies that felt your sense and are coming (entity id -> game time it ends): their aura flashes and grows. */
+    private static final Map<Integer, Long> NOTICED = com.xenowarriors.client.ClientReset.track(new HashMap<>());
+
+    public static void noticed(int[] ids, int duration) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        long until = mc.level.getGameTime() + duration;
+        for (int id : ids) {
+            NOTICED.put(id, until);
+            SENSED.merge(id, until, Math::max);                                  // (you keep seeing it coming)
+        }
+    }
+
+    public static boolean noticed(Entity e) {
+        Long u = NOTICED.get(e.getId());
+        return u != null && Minecraft.getInstance().level != null && Minecraft.getInstance().level.getGameTime() < u;
+    }
+
     /**
      * The aura around a sensed thing: {radius, height, strength 0-1}. Everything gets a clear glow at least a body
      * wide; it grows with how strong the thing is next to you (log scale: a quarter of you or less = 0, your equal
@@ -253,6 +271,7 @@ public final class KarmaSense {
         float radius = e.getBbWidth() * 0.5F + 0.9F + 0.8F * t + 4.8F * t * t;
         float height = e.getBbHeight() * (1.5F + 0.4F * t) + 1.0F + 11F * t * t;
         if (faint) { radius *= 0.7F; height *= 0.8F; }
+        if (noticed(e)) { radius *= 1.25F; height *= 1.15F; }                // (it felt you: a bit bigger)
         return new float[]{radius, height, faint ? -1F : t};
     }
 
@@ -326,6 +345,7 @@ public final class KarmaSense {
         float pulse = 1F + 0.18F * t * Mth.sin(time * (0.25F + 0.2F * t) + seed);
         float a = faint ? 0.18F : (0.42F + 0.4F * t) * pulse;
         if (!glow) a *= faint ? 0.3F : 0.35F;
+        if (noticed(e)) a *= 1F + 0.55F * Math.max(0F, Mth.sin(time * 0.45F));   // (it felt you: flashing, lightly)
         float cy = height * 0.42F, hh = height * 0.58F;
         float[] scale = {0.5F, 0.8F, 1F};
         float[] alpha = {a * 0.9F, a * 0.75F, 0F};

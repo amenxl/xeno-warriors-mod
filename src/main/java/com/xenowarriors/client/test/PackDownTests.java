@@ -120,6 +120,30 @@ final class PackDownTests {
             com.xenowarriors.bot.BotCrafting.testWanted = null;
             PackTests.clear(p);
         }), 5));
+        // a weak Karma Sense: an enemy feels it, comes running (no teleport), its aura flashing for you
+        net.minecraft.world.entity.Mob[] felt = {null};
+        double[] d0 = {0};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            var h = (net.minecraft.world.entity.Mob) PackTests.husk(p, 0, 20);
+            h.setNoAi(false);
+            felt[0] = h; d0[0] = h.distanceTo(p);
+            com.xenowarriors.karma.KarmaSensing.testNoticeChance = 1F;
+            com.xenowarriors.karma.KarmaSensing.noticedForTest(p, List.of(h));
+            com.xenowarriors.karma.KarmaSensing.testNoticeChance = Float.NaN;
+        }), 60));
+        l.add(new Step("sense_noticed", () -> {
+            boolean flashing = felt[0] != null && mc.level.getEntity(felt[0].getId()) != null && com.xenowarriors.client.KarmaSense.noticed(mc.level.getEntity(felt[0].getId()));
+            PackTests.server(p -> {
+                var h = felt[0];
+                double d = h == null ? -1 : h.distanceTo(p);
+                PackTests.check("karma sense: a weak sense is felt - the enemy comes running for you", h != null && h.getTarget() == p && com.xenowarriors.karma.KarmaSensing.noticedBy(h, p) && d < d0[0] - 4,
+                        "target " + (h == null ? null : h.getTarget()) + " was " + PackTests.f(d0[0]) + " now " + PackTests.f(d));
+                PackTests.check("karma sense: untrained it's likely, mastered it's rare", com.xenowarriors.karma.KarmaSensing.noticeChance(0) >= 0.4F && com.xenowarriors.karma.KarmaSensing.noticeChance(100) <= 0.05F, "");
+            });
+            PackTests.check("karma sense: its aura flashes (you see it noticed)", flashing, "");
+        }, 3));
+        l.add(new Step(null, () -> PackTests.server(p -> { PackTests.clear(p); p.setHealth(p.getMaxHealth()); }), 5));
         // Ultima's Aniri outfit (the flashbacks), front and back, out of battle mode and in it
         l.add(new Step(null, () -> UiTest.character(CharacterType.ULTIMA), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(10);

@@ -572,6 +572,8 @@ public final class ModNetwork {
                 .encoder(PartyGameResultPacket::encode).decoder(PartyGameResultPacket::decode).consumerMainThread(PartyGameResultPacket::handle).add();
         CHANNEL.messageBuilder(BeatboxFansPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(BeatboxFansPacket::encode).decoder(BeatboxFansPacket::decode).consumerMainThread(BeatboxFansPacket::handle).add();
+        CHANNEL.messageBuilder(KarmaNoticedPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(KarmaNoticedPacket::encode).decoder(KarmaNoticedPacket::decode).consumerMainThread(KarmaNoticedPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {
