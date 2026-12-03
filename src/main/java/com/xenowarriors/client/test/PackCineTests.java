@@ -1,0 +1,70 @@
+package com.xenowarriors.client.test;
+
+import com.xenowarriors.client.UiTest.Step;
+import com.xenowarriors.client.story.StoryCinematic;
+import com.xenowarriors.client.story.StoryDialogueScreen;
+import com.xenowarriors.compat.epicfight.EfRage;
+import com.xenowarriors.story.Story;
+import com.xenowarriors.story.StoryRun;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+
+import java.util.List;
+
+/**
+ * (focus "packcine") Story cutscenes: the camera on whoever's talking, black bars, no HUD, a picture of each shot; holding
+ * Backspace skips it and gives the camera back. A warrior named Sam gets Sam's reaction (the namesake Easter egg). And
+ * Rage: hit by two enemies at once.
+ */
+final class PackCineTests {
+    private PackCineTests() {}
+
+    static void build(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.character.Seasons.set(p.server, 3);
+            PackTests.arena(p); PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            var d = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).orElse(null);
+            var s = new com.xenowarriors.you.YouSlot(); s.name = "Sam"; s.race = com.xenowarriors.character.Race.HUMAN; s.element = com.xenowarriors.ka.Element.FIRE;
+            d.youSlots[6] = s;
+            com.xenowarriors.character.CharacterManager.setYou(p, 6);
+            com.xenowarriors.you.YouRaces.apply(p);
+            Story.reset(p);
+        }), 30));
+        l.add(new Step(null, () -> { mc.setScreen(null); mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false;
+            StoryRun.testCine = true; PackTests.server(p -> { Story.start(p); Story.pick(p, "rhalix"); }); }, 20));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(StoryRun::begin); }, 60));
+        l.add(new Step("cine_open", () -> PackTests.check("cine: a story scene plays as a cutscene", StoryCinematic.active() && mc.screen instanceof StoryDialogueScreen
+                && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK, "active " + StoryCinematic.active() + " screen " + mc.screen + " shot " + StoryCinematic.lastShot), 3));
+        for (int k = 1; k <= 6; k++) {
+            l.add(new Step(null, () -> { if (mc.screen instanceof StoryDialogueScreen d) d.testNext(0); }, 25));
+            int kk = k;
+            l.add(new Step("cine_line" + kk, () -> PackTests.log("cine line " + kk + " shot " + StoryCinematic.lastShot + " speaker " + StoryCinematic.lastSpeaker), 2));
+        }
+        l.add(new Step(null, () -> {
+            PackTests.check("cine: the camera changes shots with the speakers", StoryCinematic.shots >= 5, "shots " + StoryCinematic.shots);
+            PackTests.check("egg: a warrior named Sam gets Sam's reaction", com.xenowarriors.story.StoryNamesakes.shown >= 1, "shown " + com.xenowarriors.story.StoryNamesakes.shown);
+            StoryDialogueScreen.testSkip = true;
+        }, 30));
+        l.add(new Step("cine_skipped", () -> {
+            StoryDialogueScreen.testSkip = false;
+            PackTests.check("cine: holding Backspace skips it (your camera's back)", !StoryCinematic.active() && StoryCinematic.skipped >= 1
+                    && mc.options.getCameraType() == CameraType.FIRST_PERSON, "active " + StoryCinematic.active() + " skipped " + StoryCinematic.skipped + " cam " + mc.options.getCameraType());
+        }, 3));
+        l.add(new Step(null, () -> { mc.setScreen(null); StoryRun.testCine = false; PackTests.server(p -> StoryRun.quit(p, null)); }, 40));
+        l.add(new Step(null, () -> PackTests.check("cine: everything's back after (HUD, camera)", !StoryCinematic.active() && !mc.options.hideGui
+                && mc.options.getCameraType() == CameraType.FIRST_PERSON, "hide " + mc.options.hideGui + " cam " + mc.options.getCameraType()), 3));
+        // Rage
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); EfRage.resetForTest(p);
+            var a = PackTests.husk(p, 2, 0); var b = PackTests.husk(p, -2, 0);
+            p.hurt(p.damageSources().mobAttack(a), 1F);
+            p.invulnerableTime = 0;
+            p.hurt(p.damageSources().mobAttack(b), 1F);
+        }), 10));
+        l.add(new Step("rage", () -> PackTests.server(p -> {
+            PackTests.check("rage: hit by two at once", EfRage.raging(p) && EfRage.cooldownLeft(p) > EfRage.COOLDOWN_TICKS, "raging " + EfRage.raging(p) + " cool " + EfRage.cooldownLeft(p) + " rages " + EfRage.rages);
+            PackTests.clear(p); p.setHealth(p.getMaxHealth());
+        }), 3));
+    }
+}

@@ -487,7 +487,7 @@ public final class StoryRun {
         t.putString("ctx", ctx);
         t.putString("place", r.place == null ? "" : StoryScenes.title(r.place));
         StoryDefs.Step cs = r.cur();
-        if (cs != null && cs.cine() && (ctx.equals("step") || ctx.equals("escape"))) t.putBoolean("cine", true);   // (a big moment: a cutscene)
+        if (cs != null && (cs.cine() || testCine) && (ctx.equals("step") || ctx.equals("escape"))) t.putBoolean("cine", true);   // (a big moment: a cutscene)
         r.last = t.copy();
         for (ServerPlayer p : players(s, r)) {
             CompoundTag mine = t.copy();
@@ -495,6 +495,9 @@ public final class StoryRun {
             ModNetwork.sendToPlayer(new StoryDialoguePacket(mine), p);
         }
     }
+
+    /** (Tests) every scene a cutscene. */
+    public static boolean testCine;
 
     /** The lines as the clients show them (variants picked for this party). */
     static CompoundTag lineTag(MinecraftServer s, Run r, List<StoryDefs.Line> chunk) {
