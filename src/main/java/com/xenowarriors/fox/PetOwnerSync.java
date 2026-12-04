@@ -15,7 +15,7 @@ import net.minecraftforge.network.PacketDistributor;
 
 import java.util.UUID;
 
-/** Tells clients who owns each pet, so lock-on never picks your own or your party's. */
+/** Tells clients who owns each pet (and whose side a faction's backup is on), so lock-on never picks your own or your party's. */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class PetOwnerSync {
     private PetOwnerSync() {}
@@ -24,6 +24,8 @@ public final class PetOwnerSync {
         if (e instanceof Fox f && FoxPets.ownerOf(f) != null) return FoxPets.ownerOf(f);
         UUID w = com.xenowarriors.wing.WingPets.ownerOf(e);
         if (w != null) return w;
+        UUID b = com.xenowarriors.faction.FactionBackup.ownerOf(e);           // (a faction's backup, there to help you fight)
+        if (b != null) return b;
         return com.xenowarriors.party.Parties.petOwner(e);    // (tamed animals, Ultima's robots)
     }
 

@@ -319,6 +319,23 @@ final class PackDownTests {
                     "done " + (com.xenowarriors.compat.DmzBotQuests.offDutyDone - done0) + " tp " + tp0 + " -> " + tp1);
             PackTests.clear(p);
         }), 10));
+        // a faction's backup (there to help you fight): lock-on never picks them
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            int n = com.xenowarriors.faction.FactionBackup.send(p, com.xenowarriors.faction.Faction.GOV, false);
+            PackTests.log("backup sent " + n);
+        }), 130));                                                                   // (their side reaches the client within 5 s)
+        l.add(new Step("backup_lockon", () -> {
+            var near = mc.level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, mc.player.getBoundingBox().inflate(20),
+                    m -> com.xenowarriors.client.PetOwners.owner(m.getId()) != null && !(m instanceof com.xenowarriors.bot.PartyBotEntity));
+            long lockable = near.stream().filter(com.xenowarriors.client.LockOn::attackable).count();
+            PackTests.check("backup: lock-on skips the faction's backup", !near.isEmpty() && lockable == 0, "backup " + near.size() + " lockable " + lockable);
+        }, 3));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            for (var m : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(40),
+                    m -> com.xenowarriors.faction.FactionBackup.ownerOf(m) != null)) m.discard();
+            PackTests.clear(p);
+        }), 5));
         // Ultima's Aniri outfit (the flashbacks), front and back, out of battle mode and in it
         l.add(new Step(null, () -> UiTest.character(CharacterType.ULTIMA), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(10);
