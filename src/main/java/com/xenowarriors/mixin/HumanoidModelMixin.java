@@ -47,7 +47,10 @@ public abstract class HumanoidModelMixin {
         boolean plainGui = com.xenowarriors.client.FirstPersonHead.inGui && com.xenowarriors.client.portrait.PortraitPoses.active == null
                 && !com.xenowarriors.client.ClientCharacterData.isPreviewing()
                 || com.xenowarriors.client.FirstPersonHead.inGui && com.xenowarriors.client.ClientCharacterData.standStill;   // head-shot cards
-        if (plainGui) return;
+        if (plainGui) {
+            if (com.xenowarriors.client.YouPortrait.shooting) neutral((HumanoidModel<?>) self);   // (a portrait picture: standing straight, looking ahead - nothing mid-move)
+            return;
+        }
         if (self instanceof PlayerModel<?> && entity instanceof Player) {
             if (!SkillAnimations.apply((HumanoidModel<?>) self, entity, ageInTicks)) {
                 com.xenowarriors.client.mikiko.MikikoAnimations.apply((HumanoidModel<?>) self, (Player) entity, ageInTicks);
@@ -95,5 +98,15 @@ public abstract class HumanoidModelMixin {
         com.xenowarriors.client.EntityPoses.apply((HumanoidModel<?>) self, entity, ageInTicks);
         com.xenowarriors.client.vehicle.VehicleRiderPose.apply((HumanoidModel<?>) self, entity, ageInTicks);   // riding on top / hanging on
         com.xenowarriors.client.portrait.PortraitPoses.apply((HumanoidModel<?>) self, entity);   // portrait hero pose (wins)
+    }
+
+    /** Standing straight, arms down, looking straight ahead. */
+    private static void neutral(HumanoidModel<?> m) {
+        for (var part : new net.minecraft.client.model.geom.ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) { part.xRot = 0F; part.yRot = 0F; part.zRot = 0F; }
+        m.head.y = 0F; m.body.y = 0F; m.body.z = 0F;
+        m.rightArm.y = 2F; m.leftArm.y = 2F; m.rightArm.z = 0F; m.leftArm.z = 0F;
+        m.rightArm.zRot = 0.05F; m.leftArm.zRot = -0.05F;
+        m.rightLeg.y = 12F; m.leftLeg.y = 12F; m.rightLeg.z = 0.1F; m.leftLeg.z = 0.1F;
+        m.hat.copyFrom(m.head);
     }
 }

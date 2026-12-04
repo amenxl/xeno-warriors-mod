@@ -24,18 +24,32 @@ import java.util.UUID;
 /**
  * A HUD portrait for a character with no drawn one (your own warriors): a picture of their head, straight on - their
  * skin, and their DragonMineZ hair if they have it - in a ring in their colour, like the drawn portraits of the show's
- * characters (it used to be the moving model, turned to the side, in a square). Taken from the model itself, a few
- * times a second, so a new skin / hair / outfit shows.
+ * characters. One still picture, standing straight and looking ahead, the face in the middle - taken again only when
+ * something about them changes (character, colour, skin, outfit) or every half a minute (new DragonMineZ hair), never
+ * a live view of them moving.
  */
 public final class YouPortrait {
     private YouPortrait() {}
 
     private static final int N = 128;
     /** Where the face sits (as in the drawn portraits: {@link HudPortrait#RX}, RY, RS). */
-    private static final float FACE_Y = HudPortrait.RY + HudPortrait.RS / 2F, FACE = HudPortrait.RS;
-    private static final int RE_TAKE = 5, MAX = 8;
+    private static final float FACE_Y = N / 2F, FACE = HudPortrait.RS;          // (the face right in the middle)
+    private static final int RE_TAKE = 20 * 30, MAX = 8;
+    /** While the picture's being taken: everyone draws them standing still (no walk, swing or pose). */
+    public static boolean shooting;
 
-    private static final class Slot { DynamicTexture tex; ResourceLocation id; long taken = Long.MIN_VALUE; int colour; }
+    private static final class Slot { DynamicTexture tex; ResourceLocation id; long taken = Long.MIN_VALUE; int colour; String look = ""; }
+
+    /** What the picture shows: a change means a new one. */
+    private static String look(LivingEntity e, CharacterType type) {
+        StringBuilder b = new StringBuilder(type.name());
+        if (e instanceof net.minecraft.client.player.AbstractClientPlayer p) {
+            b.append('|').append(p.getSkinTextureLocation()).append('|').append(ClientCharacterData.get(p));
+            try { b.append('|').append(ClientCharacterData.outfit(p)); } catch (Throwable ignored) {}
+        }
+        for (var s : e.getArmorSlots()) b.append('|').append(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem()));
+        return b.toString();
+    }
     private static final Map<UUID, Slot> SLOTS = new LinkedHashMap<>(16, 0.75F, true);
     private static TextureTarget target;
     private static int made;
@@ -61,7 +75,9 @@ public final class YouPortrait {
             }
         }
         long now = e.level().getGameTime();
-        if (now - s.taken >= RE_TAKE || now < s.taken || s.colour != colour) {
+        String look = look(e, type);
+        if (now - s.taken >= RE_TAKE || now < s.taken || s.colour != colour || !s.look.equals(look)) {
+            s.look = look;
             g.flush();                                                    // (what's drawn so far goes to the screen, not into the picture)
             try {
                 NativeImage shot = shoot(e);
@@ -85,7 +101,14 @@ public final class YouPortrait {
         Matrix4f proj = new Matrix4f(RenderSystem.getProjectionMatrix());
         VertexSorting sorting = RenderSystem.getVertexSorting();
         float yb = e.yBodyRot, ybo = e.yBodyRotO, yr = e.getYRot(), xr = e.getXRot(), yh = e.yHeadRot, yho = e.yHeadRotO;
+        float xro = e.xRotO;
+        net.minecraft.world.entity.Pose pose = e.getPose();
+        int swing = e.swingTime; boolean swinging = e.swinging; float attack = e.attackAnim, attackO = e.oAttackAnim;
+        boolean wasStill = ClientCharacterData.standStill;
         try {
+            shooting = true; ClientCharacterData.standStill = true;
+            if (pose == net.minecraft.world.entity.Pose.CROUCHING) e.setPose(net.minecraft.world.entity.Pose.STANDING);
+            e.swingTime = 0; e.swinging = false; e.attackAnim = 0F; e.oAttackAnim = 0F; e.xRotO = 0F;
             target.setClearColor(0F, 0F, 0F, 0F);
             target.clear(Minecraft.ON_OSX);
             target.bindWrite(true);
@@ -97,6 +120,9 @@ public final class YouPortrait {
                     new Quaternionf().rotateZ((float) Math.PI), null, e);
             pg.flush();
         } finally {
+            shooting = false; ClientCharacterData.standStill = wasStill;
+            if (e.getPose() != pose) e.setPose(pose);
+            e.swingTime = swing; e.swinging = swinging; e.attackAnim = attack; e.oAttackAnim = attackO; e.xRotO = xro;
             e.yBodyRot = yb; e.yBodyRotO = ybo; e.setYRot(yr); e.setXRot(xr); e.yHeadRot = yh; e.yHeadRotO = yho;
             RenderSystem.setProjectionMatrix(proj, sorting);
             mc.getMainRenderTarget().bindWrite(true);

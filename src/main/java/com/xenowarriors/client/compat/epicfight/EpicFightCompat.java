@@ -453,7 +453,7 @@ public final class EpicFightCompat {
     private static void decideRender(RenderEpicFightPlayerEvent event) {
         if (!(event.getPlayerPatch().getOriginal() instanceof AbstractClientPlayer p)) return;
         if (ClientCharacterData.get(p) == CharacterType.NONE) return;
-        if (ClientCharacterData.isPreviewing() && com.xenowarriors.client.FirstPersonHead.inGui) {   // character previews: never the player's live animation
+        if ((ClientCharacterData.isPreviewing() || com.xenowarriors.client.YouPortrait.shooting) && com.xenowarriors.client.FirstPersonHead.inGui) {   // character previews / a portrait picture: never the player's live animation
             event.setShouldRender(false);
             return;
         }
