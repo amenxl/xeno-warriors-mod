@@ -57,7 +57,10 @@ public class BotScreen extends Screen {
             addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Back"), b -> { showPets = false; rebuildWidgets(); }).bounds(x, y0() + H - 28, bw, bh).build());
             return;
         }
-        addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Inventory"), b -> send(PartyBots.ACT_INVENTORY, 0)).bounds(x, y, bw, bh).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Inventory"), b -> send(PartyBots.ACT_INVENTORY, 0)).bounds(x, y, bw / 2 - 8, bh).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Their weapon"), b -> { send(PartyBots.ACT_WEAPON, 0); onClose(); })   // (bond 100: a copy of their weapon - not Rhalix or Mikiko)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("At bond " + com.xenowarriors.bot.BondWeapons.BOND + " they give you their weapon (enchanted) - everyone but Rhalix and Mikiko")))
+                .bounds(x + bw / 2 - 6, y, bw - bw / 2 + 6, bh).build());
         addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Pets (" + m.petNames().length + ")"), b -> { showPets = true; rebuildWidgets(); }).bounds(x, y + 1 * st, bw / 2 - 8, bh).build());
         addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Ask for gear"), b -> { send(PartyBots.ACT_GEAR, 0); onClose(); })   // (their armor and outfits - your own characters, bond 50+)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Playing a character you made: ask for their armor and outfits (bond " + com.xenowarriors.you.CharacterGear.ARMOR

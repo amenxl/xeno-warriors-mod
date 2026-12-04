@@ -1304,7 +1304,9 @@ public final class PartyBots {
             /** ask it for its next side mission (StorySides) */
             ACT_SIDE = 13,
             /** ask it for its character's armor and outfits (you.CharacterGear) */
-            ACT_GEAR = 14;
+            ACT_GEAR = 14,
+            /** ask it for its weapon (bond 100; not Rhalix or Mikiko - BondWeapons) */
+            ACT_WEAPON = 15;
 
     /** Carries a Dragon Radar (DragonMineZ): its menu can send it off to find the Dragon Balls. */
     public static boolean hasRadar(PartyBotEntity b) {
@@ -1381,6 +1383,7 @@ public final class PartyBots {
             case ACT_FUSE -> com.xenowarriors.compat.DmzFusion.fuse(p, b);      // (with DragonMineZ: Potara earrings in its bag, or it knows the Fusion Dance)
             case ACT_SIDE -> com.xenowarriors.story.StorySides.askBot(p, b);
             case ACT_GEAR -> com.xenowarriors.you.CharacterGear.ask(p, b);
+            case ACT_WEAPON -> BondWeapons.ask(p, b);
             default -> {}
         }
     }

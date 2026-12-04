@@ -741,6 +741,31 @@ final class PackDownTests {
         }), 10));
         l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 30));
 
+        // bond 100: a bot gives you its weapon (not Rhalix or Mikiko); a Poison user can't be poisoned
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            for (var x : com.xenowarriors.bot.PartyBots.bots(p)) x.discard();
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, new net.minecraft.nbt.CompoundTag());
+            if (b == null) return;
+            com.xenowarriors.party.Bonds.set(p, b.charKey(), 100, 0);
+            com.xenowarriors.bot.BondWeapons.forgetForTest(p, CharacterType.SAM);
+            int g0 = com.xenowarriors.bot.BondWeapons.given;
+            com.xenowarriors.bot.BondWeapons.ask(p, b);
+            boolean bat = p.getInventory().contains(new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.SAM_BAT.get()));
+            com.xenowarriors.bot.BondWeapons.ask(p, b);
+            PackTests.check("bond weapons: at bond 100 Sam gives you his bat (once)", com.xenowarriors.bot.BondWeapons.given == g0 + 1 && bat, "given " + (com.xenowarriors.bot.BondWeapons.given - g0) + " bat " + bat);
+            PackTests.check("bond weapons: never Rhalix's or Mikiko's", !com.xenowarriors.bot.BondWeapons.offers(CharacterType.RHALIX) && !com.xenowarriors.bot.BondWeapons.offers(CharacterType.MIKIKO) && com.xenowarriors.bot.BondWeapons.offers(CharacterType.KYRIE), "");
+            b.discard();
+            p.getInventory().clearContent();
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
+            z.moveTo(p.getX() + 3, p.getY(), p.getZ(), 0, 0); z.setNoAi(true);
+            p.serverLevel().addFreshEntity(z);
+            com.xenowarriors.ka.Elements.give(z, com.xenowarriors.ka.Element.POISON);
+            boolean took = z.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 100, 0));
+            PackTests.check("poison: a Poison user isn't poisoned (by their own cloud or anything)", !took && !z.hasEffect(net.minecraft.world.effect.MobEffects.POISON), "took " + took);
+            z.discard();
+        }), 5));
+
         // bots drink milk when they're hit with debuffs (and keep the bucket)
         final com.xenowarriors.bot.PartyBotEntity[] mb = new com.xenowarriors.bot.PartyBotEntity[1];
         final int[] mk = new int[1];
