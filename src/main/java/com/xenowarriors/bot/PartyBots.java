@@ -388,6 +388,23 @@ public final class PartyBots {
         return b;
     }
 
+    /**
+     * A story mission's ally of this player's character: the same as when you add it to your party - its level, stats and
+     * DragonMineZ character (spawn does those) and now its gear too: a copy of its armour, offhand and bag (its saved
+     * things stay where they are; the copy goes with it when the mission ends). It can be revived, and revives.
+     */
+    public static void storyAlly(PartyBotEntity b, ServerPlayer o) {
+        b.getPersistentData().putBoolean(PartyBotEntity.STORY_ALLY, true);
+        b.getPersistentData().remove("xw_inv_kept");
+        CompoundTag saved = com.xenowarriors.character.CharacterInventories.saved(o, b.charKey());
+        if (saved.isEmpty()) return;
+        b.inventory.loadBag(com.xenowarriors.character.CharacterInventories.mainItems(saved));
+        ItemStack[] arm = com.xenowarriors.character.CharacterInventories.armour(saved);
+        for (int i = 0; i < 4; i++) b.setItemSlot(com.xenowarriors.character.CharacterInventories.ARMOUR_SLOTS[i], arm[i]);
+        b.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, arm[4]);
+        for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) b.setDropChance(slot, 0F);   // (a copy: nothing drops)
+    }
+
     /** The level this player has raised a character to (their own saved stats for it). */
     public static int levelFor(ServerPlayer p, CharacterType t) { return levelFor(p, t.getId()); }
 
@@ -1207,6 +1224,7 @@ public final class PartyBots {
     }
 
     static void bleedOut(PartyBotEntity b) {
+        if (b.storyAlly()) { forgetFake(b.getUUID()); b.discard(); return; }   // (a story mission's ally: out of this fight - your own bot of them isn't affected)
         ServerPlayer o = b.owner();
         if (o != null) {
             o.getPersistentData().putLong(REJOIN + b.charKey(), o.level().getGameTime() + REJOIN_COOLDOWN);
@@ -1466,7 +1484,8 @@ public final class PartyBots {
         if (!(event.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
         ListTag list = new ListTag();
         for (PartyBotEntity b : bots(p)) {
-            if (b.journey()) for (int i = 0; i < b.inventory.getContainerSize(); i++) { ItemStack it = b.inventory.removeItemNoUpdate(i); p.getInventory().add(it); if (!it.isEmpty()) p.drop(it, false); }
+            if (b.storyAlly()) { /* a copy of their gear for the mission: it goes with them */ }
+            else if (b.journey()) for (int i = 0; i < b.inventory.getContainerSize(); i++) { ItemStack it = b.inventory.removeItemNoUpdate(i); p.getInventory().add(it); if (!it.isEmpty()) p.drop(it, false); }
             else if (!b.downed()) list.add(b.record());
             else checkIn(b, p);
             forgetFake(b.getUUID()); b.discard();

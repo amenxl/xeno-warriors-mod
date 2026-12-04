@@ -469,6 +469,24 @@ final class PackDownTests {
             PackTests.check("element skills: a made character's pool has them", you == null || com.xenowarriors.skill.SkillPool.of(p).stream().anyMatch(e -> e.skill().getId().equals("you_mantle")), you == null ? "not a made character (skipped)" : "");
         }), 40));
 
+        // a story mission's ally: as strong as your party bot of them, and revivable
+        final com.xenowarriors.bot.PartyBotEntity[] sa = new com.xenowarriors.bot.PartyBotEntity[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            for (var x : com.xenowarriors.bot.PartyBots.bots(p)) x.discard();
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, new net.minecraft.nbt.CompoundTag());
+            if (b == null) return;
+            b.addTag(com.xenowarriors.story.StoryRun.BOT_TAG);
+            b.getPersistentData().putBoolean("xw_journey_bot", true);
+            com.xenowarriors.bot.PartyBots.storyAlly(b, p);
+            sa[0] = b;
+            PackTests.check("story ally: its level is your party bot's", b.botLevel() == com.xenowarriors.bot.PartyBots.levelFor(p, "sam"), "lv " + b.botLevel() + " vs " + com.xenowarriors.bot.PartyBots.levelFor(p, "sam"));
+            b.moveTo(p.getX() + 1, p.getY(), p.getZ(), 0F, 0F);
+            b.die(p.damageSources().generic());
+            PackTests.check("story ally: goes down (not gone)", b.downed() && b.isAlive(), "");
+        }), 10));
+        l.add(new Step(null, () -> PackTests.server(p -> { if (sa[0] != null) PackTests.check("story ally: revived by you standing in its circle", !sa[0].downed(), "downed " + sa[0].downed()); if (sa[0] != null) sa[0].discard(); }), 120));
+
         // capturing a mission's enemy counts as beating it
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p);

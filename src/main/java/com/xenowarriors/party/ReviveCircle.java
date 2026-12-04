@@ -35,7 +35,7 @@ public final class ReviveCircle {
             if (other != downed && other.isAlive() && !other.isSpectator() && !Duels.isKnockedOut(other) && other.level() == downed.level()
                     && other.distanceTo(downed) < com.xenowarriors.apl.Apl.reviveReach(other) && other.hasLineOfSight(downed) && Parties.sameParty(downed, other)) return other;
         for (PartyBotEntity b : downed.level().getEntitiesOfClass(PartyBotEntity.class, downed.getBoundingBox().inflate(com.xenowarriors.apl.Apl.MAX_REACH + 1),
-                b -> !b.downed() && !b.journey() && b.distanceTo(downed) < com.xenowarriors.apl.Apl.reviveReach(b) && b.hasLineOfSight(downed) && PartyBots.friendly(b, downed))) return b;
+                b -> !b.downed() && (!b.journey() || b.storyAlly()) && b.distanceTo(downed) < com.xenowarriors.apl.Apl.reviveReach(b) && b.hasLineOfSight(downed) && PartyBots.friendly(b, downed))) return b;
         return null;
     }
 
@@ -47,7 +47,7 @@ public final class ReviveCircle {
             if (other.isAlive() && !other.isSpectator() && !Duels.isKnockedOut(other) && other.level() == downed.level() && other.distanceTo(downed) < com.xenowarriors.apl.Apl.reviveReach(other)
                     && other.hasLineOfSight(downed) && PartyBots.friendly(downed, other)) return other;
         for (PartyBotEntity b : downed.level().getEntitiesOfClass(PartyBotEntity.class, downed.getBoundingBox().inflate(com.xenowarriors.apl.Apl.MAX_REACH + 1),
-                b -> b != downed && !b.downed() && !b.journey() && b.distanceTo(downed) < com.xenowarriors.apl.Apl.reviveReach(b) && b.hasLineOfSight(downed) && PartyBots.friendly(downed, b))) return b;
+                b -> b != downed && !b.downed() && (!b.journey() || b.storyAlly()) && b.distanceTo(downed) < com.xenowarriors.apl.Apl.reviveReach(b) && b.hasLineOfSight(downed) && PartyBots.friendly(downed, b))) return b;
         return null;
     }
 

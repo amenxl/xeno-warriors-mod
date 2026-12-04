@@ -613,6 +613,7 @@ public final class StoryRun {
             pastLook(b, r, c);
             b.addTag(BOT_TAG);
             b.getPersistentData().putBoolean("xw_journey_bot", true);
+            com.xenowarriors.bot.PartyBots.storyAlly(b, h);                       // (as strong as when they're in your party - their gear too; revivable)
             Vec3 at = StoryScenes.entry(r.slot, r.place, k++);
             b.teleportTo(at.x, at.y, at.z);
             r.allies.add(b.getUUID());
@@ -1511,6 +1512,7 @@ public final class StoryRun {
         if (b == null) return;
         b.getPersistentData().putLong("xw_story_dropin", now + 20 * 150);
         b.getPersistentData().putBoolean("xw_journey_bot", true);
+        com.xenowarriors.bot.PartyBots.storyAlly(b, p);
         p.displayClientMessage(Component.literal("Rhalix: Need a hand? I got you!").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), false);
     }
 

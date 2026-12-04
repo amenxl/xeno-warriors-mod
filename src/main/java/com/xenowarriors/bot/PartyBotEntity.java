@@ -80,6 +80,9 @@ public class PartyBotEntity extends PathfinderMob {
 
     /** A Journey AI teammate (its own rules: no menu, no sparring, no reviving). */
     public boolean journey() { return getPersistentData().getBoolean("xw_journey_bot"); }
+    /** A story mission's ally (a copy of your character, for the mission): fights as yours does, can be revived and revive. */
+    public boolean storyAlly() { return getPersistentData().getBoolean(STORY_ALLY); }
+    public static final String STORY_ALLY = "xw_story_ally";
     long relayUntil;
     BlockPos mineTarget;
     int fullNotice;
@@ -829,7 +832,7 @@ public class PartyBotEntity extends PathfinderMob {
         private int lastLook;
         @Override public boolean canUse() {
             // (the goal selector only asks every other tick, on its own clock: a tickCount % 10 test could never line up)
-            if (downed() || journey() || tickCount - lastLook < 5) return false;
+            if (downed() || journey() && !storyAlly() || tickCount - lastLook < 5) return false;   // (a story ally revives others too)
             lastLook = tickCount;
             reviving = PartyBots.someoneDown(PartyBotEntity.this);
             return reviving != null;
@@ -1172,7 +1175,7 @@ public class PartyBotEntity extends PathfinderMob {
             if (com.xenowarriors.apl.Apl.botSecondWind(this, downedTicks)) return;   // (its Second Wind: up by itself)
             com.xenowarriors.apl.Apl.botCrawl(this);                           // (its Crawl: toward you, to be revived)
             if (tickCount % 10 == 0) ((ServerLevel) level()).sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR, getX(), getY() + 0.5, getZ(), 1, .3, .1, .3, 0);
-            if (!journey()) com.xenowarriors.party.ReviveCircle.tickBot(this);
+            if (!journey() || storyAlly()) com.xenowarriors.party.ReviveCircle.tickBot(this);   // (a story ally can be revived too)
             if (isInWater()) {                                                  // down in water: floats up and stays at the top
                 var v = getDeltaMovement();
                 if (getFluidHeight(net.minecraft.tags.FluidTags.WATER) > 0.6) setDeltaMovement(v.x * 0.8, Math.min(0.12, v.y + 0.05), v.z * 0.8);
