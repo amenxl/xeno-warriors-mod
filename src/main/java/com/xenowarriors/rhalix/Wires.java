@@ -213,6 +213,7 @@ public final class Wires {
                         b.target.getBbWidth() * 0.4, b.target.getBbHeight() * 0.3, b.target.getBbWidth() * 0.4, 0);
             }
             if (t > 0 && t % 20 == 0) {
+                send(b, true);                                                   // (a refresh each second: the bound one's prompt goes if these stop)
                 String d = drain(b);
                 LOG.add("second " + t / 20 + ": " + d);
                 WireLevel.addXp(p, 2F);

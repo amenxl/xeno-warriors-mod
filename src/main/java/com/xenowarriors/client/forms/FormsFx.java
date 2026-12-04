@@ -53,6 +53,13 @@ public final class FormsFx {
     private static final java.util.Set<Integer> AIMING = com.xenowarriors.client.ClientReset.trackAll(new java.util.HashSet<>());
     /** Rhalix id -> {target id, mash 0-100, start}. */
     private static final Map<Integer, long[]> BINDS = com.xenowarriors.client.ClientReset.track(new HashMap<>());
+    /** When each bind was last heard of (they're refreshed every second). */
+    private static final Map<Integer, Long> HEARD = com.xenowarriors.client.ClientReset.track(new HashMap<>());
+    /** A bind not refreshed for this long is over (a lost "let go"). */
+    public static final int STALE = 60;
+    /** (Tests) a bind as if it was never let go. */
+    public static void staleBindForTest(int binder, int target) { BINDS.put(binder, new long[]{target, 0, now()}); HEARD.put(binder, now()); }
+    public static boolean anyBindForTest(int target) { return boundBy(target) >= 0; }
     /** Test counters. */
     public static int canopiesDrawn, rainColumnsBlocked, whipsDrawn;
 
@@ -69,6 +76,7 @@ public final class FormsFx {
         switch (m.kind()) {
             case WireFxPacket.WHIP -> WHIP.put(m.entity(), new long[]{now(), m.extra()});
             case WireFxPacket.BIND -> {
+                HEARD.put(m.entity(), now());
                 long[] b = BINDS.get(m.entity());
                 BINDS.put(m.entity(), new long[]{m.target(), m.extra(), b != null && b[0] == m.target() ? b[2] : now()});
             }
@@ -153,6 +161,9 @@ public final class FormsFx {
         WHIP.values().removeIf(w -> t - w[0] > WHIP_T + 2);
         RECOIL.values().removeIf(r -> t - r > RECOIL_T + 2);
         BINDS.values().removeIf(b -> mc.level.getEntity((int) b[0]) == null);       // (the binder may be out of sight: the bound one still sees the prompt)
+        // a bind nobody's refreshed for 3 s (the server refreshes it every second) is over: the prompt goes, you can attack again
+        BINDS.keySet().removeIf(k -> t - HEARD.getOrDefault(k, t) > STALE || t < HEARD.getOrDefault(k, t));
+        HEARD.keySet().retainAll(BINDS.keySet());
         for (Player p : mc.level.players()) {
             var held = p.getMainHandItem();
             if (!(held.getItem() instanceof FormItems.Summoned s) || (p.tickCount + p.getId()) % 5 != 0) continue;

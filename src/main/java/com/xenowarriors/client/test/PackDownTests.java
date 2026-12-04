@@ -492,6 +492,11 @@ final class PackDownTests {
         }), 10));
         l.add(new Step(null, () -> PackTests.server(p -> { if (sa[0] != null) PackTests.check("story ally: revived by you standing in its circle", !sa[0].downed(), "downed " + sa[0].downed()); if (sa[0] != null) sa[0].discard(); }), 120));
 
+        // a grab / wire bind whose "let go" never arrives: the mash prompt goes on its own, and you can attack again
+        l.add(new Step(null, () -> { if (mc.player != null) com.xenowarriors.client.forms.FormsFx.staleBindForTest(mc.player.getId() + 777777, mc.player.getId()); }, 5));
+        l.add(new Step(null, () -> PackTests.check("mash prompt: on while the bind's live", mc.player != null && com.xenowarriors.client.forms.FormsFx.anyBindForTest(mc.player.getId()), ""), 80));
+        l.add(new Step(null, () -> PackTests.check("mash prompt: gone once nobody refreshes it (3 s)", mc.player != null && !com.xenowarriors.client.forms.FormsFx.anyBindForTest(mc.player.getId()), ""), 3));
+
         // story cutscenes: whoever's talking acts their line out
         l.add(new Step(null, () -> {
             boolean ok = com.xenowarriors.client.story.StoryCinematic.gesture("", "Hey, you made it!", 0) == com.xenowarriors.anim.Poses.WAVE

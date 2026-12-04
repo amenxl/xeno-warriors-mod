@@ -267,6 +267,7 @@ public class UltimaPrototypeEntity extends Monster {
         if (grabbed == null) return;
         WireFxPacket pk = new WireFxPacket(getId(), on ? WireFxPacket.BIND : WireFxPacket.UNBIND, grabbed.getId(), Math.round(mash * 100F / MASH));
         ModNetwork.sendToTrackingEntityAndSelf(pk, this);
+        if (grabbed instanceof ServerPlayer sp && !sp.hasDisconnected()) ModNetwork.sendToPlayer(pk, sp);   // (the grabbed one always hears it - even out of tracking range)
     }
 
     private void tickGrab(ServerLevel l) {
@@ -281,6 +282,7 @@ public class UltimaPrototypeEntity extends Monster {
         g.setDeltaMovement(Vec3.ZERO);
         g.fallDistance = 0;
         if (grabT % 20 == 0) {
+            send(true);                                                          // (a refresh each second: the grabbed one's prompt goes if these stop)
             g.invulnerableTime = 0;
             g.hurt(damageSources().mobAttack(this), dmg() * 0.4F);
             l.sendParticles(ParticleTypes.ELECTRIC_SPARK, g.getX(), g.getY() + 1, g.getZ(), 6, 0.3, 0.4, 0.3, 0.05);
@@ -349,6 +351,7 @@ public class UltimaPrototypeEntity extends Monster {
 
     @Override
     public void remove(RemovalReason why) {
+        if (grabbed != null) { send(false); if (grabbed instanceof ServerPlayer sp) ModNetwork.sendToPlayer(new WireFxPacket(getId(), WireFxPacket.UNBIND, sp.getId(), 0), sp); grabbed = null; }   // (gone mid-grab: let go)
         ArenaProtect.unmark(this);
         super.remove(why);
     }
