@@ -199,6 +199,28 @@ public final class StoryCinematic {
                 mc.level.playLocalSound(sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BEACON_POWER_SELECT, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.2F, false);
                 shake = Math.max(shake, 8);
             }
+            case "greenfire" -> {                                                    // (Zack's Demon's Eye: green flames lick up round him)
+                if (mc.level == null || sp == null) break;
+                for (int k = 0; k < 50; k++) {
+                    double a = k / 50D * Math.PI * 2, r = 0.5 + (k % 4) * 0.12;
+                    mc.level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, sp.getX() + Math.cos(a) * r, sp.getY() + 0.2 + (k % 6) * 0.3, sp.getZ() + Math.sin(a) * r, 0, 0.05, 0);
+                }
+                mc.level.playLocalSound(sp.getX(), sp.getY(), sp.getZ(), SoundEvents.FIRECHARGE_USE, net.minecraft.sounds.SoundSource.PLAYERS, 0.9F, 0.7F, false);
+                flash = 0.6F; flashColor = 0x30E060;
+                shake = Math.max(shake, 6);
+            }
+            case "fireslash" -> {                                                    // (a flaming sweep of the knife across the room)
+                if (mc.level == null || sp == null) break;
+                double yaw = Math.toRadians(sp.getYRot());
+                for (int k = -12; k <= 12; k++) {
+                    double a = yaw + k * 0.06, d = 1.5 + Math.abs(k) * 0.05;
+                    mc.level.addParticle(k % 3 == 0 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME, sp.getX() - Math.sin(a) * d, sp.getY() + 1.1, sp.getZ() + Math.cos(a) * d,
+                            -Math.sin(a) * 0.25, 0, Math.cos(a) * 0.25);
+                }
+                mc.level.playLocalSound(sp.getX(), sp.getY(), sp.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, net.minecraft.sounds.SoundSource.PLAYERS, 1F, 0.8F, false);
+                flash = 0.8F; flashColor = 0xFFA030;
+                shake = Math.max(shake, 10);
+            }
             default -> {}
         }
     }

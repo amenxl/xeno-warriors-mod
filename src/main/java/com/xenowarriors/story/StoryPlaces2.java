@@ -1339,6 +1339,72 @@ final class StoryPlaces2 {
         // a side table and a shelf
         fill(l, c, 16, 1, -2, 17, 2, -2, b(Blocks.LIGHT_GRAY_CONCRETE));
         for (int z = 2; z <= 8; z += 3) set(l, c.offset(x0 + 1, 2, z), b(Blocks.IRON_TRAPDOOR));
+        sealOutside(l, c, "kyle_office", x0, x1, zb, zf);
+        fill(l, c, -1, 1, zf, 1, 3, zf, b(Blocks.BARRIER));                   // (the door's shut: nothing out there)
+    }
+
+    /** No outside to an indoor place: the floor round its walls goes, so nobody walks out and nothing spawns out there. */
+    static void sealOutside(ServerLevel l, BlockPos c, String place, int x0, int x1, int zb, int zf) {
+        int RR = radius(place);
+        for (int x = -RR - 1; x <= RR + 1; x++) for (int z = -RR - 1; z <= RR + 1; z++) {
+            if (x >= x0 && x <= x1 && z >= zb && z <= zf) continue;
+            for (int y = -6; y <= 0; y++) set(l, c.offset(x, y, z), b(Blocks.AIR));
+        }
+    }
+
+    // ------------------------------------------------------------------ the Government stairwell (Zack finds Kyle)
+
+    /**
+     * Two floors under the fight with Ultima: a long grey service hall - steel stair flights up the back wall to a
+     * catwalk, red pipes running along the walls in steps and corners, vent boxes, strip lights. Indoors only.
+     */
+    static void govStairwell(ServerLevel l, BlockPos c, RandomSource r) {
+        int x0 = -20, x1 = 20, zb = -13, zf = 13, h = 11;
+        BlockState wall = b(Blocks.LIGHT_GRAY_CONCRETE), wall2 = b(Blocks.SMOOTH_STONE), pipe = b(Blocks.RED_NETHER_BRICKS), pipe2 = b(Blocks.RED_TERRACOTTA),
+                steel = b(Blocks.IRON_BLOCK), rail = b(Blocks.IRON_BARS), glow = b(Blocks.SEA_LANTERN);
+        for (int x = x0; x <= x1; x++) for (int z = zb; z <= zf; z++) {
+            set(l, c.offset(x, 0, z), b(Math.floorMod(x, 4) == 0 && Math.floorMod(z, 4) == 0 ? Blocks.GRAY_CONCRETE : Blocks.LIGHT_GRAY_CONCRETE));
+            set(l, c.offset(x, h + 1, z), Math.floorMod(z, 6) == 0 && Math.floorMod(x, 3) != 0 ? glow : b(Blocks.SMOOTH_STONE));
+            boolean side = x == x0 || x == x1 || z == zb || z == zf;
+            if (side) for (int y = 1; y <= h; y++) set(l, c.offset(x, y, z), y == 1 ? b(Blocks.GRAY_CONCRETE) : (Math.floorMod(x + z, 9) == 0 ? wall2 : wall));
+        }
+        // the red pipes: two lines along the back wall, stepping up and down; the same along the side walls
+        int[] steps = {3, 3, 3, 5, 5, 5, 5, 3, 3, 4, 4, 6, 6, 6, 4, 4, 3, 3, 3, 5, 5};
+        for (int x = x0 + 1; x <= x1 - 1; x++) {
+            int y = steps[Math.floorMod(x - x0, steps.length)], yp = steps[Math.floorMod(x - x0 - 1, steps.length)];
+            set(l, c.offset(x, y, zb + 1), pipe);
+            set(l, c.offset(x, y + 2, zb + 1), pipe2);
+            for (int k = Math.min(y, yp); k <= Math.max(y, yp); k++) { set(l, c.offset(x, k, zb + 1), pipe); set(l, c.offset(x, k + 2, zb + 1), pipe2); }
+        }
+        for (int z = zb + 2; z <= zf - 1; z++) for (int s2 : new int[]{x0 + 1, x1 - 1}) {
+            set(l, c.offset(s2, 4, z), pipe);
+            if (Math.floorMod(z, 7) == 0) for (int y = 1; y <= 4; y++) set(l, c.offset(s2, y, z), pipe);   // (down into the floor)
+        }
+        // the stair flights up the back wall to a catwalk, with railings
+        for (int i = 0; i <= 6; i++) {
+            int xl = -14 + i, xr = 14 - i, y = 1 + i;
+            for (int z = zb + 2; z <= zb + 3; z++) {
+                set(l, c.offset(xl, y, z), stair(Blocks.POLISHED_ANDESITE_STAIRS, Direction.EAST, false));
+                set(l, c.offset(xr, y, z), stair(Blocks.POLISHED_ANDESITE_STAIRS, Direction.WEST, false));
+                for (int yy = 1; yy < y; yy++) { set(l, c.offset(xl, yy, z), steel); set(l, c.offset(xr, yy, z), steel); }
+            }
+            set(l, c.offset(xl, y + 1, zb + 4), rail); set(l, c.offset(xr, y + 1, zb + 4), rail);
+        }
+        for (int x = -7; x <= 7; x++) {                                          // the catwalk between the flights
+            for (int z = zb + 2; z <= zb + 3; z++) set(l, c.offset(x, 7, z), slab(Blocks.SMOOTH_STONE_SLAB, true));
+            set(l, c.offset(x, 8, zb + 4), rail);
+        }
+        for (int x = -6; x <= 6; x += 6) for (int y = 1; y <= 6; y++) set(l, c.offset(x, y, zb + 3), rail);   // (its supports)
+        // vent boxes, a door at the back (shut), the floor lines
+        for (int[] v : new int[][]{{-17, 6}, {17, 6}, {-9, 9}, {9, 9}}) { fill(l, c, v[0], 7, zb + 1, v[0] + 1, 8, zb + 1, b(Blocks.SMOOTH_STONE)); set(l, c.offset(v[0], 8, zb + 1), b(Blocks.IRON_TRAPDOOR)); }
+        fill(l, c, -1, 1, zb, 1, 4, zb, b(Blocks.IRON_BLOCK));
+        set(l, c.offset(0, 5, zb + 1), b(Blocks.REDSTONE_LAMP));
+        for (int x = x0 + 2; x <= x1 - 2; x++) set(l, c.offset(x, 0, zf - 3), b(Blocks.YELLOW_CONCRETE));
+        // crates by the walls (cover - and things to jump onto)
+        for (int[] k : new int[][]{{-17, 6}, {-16, 6}, {-17, 7}, {16, -4}, {17, -4}, {17, -3}, {-5, 9}})
+            set(l, c.offset(k[0], 1, k[1]), b(Blocks.BARREL));
+        set(l, c.offset(-17, 2, 6), b(Blocks.BARREL));
+        sealOutside(l, c, "gov_stairwell", x0, x1, zb, zf);
     }
 
     // ------------------------------------------------------------------ Yuri's VR room (empty)

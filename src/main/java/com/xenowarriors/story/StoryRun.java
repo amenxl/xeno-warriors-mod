@@ -751,6 +751,17 @@ public final class StoryRun {
                     }
                     en = h;
                 }
+                case "kyle_clone" -> {                                                   // one of Kyle's clones (Clone Clone): his look - and they split when beaten
+                    var h = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(l);
+                    if (h != null) {
+                        h.moveTo(c.getX(), c.getY() + 1, c.getZ());
+                        try { h.finalizeSpawn(l, l.getCurrentDifficultyAt(c), MobSpawnType.EVENT, null, null); } catch (Throwable ignored) {}
+                        h.makeStoryFighter(30F, 4F);
+                        h.setLook("kyle_clone");
+                        h.addTag(CLONE_TAG);
+                    }
+                    en = h;
+                }
                 case "ultima", "ultima_proto" -> en = byId(l, "xenowarriors:ultima_prototype");
                 case "wolf" -> en = EntityType.WOLF.create(l);
                 case "bear" -> en = EntityType.POLAR_BEAR.create(l);
@@ -1251,9 +1262,45 @@ public final class StoryRun {
         try { return RUNS.get(UUID.fromString(h)); } catch (IllegalArgumentException x) { return null; }
     }
 
+    /** Kyle's clones (Clone Clone): beat one and it splits into two smaller ones - once (theirs don't split again). */
+    public static final String CLONE_TAG = "xw_kyle_clone";
+    public static final int CLONE_SPLIT = 2;
+    /** (Tests) clones that split. */
+    public static int clonesSplit;
+
+    private static void cloneSplit(Mob dead) {
+        if (!(dead.level() instanceof ServerLevel l) || dead.getPersistentData().getBoolean("xw_clone_split")) return;
+        Run r = null;
+        String h = dead.getPersistentData().getString("xw_story_run");
+        try { if (!h.isEmpty()) r = RUNS.get(UUID.fromString(h)); } catch (IllegalArgumentException ignored) {}
+        if (r == null || !r.foes.contains(dead.getUUID())) return;
+        StoryDefs.Spawn sp = new StoryDefs.Spawn("kyle_clone", 1, false, "Kyle Clone", 0F, false);
+        List<ServerPlayer> ps = players(l.getServer(), r);
+        l.sendParticles(ParticleTypes.CLOUD, dead.getX(), dead.getY() + 1, dead.getZ(), 30, .5, .8, .5, .08);
+        l.sendParticles(ParticleTypes.END_ROD, dead.getX(), dead.getY() + 1, dead.getZ(), 16, .4, .6, .4, .1);
+        l.playSound(null, dead.blockPosition(), net.minecraft.sounds.SoundEvents.ILLUSIONER_MIRROR_MOVE, net.minecraft.sounds.SoundSource.HOSTILE, 1F, 1.3F);
+        for (int i = 0; i < CLONE_SPLIT; i++) {
+            Mob m = create(l, sp, dead.blockPosition(), false);
+            if (m == null) continue;
+            double a = i * Math.PI + l.getRandom().nextDouble();
+            m.moveTo(dead.getX() + Math.cos(a) * 1.2, dead.getY(), dead.getZ() + Math.sin(a) * 1.2, l.getRandom().nextFloat() * 360F, 0F);
+            if (!l.noCollision(m)) m.moveTo(dead.getX(), dead.getY(), dead.getZ());
+            prepare(m, sp, r, 1F);
+            var mh = m.getAttribute(Attributes.MAX_HEALTH);
+            if (mh != null) { mh.setBaseValue(mh.getBaseValue() * 0.5); m.setHealth(m.getMaxHealth()); }   // (a split clone: half as tough)
+            m.getPersistentData().putBoolean("xw_clone_split", true);
+            l.addFreshEntity(m);
+            if (!ps.isEmpty()) m.setTarget(ps.get(l.getRandom().nextInt(ps.size())));
+            r.foes.add(m.getUUID());
+        }
+        clonesSplit++;
+        for (ServerPlayer p : ps) p.displayClientMessage(Component.literal("The clone splits in two!").withStyle(ChatFormatting.GRAY), true);
+    }
+
     /** Falling in a story fight isn't death: you're back at the start of the place. Too many falls and the mission fails. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onDeath(LivingDeathEvent e) {
+        if (e.getEntity() instanceof Mob mob && mob.getTags().contains(CLONE_TAG) && !e.isCanceled()) { cloneSplit(mob); return; }
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         Run r = runOf(p);
         if (r == null || !StoryScenes.inArea(p)) return;
