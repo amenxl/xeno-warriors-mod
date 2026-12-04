@@ -23,6 +23,7 @@ final class PackDownTests {
     private static void hold(ItemStack s) { PackTests.server(p -> p.getInventory().setItem(p.getInventory().selected, s)); }
 
     static void build(Minecraft mc, List<Step> l) {
+        journeyOwn(mc, l);
         l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); p.setYRot(0); p.setXRot(10); }), 20));
         l.add(new Step(null, () -> { mc.setScreen(null); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 5));
@@ -1003,5 +1004,64 @@ final class PackDownTests {
             for (var a : com.xenowarriors.apl.Apl.Ability.values()) com.xenowarriors.apl.Apl.setForTest(p, b.charKey(), a, 0);
             b.discard();
         }), 5));
+    }
+
+    /** Journey with your own created characters: picked in the lobby (not Angels), played, fighting as AI, and back after. */
+    static void journeyOwn(Minecraft mc, List<Step> l) {
+        CharacterType[] six = {CharacterType.MIKIKO, CharacterType.KYRIE, CharacterType.LEXY, CharacterType.MAX, CharacterType.TECHNICA, CharacterType.STEVIE};
+        int own = com.xenowarriors.journey.Journey.OWN;
+        l.add(new Step(null, () -> { mc.setScreen(null); com.xenowarriors.client.UiTest.character(CharacterType.MIKIKO); }, 30));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            var d = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).orElse(null);
+            var a = new com.xenowarriors.you.YouSlot(); a.name = "Nova"; a.race = com.xenowarriors.character.Race.SKYLANDER; a.element = com.xenowarriors.ka.Element.FIRE;
+            var b = new com.xenowarriors.you.YouSlot(); b.name = "Brick"; b.race = com.xenowarriors.character.Race.HUMAN; b.element = com.xenowarriors.ka.Element.EARTH;
+            var c = new com.xenowarriors.you.YouSlot(); c.name = "Seraph"; c.race = com.xenowarriors.character.Race.ANGEL; c.element = com.xenowarriors.ka.Element.WIND;
+            d.youSlots[6] = a; d.youSlots[7] = b; d.youSlots[8] = c;
+            com.xenowarriors.journey.Journey.setCleared(p, 2);
+            com.xenowarriors.journey.Journey.open(p);
+            com.xenowarriors.journey.Journey.action(p, 1, own + 8, 0);                // (an Angel: refused)
+            com.xenowarriors.journey.Journey.action(p, 1, own + 6, 0);
+            com.xenowarriors.journey.Journey.action(p, 1, own + 7, 0);
+            for (CharacterType t : six) com.xenowarriors.journey.Journey.action(p, 1, t.ordinal(), 0);
+            var picks = com.xenowarriors.journey.Journey.testPicks(p);
+            PackTests.check("journey own: your created characters can be picked (Angels can't)", picks.size() == 8 && picks.stream().filter(k -> k.endsWith("/you6") || k.endsWith("/you7")).count() == 2
+                    && picks.stream().noneMatch(k -> k.endsWith("/you8")), String.valueOf(picks));
+        }), 20));
+        l.add(new Step(null, () -> com.xenowarriors.client.journey.JourneyLobbyScreen.startTab = 1, 2));
+        l.add(new Step(null, () -> PackTests.server(com.xenowarriors.journey.Journey::open), 15));
+        l.add(new Step("down_journey_own_lobby", () -> {}, 2));
+        l.add(new Step(null, () -> { com.xenowarriors.client.journey.JourneyLobbyScreen.startTab = 0; PackTests.server(com.xenowarriors.journey.Journey::open); }, 15));
+        l.add(new Step("down_journey_lobby", () -> {}, 2));
+        l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.journey.Journey.action(p, 2, 0, 0); com.xenowarriors.journey.Journey.action(p, 11, 0, 0); com.xenowarriors.journey.Journey.action(p, 4, 0, 0); }), 80));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
+            PackTests.check("journey own: the run starts with them", com.xenowarriors.journey.Journey.inRun(p), "phase " + com.xenowarriors.journey.Journey.testPhase(p));
+            com.xenowarriors.journey.Journey.testJump(p, com.xenowarriors.journey.JourneyRules.BATTLE);
+        }); }, 30));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.journey.Journey.action(p, 6, own + 6, 0);                // Nova first (you play her), Brick beside you
+            com.xenowarriors.journey.Journey.action(p, 6, own + 7, 0);
+        }), 10));
+        l.add(new Step("down_journey_own_team", () -> {}, 2));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> com.xenowarriors.journey.Journey.action(p, 7, 0, 0)); }, 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var d = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).orElse(null);
+            boolean nova = com.xenowarriors.character.ModCapabilities.getType(p) == CharacterType.YOU && d != null && d.youSlot == 6;
+            boolean brick = com.xenowarriors.bot.PartyBots.bots(p).stream().anyMatch(b -> b.charKey().equals("you7"));
+            PackTests.check("journey own: you play your own character, the other fights beside you", nova && brick,
+                    "phase " + com.xenowarriors.journey.Journey.testPhase(p) + " slot " + (d == null ? -1 : d.youSlot) + " bots " + com.xenowarriors.bot.PartyBots.bots(p).stream().map(b -> b.charKey()).toList());
+        }), 5));
+        l.add(new Step("down_journey_own_hud", () -> {}, 2));
+        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.journey.Journey.testEnd(p, true)), 40));
+        l.add(new Step(null, () -> mc.setScreen(null), 5));
+        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.journey.Journey.open(p)), 15));
+        l.add(new Step("down_journey_own_menu", () -> {}, 2));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> com.xenowarriors.journey.Journey.leave(p, "test", true)); }, 60));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("journey own: back as who you were afterwards", !com.xenowarriors.journey.Journey.inLobbyOrRun(p) && com.xenowarriors.character.ModCapabilities.getType(p) == CharacterType.MIKIKO,
+                    "type " + com.xenowarriors.character.ModCapabilities.getType(p));
+            var d = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).orElse(null);
+            if (d != null) { d.youSlots[6] = new com.xenowarriors.you.YouSlot(); d.youSlots[7] = new com.xenowarriors.you.YouSlot(); d.youSlots[8] = new com.xenowarriors.you.YouSlot(); }
+        }), 10));
     }
 }

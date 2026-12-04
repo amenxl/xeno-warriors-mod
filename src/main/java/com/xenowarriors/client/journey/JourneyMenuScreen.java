@@ -1,6 +1,5 @@
 package com.xenowarriors.client.journey;
 
-import com.xenowarriors.character.CharacterType;
 import com.xenowarriors.journey.JourneyMap;
 import com.xenowarriors.journey.JourneyRules;
 import net.minecraft.client.gui.GuiGraphics;
@@ -45,21 +44,22 @@ public class JourneyMenuScreen extends JourneyScreen {
         sc(g, "HEAL / ENHANCE" + (shop ? "" : "  (opens after the battle)"), 10, 32, 0.7F, shop ? 0x40D0FF : 0x707A86);
         List<JourneyClient.Member> ms = JourneyClient.members();
         int y = 42;
-        for (JourneyClient.Member m : ms) for (CharacterType t : m.picks()) {
-            float hp = JourneyClient.hp(t);
+        for (JourneyClient.Member m : ms) for (int t : m.picks()) {
+            float hp = m.hp(t);
             boolean down = hp <= 0;
             g.fill(10, y, 236, y + 18, 0xE0101820);
-            g.fill(10, y, 12, y + 18, 0xFF000000 | (t.getColor() & 0xFFFFFF));
-            face(g, t, 14, y + 1, 16);
+            g.fill(10, y, 12, y + 18, 0xFF000000 | m.color(t));
+            m.face(g, t, 14, y + 1, 16);
             if (down) g.fill(14, y + 1, 30, y + 17, 0xA0400000);
-            sc(g, name(t), 34, y + 2, 0.65F, down ? 0xE06060 : 0xFFFFFF);
+            String nm = m.name(t);
+            sc(g, nm, 34, y + 2, Math.min(0.65F, 54F / Math.max(1, font.width(nm))), down ? 0xE06060 : 0xFFFFFF);
             sc(g, ms.size() > 1 ? (m.me() ? "you" : m.name()) : "", 34, y + 10, 0.45F, m.me() ? 0x5FD05F : 0x50A0FF);
             hpBar(g, 90, y + 7, 60, 4, hp);
             sc(g, down ? "DOWN" : Math.round(hp * 100) + "%", 154, y + 6, 0.55F, down ? 0xE04040 : 0xC0D0C0);
-            if (down) button(g, 176, y + 2, 234, y + 16, "Revive  " + prices[JourneyRules.S_REVIVE], 0xE0B030, shop && jc >= prices[JourneyRules.S_REVIVE], () -> JourneyClient.act(8, JourneyRules.S_REVIVE, t.ordinal()));
+            if (down) button(g, 176, y + 2, 234, y + 16, "Revive  " + prices[JourneyRules.S_REVIVE], 0xE0B030, shop && jc >= prices[JourneyRules.S_REVIVE], () -> JourneyClient.act(8, JourneyRules.S_REVIVE, m.who(t)));
             else {
-                button(g, 176, y + 2, 204, y + 16, "+40% " + prices[JourneyRules.S_HEAL], 0x50D060, shop && hp < 1 && jc >= prices[JourneyRules.S_HEAL], () -> JourneyClient.act(8, JourneyRules.S_HEAL, t.ordinal()));
-                button(g, 206, y + 2, 234, y + 16, "Full " + prices[JourneyRules.S_FULL], 0x50D060, shop && hp < 1 && jc >= prices[JourneyRules.S_FULL], () -> JourneyClient.act(8, JourneyRules.S_FULL, t.ordinal()));
+                button(g, 176, y + 2, 204, y + 16, "+40% " + prices[JourneyRules.S_HEAL], 0x50D060, shop && hp < 1 && jc >= prices[JourneyRules.S_HEAL], () -> JourneyClient.act(8, JourneyRules.S_HEAL, m.who(t)));
+                button(g, 206, y + 2, 234, y + 16, "Full " + prices[JourneyRules.S_FULL], 0x50D060, shop && hp < 1 && jc >= prices[JourneyRules.S_FULL], () -> JourneyClient.act(8, JourneyRules.S_FULL, m.who(t)));
             }
             y += 20;
         }

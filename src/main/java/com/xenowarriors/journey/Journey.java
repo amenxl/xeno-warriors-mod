@@ -65,14 +65,18 @@ public final class Journey {
 
     static final class Member {
         final UUID id; String name;
-        final List<CharacterType> picks = new ArrayList<>(), chosen = new ArrayList<>();
+        /** Pick ids (see {@link #pid}): show characters by id, your own created characters as "&lt;uuid&gt;/you&lt;slot&gt;". */
+        final List<String> picks = new ArrayList<>(), chosen = new ArrayList<>();
+        /** Your own created characters you picked, as they were when picked (name, race, look - for the screens and the rules). */
+        final Map<String, com.xenowarriors.you.YouSlot> own = new HashMap<>();
         boolean ready, out, fought;
-        CharacterType active = CharacterType.NONE, original = CharacterType.NONE;
+        String active = "";
+        CharacterType original = CharacterType.NONE; int originalSlot;
         int score; float hurt;
         Back back; GameType mode = GameType.SURVIVAL;
         float karma = -1;                                       // (what it was before the journey: given back afterwards)
         /** The characters fighting beside you as AI teammates this battle (bot entity -> character). */
-        final Map<UUID, CharacterType> bots = new LinkedHashMap<>();
+        final Map<UUID, String> bots = new LinkedHashMap<>();
         Member(ServerPlayer p) { id = p.getUUID(); name = p.getGameProfile().getName(); }
     }
 
@@ -81,7 +85,7 @@ public final class Journey {
         boolean halfwayPaid;
         UUID host;
         final List<Member> members = new ArrayList<>();
-        final Map<CharacterType, Float> hp = new EnumMap<>(CharacterType.class);
+        final Map<String, Float> hp = new LinkedHashMap<>();
         JourneyMap map;
         final int[] boosts = new int[Boost.values().length];
         /** Bridge blocks per link (from step id * 1000 + to step id), so a route that closes can take its bridge away. */
@@ -105,7 +109,7 @@ public final class Journey {
         int field() { return solo() ? 4 : 2; }
         int cap() { return solo() ? 8 : 4; }
         Member member(UUID id) { for (Member m : members) if (m.id.equals(id)) return m; return null; }
-        boolean alive(CharacterType t) { return hp.getOrDefault(t, 0F) > 0F; }
+        boolean alive(String t) { return hp.getOrDefault(t, 0F) > 0F; }
         int kind() { return map == null || map.get(cur) == null ? JourneyRules.START : map.get(cur).kind; }
         JourneyMap.Node node() { return map.get(cur); }
         int row() { return map == null ? 0 : map.get(cur).row; }
@@ -126,6 +130,70 @@ public final class Journey {
     private static final Set<UUID> RESTORING = new HashSet<>();
 
     private static Component msg(String s, ChatFormatting c) { return Component.literal(s).withStyle(c); }
+
+    // ------------------------------------------------------------------------------------------------ picks
+
+    /** Codes on the wire: a show character's ordinal, or OWN + the You slot for one of your own created characters. */
+    public static final int OWN = 1000;
+    /** Buying for someone: which member's characters (who = member index * WHO + code). */
+    public static final int WHO = 100000;
+
+    /** A pick's id: a show character's id ("mikiko"), or "&lt;owner uuid&gt;/you&lt;slot&gt;" (two players can both bring "you0"). */
+    static String pid(Member m, int code) {
+        if (code >= OWN) return code - OWN < com.xenowarriors.you.YouSlot.SLOTS ? m.id + "/you" + (code - OWN) : null;
+        if (code < 0 || code >= CharacterType.values().length) return null;
+        CharacterType t = CharacterType.values()[code];
+        return t == CharacterType.NONE || t == CharacterType.YOU ? null : t.getId();
+    }
+    static boolean own(String pid) { return pid != null && pid.contains("/you"); }
+    static int slotOf(String pid) { return own(pid) ? Integer.parseInt(pid.substring(pid.lastIndexOf("/you") + 4)) : -1; }
+    static CharacterType typeOf(String pid) { return pid == null || pid.isEmpty() ? CharacterType.NONE : own(pid) ? CharacterType.YOU : CharacterType.byId(pid); }
+    /** Its save key: "mikiko", "you3". */
+    static String saveKey(String pid) { return own(pid) ? "you" + slotOf(pid) : pid; }
+    static int code(String pid) { return own(pid) ? OWN + slotOf(pid) : typeOf(pid).ordinal(); }
+    static String name(Member m, String pid) {
+        if (!own(pid)) return typeOf(pid).getDisplayName().getString();
+        var s = m == null ? null : m.own.get(pid);
+        return s == null ? "Your character" : s.name;
+    }
+    static int color(Member m, String pid) {
+        if (!own(pid)) return typeOf(pid).getColor();
+        var s = m == null ? null : m.own.get(pid);
+        return s == null ? 0xFFFFFF : s.color();
+    }
+    /** Fits this battle's rule: show characters by who they are, your own by their race (never Sky Patrol / the Rebellion). */
+    static boolean fits(Member m, Rule rule, String pid) {
+        if (!own(pid)) return rule.fits(typeOf(pid));
+        var s = m.own.get(pid);
+        return s != null && rule.fitsOwn(s.race);
+    }
+    private static Member owner(Run r, String pid) { for (Member m : r.members) if (m.picks.contains(pid)) return m; return null; }
+    /** The member whose characters a shop "who" means. */
+    private static String whoPid(Run r, int who) {
+        if (who < 0) return null;
+        int mi = who / WHO, code = who % WHO;
+        if (code >= OWN) return mi < r.members.size() ? pid(r.members.get(mi), code) : null;
+        return pid(r.members.get(0), code);
+    }
+    /** One of your own characters for the screens: its slot, name, colour, skin and race. */
+    static CompoundTag ownTag(com.xenowarriors.you.YouSlot s, int slot) {
+        CompoundTag t = new CompoundTag();
+        t.putInt("slot", slot);
+        t.putString("name", s.name);
+        t.putInt("color", s.color());
+        t.putString("skin", s.skin == null ? "" : s.skin);
+        t.putInt("race", s.race.ordinal());
+        return t;
+    }
+
+    /** Your own characters that can come on a journey (made, and not Angels - those are creative-only for now). */
+    static List<Integer> ownSlots(ServerPlayer p) {
+        List<Integer> l = new ArrayList<>();
+        var d = p.getCapability(ModCapabilities.PLAYER_CHARACTER).orElse(null);
+        if (d == null) return l;
+        for (int i = 0; i < com.xenowarriors.you.YouSlot.SLOTS; i++) if (d.youSlots[i].exists() && d.youSlots[i].race != com.xenowarriors.character.Race.ANGEL) l.add(i);
+        return l;
+    }
 
     // ------------------------------------------------------------------------------------------------ progress
 
@@ -221,7 +289,7 @@ public final class Journey {
         r.members.add(new Member(p));
         BY.put(p.getUUID(), r);
         Member host = r.members.get(0);
-        while (host.picks.size() > 4) host.picks.remove(host.picks.size() - 1);
+        while (host.picks.size() > 4) host.own.remove(host.picks.remove(host.picks.size() - 1));
         for (Member m : r.members) m.ready = false;
         clampPick(r, p.server);
         syncAll(p.server, r, OPEN_NONE);
@@ -238,12 +306,28 @@ public final class Journey {
         MinecraftServer server = p.server;
         switch (act) {
             case 1 -> {                                            // pick / unpick a character
-                if (r.phase != LOBBY || a < 0 || a >= CharacterType.values().length || CharacterType.values()[a] == CharacterType.YOU) return;
-                CharacterType t = CharacterType.values()[a];
-                if (t == CharacterType.NONE || !com.xenowarriors.character.Seasons.unlocked(server, t.season())) return;
-                if (me.picks.remove(t)) { me.ready = false; break; }
+                if (r.phase != LOBBY) return;
+                String t = pid(me, a);
+                if (t == null) return;
+                if (me.picks.remove(t)) { me.own.remove(t); me.ready = false; break; }
+                if (own(t)) {                                      // one of your own created characters
+                    int slot = slotOf(t);
+                    if (!ownSlots(p).contains(slot)) {
+                        var d = p.getCapability(ModCapabilities.PLAYER_CHARACTER).orElse(null);
+                        if (d != null && d.youSlots[slot].race == com.xenowarriors.character.Race.ANGEL) p.displayClientMessage(msg("Angels can only be played in creative mode for now - they can't come on a Journey", ChatFormatting.RED), true);
+                        return;
+                    }
+                    if (me.picks.size() >= r.cap()) return;
+                    me.picks.add(t);
+                    p.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> me.own.put(t, d.youSlots[slot].copy()));
+                    me.ready = false;
+                    break;
+                }
+                CharacterType ct = typeOf(t);
+                if (!com.xenowarriors.character.Seasons.unlocked(server, ct.season())) return;
                 for (Member o : r.members) if (o != me && o.picks.contains(t)) return;
-                for (Member o : r.members) if ((t == CharacterType.AIONI && o.picks.contains(CharacterType.RHALIX)) || (t == CharacterType.RHALIX && o.picks.contains(CharacterType.AIONI))) {
+                String ai = CharacterType.AIONI.getId(), rh = CharacterType.RHALIX.getId();
+                for (Member o : r.members) if ((t.equals(ai) && o.picks.contains(rh)) || (t.equals(rh) && o.picks.contains(ai))) {
                     p.displayClientMessage(msg("Ai-oni and Rhalix can never fight on the same side", ChatFormatting.RED), true); return; }
                 if (me.picks.size() >= r.cap()) return;
                 me.picks.add(t);
@@ -266,9 +350,9 @@ public final class Journey {
             case 4 -> { if (r.phase == LOBBY && p.getUUID().equals(r.host)) start(server, r, p); }
             case 5 -> { if (r.phase == LOBBY) leave(p, "You left the Journey lobby", false); return; }
             case 6 -> {                                            // choose who comes into this battle
-                if (r.phase != CHOOSING || me.ready || a < 0 || a >= CharacterType.values().length || CharacterType.values()[a] == CharacterType.YOU) return;
-                CharacterType t = CharacterType.values()[a];
-                if (!me.picks.contains(t) || !r.alive(t) || !r.scenario.rule.fits(t)) return;
+                if (r.phase != CHOOSING || me.ready) return;
+                String t = pid(me, a);
+                if (t == null || !me.picks.contains(t) || !r.alive(t) || !fits(me, r.scenario.rule, t)) return;
                 if (!me.chosen.remove(t) && me.chosen.size() < r.field()) me.chosen.add(t);
             }
             case 7 -> {
@@ -310,7 +394,7 @@ public final class Journey {
         r.bridges.clear();
         r.building.clear();
         r.hp.clear();
-        for (Member m : r.members) for (CharacterType t : m.picks) r.hp.put(t, 1F);
+        for (Member m : r.members) for (String t : m.picks) r.hp.put(t, 1F);
         r.jc = JourneyRules.START_JC;
         r.cur = 0; r.cleared = true; r.phase = IDLE; r.podUntil = 0;
         r.log.clear();
@@ -325,6 +409,7 @@ public final class Journey {
             if (p == null) continue;
             m.back = new Back(p.level().dimension(), p.position(), p.getYRot());
             m.original = ModCapabilities.getType(p);
+            m.originalSlot = p.getCapability(ModCapabilities.PLAYER_CHARACTER).map(d -> d.youSlot).orElse(0);
             m.mode = p.gameMode.getGameModeForPlayer();
             m.ready = false;
             setBack(p, m);
@@ -359,7 +444,7 @@ public final class Journey {
         r.members.remove(m);
         com.xenowarriors.tower.TowerBosses.removePlayer(p);
         if (m != null && r.phase != LOBBY) {
-            for (CharacterType t : m.picks) r.hp.remove(t);
+            for (String t : m.picks) r.hp.remove(t);
             if (restore) restore(p, m);
             p.sendSystemMessage(msg(why, ChatFormatting.GRAY));
         }
@@ -377,7 +462,7 @@ public final class Journey {
     }
 
     private static void restore(ServerPlayer p, Member m) {
-        restore(p, m.original, m.mode, m.back == null ? null : m.back.dim(), m.back == null ? null : m.back.pos(), m.back == null ? 0F : m.back.yRot());
+        restore(p, m.original, m.originalSlot, m.mode, m.back == null ? null : m.back.dim(), m.back == null ? null : m.back.pos(), m.back == null ? 0F : m.back.yRot());
         if (m.karma >= 0) {
             // the Karma you had before the journey (battles fill it up): now - a player logging out mid-run is saved right
             // after this, so a later-only reset never reached them and they kept the full bar - and again once the
@@ -389,15 +474,20 @@ public final class Journey {
     }
 
     /** Back to who you were (the select screen if that character's taken now, or you had none), your game mode and where you were. */
-    private static void restore(ServerPlayer p, CharacterType original, GameType mode, ResourceKey<Level> dim, Vec3 pos, float yRot) {
+    private static void restore(ServerPlayer p, CharacterType original, int slot, GameType mode, ResourceKey<Level> dim, Vec3 pos, float yRot) {
         RESTORING.add(p.getUUID());
-        try { restoreNow(p, original, mode, dim, pos, yRot); } finally { RESTORING.remove(p.getUUID()); }
+        try { restoreNow(p, original, slot, mode, dim, pos, yRot); } finally { RESTORING.remove(p.getUUID()); }
     }
 
-    private static void restoreNow(ServerPlayer p, CharacterType original, GameType mode, ResourceKey<Level> dim, Vec3 pos, float yRot) {
+    private static void restoreNow(ServerPlayer p, CharacterType original, int slot, GameType mode, ResourceKey<Level> dim, Vec3 pos, float yRot) {
         setBack(p, null);
         applyBoosts(p, null, false);
         if (p.gameMode.getGameModeForPlayer() != mode) p.setGameMode(mode);
+        int curSlot = p.getCapability(ModCapabilities.PLAYER_CHARACTER).map(d -> d.youSlot).orElse(0);
+        if (original == CharacterType.YOU) {                   // one of your own: back to that one (or the select screen if it's gone)
+            if (ModCapabilities.getType(p) == CharacterType.YOU && curSlot == slot) CharacterManager.syncToTrackingAndSelf(p);
+            else if (!CharacterManager.setYou(p, slot)) { CharacterManager.setCharacter(p, CharacterType.NONE); CharacterManager.openSelectScreen(p); }
+        } else {
         ServerPlayer holder = com.xenowarriors.character.CharacterLock.takenBy(p, original);
         if (original == CharacterType.NONE || holder != null) {
             CharacterManager.setCharacter(p, CharacterType.NONE);
@@ -405,6 +495,7 @@ public final class Journey {
             CharacterManager.openSelectScreen(p);
         } else if (ModCapabilities.getType(p) != original) CharacterManager.setCharacter(p, original);
         else CharacterManager.syncToTrackingAndSelf(p);          // (same character: still tell every client, so armor and looks come back right)
+        }
         p.removeAllEffects();
         p.clearFire();
         p.setHealth(p.getMaxHealth());
@@ -423,6 +514,7 @@ public final class Journey {
         else {
             CompoundTag t = new CompoundTag();
             t.putInt("char", m.original.ordinal());
+            t.putInt("youSlot", m.originalSlot);
             t.putInt("mode", m.mode.getId());
             if (m.karma >= 0) t.putFloat("karma", m.karma);
             if (m.back != null) {
@@ -447,7 +539,7 @@ public final class Journey {
             if (to != null) p.teleportTo(to, pos.x, pos.y, pos.z, t.getFloat("yRot"), 0);
             pos = null;
         }
-        restore(p, (t.getInt("char") >= 0 && t.getInt("char") < CharacterType.values().length ? CharacterType.values()[t.getInt("char")] : CharacterType.NONE), GameType.byId(t.getInt("mode")), dim, pos, t.getFloat("yRot"));
+        restore(p, (t.getInt("char") >= 0 && t.getInt("char") < CharacterType.values().length ? CharacterType.values()[t.getInt("char")] : CharacterType.NONE), t.getInt("youSlot"), GameType.byId(t.getInt("mode")), dim, pos, t.getFloat("yRot"));
         if (t.contains("karma")) { float k = t.getFloat("karma"); p.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.setKarma(k)); }
         p.sendSystemMessage(msg("Your last Journey ended when the server stopped - you're back where you started it.", ChatFormatting.GRAY));
     }
@@ -466,10 +558,10 @@ public final class Journey {
     /** The character you walk the path as: the one you last fought with if they're up, else your first one still standing. */
     private static void lead(ServerPlayer p, Run r, Member m) {
         applyBoosts(p, r, false);
-        CharacterType t = m.active != CharacterType.NONE && r.alive(m.active) && m.picks.contains(m.active) ? m.active : CharacterType.NONE;
-        if (t == CharacterType.NONE) for (CharacterType c : m.picks) if (r.alive(c)) { t = c; break; }
-        if (t == CharacterType.NONE && !m.picks.isEmpty()) t = m.picks.get(0);
-        if (t == CharacterType.NONE) return;
+        String t = !m.active.isEmpty() && r.alive(m.active) && m.picks.contains(m.active) ? m.active : "";
+        if (t.isEmpty()) for (String c : m.picks) if (r.alive(c)) { t = c; break; }
+        if (t.isEmpty() && !m.picks.isEmpty()) t = m.picks.get(0);
+        if (t.isEmpty()) return;
         become(p, t);
         m.active = t;
         p.setHealth(Math.max(1F, p.getMaxHealth() * r.hp.getOrDefault(t, 0F)));
@@ -489,7 +581,14 @@ public final class Journey {
         if (sp != null && s > 0) sp.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(SPD, "Journey swift", 0.1 * s, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_TOTAL));
     }
 
-    private static void become(ServerPlayer p, CharacterType t) {
+    private static void become(ServerPlayer p, String pid) {
+        if (own(pid)) {
+            int slot = slotOf(pid);
+            boolean already = ModCapabilities.getType(p) == CharacterType.YOU && p.getCapability(ModCapabilities.PLAYER_CHARACTER).map(d -> d.youSlot == slot).orElse(false);
+            if (!already) CharacterManager.setYou(p, slot);
+            return;
+        }
+        CharacterType t = typeOf(pid);
         if (ModCapabilities.getType(p) != t) CharacterManager.setCharacter(p, t);
     }
 
@@ -565,7 +664,7 @@ public final class Journey {
     private static void healDone(MinecraftServer server, ServerLevel tl, Run r) {
         r.podUntil = 0;
         BlockPos c = r.here();
-        for (CharacterType t : r.hp.keySet()) if (r.alive(t)) r.hp.put(t, Math.min(1F, r.hp.get(t) + 0.6F));
+        for (String t : r.hp.keySet()) if (r.alive(t)) r.hp.put(t, Math.min(1F, r.hp.get(t) + 0.6F));
         for (Member m : r.members) { ServerPlayer p = server.getPlayerList().getPlayer(m.id); if (p != null) { lead(p, r, m); title(p, "HEALING POD", "Everyone still standing healed 60%", 0x60F060); } }
         tl.sendParticles(ParticleTypes.HEART, c.getX() + .5, c.getY() + 1.5, c.getZ() + .5, 30, 2.5, .6, 2.5, 0);
         tl.playSound(null, c, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1F, 1.2F);
@@ -603,7 +702,7 @@ public final class Journey {
         String title, sub;
         int col;
         if (open.isEmpty()) {                                // (everything maxed: a heal instead)
-            for (CharacterType t : r.hp.keySet()) if (r.alive(t)) r.hp.put(t, Math.min(1F, r.hp.get(t) + 0.3F));
+            for (String t : r.hp.keySet()) if (r.alive(t)) r.hp.put(t, Math.min(1F, r.hp.get(t) + 0.3F));
             title = "EVENT: RESPITE"; sub = "Everyone still standing healed 30%"; col = 0x60F060;
             r.log.add("Step " + r.row() + ": Event - healed 30%");
         } else {
@@ -644,7 +743,7 @@ public final class Journey {
     // ------------------------------------------------------------------------------------------------ choosing the team
 
     private static boolean canField(Run r, Member m, Rule rule) {
-        for (CharacterType t : m.picks) if (r.alive(t) && rule.fits(t)) return true;
+        for (String t : m.picks) if (r.alive(t) && fits(m, rule, t)) return true;
         return false;
     }
 
@@ -747,8 +846,8 @@ public final class Journey {
     }
 
     /** One of your picks fighting beside you (a party bot of that character, with its journey health). */
-    private static void spawnBot(ServerPlayer p, Run r, Member m, CharacterType t) {
-        var b = com.xenowarriors.bot.PartyBots.spawn(p, t, new CompoundTag());
+    private static void spawnBot(ServerPlayer p, Run r, Member m, String t) {
+        var b = com.xenowarriors.bot.PartyBots.spawnKey(p, saveKey(t), new CompoundTag());
         if (b == null) return;
         b.getPersistentData().putBoolean("xw_journey_bot", true);
         applyBoosts(b, r, true);
@@ -786,14 +885,14 @@ public final class Journey {
     }
 
     /** A character going down (yours or an AI teammate's): the score drops, and it's out until revived at the shop. */
-    private static void charDown(MinecraftServer server, Run r, Member m, CharacterType down) {
+    private static void charDown(MinecraftServer server, Run r, Member m, String down) {
         r.hp.put(down, 0F);
         m.score = Math.max(0, m.score - JourneyRules.OWN_DOWN);
         for (Member o : r.members) if (o != m) o.score = Math.max(0, o.score - JourneyRules.MATE_DOWN);
-        if (r.challenge == Challenge.NO_DOWNS) fail(server, r, down.getDisplayName().getString() + " went down");
+        if (r.challenge == Challenge.NO_DOWNS) fail(server, r, name(m, down) + " went down");
         for (Member o : r.members) {
             ServerPlayer op = server.getPlayerList().getPlayer(o.id);
-            if (op != null) op.displayClientMessage(msg(down.getDisplayName().getString() + " is down!", ChatFormatting.RED), true);
+            if (op != null) op.displayClientMessage(msg(name(m, down) + " is down!", ChatFormatting.RED), true);
         }
     }
 
@@ -888,7 +987,7 @@ public final class Journey {
             Member m = r.member(p.getUUID());
             if (m == null) continue;
             if (p.getY() < c.getY() - 10) p.teleportTo(c.getX() + .5, c.getY() + 1, c.getZ() + .5);
-            if (m.active != CharacterType.NONE && r.alive(m.active)) r.hp.put(m.active, Math.max(0.001F, p.getHealth() / p.getMaxHealth()));
+            if (!m.active.isEmpty() && r.alive(m.active)) r.hp.put(m.active, Math.max(0.001F, p.getHealth() / p.getMaxHealth()));
         }
         if (now % 10 == 0) syncAll(server, r, OPEN_NONE);
     }
@@ -1036,19 +1135,20 @@ public final class Journey {
         if (item < 0 || item >= JourneyRules.PRICE.length) return;
         int price = JourneyRules.PRICE[item];
         if (r.jc < price) { p.displayClientMessage(msg("Not enough Journey Coins (" + price + " JC)", ChatFormatting.RED), true); return; }
-        CharacterType t = who >= 0 && who < CharacterType.values().length ? CharacterType.values()[who] : CharacterType.NONE;
+        String t = whoPid(r, who);
+        Member tm = t == null ? null : owner(r, t);
         switch (item) {
             case JourneyRules.S_HEAL, JourneyRules.S_FULL -> {
-                if (!r.hp.containsKey(t) || !r.alive(t) || r.hp.get(t) >= 1F) return;
+                if (t == null || !r.hp.containsKey(t) || !r.alive(t) || r.hp.get(t) >= 1F) return;
                 r.hp.put(t, item == JourneyRules.S_FULL ? 1F : Math.min(1F, r.hp.get(t) + 0.4F));
             }
             case JourneyRules.S_REVIVE -> {
-                if (!r.hp.containsKey(t) || r.alive(t)) return;
+                if (t == null || !r.hp.containsKey(t) || r.alive(t)) return;
                 r.hp.put(t, 0.5F);
             }
             case JourneyRules.S_PARTY -> {
                 boolean any = false;
-                for (CharacterType c : r.hp.keySet()) if (r.alive(c) && r.hp.get(c) < 1F) { r.hp.put(c, Math.min(1F, r.hp.get(c) + 0.25F)); any = true; }
+                for (String c : r.hp.keySet()) if (r.alive(c) && r.hp.get(c) < 1F) { r.hp.put(c, Math.min(1F, r.hp.get(c) + 0.25F)); any = true; }
                 if (!any) return;
             }
             case JourneyRules.S_POWER -> { if (r.powerNext) return; r.powerNext = true; }
@@ -1058,8 +1158,8 @@ public final class Journey {
         for (Member m : r.members) {
             ServerPlayer mp = server.getPlayerList().getPlayer(m.id);
             if (mp == null) continue;
-            if (m.active == t || item == JourneyRules.S_PARTY || (item == JourneyRules.S_REVIVE && !r.alive(m.active))) lead(mp, r, m);
-            mp.displayClientMessage(msg(p.getGameProfile().getName() + " bought " + JourneyRules.SHOP_NAME[item] + (t != CharacterType.NONE ? " for " + t.getDisplayName().getString() : "") + " (-" + price + " JC)", ChatFormatting.AQUA), true);
+            if (m.active.equals(t) || item == JourneyRules.S_PARTY || (item == JourneyRules.S_REVIVE && !r.alive(m.active))) lead(mp, r, m);
+            mp.displayClientMessage(msg(p.getGameProfile().getName() + " bought " + JourneyRules.SHOP_NAME[item] + (t != null && (item == JourneyRules.S_HEAL || item == JourneyRules.S_FULL || item == JourneyRules.S_REVIVE) ? " for " + name(tm, t) : "") + " (-" + price + " JC)", ChatFormatting.AQUA), true);
         }
         p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1F, 1.4F);
     }
@@ -1098,7 +1198,7 @@ public final class Journey {
             if (r.phase == CHOOSING) {
                 if (now >= r.chooseUntil) {                // time's up: everyone still choosing brings whoever can fight
                     for (Member m : r.members) if (!m.ready) {
-                        if (m.chosen.isEmpty()) for (CharacterType t : m.picks) if (r.alive(t) && r.scenario.rule.fits(t) && m.chosen.size() < r.field()) m.chosen.add(t);
+                        if (m.chosen.isEmpty()) for (String t : m.picks) if (r.alive(t) && fits(m, r.scenario.rule, t) && m.chosen.size() < r.field()) m.chosen.add(t);
                         m.ready = true;
                     }
                     startBattle(server, r);
@@ -1140,7 +1240,7 @@ public final class Journey {
         clearBots(server, r, m);
         BY.remove(m.id);
         r.members.remove(m);
-        for (CharacterType t : m.picks) r.hp.remove(t);
+        for (String t : m.picks) r.hp.remove(t);
         if (r.members.isEmpty()) close(server, r);
         else { if (r.host.equals(m.id)) r.host = r.members.get(0).id; checkLost(server, r); }
     }
@@ -1248,13 +1348,13 @@ public final class Journey {
             p.removeAllEffects();
             Member m = r.member(p.getUUID());
             if (r.phase != BATTLE || m == null || m.out) { p.setHealth(1F); return; }
-            CharacterType down = m.active;
+            String down = m.active;
             ServerLevel tl = p.serverLevel();
             tl.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + .5, p.getZ(), 20, .4, .4, .4, .05);
             charDown(p.server, r, m, down);
             // take over an AI teammate still fighting: you become them, with their health, where they stand
             com.xenowarriors.bot.PartyBotEntity take = null;
-            CharacterType next = CharacterType.NONE;
+            String next = "";
             for (var e : new ArrayList<>(m.bots.entrySet())) {
                 if (tl.getEntity(e.getKey()) instanceof com.xenowarriors.bot.PartyBotEntity b && b.isAlive() && !b.downed()) { take = b; next = e.getValue(); break; }
             }
@@ -1273,7 +1373,7 @@ public final class Journey {
                 p.setHealth(Math.max(1F, p.getMaxHealth() * frac));
                 p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 50, 4, false, false));
                 tl.playSound(null, p.blockPosition(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1F, 1.2F);
-                title(p, "TAKE OVER", "You're " + next.getDisplayName().getString() + " now!", next.getColor());
+                title(p, "TAKE OVER", "You're " + name(m, next) + " now!", color(m, next));
             } else {
                 m.out = true;
                 p.setHealth(1F);
@@ -1336,16 +1436,30 @@ public final class Journey {
             mt.putBoolean("me", m.id.equals(viewer));
             mt.putBoolean("ready", m.ready);
             mt.putBoolean("out", m.out);
-            mt.putInt("active", m.active.ordinal());
+            mt.putInt("active", m.active.isEmpty() ? CharacterType.NONE.ordinal() : code(m.active));
             mt.putInt("score", m.score);
-            mt.put("picks", new IntArrayTag(m.picks.stream().mapToInt(Enum::ordinal).toArray()));
-            mt.put("chosen", new IntArrayTag(m.chosen.stream().mapToInt(Enum::ordinal).toArray()));
+            mt.put("picks", new IntArrayTag(m.picks.stream().mapToInt(Journey::code).toArray()));
+            mt.put("chosen", new IntArrayTag(m.chosen.stream().mapToInt(Journey::code).toArray()));
+            CompoundTag hpm = new CompoundTag(), own = new CompoundTag();
+            for (String t : m.picks) {
+                if (r.hp.containsKey(t)) hpm.putFloat(String.valueOf(code(t)), r.hp.get(t));
+                var s = m.own.get(t);
+                if (s != null) own.put(String.valueOf(code(t)), ownTag(s, slotOf(t)));
+            }
+            mt.put("hp", hpm);
+            mt.put("own", own);
+            if (m.id.equals(viewer) && r.phase == LOBBY) {          // (your own characters you could bring)
+                ServerPlayer vp = server.getPlayerList().getPlayer(viewer);
+                ListTag mine = new ListTag();
+                if (vp != null) {
+                    var d = vp.getCapability(ModCapabilities.PLAYER_CHARACTER).orElse(null);
+                    if (d != null) for (int i = 0; i < com.xenowarriors.you.YouSlot.SLOTS; i++) if (d.youSlots[i].exists()) mine.add(ownTag(d.youSlots[i], i));
+                }
+                mt.put("mine", mine);
+            }
             ms.add(mt);
         }
         t.put("members", ms);
-        CompoundTag hp = new CompoundTag();
-        for (var e : r.hp.entrySet()) hp.putFloat(String.valueOf(e.getKey().ordinal()), e.getValue());
-        t.put("hp", hp);
         if (r.phase == CHOOSING || r.phase == BATTLE) {
             t.putInt("kind", r.kind());
             t.putString("scenario", r.scenario.title);
@@ -1479,7 +1593,7 @@ public final class Journey {
     public static void testSet(ServerPlayer p, CharacterType t, float hp, int jc) {
         Run r = BY.get(p.getUUID());
         if (r == null) return;
-        if (t != CharacterType.NONE && r.hp.containsKey(t)) r.hp.put(t, hp);
+        if (t != CharacterType.NONE && r.hp.containsKey(t.getId())) r.hp.put(t.getId(), hp);
         if (jc >= 0) r.jc = jc;
         syncAll(p.server, r, OPEN_NONE);
     }
@@ -1503,8 +1617,12 @@ public final class Journey {
     public static String testPhase(ServerPlayer p) {
         Run r = BY.get(p.getUUID());
         Member m = r == null ? null : r.member(p.getUUID());
-        return r == null ? "none" : r.phase + " " + (m == null ? "-" : m.active.name());
+        return r == null ? "none" : r.phase + " " + (m == null ? "-" : typeOf(m.active).name());
     }
+
+    /** (Tests) this player's picks (pick ids) and the character they're playing now. */
+    public static List<String> testPicks(ServerPlayer p) { Run r = BY.get(p.getUUID()); Member m = r == null ? null : r.member(p.getUUID()); return m == null ? List.of() : new ArrayList<>(m.picks); }
+    public static float testHp(ServerPlayer p, String pid) { Run r = BY.get(p.getUUID()); return r == null ? -2F : r.hp.getOrDefault(pid, -1F); }
 
     /** (UI test) the arena centre of this player's journey. */
     public static BlockPos testArena(ServerPlayer p) { Run r = BY.get(p.getUUID()); return r == null ? null : JourneyWorld.arena(r.slot); }

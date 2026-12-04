@@ -11,8 +11,27 @@ import java.util.List;
 public class JourneyLobbyScreen extends JourneyScreen {
     public JourneyLobbyScreen() { super("Journey"); }
 
+    /** 0: the show's warriors, 1: your own created characters. */
+    private int tab = startTab, page;
+    /** (Tests) the tab a new lobby screen opens on. */
+    public static int startTab;
+
     @Override
     public void onClose() { super.onClose(); }
+
+    private void tabButton(GuiGraphics g, int x0, int y0, String label, int which) {
+        boolean sel = tab == which;
+        int x1 = x0 + 86, y1 = y0 + 11;
+        boolean h = !sel && hover(x0, y0, x1, y1);
+        g.fill(x0, y0, x1, y1, sel ? 0xF0183040 : h ? 0xF0202830 : 0xE0141820);
+        box(g, x0, y0, x1, y1, sel ? 0xFF000000 | ACCENT : 0xFF2A3038);
+        float k = Math.min(0.55F, 80F / font.width(label));
+        sc(g, label, (x0 + x1) / 2F - font.width(label) * k / 2F, y0 + 3, k, sel ? 0xFFFFFF : 0x9AA8B8);
+        if (!sel) area(x0, y0, x1, y1, () -> { tab = which; page = 0; });
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double d) { page = Math.max(0, page - (int) Math.signum(d)); return true; }
 
     @Override
     protected void draw(GuiGraphics g) {
@@ -50,32 +69,51 @@ public class JourneyLobbyScreen extends JourneyScreen {
             if (host && !locked && !sel) { final int s = i; area(x0, y0, x0 + 65, y0 + 10, () -> JourneyClient.act(11, s, 0)); }
         }
 
-        // the characters
-        List<CharacterType> avail = new ArrayList<>();
-        for (CharacterType t : CharacterType.PLAYABLE) if (t.season() <= st.getInt("season")) avail.add(t);
-        int per = Math.min(9, avail.size()), cw = 40, ch = 50;
-        int gx = (VW - per * (cw + 3)) / 2, gy = 44;
-        for (int i = 0; i < avail.size(); i++) {
-            CharacterType t = avail.get(i);
-            int x = gx + (i % per) * (cw + 3), y = gy + (i / per) * (ch + 3);
-            int mine = me.picks().indexOf(t);
-            boolean theirs = mate != null && mate.picks().contains(t);
-            boolean full = mine < 0 && !theirs && me.picks().size() >= cap;
-            boolean h = hover(x, y, x + cw, y + ch) && !theirs;
-            g.fill(x, y, x + cw, y + ch, mine >= 0 ? 0xF0183020 : theirs ? 0xF0141C30 : h ? 0xF0202830 : 0xF0141820);
-            g.fill(x, y, x + cw, y + 2, 0xFF000000 | (t.getColor() & 0xFFFFFF));
-            face(g, t, x + 7, y + 5, 26);
-            if (theirs || full) g.fill(x + 7, y + 5, x + 33, y + 31, 0x90000000);
-            String n = name(t);
-            float k = Math.min(0.6F, (cw - 4F) / font.width(n));
-            sc(g, n, x + cw / 2F - font.width(n) * k / 2F, y + 34, k, 0xE8E8F0);
-            String race = t.race().title;
-            float rk = Math.min(0.42F, (cw - 2F) / font.width(race));
-            sc(g, race, x + cw / 2F - font.width(race) * rk / 2F, y + 42, rk, t.race().color);
-            if (mine >= 0) { box(g, x, y, x + cw, y + ch, 0xFF5FD05F); g.fill(x + cw - 9, y + 3, x + cw - 2, y + 11, 0xFF5FD05F); sc(g, String.valueOf(mine + 1), x + cw - 7.5F, y + 3.5F, 0.7F, 0x102010); }
-            else if (theirs) { box(g, x, y, x + cw, y + ch, 0xFF50A0FF); sc(g, mate.name(), x + 2, y + 6, 0.45F, 0x80C0FF); }
+        // the characters: the show's warriors, or your own created ones (a tab each, paged when there are more)
+        List<Integer> avail = new ArrayList<>();
+        List<net.minecraft.nbt.CompoundTag> mine = me.mineList();
+        int warriors = 0;
+        for (CharacterType t : CharacterType.PLAYABLE) if (t.season() <= st.getInt("season")) warriors++;
+        if (tab == 0) { for (CharacterType t : CharacterType.PLAYABLE) if (t.season() <= st.getInt("season")) avail.add(t.ordinal()); }
+        else for (var c : mine) avail.add(com.xenowarriors.journey.Journey.OWN + c.getInt("slot"));
+        tabButton(g, 10, 44, "WARRIORS (" + warriors + ")", 0);
+        tabButton(g, 100, 44, "YOUR CHARACTERS (" + mine.size() + ")", 1);
+        int per = 9, rows = 2, cw = 40, ch = 46, perPage = per * rows;
+        int pages = Math.max(1, (avail.size() + perPage - 1) / perPage);
+        page = Math.max(0, Math.min(page, pages - 1));
+        if (pages > 1) {
+            String pg = "Page " + (page + 1) + "/" + pages;
+            sc(g, pg, VW - 64 - font.width(pg) * 0.55F / 2F, 47, 0.55F, 0xA8B8C8);
+            button(g, VW - 104, 44, VW - 88, 55, "<", ACCENT, page > 0, () -> page--);
+            button(g, VW - 26, 44, VW - 10, 55, ">", ACCENT, page < pages - 1, () -> page++);
+        }
+        int gx = (VW - per * (cw + 3)) / 2, gy = 58;
+        if (avail.isEmpty() && tab == 1)
+            sc(g, "You haven't made any characters yet - make one on the character select screen (Your own warriors).", 12, gy + 20, 0.6F, 0x8090A0);
+        for (int i = page * perPage; i < Math.min(avail.size(), (page + 1) * perPage); i++) {
+            int t = avail.get(i), j = i - page * perPage;
+            int x = gx + (j % per) * (cw + 3), y = gy + (j / per) * (ch + 3);
+            int mine0 = me.picks().indexOf(t);
+            boolean theirs = mate != null && !JourneyClient.Member.isOwn(t) && mate.picks().contains(t);
+            boolean angel = JourneyClient.Member.isOwn(t) && me.race(t) == com.xenowarriors.character.Race.ANGEL;
+            boolean full = mine0 < 0 && !theirs && me.picks().size() >= cap;
+            boolean blocked = theirs || angel;
+            boolean h = hover(x, y, x + cw, y + ch) && !blocked;
+            g.fill(x, y, x + cw, y + ch, mine0 >= 0 ? 0xF0183020 : theirs ? 0xF0141C30 : h ? 0xF0202830 : 0xF0141820);
+            g.fill(x, y, x + cw, y + 2, 0xFF000000 | me.color(t));
+            me.face(g, t, x + 7, y + 4, 26);
+            if (blocked || full) g.fill(x + 7, y + 4, x + 33, y + 30, 0x90000000);
+            String n = me.name(t);
+            float k = Math.min(0.6F, (cw - 4F) / Math.max(1, font.width(n)));
+            sc(g, n, x + cw / 2F - font.width(n) * k / 2F, y + 32, k, 0xE8E8F0);
+            com.xenowarriors.character.Race rc = me.race(t);
+            String race = angel ? "creative only" : rc.title;
+            float rk = Math.min(0.42F, (cw - 2F) / Math.max(1, font.width(race)));
+            sc(g, race, x + cw / 2F - font.width(race) * rk / 2F, y + 39, rk, angel ? 0x8A8A94 : rc.color);
+            if (mine0 >= 0) { box(g, x, y, x + cw, y + ch, 0xFF5FD05F); g.fill(x + cw - 9, y + 3, x + cw - 2, y + 11, 0xFF5FD05F); sc(g, String.valueOf(mine0 + 1), x + cw - 7.5F, y + 3.5F, 0.7F, 0x102010); }
+            else if (theirs) { box(g, x, y, x + cw, y + ch, 0xFF50A0FF); float nk = Math.min(0.45F, (cw - 4F) / Math.max(1, font.width(mate.name()))); sc(g, mate.name(), x + 2, y + 5, nk, 0x80C0FF); }
             else box(g, x, y, x + cw, y + ch, h ? 0xFF8A9AAA : 0xFF2A3038);
-            if (!theirs && (mine >= 0 || !full)) area(x, y, x + cw, y + ch, () -> JourneyClient.act(1, t.ordinal(), 0));
+            if (!blocked && (mine0 >= 0 || !full)) area(x, y, x + cw, y + ch, () -> JourneyClient.act(1, t, 0));
         }
 
         // your team / partner's team
@@ -90,7 +128,7 @@ public class JourneyLobbyScreen extends JourneyScreen {
             for (int i = 0; i < cap; i++) {
                 int fx = x0 + 4 + i * 22, fy = py + 13;
                 g.fill(fx, fy, fx + 20, fy + 20, 0xFF0A0E12);
-                if (i < m.picks().size()) face(g, m.picks().get(i), fx + 1, fy + 1, 18);
+                if (i < m.picks().size()) m.face(g, m.picks().get(i), fx + 1, fy + 1, 18);
                 box(g, fx, fy, fx + 20, fy + 20, 0xFF2A3440);
             }
             col++;

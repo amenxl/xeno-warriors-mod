@@ -1,6 +1,5 @@
 package com.xenowarriors.client.journey;
 
-import com.xenowarriors.character.CharacterType;
 import com.xenowarriors.journey.JourneyRules;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -49,18 +48,18 @@ public class JourneyTeamScreen extends JourneyScreen {
         int n = me.picks().size(), cw = n > 4 ? 44 : 80, chh = n > 4 ? 70 : 88;
         int gx = (VW - n * (cw + 4)) / 2;
         for (int i = 0; i < n; i++) {
-            CharacterType t = me.picks().get(i);
+            int t = me.picks().get(i);
             int x = gx + i * (cw + 4);
-            float hp = JourneyClient.hp(t);
-            boolean down = hp <= 0, fits = rule.fits(t), can = !down && fits && !me.ready();
+            float hp = me.hp(t);
+            boolean down = hp <= 0, fits = me.fits(rule, t), can = !down && fits && !me.ready();
             int order = me.chosen().indexOf(t);
             boolean h = can && hover(x, y, x + cw, y + chh);
             g.fill(x, y, x + cw, y + chh, order >= 0 ? 0xF0183020 : h ? 0xF0202830 : 0xF0141820);
-            g.fill(x, y, x + cw, y + 2, 0xFF000000 | (t.getColor() & 0xFFFFFF));
+            g.fill(x, y, x + cw, y + 2, 0xFF000000 | me.color(t));
             int fs = cw - 16;
-            face(g, t, x + 8, y + 6, fs);
+            me.face(g, t, x + 8, y + 6, fs);
             if (down || !fits) g.fill(x + 8, y + 6, x + 8 + fs, y + 6 + fs, 0xA0000000);
-            String nm = name(t);
+            String nm = me.name(t);
             float k = Math.min(0.7F, (cw - 4F) / font.width(nm));
             sc(g, nm, x + cw / 2F - font.width(nm) * k / 2F, y + fs + 9, k, 0xF0F0F0);
             hpBar(g, x + 5, y + fs + 19, cw - 10, 4, hp);
@@ -73,13 +72,13 @@ public class JourneyTeamScreen extends JourneyScreen {
                 sc(g, String.valueOf(order + 1), x + 4.5F, y + 5.5F, 0.8F, 0x102010);
                 sc(g, order == 0 ? "YOU" : "AI", x + cw - 4 - font.width(order == 0 ? "YOU" : "AI") * 0.45F, y + 5, 0.45F, 0x5FD05F);
             } else box(g, x, y, x + cw, y + chh, h ? 0xFF8A9AAA : 0xFF2A3038);
-            if (can) area(x, y, x + cw, y + chh, () -> JourneyClient.act(6, t.ordinal(), 0));
+            if (can) area(x, y, x + cw, y + chh, () -> JourneyClient.act(6, t, 0));
         }
         y += chh + 6;
         if (mate != null) {
             String s = mate.out() ? mate.name() + " has nobody who can fight here - they'll watch" : mate.name() + (mate.ready() ? " is ready with:" : " is choosing...");
             sc(g, s, 12, y + 4, 0.65F, mate.ready() ? 0x50A0FF : 0x8090A0);
-            for (int i = 0; i < mate.chosen().size(); i++) face(g, mate.chosen().get(i), 12 + (int) (font.width(s) * 0.65F) + 6 + i * 16, y, 14);
+            for (int i = 0; i < mate.chosen().size(); i++) mate.face(g, mate.chosen().get(i), 12 + (int) (font.width(s) * 0.65F) + 6 + i * 16, y, 14);
         }
         button(g, VW - 110, VH - 22, VW - 10, VH - 6, me.ready() ? "Change team" : "READY", 0x5FD05F, me.ready() || !me.chosen().isEmpty(), () -> JourneyClient.act(7, 0, 0));
         if (!me.ready() && me.chosen().isEmpty()) sc(g, "Pick at least one", VW - 114 - font.width("Pick at least one") * 0.6F, VH - 17, 0.6F, 0x8090A0);

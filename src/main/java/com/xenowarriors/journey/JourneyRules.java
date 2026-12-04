@@ -55,6 +55,15 @@ public final class JourneyRules {
                 case REBELLION -> com.xenowarriors.recarnet.RoyalGate.skyRebellion(t);
             };
         }
+        /** A created character (by its race): never in the Sky Patrol or the Rebellion. */
+        public boolean fitsOwn(com.xenowarriors.character.Race race) {
+            return switch (this) {
+                case ANY -> true;
+                case SKYLANDER -> race.skylanderKind();
+                case HUMAN -> !race.skylanderKind();
+                case SKY_PATROL, REBELLION -> false;
+            };
+        }
     }
 
     /** Who you fight (and how the arena looks). */

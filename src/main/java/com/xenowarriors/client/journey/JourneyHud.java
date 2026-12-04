@@ -1,6 +1,5 @@
 package com.xenowarriors.client.journey;
 
-import com.xenowarriors.character.CharacterType;
 import com.xenowarriors.journey.JourneyRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -24,11 +23,11 @@ public class JourneyHud implements IGuiOverlay {
         JourneyScreen.sc(g, font, (st.getInt("stage") + 1) + "-" + String.format("%02d/%02d", cur, st.getInt("rows")), 8 + font.width(JourneyRules.DIFF[diff]) * 1.6F, 9, 0.9F, 0xFFFFFF);
         // the party
         int x = 6, y = 20;
-        for (JourneyClient.Member m : JourneyClient.members()) for (CharacterType t : m.picks()) {
-            float hp = JourneyClient.hp(t);
+        for (JourneyClient.Member m : JourneyClient.members()) for (int t : m.picks()) {
+            float hp = m.hp(t);
             boolean on = phase == 3 && m.chosen().contains(t) && hp > 0;      // (on the field: played or fighting beside you)
             g.fill(x - 1, y - 1, x + 19, y + 19, on ? 0xFFFFFFFF : m.me() ? 0xFF2A5A30 : 0xFF2A3A5A);
-            JourneyScreen.face(g, t, x, y, 18);
+            m.face(g, t, x, y, 18);
             if (hp <= 0) { g.fill(x, y, x + 18, y + 18, 0xB0300000); JourneyScreen.sc(g, font, "X", x + 6, y + 5, 1F, 0xFF4040); }
             JourneyScreen.hpBar(g, x, y + 20, 18, 2, hp);
             x += 21;
