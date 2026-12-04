@@ -45,7 +45,8 @@
     "BigModPacketMixin",
     "compat.DragonMineZKiGriefMixin",
     "compat.DragonMineZKiGriefGateMixin",
-    "PlayerHungerMixin"
+    "PlayerHungerMixin",
+    "compat.DragonMineZTamagamiPillarsMixin"
   ],
   "client": [
     "compat.GeckoBufferGuardMixin",

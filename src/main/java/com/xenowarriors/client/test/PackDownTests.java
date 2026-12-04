@@ -28,6 +28,7 @@ final class PackDownTests {
         rainTent(mc, l);
         sideGround(mc, l);
         everfull(mc, l);
+        tamagami(mc, l);
         l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); p.setYRot(0); p.setXRot(10); }), 20));
         l.add(new Step(null, () -> { mc.setScreen(null); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 5));
@@ -1177,6 +1178,29 @@ final class PackDownTests {
                     "plain " + plain + " after " + slow + " has " + has + " eaten " + fruit.isEmpty());
             com.xenowarriors.item.EverfullFruitItem.setForTest(p, false);
             f.setExhaustion(0F);
+        }), 5));
+    }
+
+    /** DragonMineZ's Tamagami Number 3: its pillar list can't crash the game any more (ConcurrentModificationException). */
+    static void tamagami(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var type = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation("dragonminez", "worldboss_tamagami_3_powered"));
+            if (type == null) return;
+            var e = type.create(p.serverLevel());
+            String what;
+            boolean ok;
+            try {
+                var tick = e.getClass().getDeclaredMethod("eruptPillars", net.minecraft.server.level.ServerLevel.class);
+                tick.setAccessible(true);
+                tick.invoke(e, p.serverLevel());
+                var f = e.getClass().getDeclaredField("pillars");
+                f.setAccessible(true);
+                Object list = f.get(e);
+                what = list == null ? "null" : list.getClass().getSimpleName();
+                ok = list instanceof java.util.concurrent.CopyOnWriteArrayList;
+            } catch (Throwable t) { what = "error " + t; ok = false; }
+            if (e != null) e.discard();
+            PackTests.check("dmz fix: Tamagami 3's pillars can't crash the game", ok, what);
         }), 5));
     }
 }
