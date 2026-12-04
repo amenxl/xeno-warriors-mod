@@ -63,7 +63,7 @@ public final class BotPartyTime {
     private static final float[] NOTES = {0.5F, 0.561F, 0.63F, 0.749F, 0.841F, 1.0F, 1.122F, 1.26F, 1.498F, 1.682F, 2.0F};
 
     private static final class Party {
-        long end; BlockPos center; int note; final Set<UUID> guests = new HashSet<>();
+        long end; BlockPos center; int note; boolean tent; final Set<UUID> guests = new HashSet<>();
         final List<BlockPos> cakes = new ArrayList<>(), barrels = new ArrayList<>();
         /** party crashers: who they are, the time limit to beat them, when (if) they'll turn up; bond given so far; doubled */
         final Set<UUID> crashers = new HashSet<>(); long crashEnd, crashAt; float given; boolean doubled, crashedOnce;
@@ -113,6 +113,8 @@ public final class BotPartyTime {
     public static int asked, thrown, finished, fireworks;
 
     public static boolean active(ServerPlayer o) { return PARTIES.containsKey(o.getUUID()); }
+    /** A tent party going on (its tent stays up till it's over). */
+    public static boolean tentParty(ServerPlayer o) { Party pt = PARTIES.get(o.getUUID()); return pt != null && pt.tent; }
 
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
@@ -138,11 +140,15 @@ public final class BotPartyTime {
     }
 
     /** Starts the party around its player. */
-    public static boolean start(ServerPlayer o) {
+    public static boolean start(ServerPlayer o) { return start(o, o.blockPosition(), false); }
+
+    /** A party around this spot - a tent party (BotRainTent) is held inside its tent, out of the rain. */
+    public static boolean start(ServerPlayer o, BlockPos center, boolean tent) {
         if (PARTIES.containsKey(o.getUUID())) return false;
         Party pt = new Party();
         pt.end = o.level().getGameTime() + LENGTH;
-        pt.center = o.blockPosition();
+        pt.center = center;
+        pt.tent = tent;
         ServerLevel l = o.serverLevel();
         List<LivingEntity> first0 = guests(o, pt);
         if (com.xenowarriors.modes.ModeRules.canGrief(l)) {                   // the cakes (more for a bigger party), the barrels (closer bonds)
@@ -187,7 +193,7 @@ public final class BotPartyTime {
             if (g instanceof ServerPlayer gp) gp.getInventory().add(new ItemStack(Items.COOKIE, 4));
         }
         for (ServerPlayer p : l.players()) if (p.distanceToSqr(o) < 40 * 40)
-            p.displayClientMessage(Component.literal("Party time! Hats on, everyone!").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), false);
+            p.displayClientMessage(Component.literal(tent ? "Tent party! Hats on, everyone - let it pour!" : "Party time! Hats on, everyone!").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), false);
         l.playSound(null, pt.center, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1F, 1.2F);
         firework(l, pt, 3);
         return true;
@@ -537,7 +543,7 @@ public final class BotPartyTime {
             List<LivingEntity> gs = guests(o, pt);
             partyBond(o, pt, gs, BOND_END * (rappers(gs) ? RAPPERS_BONUS : 1F));
             firework(l, pt, 4);
-            o.displayClientMessage(Component.literal("What a party! Everyone there feels a lot closer.").withStyle(ChatFormatting.LIGHT_PURPLE), false);
+            o.displayClientMessage(Component.literal(pt.tent ? "What a tent party! Everyone there feels a lot closer." : "What a party! Everyone there feels a lot closer.").withStyle(ChatFormatting.LIGHT_PURPLE), false);
         } else {
             float got = Mth.clamp(1F - (pt.end - l.getGameTime()) / (float) LENGTH, 0F, 1F);   // (how far it got)
             float xp = BOND_END * EARLY_SHARE * got * (rappers(guests(o, pt)) ? RAPPERS_BONUS : 1F);

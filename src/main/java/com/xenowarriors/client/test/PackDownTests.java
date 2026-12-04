@@ -25,6 +25,7 @@ final class PackDownTests {
     static void build(Minecraft mc, List<Step> l) {
         journeyOwn(mc, l);
         dmzGunStance(mc, l);
+        rainTent(mc, l);
         l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); p.setYRot(0); p.setXRot(10); }), 20));
         l.add(new Step(null, () -> { mc.setScreen(null); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 5));
@@ -1090,5 +1091,52 @@ final class PackDownTests {
         l.add(new Step("down_dmzgun_fire", () -> PackTests.check("dmz guns: in the shooting stance while firing", com.xenowarriors.compat.DmzGunAnim.shooting(mc.player), "using " + mc.player.isUsingItem()), 2));
         l.add(new Step(null, () -> { mc.options.keyUse.setDown(false); mc.options.setCameraType(CameraType.FIRST_PERSON);
             PackTests.server(p -> p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY)); }, 20));
+    }
+
+    /** Rain: a bot asks for a tent where there's room; it goes up, then a tent party inside it; it comes down after. */
+    static void rainTent(Minecraft mc, List<Step> l) {
+        final com.xenowarriors.bot.PartyBotEntity[] tb = new com.xenowarriors.bot.PartyBotEntity[1];
+        final BlockPos[] at = new BlockPos[1];
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.serverLevel().setWeatherParameters(0, 20 * 600, true, false);
+            tb[0] = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.KYRIE, null);
+            if (tb[0] != null) tb[0].moveTo(p.getX() + 2, p.getY(), p.getZ() + 2);
+        }); }, 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            int asked = com.xenowarriors.bot.BotRainTent.asked;
+            BlockPos site = com.xenowarriors.bot.BotRainTent.site(p);
+            if (tb[0] != null && site != null) com.xenowarriors.bot.BotRainTent.ask(tb[0], p);
+            boolean ok = com.xenowarriors.bot.BotRainTent.buildForTest(p);
+            at[0] = com.xenowarriors.bot.BotRainTent.centerOf(p);
+            BlockPos ridge = at[0] == null ? null : at[0].above(com.xenowarriors.bot.BotRainTent.RIDGE);
+            PackTests.check("rain tent: raining in the open with room - a bot asks, and the tent goes up", com.xenowarriors.bot.BotRainTent.rainedOn(p) && site != null && ok
+                    && com.xenowarriors.bot.BotRainTent.asked == asked + 1 && ridge != null && p.level().getBlockState(ridge).is(Blocks.WHITE_WOOL),
+                    "rained " + com.xenowarriors.bot.BotRainTent.rainedOn(p) + " site " + site + " built " + ok + " ridge " + (ridge == null ? null : p.level().getBlockState(ridge)));
+            if (at[0] != null) p.teleportTo(at[0].getX() + 0.5, at[0].getY(), at[0].getZ() - 6.5);
+            p.setYRot(0); p.setXRot(15);
+        }), 30));
+        l.add(new Step("down_rain_tent", () -> {}, 2));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (at[0] != null) p.teleportTo(at[0].getX() + 0.5, at[0].getY(), at[0].getZ() + 0.5);
+            com.xenowarriors.bot.BotRainTent.partyAskNowForTest(p);
+        }), 45));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            boolean asked = com.xenowarriors.bot.BotRainTent.partiesAsked > 0;
+            boolean started = at[0] != null && com.xenowarriors.bot.BotPartyTime.start(p, at[0], true);
+            PackTests.check("rain tent: then a tent party inside it", asked && started && com.xenowarriors.bot.BotPartyTime.tentParty(p),
+                    "asked " + com.xenowarriors.bot.BotRainTent.partiesAsked + " started " + started);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }), 60));
+        l.add(new Step("down_rain_tent_party", () -> {}, 2));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.bot.BotPartyTime.endForTest(p);
+            com.xenowarriors.bot.BotRainTent.pack(p, null);
+            BlockPos ridge = at[0] == null ? null : at[0].above(com.xenowarriors.bot.BotRainTent.RIDGE);
+            PackTests.check("rain tent: taken down afterwards (only its own blocks)", !com.xenowarriors.bot.BotRainTent.has(p) && ridge != null && p.level().getBlockState(ridge).isAir(), "ridge " + (ridge == null ? null : p.level().getBlockState(ridge)));
+            p.serverLevel().setWeatherParameters(20 * 600, 0, false, false);
+            if (tb[0] != null) tb[0].discard();
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        }), 20));
     }
 }
