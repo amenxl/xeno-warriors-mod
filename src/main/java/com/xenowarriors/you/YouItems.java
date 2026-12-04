@@ -55,22 +55,47 @@ public final class YouItems {
             ItemStack st = pl.getItemInHand(hand);
             if (level.isClientSide || !(pl instanceof ServerPlayer p)) return InteractionResultHolder.sidedSuccess(st, level.isClientSide);
             Element el = element(st);
-            YouSlot s = You.slot(p);
-            String no = el == null ? "This crystal is empty" : !com.xenowarriors.character.Seasons.unlocked(p.server, com.xenowarriors.foes.Foes.SEASON) ? "Season 3 content - locked" : s == null ? "Only your own characters can take a second element" : s.element2 != null ? s.name + " already has a second element (" + s.element2.title() + ")"
-                    : s.element == el ? el.title() + " is already " + s.name + "'s element"
-                    : s.race == com.xenowarriors.character.Race.REBRINGER && com.xenowarriors.character.Race.skyOnly(el) && !com.xenowarriors.race.RacePassives.skyBlood(s)
-                    ? el.title() + " is a Skylander element - a Rebringer needs Skylander or Angel blood for it" : null;
+            String no = el == null ? "This crystal is empty" : giveSecond(p, el, false);
             if (no != null) { p.displayClientMessage(Component.literal(no).withStyle(ChatFormatting.RED), true); return InteractionResultHolder.fail(st); }
-            s.element2 = el;
+            giveSecond(p, el, true);
             if (!p.isCreative()) st.shrink(1);
-            YouPaths.changed(p);
-            int c = el.color;
-            p.serverLevel().sendParticles(new DustParticleOptions(new Vector3f((c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F), 1.6F), p.getX(), p.getY() + 1, p.getZ(), 50, 0.6, 0.9, 0.6, 0.02);
-            p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1F, 1F);
-            p.sendSystemMessage(Component.literal(s.name + " takes " + el.title() + " as a second element! New skills: " + el.title() + " Bolt and " + el.title() + " Wave. "
-                    + "On the toggle wheel, \"Bolt: second element\" makes your first Bolt cast it too.").withStyle(st2 -> st2.withColor(c)));
             return InteractionResultHolder.consume(st);
         }
+    }
+
+    /**
+     * Your own character takes {@code el} as a second element (an Element Crystal, or Zane's work). With apply false:
+     * only checks - the reason it can't, or null if it can.
+     */
+    public static String giveSecond(ServerPlayer p, Element el, boolean apply) {
+        YouSlot s = You.slot(p);
+        String no = !com.xenowarriors.character.Seasons.unlocked(p.server, com.xenowarriors.foes.Foes.SEASON) ? "Season 3 content - locked" : s == null ? "Only your own characters can take a second element" : s.element2 != null ? s.name + " already has a second element (" + s.element2.title() + ")"
+                : s.element == el ? el.title() + " is already " + s.name + "'s element"
+                : s.race == com.xenowarriors.character.Race.REBRINGER && com.xenowarriors.character.Race.skyOnly(el) && !com.xenowarriors.race.RacePassives.skyBlood(s)
+                ? el.title() + " is a Skylander element - a Rebringer needs Skylander or Angel blood for it" : null;
+        if (no != null || !apply) return no;
+        s.element2 = el;
+        YouPaths.changed(p);
+        int c = el.color;
+        p.serverLevel().sendParticles(new DustParticleOptions(new Vector3f((c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F), 1.6F), p.getX(), p.getY() + 1, p.getZ(), 50, 0.6, 0.9, 0.6, 0.02);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1F, 1F);
+        p.sendSystemMessage(Component.literal(s.name + " takes " + el.title() + " as a second element! New skills: " + el.title() + " Bolt and " + el.title() + " Wave. "
+                + "On the toggle wheel, \"Bolt: second element\" makes your first Bolt cast it too.").withStyle(st2 -> st2.withColor(c)));
+        return null;
+    }
+
+    /** Your own character's second element taken away again (Zane's work). The reason it can't, or null. */
+    public static String removeSecond(ServerPlayer p, boolean apply) {
+        YouSlot s = You.slot(p);
+        String no = s == null ? "Only your own characters have a crystal's element" : s.element2 == null ? s.name + " has no second element to take out" : null;
+        if (no != null || !apply) return no;
+        Element was = s.element2;
+        s.element2 = null;
+        YouPaths.changed(p);
+        p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, p.getX(), p.getY() + 1, p.getZ(), 40, 0.5, 0.8, 0.5, 0.02);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1F, 0.7F);
+        p.sendSystemMessage(Component.literal(s.name + "'s " + was.title() + " (from the crystal) is gone - Second Bolt and Second Wave with it.").withStyle(ChatFormatting.GRAY));
+        return null;
     }
 
     /** Demon Essence: a demon of yours feeds on it (+5 Devil's Hunger). */

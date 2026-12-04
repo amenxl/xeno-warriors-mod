@@ -149,6 +149,8 @@ public class PhoneScreen extends Screen {
     private boolean factionsReady;
 
     private static final int TEAM_PER_PAGE = 4, REQ_PER_PAGE = 4;
+    /** The element picked for Zane's crystal work. */
+    private static int zanePick;
     private static final int[] TIER_COLOR = {0xFFB0B8C8, 0xFF60D0FF, 0xFFFFB040, 0xFFFF60D0};
 
     private void initRequests() {
@@ -159,6 +161,21 @@ public class PhoneScreen extends Screen {
             var e = list.get(i);
             if (e.minutes() >= 0) continue;                                       // (waiting: nothing to press)
             int yy = y + (i - start) * 36;
+            if (e.key().startsWith("zane:")) {                                    // Zane's crystal work: pick the element, ask
+                boolean pick = !e.key().equals(com.xenowarriors.bot.ZaneCrystals.REMOVE);
+                Button ask = addRenderableWidget(Button.builder(Component.literal("Ask"), btn -> ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(1,
+                                pick ? e.key() + ":" + com.xenowarriors.bot.ZaneCrystals.CHOICES[zanePick].id() : e.key())))
+                        .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Gives Zane the materials and he does it")))
+                        .bounds(x + bw - 30, yy + 2, 30, 13).build());
+                ask.active = e.have() > 0;
+                if (pick) {
+                    addRenderableWidget(Button.builder(Component.literal("<"), btn -> { zanePick = (zanePick + com.xenowarriors.bot.ZaneCrystals.CHOICES.length - 1) % com.xenowarriors.bot.ZaneCrystals.CHOICES.length; })
+                            .bounds(x + bw - 74, yy + 19, 11, 11).build());
+                    addRenderableWidget(Button.builder(Component.literal(">"), btn -> { zanePick = (zanePick + 1) % com.xenowarriors.bot.ZaneCrystals.CHOICES.length; })
+                            .bounds(x + bw - 11, yy + 19, 11, 11).build());
+                }
+                continue;
+            }
             Button give = addRenderableWidget(Button.builder(Component.literal("Give"), btn ->
                     ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(1, e.key())))
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Takes " + e.n() + " from your inventory and gives them to " + e.name())))
@@ -187,6 +204,21 @@ public class PhoneScreen extends Screen {
             if (e.minutes() < 0) g.fill(x - 2, yy - 2, x + 1, yy + 32, TIER_COLOR[Math.max(0, Math.min(3, e.tier()))]);
             com.xenowarriors.client.journey.JourneyScreen.face(g, t, x + 2, yy, 16);
             small(g, e.name(), x + 21, yy + 1, 0xFF000000 | (t.getColor() & 0xFFFFFF), W - 20 - 21 - 50);
+            if (e.key().startsWith("zane:")) {                                      // Zane's crystal work
+                g.fill(x - 2, yy - 2, x + 1, yy + 32, 0xFFB070FF);
+                if (e.minutes() >= 0) { small(g, "Resting (~" + e.minutes() + " min)", x + 21, yy + 12, 0xFF9AA0B8, W - 20 - 21); continue; }
+                boolean rm = e.key().equals(com.xenowarriors.bot.ZaneCrystals.REMOVE);
+                small(g, (rm ? com.xenowarriors.bot.ZaneCrystals.REMOVE_CORRUPTED : com.xenowarriors.bot.ZaneCrystals.MAKE_CORRUPTED) + " Corrupted Shards + "
+                        + (rm ? com.xenowarriors.bot.ZaneCrystals.REMOVE_SKY : com.xenowarriors.bot.ZaneCrystals.MAKE_SKY) + " Sky Crystals", x + 21, yy + 10, e.have() > 0 ? 0xFF70E070 : 0xFFE07070, W - 20 - 21 - 34);
+                g.renderItem(e.item(), x + 2, yy + 16);
+                if (!rm) {
+                    var el = com.xenowarriors.bot.ZaneCrystals.CHOICES[zanePick];
+                    String nm = el.title();
+                    int cx = x + (W - 20) - 37;
+                    g.drawCenteredString(font, nm, cx, yy + 21, 0xFF000000 | el.color);
+                } else small(g, "Then you can take another crystal", x + 21, yy + 21, 0xFF9AA0B8, W - 20 - 21);
+                continue;
+            }
             if (e.minutes() >= 0) { small(g, "Thinking of what to ask next (~" + e.minutes() + " min)", x + 21, yy + 12, 0xFF9AA0B8, W - 20 - 21); continue; }
             int tier = Math.max(0, Math.min(3, e.tier()));
             small(g, com.xenowarriors.bot.BotItemRequests.TIER[tier] + " request  ♥ +" + com.xenowarriors.bot.BotItemRequests.BOND_LEVELS[tier] + " bond", x + 21, yy + 9, TIER_COLOR[tier], W - 20 - 21 - 50);

@@ -469,6 +469,47 @@ final class PackDownTests {
             PackTests.check("element skills: a made character's pool has them", you == null || com.xenowarriors.skill.SkillPool.of(p).stream().anyMatch(e -> e.skill().getId().equals("you_mantle")), you == null ? "not a made character (skipped)" : "");
         }), 40));
 
+        // Zane: crystal requests, and at bond 100 his crystal work
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            com.xenowarriors.character.Seasons.set(p.server, 5);
+            for (var x : com.xenowarriors.bot.PartyBots.bots(p)) x.discard();
+            com.xenowarriors.bot.BotItemRequests.clearForTest(p);
+            com.xenowarriors.bot.ZaneCrystals.restForTest(p);
+            var z = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.ZANE, null);
+            if (z == null) { PackTests.check("zane: spawned", false, ""); return; }
+            var cr = com.xenowarriors.you.YouItems.ELEMENT_CRYSTAL.get();
+            com.xenowarriors.bot.BotItemRequests.askForTest(p, z, 2, cr, 2, com.xenowarriors.ka.Element.FIRE);
+            p.getInventory().add(com.xenowarriors.you.YouItems.crystal(com.xenowarriors.ka.Element.ICE));
+            boolean noIce = !com.xenowarriors.bot.BotItemRequests.fulfill(p, z.charKey());
+            ItemStack fire = com.xenowarriors.you.YouItems.crystal(com.xenowarriors.ka.Element.FIRE); fire.setCount(2);
+            p.getInventory().add(fire);
+            boolean ok = com.xenowarriors.bot.BotItemRequests.fulfill(p, z.charKey());
+            PackTests.check("zane: asks for Fire Crystals - an Ice one doesn't count, two Fire ones do", noIce && ok
+                    && com.xenowarriors.bot.BotItemRequests.have(p, cr, com.xenowarriors.ka.Element.FIRE) == 0 && com.xenowarriors.bot.BotItemRequests.have(p, cr, com.xenowarriors.ka.Element.ICE) == 1,
+                    "noIce " + noIce + " ok " + ok);
+            com.xenowarriors.party.Bonds.set(p, "zane", 40, 0);
+            PackTests.check("zane: crystal work closed below bond 100", !com.xenowarriors.bot.ZaneCrystals.open(p), "");
+            com.xenowarriors.party.Bonds.set(p, "zane", 100, 0);
+            p.getInventory().add(new ItemStack(com.xenowarriors.item.ModItems.CORRUPTED_SHARD.get(), 40));
+            p.getInventory().add(new ItemStack(com.xenowarriors.item.ModItems.SKY_CRYSTAL.get(), 20));
+            boolean made = com.xenowarriors.bot.ZaneCrystals.open(p) && com.xenowarriors.bot.BotItemRequests.fulfill(p, "zane:make:light");
+            PackTests.check("zane: at bond 100 he makes a Light Crystal for 40 Corrupted Shards + 20 Sky Crystals", made
+                    && com.xenowarriors.bot.BotItemRequests.have(p, cr, com.xenowarriors.ka.Element.LIGHT) == 1
+                    && com.xenowarriors.bot.BotItemRequests.have(p, com.xenowarriors.item.ModItems.CORRUPTED_SHARD.get()) == 0, "made " + made);
+            p.getInventory().add(new ItemStack(com.xenowarriors.item.ModItems.CORRUPTED_SHARD.get(), 40));
+            p.getInventory().add(new ItemStack(com.xenowarriors.item.ModItems.SKY_CRYSTAL.get(), 20));
+            boolean rested = !com.xenowarriors.bot.BotItemRequests.fulfill(p, "zane:make:fire");
+            com.xenowarriors.bot.ZaneCrystals.restForTest(p);
+            boolean notYou = !com.xenowarriors.bot.BotItemRequests.fulfill(p, "zane:remove");
+            PackTests.check("zane: rests between jobs; nothing to take out of a story character - nothing taken", rested && notYou
+                    && com.xenowarriors.bot.BotItemRequests.have(p, com.xenowarriors.item.ModItems.CORRUPTED_SHARD.get()) == 40, "rested " + rested + " notYou " + notYou);
+        }), 20));
+        l.add(new Step(null, () -> { mc.options.hideGui = false; com.xenowarriors.client.PhoneScreen.openRequests(); }, 20));
+        l.add(new Step("zane_requests", () -> PackTests.check("zane: the Requests app lists his crystal work",
+                mc.screen instanceof com.xenowarriors.client.PhoneScreen, String.valueOf(mc.screen)), 5));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> { for (var x : com.xenowarriors.bot.PartyBots.bots(p)) x.discard(); PackTests.clear(p); }); }, 10));
+
         // more ultimates for made characters (the later, the harder), and skill damage measured for the menu
         final net.minecraft.world.entity.monster.Zombie[] uz = new net.minecraft.world.entity.monster.Zombie[1];
         final float[] uhp = new float[6];

@@ -105,6 +105,11 @@ public final class BotItemRequests {
             int tier = rollTier(p, Bonds.level(p, key));
             Want w = POOL[tier][p.getRandom().nextInt(POOL[tier].length)];
             CompoundTag n = new CompoundTag();
+            if (b.character() == com.xenowarriors.character.CharacterType.ZANE && ZaneCrystals.season(p) && p.getRandom().nextFloat() < ZaneCrystals.CRYSTAL_ASK) {
+                tier = 2;                                                        // (Zane: crystals - the ones the Spell Casters drop)
+                w = new Want(com.xenowarriors.you.YouItems.ELEMENT_CRYSTAL.get(), 1 + p.getRandom().nextInt(3));
+                n.putString("el", ZaneCrystals.requestElement(p).id());
+            }
             n.putBoolean("open", true);
             n.putString("item", ForgeRegistries.ITEMS.getKey(w.item()).toString());
             n.putInt("n", w.n());
@@ -124,26 +129,48 @@ public final class BotItemRequests {
         return i == null ? Items.AIR : i;
     }
 
-    /** Plain stacks of it (not renamed or enchanted: your own special things are never taken). */
-    private static boolean plain(ItemStack s, Item i) { return s.is(i) && !s.hasCustomHoverName() && !s.isEnchanted(); }
+    /** Plain stacks of it (not renamed or enchanted: your own special things are never taken) - an Element Crystal: of that element. */
+    private static boolean plain(ItemStack s, Item i, com.xenowarriors.ka.Element el) {
+        return s.is(i) && !s.hasCustomHoverName() && !s.isEnchanted() && (el == null || com.xenowarriors.you.YouItems.element(s) == el);
+    }
 
-    public static int have(ServerPlayer p, Item i) {
+    public static int have(ServerPlayer p, Item i) { return have(p, i, null); }
+
+    public static int have(ServerPlayer p, Item i, com.xenowarriors.ka.Element el) {
         int c = 0;
-        for (ItemStack s : p.getInventory().items) if (plain(s, i)) c += s.getCount();
-        for (ItemStack s : p.getInventory().offhand) if (plain(s, i)) c += s.getCount();
+        for (ItemStack s : p.getInventory().items) if (plain(s, i, el)) c += s.getCount();
+        for (ItemStack s : p.getInventory().offhand) if (plain(s, i, el)) c += s.getCount();
         return c;
     }
+
+    /** Takes n of it out of the inventory (plain stacks only). */
+    static void take(ServerPlayer p, Item i, com.xenowarriors.ka.Element el, int n) {
+        int left = n;
+        for (List<ItemStack> list : List.of(p.getInventory().items, p.getInventory().offhand))
+            for (ItemStack s : list) {
+                if (left <= 0) break;
+                if (!plain(s, i, el)) continue;
+                int t = Math.min(left, s.getCount());
+                s.shrink(t); left -= t;
+            }
+        p.getInventory().setChanged();
+        p.containerMenu.broadcastChanges();
+    }
+
+    private static com.xenowarriors.ka.Element el(CompoundTag q) { return com.xenowarriors.ka.Element.byId(q.getString("el")); }
+
+    private static ItemStack shown(CompoundTag q) { var e = el(q); return e != null ? com.xenowarriors.you.YouItems.crystal(e) : new ItemStack(item(q)); }
 
     /** The app's list: open requests first, then who's waiting and for how long. */
     public static void open(ServerPlayer p) {
         CompoundTag r = root(p);
         long t = now(p);
-        List<RequestsPacket.Entry> out = new ArrayList<>(), waiting = new ArrayList<>();
+        List<RequestsPacket.Entry> out = new ArrayList<>(ZaneCrystals.entries(p)), waiting = new ArrayList<>();   // (Zane's crystal work first, when it's open to you)
         for (String k : r.getAllKeys()) {
             CompoundTag q = r.getCompound(k);
             if (q.getBoolean("open")) {
                 Item i = item(q);
-                out.add(new RequestsPacket.Entry(k, q.getString("type"), q.getString("name"), new ItemStack(i), q.getInt("n"), q.getInt("tier"), have(p, i), -1));
+                out.add(new RequestsPacket.Entry(k, q.getString("type"), q.getString("name"), shown(q), q.getInt("n"), q.getInt("tier"), have(p, i, el(q)), -1));
             } else if (t < q.getLong("until") && !q.getString("name").isEmpty()) {
                 waiting.add(new RequestsPacket.Entry(k, q.getString("type"), q.getString("name"), ItemStack.EMPTY, 0, 0, 0, (int) Math.ceil((q.getLong("until") - t) / 1200.0)));
             }
@@ -154,26 +181,18 @@ public final class BotItemRequests {
 
     /** Give: takes the items from your inventory, hands them over (used up at once) and grows the bond. */
     public static boolean fulfill(ServerPlayer p, String key) {
+        if (key.startsWith("zane:")) return ZaneCrystals.serve(p, key);          // (Zane's crystal work)
         CompoundTag r = root(p);
         CompoundTag q = r.getCompound(key);
         if (!q.getBoolean("open")) return false;
         Item i = item(q);
         int n = q.getInt("n"), tier = Math.max(0, Math.min(3, q.getInt("tier")));
-        if (i == Items.AIR || have(p, i) < n) {
+        if (i == Items.AIR || have(p, i, el(q)) < n) {
             p.displayClientMessage(Component.literal("You don't have enough yet").withStyle(ChatFormatting.RED), true);
             open(p);
             return false;
         }
-        int left = n;
-        for (List<ItemStack> list : List.of(p.getInventory().items, p.getInventory().offhand))
-            for (ItemStack s : list) {
-                if (left <= 0) break;
-                if (!plain(s, i)) continue;
-                int take = Math.min(left, s.getCount());
-                s.shrink(take); left -= take;
-            }
-        p.getInventory().setChanged();
-        p.containerMenu.broadcastChanges();
+        take(p, i, el(q), n);
         // bond: that many levels' worth from where you are now
         int lv = Bonds.level(p, key);
         float xp = 0;
@@ -192,7 +211,7 @@ public final class BotItemRequests {
             l.sendParticles(ParticleTypes.HEART, bot.getX(), bot.getY() + bot.getBbHeight() + 0.3, bot.getZ(), 4 + tier * 3, 0.4, 0.3, 0.4, 0);
         }
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), tier >= 2 ? SoundEvents.PLAYER_LEVELUP : SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.8F, 1.1F);
-        p.displayClientMessage(Component.literal("✔ " + name + " got " + n + " " + new ItemStack(i).getHoverName().getString() + " - thank you! (bond +" + BOND_LEVELS[tier] + " level" + (BOND_LEVELS[tier] > 1 ? "s" : "") + "' worth)")
+        p.displayClientMessage(Component.literal("✔ " + name + " got " + n + " " + shown(q).getHoverName().getString() + " - thank you! (bond +" + BOND_LEVELS[tier] + " level" + (BOND_LEVELS[tier] > 1 ? "s" : "") + "' worth)")
                 .withStyle(ChatFormatting.LIGHT_PURPLE), false);
         open(p);
         return true;
@@ -212,8 +231,11 @@ public final class BotItemRequests {
     // ---------------------------------------------------------------- tests
 
     /** (Tests) a request from this bot now: this tier, this item and count. */
-    public static void askForTest(ServerPlayer p, PartyBotEntity b, int tier, Item i, int n) {
+    public static void askForTest(ServerPlayer p, PartyBotEntity b, int tier, Item i, int n) { askForTest(p, b, tier, i, n, null); }
+
+    public static void askForTest(ServerPlayer p, PartyBotEntity b, int tier, Item i, int n, com.xenowarriors.ka.Element el) {
         CompoundTag n2 = new CompoundTag();
+        if (el != null) n2.putString("el", el.id());
         n2.putBoolean("open", true);
         n2.putString("item", ForgeRegistries.ITEMS.getKey(i).toString());
         n2.putInt("n", n); n2.putInt("tier", tier);
