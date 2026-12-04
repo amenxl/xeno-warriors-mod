@@ -36,7 +36,7 @@ public final class ModeRules {
 
     /** A mode's arena (Journey, the Tower, VR): no building at all. */
     public static boolean arena(LevelAccessor level) {
-        return level instanceof Level l && (com.xenowarriors.tower.Tower.is(l) || com.xenowarriors.vr.Vr.is(l)));
+        return level instanceof Level l && (com.xenowarriors.tower.Tower.is(l) || com.xenowarriors.vr.Vr.is(l));
     }
 
     /** May blocks be broken in this level (by anyone or anything)? */
