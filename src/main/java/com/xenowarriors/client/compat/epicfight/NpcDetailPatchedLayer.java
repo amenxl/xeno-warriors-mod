@@ -101,7 +101,7 @@ public class NpcDetailPatchedLayer extends PatchedLayer {
         // SR members' wings (only while they've summoned them to fly)
         if (entity instanceof com.xenowarriors.sr.SrMemberEntity sr && sr.wings()) {
             String k = sr.key();
-            if (k.equals("persephone") || k.equals("ava")) return;
+            if (k.equals("persephone") || k.equals("ava") || k.equals("kill")) return;   // (Kill keeps his wings hidden)
             String style = switch (k) { case "senju" -> "falcon"; case "logan" -> "hawk"; case "keita" -> "bat"; case "maddie" -> "angel_maddie"; default -> "tattered"; };
             float[] c = switch (k) { case "senju" -> new float[]{0.16F, 0.13F, 0.15F}; case "logan" -> new float[]{1F, 0.86F, 0.3F};
                 case "keita" -> new float[]{0.18F, 0.2F, 0.42F}; case "maddie" -> new float[]{1F, 1F, 1F};

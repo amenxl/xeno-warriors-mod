@@ -150,9 +150,30 @@ public final class RhalixWingsClient {
     /** (Epic Fight's battle-mode layer sets this while it poses the wings on its chest bone.) */
     public static boolean onEfSkeleton;
 
+    /** Senju (the SR leader): his wings are bigger than the others'. */
+    public static final float SENJU_WINGS = 1.5F;
+
     /** Called by the detail layer each frame to pose the wings. */
     public static void pose(DetailModel model, AbstractClientPlayer p, boolean preview, boolean flying, boolean falling,
                             boolean kishi, float skillSpread, float age) {
+        CharacterType t = ClientCharacterData.get(p);
+        if (t == CharacterType.KILL && model.hasWings()) {                      // Kill keeps his wings hidden (he doesn't show them till later in the show)
+            model.rightWing.visible = false; model.leftWing.visible = false;
+            killHidden++;
+            return;
+        }
+        pose0(model, p, preview, flying, falling, kishi, skillSpread, age);
+        if (model.hasWings()) {
+            float k = t == CharacterType.SENJU ? SENJU_WINGS : 1F;
+            for (var w : new net.minecraft.client.model.geom.ModelPart[]{model.rightWing, model.leftWing}) { w.xScale = k; w.yScale = k; w.zScale = k; }
+        }
+    }
+
+    /** (Tests) frames Kill's wings were kept hidden. */
+    public static int killHidden;
+
+    private static void pose0(DetailModel model, AbstractClientPlayer p, boolean preview, boolean flying, boolean falling,
+                              boolean kishi, float skillSpread, float age) {
         float partial = Mth.clamp(age - p.tickCount, 0F, 1F);
         float grow = preview || skillSpread > 0F || kishi ? Math.max(grow(p, partial), skillSpread > 0F || kishi ? 1F : 0F)
                 : grow(p, partial);

@@ -161,6 +161,7 @@ public class PhoneScreen extends Screen {
     public void tick() {
         super.tick();
         if (factions && com.xenowarriors.network.RepPacket.CLIENT.length > 0 && !factionsReady) { factionsReady = true; init(); }   // (your standing came in: buttons on)
+        tickPreview();
     }
     private boolean factionsReady;
 
@@ -396,9 +397,7 @@ public class PhoneScreen extends Screen {
         small(g, "Your ringtone is what people near you hear", x, top() + 30 + 6 * 26 + 2, 0xFF8890A0, bw);
     }
 
-    @Override
-    public void tick() {
-        super.tick();
+    private void tickPreview() {
         if (preview < 0 || minecraft == null || minecraft.player == null) return;
         var tone = com.xenowarriors.item.PhoneSettings.TONES[Math.floorMod(setting(com.xenowarriors.item.PhoneSettings.RINGTONE), com.xenowarriors.item.PhoneSettings.TONES.length)];
         float vol = com.xenowarriors.item.PhoneSettings.VOLUME_MULT[Math.floorMod(setting(com.xenowarriors.item.PhoneSettings.VOLUME), 4)];

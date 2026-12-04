@@ -45,6 +45,7 @@ public class SrRenderer extends NpcRenderer<SrMemberEntity> {
             if ((!e.wings() && !"fly".equals(SrModel.force)) || e.isInvisible()) return;
             String k = e.key();
             if (k.equals("persephone") || k.equals("ava")) return;             // demons, not Skylanders: they just float
+            if (k.equals("kill")) return;                                      // Kill keeps his wings hidden (till later in the show) - he just floats
             // the named members' own wings
             String style = switch (k) { case "senju" -> "falcon"; case "logan" -> "hawk"; case "keita" -> "bat"; case "maddie" -> "angel_maddie"; default -> STYLE; };
             DetailModel m = NpcRenderer.model("wing_" + style);
@@ -62,8 +63,11 @@ public class SrRenderer extends NpcRenderer<SrMemberEntity> {
                 case "maddie" -> { r = 1F; g = 1F; b = 1F; }
                 default -> {}
             }
+            float big = k.equals("senju") ? com.xenowarriors.client.RhalixWingsClient.SENJU_WINGS : 1F;   // (the SR leader: bigger wings)
+            for (var w : new net.minecraft.client.model.geom.ModelPart[]{m.rightWing, m.leftWing}) { w.xScale = big; w.yScale = big; w.zScale = big; }
             m.rightWing.render(pose, vc, light, overlay, r, g, b, 1F);
             m.leftWing.render(pose, vc, light, overlay, r, g, b, 1F);
+            for (var w : new net.minecraft.client.model.geom.ModelPart[]{m.rightWing, m.leftWing}) { w.xScale = 1F; w.yScale = 1F; w.zScale = 1F; }   // (the model's shared)
             pose.popPose();
         }
     }

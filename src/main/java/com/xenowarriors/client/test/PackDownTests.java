@@ -469,6 +469,16 @@ final class PackDownTests {
             PackTests.check("element skills: a made character's pool has them", you == null || com.xenowarriors.skill.SkillPool.of(p).stream().anyMatch(e -> e.skill().getId().equals("you_mantle")), you == null ? "not a made character (skipped)" : "");
         }), 40));
 
+        // Kill keeps his wings hidden; Senju (the SR leader) has bigger ones
+        final int[] kw = new int[1];
+        l.add(new Step(null, () -> { kw[0] = com.xenowarriors.client.RhalixWingsClient.killHidden; UiTest.character(CharacterType.KILL); }, 40));
+        l.add(new Step(null, () -> { mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); }, 20));
+        l.add(new Step("wings_kill_hidden", () -> PackTests.check("wings: Kill's stay hidden", com.xenowarriors.client.RhalixWingsClient.killHidden > kw[0], "frames " + (com.xenowarriors.client.RhalixWingsClient.killHidden - kw[0])), 3));
+        l.add(new Step(null, () -> UiTest.character(CharacterType.SENJU), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> { p.getAbilities().flying = true; p.getAbilities().mayfly = true; p.onUpdateAbilities(); p.teleportTo(p.getX(), p.getY() + 2, p.getZ()); }), 30));
+        l.add(new Step("wings_senju_big", () -> {}, 3));
+        l.add(new Step(null, () -> { PackTests.server(p -> { p.getAbilities().flying = false; p.onUpdateAbilities(); }); UiTest.character(CharacterType.RHALIX); mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); }, 40));
+
         // Zane: crystal requests, and at bond 100 his crystal work
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p);
