@@ -75,7 +75,7 @@ public final class SkeletonGuns {
             float yaw = (float) (Math.toDegrees(Math.atan2(dir.z, dir.x)) - 90F) + (s.getRandom().nextFloat() - .5F) * 14F;
             float pitch = (float) -Math.toDegrees(Math.atan2(dir.y, Math.sqrt(dir.x * dir.x + dir.z * dir.z))) + (s.getRandom().nextFloat() - .5F) * 8F;
             s.setYRot(yaw); s.yBodyRot = yaw; s.yHeadRot = yaw; s.setXRot(pitch);
-            TaczGuns.shoot(s, pitch, yaw);
+            TaczGuns.fire(s, pitch, yaw);
         }
     }
 }

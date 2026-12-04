@@ -110,6 +110,63 @@ public final class TaczGuns {
         } catch (Throwable t) { broken = true; return false; }
     }
 
+    // ------------------------------------------------------------------ soldiers' firing (Gov guards, gun skeletons)
+
+    private static final String ROUNDS = "xw_gun_rounds", RELOAD_UNTIL = "xw_gun_reload_until";
+    /** (Tests) what each try to fire came to: TACZ's results (SUCCESS, NOT_DRAW, NEED_BOLT...) and RELOAD / RELOADED. */
+    public static final java.util.Map<String, Integer> RESULTS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static java.lang.reflect.Method bolt, cancelReload, setBarrelOn;
+
+    /**
+     * A soldier fires: never runs dry (unlimited ammo), but works through a magazine at a time - when its rounds are
+     * spent it stops to reload (TACZ's reload for the look, for the gun's own reload time), then carries on. Whatever
+     * stops a shot is dealt with: the gun put away gets drawn, a bolt-action gets its bolt worked, an empty chamber
+     * filled. Returns what happened ("SUCCESS" when a shot went off).
+     */
+    public static String fire(LivingEntity e, float pitch, float yaw) {
+        if (!available() || !operator.isInstance(e)) return "NO_TACZ";
+        ItemStack g = e.getMainHandItem();
+        if (!igun.isInstance(g.getItem())) return "NOT_GUN";
+        var pd = e.getPersistentData();
+        long now = e.level().getGameTime();
+        int[] st = stats(g);
+        try {
+            if (bolt == null) { bolt = operator.getMethod("bolt"); cancelReload = operator.getMethod("cancelReload"); try { setBarrelOn = igun.getMethod("setBulletInBarrel", ItemStack.class, boolean.class); } catch (Throwable ignored) {} }
+            long until = pd.getLong(RELOAD_UNTIL);
+            if (until > 0) {
+                if (now < until && now > until - 400) return count("RELOADING");
+                pd.remove(RELOAD_UNTIL);                                       // reloaded: a full magazine
+                pd.putInt(ROUNDS, Math.max(1, st[0]));
+                try { cancelReload.invoke(e); } catch (Throwable ignored) {}
+                setAmmoCount.invoke(g.getItem(), g, Math.max(1, st[0]));
+                if (setBarrelOn != null) setBarrelOn.invoke(g.getItem(), g, true);
+                draw(e);
+                return count("RELOADED");
+            }
+            if (!pd.contains(ROUNDS)) pd.putInt(ROUNDS, Math.max(1, st[0]));
+            if (pd.getInt(ROUNDS) <= 0) {                                      // magazine spent: reload (never out of spares)
+                pd.putLong(RELOAD_UNTIL, now + Math.max(30, Math.min(80, st[1])));
+                reload(e);
+                e.level().playSound(null, e.getX(), e.getY(), e.getZ(), net.minecraft.sounds.SoundEvents.CROSSBOW_LOADING_START, net.minecraft.sounds.SoundSource.HOSTILE, 0.8F, 1.3F);
+                return count("RELOAD");
+            }
+            if ((int) getAmmo.invoke(g.getItem(), g) < 3) setAmmoCount.invoke(g.getItem(), g, Math.max(3, st[0]));   // (TACZ's own count never stops it)
+            if (setBarrelOn != null) setBarrelOn.invoke(g.getItem(), g, true);
+            Object r = shoot.invoke(e, (Supplier<Float>) () -> pitch, (Supplier<Float>) () -> yaw);
+            String rs = String.valueOf(r);
+            switch (rs) {
+                case "SUCCESS" -> pd.putInt(ROUNDS, pd.getInt(ROUNDS) - 1);
+                case "NOT_DRAW" -> draw(e);
+                case "NEED_BOLT" -> bolt.invoke(e);
+                case "IS_RELOADING" -> { try { cancelReload.invoke(e); } catch (Throwable ignored) {} }
+                default -> {}
+            }
+            return count(rs);
+        } catch (Throwable t) { return count("ERROR"); }
+    }
+
+    private static String count(String r) { RESULTS.merge(r, 1, Integer::sum); return r; }
+
     /** Ammo for this gun (its own kind of rounds), {@code n} of them - empty if unknown. */
     public static ItemStack ammoFor(ItemStack g, int n) {
         if (!isGun(g) || n <= 0) return ItemStack.EMPTY;

@@ -492,6 +492,45 @@ final class PackDownTests {
         }), 10));
         l.add(new Step(null, () -> PackTests.server(p -> { if (sa[0] != null) PackTests.check("story ally: revived by you standing in its circle", !sa[0].downed(), "downed " + sa[0].downed()); if (sa[0] != null) sa[0].discard(); }), 120));
 
+        // Government soldiers' guns: they fire, never run dry, and reload a magazine at a time (a bolt-action gets its bolt worked)
+        final java.util.Map<String, Integer> g0 = new java.util.HashMap<>();
+        final net.minecraft.world.entity.Entity[] gz = new net.minecraft.world.entity.Entity[3];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (!com.xenowarriors.compat.TaczGuns.available()) { PackTests.check("gov guns: TACZ here", true, "no TACZ (skipped)"); return; }
+            PackTests.arena(p); PackTests.clear(p);
+            g0.clear(); g0.putAll(com.xenowarriors.compat.TaczGuns.RESULTS);
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
+            z.moveTo(p.getX() + 12, p.getY(), p.getZ(), 0, 0); z.setNoAi(true);
+            z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(2000); z.setHealth(2000);
+            p.serverLevel().addFreshEntity(z); gz[0] = z;
+            String[][] guns = {{"tacz:m4a1", "0"}, {"tacz:m700", "2"}};
+            for (int i = 0; i < 2; i++) {
+                var g = com.xenowarriors.gov.GovEntities.GOV_AGENT.get().create(p.serverLevel());
+                g.moveTo(p.getX(), p.getY(), p.getZ() + (i == 0 ? 3 : -3), -90F, 0F);
+                g.setup(true, 0, g.blockPosition());
+                g.getPersistentData().putBoolean("xw_gun_rolled", true);
+                g.getPersistentData().putInt("xw_gov_rank", Integer.parseInt(guns[i][1]));
+                var gun = com.xenowarriors.compat.TaczGuns.gun(com.xenowarriors.compat.TaczGuns.exists(guns[i][0]) ? guns[i][0] : "tacz:m4a1", 30);
+                g.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, gun);
+                g.getPersistentData().putInt("xw_gun_rounds", 3);                // (a short magazine: a reload comes quickly)
+                p.serverLevel().addFreshEntity(g);
+                g.setTarget(z);
+                gz[i + 1] = g;
+            }
+        }), 20));
+        for (int k = 0; k < 15; k++) l.add(new Step(k == 6 ? "gov_guns_firing" : null, () -> PackTests.server(p -> {
+            for (int i = 1; i < 3; i++) if (gz[i] instanceof net.minecraft.world.entity.Mob g && gz[0] instanceof net.minecraft.world.entity.LivingEntity z && z.isAlive()) g.setTarget(z);
+        }), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (!com.xenowarriors.compat.TaczGuns.available()) return;
+            var r = com.xenowarriors.compat.TaczGuns.RESULTS;
+            int shots = r.getOrDefault("SUCCESS", 0) - g0.getOrDefault("SUCCESS", 0), reloads = r.getOrDefault("RELOADED", 0) - g0.getOrDefault("RELOADED", 0);
+            float hp = gz[0] instanceof net.minecraft.world.entity.LivingEntity z ? z.getHealth() : -1;
+            PackTests.check("gov guns: soldiers fire, reload when the magazine's spent, and keep firing (unlimited ammo)", shots >= 6 && reloads >= 1 && hp < 2000,
+                    "shots " + shots + " reloads " + reloads + " target hp " + hp + " results " + r);
+            for (var e : gz) if (e != null) e.discard();
+        }), 5));
+
         // a grab / wire bind whose "let go" never arrives: the mash prompt goes on its own, and you can attack again
         l.add(new Step(null, () -> { if (mc.player != null) com.xenowarriors.client.forms.FormsFx.staleBindForTest(mc.player.getId() + 777777, mc.player.getId()); }, 5));
         l.add(new Step(null, () -> PackTests.check("mash prompt: on while the bind's live", mc.player != null && com.xenowarriors.client.forms.FormsFx.anyBindForTest(mc.player.getId()), ""), 80));

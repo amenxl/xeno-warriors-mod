@@ -292,7 +292,7 @@ public class GovAgentEntity extends PathfinderMob {
             float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90F) + (random.nextFloat() - .5F) * 12F;
             float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z))) + (random.nextFloat() - .5F) * 8F;
             setYRot(yaw); yBodyRot = yaw; yHeadRot = yaw; setXRot(pitch);
-            com.xenowarriors.compat.TaczGuns.shoot(GovAgentEntity.this, pitch, yaw);
+            com.xenowarriors.compat.TaczGuns.fire(GovAgentEntity.this, pitch, yaw);   // (unlimited ammo, a reload each magazine; draws / works the bolt as needed)
         }
     }
 
