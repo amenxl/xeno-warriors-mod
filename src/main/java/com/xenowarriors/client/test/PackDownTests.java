@@ -178,7 +178,7 @@ final class PackDownTests {
             com.xenowarriors.bot.BotPartyTime.endInForTest(p, 20 * 15);
         }), 120));
         l.add(new Step("party_food", () -> PackTests.check("party: near the end the bots take the leftover food", com.xenowarriors.bot.PartyCrowd.grabbed > 0, "grabbed " + com.xenowarriors.bot.PartyCrowd.grabbed), 3));
-        l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.bot.BotPartyTime.endForTest(p); PackTests.clear(p); }), 10));
+        l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.bot.BotPartyTime.endEarlyForTest(p); PackTests.clear(p); }), 10));
         boolean[] darkOpen = {false};
         int[] cake0 = {0};
         // Souls-like knights: a dark spot (under a roof, like the shade under Kami's Lookout) counts as dark, open sky at noon doesn't
@@ -384,6 +384,31 @@ final class PackDownTests {
             PackTests.check("cakes: a bot wanders over and takes a bite", com.xenowarriors.cake.BotCakes.botBites > cake0[0], "bites " + (com.xenowarriors.cake.BotCakes.botBites - cake0[0]));
             PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         }), 3));
+        // eating cake by hand (right-click, a steak in hand, at a party with bots): the game keeps going (it froze for the user once)
+        net.minecraft.core.BlockPos[] cakeAt = {null};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getInventory().clearContent(); p.getInventory().selected = 1;
+            p.getInventory().setItem(1, new ItemStack(net.minecraft.world.item.Items.COOKED_BEEF, 23));
+            p.getFoodData().setFoodLevel(6);
+            p.setYRot(0); p.setXRot(45);
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
+            if (b != null) b.moveTo(p.getX() - 3, p.getY(), p.getZ() - 2, 0, 0);
+            com.xenowarriors.party.Bonds.set(p, "sam", 50, 0);
+            com.xenowarriors.bot.BotPartyTime.start(p);
+            cakeAt[0] = p.blockPosition().offset(0, 0, 1);
+            p.serverLevel().setBlockAndUpdate(cakeAt[0], net.minecraft.world.level.block.Blocks.CAKE.defaultBlockState());
+        }), 40));
+        for (int i = 0; i < 4; i++) l.add(new Step(null, () -> {
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(cakeAt[0]).add(0, 0.25, 0), net.minecraft.core.Direction.UP, cakeAt[0], false);
+            mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        }, 10));
+        l.add(new Step("cake_by_hand", () -> {
+            var st = mc.level.getBlockState(cakeAt[0]);
+            PackTests.check("cakes: eaten by hand at a party (steak in hand), and the game carries on",
+                    st.is(net.minecraft.world.level.block.Blocks.CAKE) && st.getValue(net.minecraft.world.level.block.CakeBlock.BITES) >= 2, String.valueOf(st));
+        }, 3));
+        l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.bot.BotPartyTime.endEarlyForTest(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.CREATIVE); }), 10));
         // Ultima's Aniri outfit (the flashbacks), front and back, out of battle mode and in it
         l.add(new Step(null, () -> UiTest.character(CharacterType.ULTIMA), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(10);
