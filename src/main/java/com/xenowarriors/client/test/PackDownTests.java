@@ -574,11 +574,11 @@ final class PackDownTests {
         }), 5));
 
         // Sky Rounds: a Sky version of any rounds; crafting; a gun's loaded count; homing; Gov drops; Yuri's orders
-        final net.minecraft.world.entity.Entity[] sk = new net.minecraft.world.entity.Entity[2];
+        final net.minecraft.world.entity.Entity[] skr = new net.minecraft.world.entity.Entity[2];
         final net.minecraft.world.phys.Vec3[] skv = new net.minecraft.world.phys.Vec3[1];
         final int[] sk0 = new int[1];
         l.add(new Step(null, () -> PackTests.server(p -> {
-            sk[0] = sk[1] = null;
+            skr[0] = skr[1] = null;
             if (!com.xenowarriors.compat.TaczGuns.available()) { PackTests.check("sky rounds: TACZ here", true, "no TACZ (skipped)"); return; }
             PackTests.arena(p); PackTests.clear(p);
             p.getInventory().clearContent();
@@ -605,12 +605,12 @@ final class PackDownTests {
             // homing: a shot fired off to the side bends back toward the enemy
             var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
             z.moveTo(p.getX() + 14, p.getY(), p.getZ(), 0, 0); z.setNoAi(true);
-            p.serverLevel().addFreshEntity(z); sk[0] = z;
+            p.serverLevel().addFreshEntity(z); skr[0] = z;
             var ar = new net.minecraft.world.entity.projectile.Arrow(p.level(), p);
             ar.setNoGravity(true);
             ar.moveTo(p.getX(), p.getY() + 1.5, p.getZ());
             ar.setDeltaMovement(new net.minecraft.world.phys.Vec3(1, 0, 1).normalize().scale(0.6));
-            p.serverLevel().addFreshEntity(ar); sk[1] = ar;
+            p.serverLevel().addFreshEntity(ar); skr[1] = ar;
             com.xenowarriors.compat.SkyTechRounds.mark(ar);
             sk0[0] = com.xenowarriors.compat.SkyTechRounds.turned;
             skv[0] = ar.getDeltaMovement();
@@ -630,7 +630,7 @@ final class PackDownTests {
             p.getInventory().clearContent();
         }), 10));
         l.add(new Step(null, () -> PackTests.server(p -> {
-            if (!(sk[1] instanceof net.minecraft.world.entity.projectile.Projectile ar) || !(sk[0] instanceof net.minecraft.world.entity.LivingEntity z)) return;
+            if (!(skr[1] instanceof net.minecraft.world.entity.projectile.Projectile ar) || !(skr[0] instanceof net.minecraft.world.entity.LivingEntity z)) return;
             var v = ar.isAlive() ? ar.getDeltaMovement() : skv[0];
             var to = z.position().add(0, 1, 0).subtract(ar.position()).normalize();
             double before = skv[0].normalize().dot(z.position().add(0, 1, 0).subtract(p.position().add(0, 1.5, 0)).normalize()), after = v.normalize().dot(to);
@@ -646,10 +646,10 @@ final class PackDownTests {
             p.serverLevel().addFreshEntity(g);
             float was = com.xenowarriors.gov.GovAgentEntity.SKY_DROP;
             com.xenowarriors.gov.GovAgentEntity.SKY_DROP = 1F;
-            int d0 = com.xenowarriors.gov.GovAgentEntity.skyDropped;
+            int sd0 = com.xenowarriors.gov.GovAgentEntity.skyDropped;
             g.hurt(p.damageSources().playerAttack(p), 100000F);
             com.xenowarriors.gov.GovAgentEntity.SKY_DROP = was;
-            PackTests.check("sky rounds: Gov soldiers who carry them sometimes drop a few", com.xenowarriors.gov.GovAgentEntity.skyDropped > d0, "dropped " + (com.xenowarriors.gov.GovAgentEntity.skyDropped - d0) + " dead " + !g.isAlive());
+            PackTests.check("sky rounds: Gov soldiers who carry them sometimes drop a few", com.xenowarriors.gov.GovAgentEntity.skyDropped > sd0, "dropped " + (com.xenowarriors.gov.GovAgentEntity.skyDropped - sd0) + " dead " + !g.isAlive());
             for (var ie : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(10))) ie.discard();
         }), 10));
 
