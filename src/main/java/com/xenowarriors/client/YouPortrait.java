@@ -38,7 +38,7 @@ public final class YouPortrait {
     /** While the picture's being taken: everyone draws them standing still (no walk, swing or pose). */
     public static boolean shooting;
 
-    private static final class Slot { DynamicTexture tex; ResourceLocation id; long taken = Long.MIN_VALUE; int colour; String look = ""; }
+    private static final class Slot { DynamicTexture tex; ResourceLocation id; long taken = -1_000_000_000L; int colour; String look = ""; }
 
     /** What the picture shows: a change means a new one. */
     private static String look(LivingEntity e, CharacterType type) {
@@ -57,7 +57,7 @@ public final class YouPortrait {
     public static int taken, lastFilled;
 
     /** (Tests) the next draw takes a new picture. */
-    public static void retakeForTest() { for (Slot s : SLOTS.values()) s.taken = Long.MIN_VALUE; }
+    public static void retakeForTest() { for (Slot s : SLOTS.values()) s.taken = -1_000_000_000L; }
 
     /** Draws it (false: nobody to take a picture of - the caller draws its own fallback). */
     public static boolean draw(GuiGraphics g, LivingEntity e, CharacterType type, int x, int y, int size, boolean redFlash) {

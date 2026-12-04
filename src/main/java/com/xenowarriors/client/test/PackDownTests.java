@@ -152,8 +152,8 @@ final class PackDownTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.RHALIX);
-            for (var m : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(64),
-                    m -> !(m instanceof com.xenowarriors.bot.PartyBotEntity))) m.discard();   // (nobody wandering in: a gang member nearby broke the party up)
+            for (var m : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(64),
+                    m -> !(m instanceof com.xenowarriors.bot.PartyBotEntity) && !(m instanceof net.minecraft.world.entity.player.Player))) m.discard();   // (nobody wandering in: a gang member broke the party up; a corrupted soul can take the villager)
             var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
             if (b != null) b.moveTo(p.getX() + 2, p.getY(), p.getZ() + 1, 0, 0);
             com.xenowarriors.party.Bonds.set(p, "sam", 50, 0);
@@ -162,7 +162,8 @@ final class PackDownTests {
             var v = net.minecraft.world.entity.EntityType.VILLAGER.create(p.serverLevel());
             v.moveTo(p.getX() + 4, p.getY(), p.getZ() + 4, 0, 0); v.addTag("xw_pack"); v.addTag("xw_village_checked");   // (stays a villager: not swapped for a townsperson) p.serverLevel().addFreshEntity(v);
         }), 20));
-        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.bot.BotPartyTime.start(p)), 60));
+        l.add(new Step(null, () -> PackTests.server(p -> { PackTests.log("party crowd before: " + p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(20),
+                e -> e.getTags().contains("xw_pack")).stream().map(e -> e.getType().toShortString()).toList()); com.xenowarriors.bot.BotPartyTime.start(p); }), 60));
         l.add(new Step(null, () -> PackTests.server(p -> PackTests.log("party crowd: " + p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(20),
                 e -> e.getTags().contains("xw_pack")).stream().map(e -> e.getType().toShortString() + "@" + (int) e.distanceTo(p)).toList() + " joined " + com.xenowarriors.bot.PartyCrowd.joined)), 2));
         l.add(new Step("party_crowd", () -> {
