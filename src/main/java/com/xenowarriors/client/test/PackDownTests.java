@@ -24,6 +24,7 @@ final class PackDownTests {
 
     static void build(Minecraft mc, List<Step> l) {
         journeyOwn(mc, l);
+        dmzGunStance(mc, l);
         l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); p.setYRot(0); p.setXRot(10); }), 20));
         l.add(new Step(null, () -> { mc.setScreen(null); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 5));
@@ -1063,5 +1064,31 @@ final class PackDownTests {
             var d = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).orElse(null);
             if (d != null) { d.youSlots[6] = new com.xenowarriors.you.YouSlot(); d.youSlots[7] = new com.xenowarriors.you.YouSlot(); d.youSlots[8] = new com.xenowarriors.you.YouSlot(); }
         }), 10));
+    }
+
+    /** Our Dragon Ball guns held and fired with Epic Arsenal's gun stances (not the gun mod's guns). */
+    static void dmzGunStance(Minecraft mc, List<Step> l) {
+        if (com.xenowarriors.item.ModItems.BLASTER_RIFLE == null || !net.minecraftforge.fml.ModList.get().isLoaded("epicfight")) return;
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.xenowarriors.item.ModItems.BLASTER_RIFLE.get()));
+        }); }, 20));
+        l.add(new Step(null, () -> {
+            var cap = yesman.epicfight.world.capabilities.EpicFightCapabilities.getItemStackCapability(mc.player.getMainHandItem());
+            var mort = yesman.epicfight.world.capabilities.EpicFightCapabilities.getItemStackCapability(new ItemStack(com.xenowarriors.item.ModItems.BLASTER_MORTAR.get()));
+            var tacz = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("tacz", "modern_kinetic_gun"));
+            var tc = tacz == null ? null : yesman.epicfight.world.capabilities.EpicFightCapabilities.getItemStackCapability(new ItemStack(tacz));
+            PackTests.check("dmz guns: Blaster Rifle / Mortar have the gun stances (Epic Arsenal's), the gun mod's guns don't get ours",
+                    cap != null && cap.getClass().getName().endsWith("EfDmzGuns$Gun") && mort != null && mort.getClass().getName().endsWith("EfDmzGuns$Gun")
+                            && com.xenowarriors.compat.epicfight.EfDmzGuns.arsenal && (tc == null || !tc.getClass().getName().endsWith("EfDmzGuns$Gun")),
+                    "rifle " + (cap == null ? null : cap.getClass().getSimpleName()) + " mortar " + (mort == null ? null : mort.getClass().getSimpleName())
+                            + " arsenal " + com.xenowarriors.compat.epicfight.EfDmzGuns.arsenal + " tacz " + (tc == null ? null : tc.getClass().getSimpleName()));
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        }, 10));
+        l.add(new Step("down_dmzgun_hold", () -> {}, 2));
+        l.add(new Step(null, () -> mc.options.keyUse.setDown(true), 6));
+        l.add(new Step("down_dmzgun_fire", () -> PackTests.check("dmz guns: in the shooting stance while firing", com.xenowarriors.compat.DmzGunAnim.shooting(mc.player), "using " + mc.player.isUsingItem()), 2));
+        l.add(new Step(null, () -> { mc.options.keyUse.setDown(false); mc.options.setCameraType(CameraType.FIRST_PERSON);
+            PackTests.server(p -> p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY)); }, 20));
     }
 }
