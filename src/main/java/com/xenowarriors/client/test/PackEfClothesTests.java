@@ -235,7 +235,8 @@ final class PackEfClothesTests {
                 new Case(CharacterType.RHALIX, () -> ItemStack.EMPTY, "enderblaster_onehand_auto_1"),
                 new Case(CharacterType.KAERU, () -> ItemStack.EMPTY, "agony_auto_1"),
                 new Case(CharacterType.KYRIE, () -> ItemStack.EMPTY, "iron_fist_auto1"),
-                new Case(CharacterType.MIKIKO, () -> new ItemStack(com.xenowarriors.item.ModItems.HEKUBLADE.get()), "broadblade_auto1"),
+                new Case(CharacterType.MIKIKO, () -> new ItemStack(com.xenowarriors.item.ModItems.HEKUBLADE.get()),
+                        net.minecraftforge.fml.ModList.get().isLoaded("efn") ? "broadblade_auto1" : ""),   // (the broadblade is Nightfall's: without it, a plain sword)
                 new Case(CharacterType.RHALIX, () -> new ItemStack(com.xenowarriors.forms.FormItems.WIRE_SWORD.get()), "arbiters_blade_auto_1"),
                 // (the user's video: Sam's bat and a wooden bat seemed to do no damage)
                 new Case(CharacterType.SAM, () -> new ItemStack(com.xenowarriors.item.ModItems.SAM_BAT.get()), "torment_auto_1"),

@@ -226,7 +226,7 @@ final class PackMoveTests {
             var b = p.serverLevel().getEntity(bid[0]) instanceof PartyBotEntity x ? x : null;
             PackTests.check("bothold: getting hit puts it back in the fight", b != null && !b.held(), "held " + (b != null && b.held()));
             for (PartyBotEntity x : PartyBots.bots(p)) x.discard();
-            mc.setScreen(null);
+            mc.execute(() -> mc.setScreen(null));                          // (screens: on the game's own thread)
         }), 5));
     }
 }
