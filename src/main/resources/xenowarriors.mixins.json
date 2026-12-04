@@ -44,7 +44,8 @@
     "ItemStackWearMixin",
     "BigModPacketMixin",
     "compat.DragonMineZKiGriefMixin",
-    "compat.DragonMineZKiGriefGateMixin"
+    "compat.DragonMineZKiGriefGateMixin",
+    "PlayerHungerMixin"
   ],
   "client": [
     "compat.GeckoBufferGuardMixin",

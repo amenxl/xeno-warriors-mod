@@ -1311,5 +1311,6 @@
   "skill.xenowarriors.dark_mode": "Dark Mode",
   "skill.xenowarriors.dark_mode.short": "DM",
   "skill.xenowarriors.dark_mode.desc": "His soul's corruption takes him over (25 Karma): body gone black, glowing red eyes, a red aura. +40% attack, +25% speed, Resistance, and he sees anything invisible. His heart rate climbs the whole time - faster with every hit and kill - and at 200 bpm it stops. Use again to pull back.",
-  "item.xenowarriors.sainea_parasol": "Sainea's Parasol"
+  "item.xenowarriors.sainea_parasol": "Sainea's Parasol",
+  "item.xenowarriors.everfull_fruit": "Everfull Fruit"
 }

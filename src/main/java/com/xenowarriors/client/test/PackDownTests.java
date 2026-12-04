@@ -27,6 +27,7 @@ final class PackDownTests {
         dmzGunStance(mc, l);
         rainTent(mc, l);
         sideGround(mc, l);
+        everfull(mc, l);
         l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); p.setYRot(0); p.setXRot(10); }), 20));
         l.add(new Step(null, () -> { mc.setScreen(null); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 5));
@@ -1157,6 +1158,25 @@ final class PackDownTests {
             } catch (Throwable t) { ki = "error " + t; kiOk = false; }
             PackTests.check("side missions: the arena ground can't be broken (skills, explosions, mobs, ki attacks)", !grief && kiOk,
                     "canGrief " + grief + " ki " + ki + " stopped " + com.xenowarriors.modes.ModeRules.kiGriefStopped);
+        }), 5));
+    }
+
+    /** The Everfull Fruit: eaten once, hunger costs a quarter as much forever (and a second can't be eaten). */
+    static void everfull(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            com.xenowarriors.item.EverfullFruitItem.setForTest(p, false);
+            var f = p.getFoodData();
+            f.setExhaustion(0F); p.causeFoodExhaustion(1F); float plain = f.getExhaustionLevel();
+            var fruit = new ItemStack(com.xenowarriors.item.ModItems.EVERFULL_FRUIT.get());
+            fruit.finishUsingItem(p.level(), p);
+            boolean has = com.xenowarriors.item.EverfullFruitItem.has(p);
+            f.setExhaustion(0F); p.causeFoodExhaustion(1F); float slow = f.getExhaustionLevel();
+            var again = p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND);
+            PackTests.check("everfull fruit: hunger drains 4x slower forever after eating one", has && Math.abs(plain - 1F) < 0.01F && Math.abs(slow - 0.25F) < 0.01F && fruit.isEmpty(),
+                    "plain " + plain + " after " + slow + " has " + has + " eaten " + fruit.isEmpty());
+            com.xenowarriors.item.EverfullFruitItem.setForTest(p, false);
+            f.setExhaustion(0F);
         }), 5));
     }
 }
