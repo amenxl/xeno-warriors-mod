@@ -508,6 +508,17 @@ final class PackDownTests {
         l.add(new Step(null, () -> { mc.options.hideGui = false; com.xenowarriors.client.PhoneScreen.openRequests(); }, 20));
         l.add(new Step("zane_requests", () -> PackTests.check("zane: the Requests app lists his crystal work",
                 mc.screen instanceof com.xenowarriors.client.PhoneScreen, String.valueOf(mc.screen)), 5));
+        l.add(new Step(null, () -> { com.xenowarriors.client.PhoneScreen.openSettings(); com.xenowarriors.client.PhoneScreen.change(com.xenowarriors.item.PhoneSettings.RINGTONE, 2);
+            com.xenowarriors.client.PhoneScreen.change(com.xenowarriors.item.PhoneSettings.WALLPAPER, 5); }, 20));
+        l.add(new Step("phone_settings", () -> PackTests.server(p -> PackTests.check("phone: Settings - ringtone and wallpaper kept on the server",
+                com.xenowarriors.item.PhoneSettings.get(p, com.xenowarriors.item.PhoneSettings.RINGTONE) == 2 && com.xenowarriors.item.PhoneSettings.get(p, com.xenowarriors.item.PhoneSettings.WALLPAPER) == 5,
+                java.util.Arrays.toString(com.xenowarriors.item.PhoneSettings.all(p)))), 5));
+        l.add(new Step(null, () -> {
+            boolean back = mc.screen != null && mc.screen.children().stream().anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals("<") && b.getX() < mc.screen.width / 2 - 60);
+            PackTests.check("phone: the apps have a back button", back, "");
+            com.xenowarriors.client.PhoneScreen.change(com.xenowarriors.item.PhoneSettings.RINGTONE, -2);
+            com.xenowarriors.client.PhoneScreen.change(com.xenowarriors.item.PhoneSettings.WALLPAPER, -5);
+        }, 10));
         l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> { for (var x : com.xenowarriors.bot.PartyBots.bots(p)) x.discard(); PackTests.clear(p); }); }, 10));
 
         // more ultimates for made characters (the later, the harder), and skill damage measured for the menu

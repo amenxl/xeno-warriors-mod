@@ -120,7 +120,9 @@ public final class BotItemRequests {
             open++; asked++;
             p.displayClientMessage(Component.literal("📋 " + b.label().getString() + " has a " + TIER[tier].toLowerCase() + " request for you (Phone > Requests)")
                     .withStyle(tier >= 2 ? ChatFormatting.GOLD : ChatFormatting.AQUA), false);
-            p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS, 0.6F, 1.4F);
+            if (com.xenowarriors.item.PhoneSettings.alerts(p) && com.xenowarriors.item.PhoneSettings.get(p, com.xenowarriors.item.PhoneSettings.VOLUME) > 0)   // (phone Settings: request alerts on, not silent - in your ringtone's sound)
+                p.playNotifySound(com.xenowarriors.item.PhoneSettings.TONES[com.xenowarriors.item.PhoneSettings.get(p, com.xenowarriors.item.PhoneSettings.RINGTONE)].sound(), SoundSource.PLAYERS,
+                        0.6F * (com.xenowarriors.item.PhoneSettings.VOLUME_MULT[com.xenowarriors.item.PhoneSettings.get(p, com.xenowarriors.item.PhoneSettings.VOLUME)]), 1.4F);
         }
     }
 

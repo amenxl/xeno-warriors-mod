@@ -25,6 +25,16 @@ public class PhoneScreen extends Screen {
     private boolean factions;
     /** The Requests app (null = not on it): what your bots are asking you for. */
     private com.xenowarriors.network.RequestsPacket requests;
+    /** The Settings app: wallpaper, ringtone, volume, alerts, clock, accent. */
+    private boolean settings;
+    /** A ringtone being previewed: ticks into it (-1: none). */
+    private int preview = -1;
+
+    /** (Tests too) opens the Settings app. */
+    public static void openSettings() { PhoneScreen s = new PhoneScreen(); s.settings = true; Minecraft.getInstance().setScreen(s); }
+
+    static int setting(int key) { return com.xenowarriors.item.PhoneSettings.CLIENT[key]; }
+    static int accent() { return com.xenowarriors.item.PhoneSettings.ACCENT_COLORS[Math.floorMod(setting(com.xenowarriors.item.PhoneSettings.ACCENT), com.xenowarriors.item.PhoneSettings.ACCENT_COLORS.length)]; }
 
     /** The server sent the Requests app: show it (or refresh it). */
     public static void showRequests(com.xenowarriors.network.RequestsPacket m) {
@@ -70,6 +80,10 @@ public class PhoneScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
+        if (team != null || factions || requests != null || settings)            // every app: a back arrow, top left, to the home screen
+            addRenderableWidget(Button.builder(Component.literal("<"), b -> minecraft.setScreen(new PhoneScreen()))
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Back"))).bounds(left() + 4, top() + 10, 14, 13).build());
+        if (settings) { initSettings(); return; }
         if (team != null) { initTeam(); return; }
         if (factions) { initFactions(); return; }
         if (requests != null) { initRequests(); return; }
@@ -92,6 +106,8 @@ public class PhoneScreen extends Screen {
         if (people.isEmpty()) addRenderableOnly((g, mx, my, pt) -> g.drawCenteredString(font, "Nobody else online", left() + W / 2, top() + 60, 0x9090A0));
         if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
         if (start + perPage < people.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 32, top() + 180, 20, 16).build());
+        addRenderableWidget(Button.builder(Component.literal("⚙"), b -> openSettings())
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Settings: wallpaper, ringtone, alerts, clock, colour"))).bounds(left() + W - 18, top() + 10, 14, 13).build());
         addRenderableWidget(Button.builder(Component.literal("📋 Requests"), b -> openRequests())
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("What your bots are asking you for - bring it and give it to them for bond")))
                 .bounds(x, top() + 159, W - 24, 16).build());
@@ -277,17 +293,120 @@ public class PhoneScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
         int x = left(), y = top();
-        g.fill(x - 4, y - 4, x + W + 4, y + H + 4, 0xFF101014);           // the phone's case
-        g.fill(x, y, x + W, y + H, 0xFF1A1E2C);                            // screen
+        g.fill(x - 5, y - 5, x + W + 5, y + H + 5, 0xFF2A2E38);           // the phone's case: a lighter rim...
+        g.fill(x - 4, y - 4, x + W + 4, y + H + 4, 0xFF101014);           // ...and the body
+        wallpaper(g, x, y);
+        g.fill(x, y, x + W, y + 10, 0x70000000);                           // the status bar: time, signal, battery
+        small(g, clock(), x + 5, y + 2, 0xFFFFFFFF, 40);
+        for (int i = 0; i < 4; i++) g.fill(x + W - 30 + i * 3, y + 7 - i * 2, x + W - 28 + i * 3, y + 8, 0xFFFFFFFF);
+        g.fill(x + W - 16, y + 3, x + W - 6, y + 8, 0xFFFFFFFF); g.fill(x + W - 15, y + 4, x + W - 7, y + 7, 0xFF000000); g.fill(x + W - 15, y + 4, x + W - 9, y + 7, 0xFF60E060); g.fill(x + W - 6, y + 4, x + W - 5, y + 7, 0xFFFFFFFF);
         g.fill(x + W / 2 - 14, y - 2, x + W / 2 + 14, y + 2, 0xFF050507);  // notch
-        g.drawCenteredString(font, team != null ? "Teammates" : factions ? "Factions" : requests != null ? "Requests" : "Contacts", x + W / 2, y + 12, 0xFFFFFF);
+        g.drawCenteredString(font, settings ? "Settings" : team != null ? "Teammates" : factions ? "Factions" : requests != null ? "Requests" : "Contacts", x + W / 2, y + 13, 0xFFFFFF);
+        g.fill(x + W / 2 - 20, y + 23, x + W / 2 + 20, y + 24, accent());  // (an accent line under the title)
+        if (settings) renderSettings(g);
         if (team != null) renderTeam(g);
         if (factions) renderFactions(g);
         if (requests != null) renderRequests(g);
-        g.fill(x + W / 2 - 18, y + H - 10, x + W / 2 + 18, y + H - 7, 0xFF404660);
+        g.fill(x + W / 2 - 18, y + H - 6, x + W / 2 + 18, y + H - 4, accent());   // (the home bar)
         super.render(g, mouseX, mouseY, partialTick);
     }
 
     @Override
     public boolean isPauseScreen() { return false; }
+
+    // ---------------------------------------------------------------- the look: wallpaper and the clock
+
+    private void wallpaper(GuiGraphics g, int x, int y) {
+        int w = Math.floorMod(setting(com.xenowarriors.item.PhoneSettings.WALLPAPER), com.xenowarriors.item.PhoneSettings.WALLPAPERS.length);
+        int[] c = com.xenowarriors.item.PhoneSettings.WALL_COLORS[w];
+        g.fillGradient(x, y, x + W, y + H, c[0], c[1]);
+        if (w == 5) {                                                          // Galaxy: stars
+            java.util.Random r = new java.util.Random(42);
+            long t = net.minecraft.Util.getMillis() / 400;
+            for (int i = 0; i < 40; i++) { int sx = x + r.nextInt(W), sy = y + r.nextInt(H); g.fill(sx, sy, sx + 1, sy + 1, (i + t) % 7 == 0 ? 0xFFFFFFC0 : 0x90FFFFFF); }
+        }
+        if (w == 8 && minecraft != null && minecraft.player != null) {          // your character's portrait, big and faded
+            var id = ClientCharacterData.getLocal().getId();
+            var rl = com.xenowarriors.XenoWarriors.id("textures/gui/hud/portrait_" + id + "_normal.png");
+            if (minecraft.getResourceManager().getResource(rl).isPresent()) {
+                com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                g.setColor(1F, 1F, 1F, 0.45F);
+                g.blit(rl, x + 5, y + 40, 0, 0, W - 10, W - 10, W - 10, W - 10);
+                g.setColor(1F, 1F, 1F, 1F);
+            }
+        }
+        g.fill(x, y, x + W, y + H, 0x40000000);                                // (kept dark enough to read over)
+    }
+
+    /** The game's time of day, as the phone shows it. */
+    private String clock() {
+        if (minecraft == null || minecraft.level == null) return "";
+        long d = minecraft.level.getDayTime() % 24000;
+        int h = (int) ((d / 1000 + 6) % 24), m = (int) (d % 1000 * 60 / 1000);
+        if (setting(com.xenowarriors.item.PhoneSettings.CLOCK) == 1) return String.format(java.util.Locale.ROOT, "%02d:%02d", h, m);
+        return String.format(java.util.Locale.ROOT, "%d:%02d %s", h % 12 == 0 ? 12 : h % 12, m, h < 12 ? "AM" : "PM");
+    }
+
+    // ---------------------------------------------------------------- Settings
+
+    private static final String[] SETTING_NAMES = {"Wallpaper", "Ringtone", "Ring volume", "Request alerts", "Clock", "Accent colour"};
+
+    private static String[] options(int key) {
+        return switch (key) {
+            case com.xenowarriors.item.PhoneSettings.WALLPAPER -> com.xenowarriors.item.PhoneSettings.WALLPAPERS;
+            case com.xenowarriors.item.PhoneSettings.RINGTONE -> java.util.Arrays.stream(com.xenowarriors.item.PhoneSettings.TONES).map(com.xenowarriors.item.PhoneSettings.Tone::name).toArray(String[]::new);
+            case com.xenowarriors.item.PhoneSettings.VOLUME -> com.xenowarriors.item.PhoneSettings.VOLUMES;
+            case com.xenowarriors.item.PhoneSettings.ALERTS -> com.xenowarriors.item.PhoneSettings.ONOFF;
+            case com.xenowarriors.item.PhoneSettings.CLOCK -> com.xenowarriors.item.PhoneSettings.CLOCKS;
+            default -> com.xenowarriors.item.PhoneSettings.ACCENTS;
+        };
+    }
+
+    /** (Tests too) steps a setting to its next / previous choice. */
+    public static void change(int key, int by) {
+        int n = com.xenowarriors.item.PhoneSettings.choices(key), v = Math.floorMod(setting(key) + by, n);
+        com.xenowarriors.item.PhoneSettings.CLIENT[key] = v;
+        ModNetwork.sendToServer(new com.xenowarriors.network.PhoneSettingsPacket(key, new int[]{v}));
+    }
+
+    private void initSettings() {
+        int x = left() + 10, bw = W - 20;
+        for (int k = 0; k < com.xenowarriors.item.PhoneSettings.COUNT; k++) {
+            final int key = k;
+            int yy = top() + 30 + k * 26;
+            addRenderableWidget(Button.builder(Component.literal("<"), b -> { change(key, -1); if (key == com.xenowarriors.item.PhoneSettings.RINGTONE) preview = 0; }).bounds(x, yy + 10, 14, 13).build());
+            addRenderableWidget(Button.builder(Component.literal(">"), b -> { change(key, 1); if (key == com.xenowarriors.item.PhoneSettings.RINGTONE) preview = 0; }).bounds(x + bw - 14, yy + 10, 14, 13).build());
+            if (key == com.xenowarriors.item.PhoneSettings.RINGTONE) addRenderableWidget(Button.builder(Component.literal("▶"), b -> preview = 0)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Play it"))).bounds(x + bw - 30, yy + 10, 14, 13).build());
+        }
+    }
+
+    private void renderSettings(GuiGraphics g) {
+        int x = left() + 10, bw = W - 20;
+        for (int k = 0; k < com.xenowarriors.item.PhoneSettings.COUNT; k++) {
+            int yy = top() + 30 + k * 26;
+            g.fill(x - 2, yy - 1, x + bw + 2, yy + 24, 0x50000000);
+            small(g, SETTING_NAMES[k], x + 1, yy + 2, 0xFFB0B8C8, bw);
+            String[] o = options(k);
+            String v = o[Math.floorMod(setting(k), o.length)];
+            int col = k == com.xenowarriors.item.PhoneSettings.ACCENT ? accent() : 0xFFFFFFFF;
+            int cx = x + (k == com.xenowarriors.item.PhoneSettings.RINGTONE ? (bw - 16) / 2 : bw / 2);
+            g.drawCenteredString(font, v, cx, yy + 13, col);
+        }
+        small(g, "Your ringtone is what people near you hear", x, top() + 30 + 6 * 26 + 2, 0xFF8890A0, bw);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (preview < 0 || minecraft == null || minecraft.player == null) return;
+        var tone = com.xenowarriors.item.PhoneSettings.TONES[Math.floorMod(setting(com.xenowarriors.item.PhoneSettings.RINGTONE), com.xenowarriors.item.PhoneSettings.TONES.length)];
+        float vol = com.xenowarriors.item.PhoneSettings.VOLUME_MULT[Math.floorMod(setting(com.xenowarriors.item.PhoneSettings.VOLUME), 4)];
+        if (preview % tone.speed() == 0) {
+            int n = preview / tone.speed();
+            if (n >= tone.notes().length) { preview = -1; return; }
+            if (tone.notes()[n] > 0 && vol > 0) minecraft.player.playSound(tone.sound(), 0.8F * vol, tone.notes()[n]);
+        }
+        preview++;
+    }
 }

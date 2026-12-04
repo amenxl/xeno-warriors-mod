@@ -586,6 +586,8 @@ public final class ModNetwork {
                 .encoder(DbSlotPacket::encode).decoder(DbSlotPacket::decode).consumerMainThread(DbSlotPacket::handle).add();
         CHANNEL.messageBuilder(SkillDamagePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)   // (how much your skills really hit for)
                 .encoder(SkillDamagePacket::encode).decoder(SkillDamagePacket::decode).consumerMainThread(SkillDamagePacket::handle).add();
+        CHANNEL.messageBuilder(PhoneSettingsPacket.class, id++)                // (the phone's Settings app: both ways)
+                .encoder(PhoneSettingsPacket::encode).decoder(PhoneSettingsPacket::decode).consumerMainThread(PhoneSettingsPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {
