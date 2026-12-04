@@ -61,6 +61,7 @@ public class XenoWarriors {
         com.xenowarriors.altar.ModAltar.init();
         com.xenowarriors.sky.ModTools.init();
         com.xenowarriors.corrupted.CorruptionBlocks.init();
+        com.xenowarriors.cake.PartyCakes.init();                                 // (the party cakes join the block and item lists)
         com.xenowarriors.sky.ModBlocks.BLOCKS.register(modBus);
         com.xenowarriors.home.HomeBlocks.BLOCK_ENTITIES.register(modBus);
         ModItems.ITEMS.register(modBus);

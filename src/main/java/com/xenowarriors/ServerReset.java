@@ -24,6 +24,7 @@ public final class ServerReset {
         run(com.xenowarriors.bot.PartyCrowd::serverReset);
         run(com.xenowarriors.party.SenzuRevive::serverReset);
         run(com.xenowarriors.compat.DmzBotFoes::serverReset);
+        run(com.xenowarriors.cake.BotCakes::serverReset);
         run(com.xenowarriors.bot.BotRps::serverReset);
         run(com.xenowarriors.you.YouAngel::serverReset);
         run(com.xenowarriors.you.BeatboxFans::serverReset);

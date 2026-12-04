@@ -1,0 +1,81 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "xenowarriors:block/cake/chocolate_side",
+    "top": "xenowarriors:block/cake/chocolate_top",
+    "bottom": "xenowarriors:block/cake/chocolate_bottom",
+    "side": "xenowarriors:block/cake/chocolate_side",
+    "inside": "xenowarriors:block/cake/chocolate_inner"
+  },
+  "elements": [
+    {
+      "from": [
+        14.933,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        8,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            14.933333333333334,
+            0,
+            16,
+            16
+          ],
+          "texture": "#bottom",
+          "cullface": "down"
+        },
+        "up": {
+          "uv": [
+            14.933333333333334,
+            0,
+            16,
+            16
+          ],
+          "texture": "#top"
+        },
+        "north": {
+          "uv": [
+            0,
+            8,
+            1.0666666666666664,
+            16
+          ],
+          "texture": "#side"
+        },
+        "south": {
+          "uv": [
+            14.933333333333334,
+            8,
+            16,
+            16
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ],
+          "texture": "#inside"
+        },
+        "east": {
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ],
+          "texture": "#side"
+        }
+      }
+    }
+  ]
+}

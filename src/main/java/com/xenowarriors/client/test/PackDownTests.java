@@ -180,6 +180,7 @@ final class PackDownTests {
         l.add(new Step("party_food", () -> PackTests.check("party: near the end the bots take the leftover food", com.xenowarriors.bot.PartyCrowd.grabbed > 0, "grabbed " + com.xenowarriors.bot.PartyCrowd.grabbed), 3));
         l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.bot.BotPartyTime.endForTest(p); PackTests.clear(p); }), 10));
         boolean[] darkOpen = {false};
+        int[] cake0 = {0};
         // Souls-like knights: a dark spot (under a roof, like the shade under Kami's Lookout) counts as dark, open sky at noon doesn't
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); p.serverLevel().setDayTime(6000);
@@ -336,6 +337,53 @@ final class PackDownTests {
                     m -> com.xenowarriors.faction.FactionBackup.ownerOf(m) != null)) m.discard();
             PackTests.clear(p);
         }), 5));
+        // party cakes: all of them in a row (a picture), a bite (food, buff, XP), a bot going for one, and big ones for big parties
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.teleportTo(p.getX(), p.getY(), p.getZ()); p.setYRot(0); p.setXRot(25);
+            var base = p.blockPosition().offset(-10, 0, 5);
+            var kinds = com.xenowarriors.cake.PartyCakes.KINDS;
+            for (int i = 0; i < kinds.size(); i++) {
+                var at = base.offset(i, 0, (i % 2) * 2);
+                p.serverLevel().setBlockAndUpdate(at, kinds.get(i).block().get().defaultBlockState()
+                        .setValue(com.xenowarriors.cake.PartyCakeBlock.BITES, i % 4 == 3 ? 4 : 0));
+            }
+            PackTests.log("cakes: " + kinds.size());
+        }), 20));
+        l.add(new Step(null, () -> { mc.options.hideGui = true; mc.options.setCameraType(CameraType.FIRST_PERSON); }, 10));
+        l.add(new Step("party_cakes", () -> {}, 3));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            mc.options.hideGui = false;
+            var at = p.blockPosition().offset(2, 0, -3);
+            var grand = com.xenowarriors.cake.PartyCakes.KINDS.stream().filter(k -> k.flavor() == com.xenowarriors.cake.PartyCakes.Flavor.CHOCOLATE && k.size() == com.xenowarriors.cake.PartyCakes.Size.LARGE).findFirst().orElseThrow();
+            p.serverLevel().setBlockAndUpdate(at, grand.block().get().defaultBlockState());
+            p.removeAllEffects(); p.getFoodData().setFoodLevel(10);
+            int lv0 = com.xenowarriors.stats.Stats.level(p, com.xenowarriors.stats.Stat.ATTACK);
+            boolean ate = com.xenowarriors.cake.PartyCakeBlock.eat(p.serverLevel(), at, p);
+            var st = p.serverLevel().getBlockState(at);
+            PackTests.check("cakes: a bite of a grand chocolate cake - food, Strength for 90 s, one bite of 15 gone",
+                    ate && p.getFoodData().getFoodLevel() == 12 && p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST)
+                            && p.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST).getDuration() > 85 * 20 && st.getValue(com.xenowarriors.cake.PartyCakeBlock.BITES) == 1,
+                    "ate " + ate + " food " + p.getFoodData().getFoodLevel() + " bites " + (st.hasProperty(com.xenowarriors.cake.PartyCakeBlock.BITES) ? st.getValue(com.xenowarriors.cake.PartyCakeBlock.BITES) : -1));
+            for (int i = 0; i < 14; i++) com.xenowarriors.cake.PartyCakeBlock.eat(p.serverLevel(), at, p);
+            PackTests.check("cakes: 15 bites and it's gone", p.serverLevel().getBlockState(at).isAir(), String.valueOf(p.serverLevel().getBlockState(at)));
+            // a bot goes for a cake set down nearby
+            p.serverLevel().setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.CAKE.defaultBlockState());
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
+            if (b != null) b.moveTo(p.getX() - 3, p.getY(), p.getZ() - 1, 0, 0);
+            com.xenowarriors.cake.BotCakes.always = true;
+            cake0[0] = com.xenowarriors.cake.BotCakes.botBites;
+            // big parties: big cakes
+            var r = new java.util.Random(7); int bigSmall = 0, bigLarge = 0;
+            for (int i = 0; i < 400; i++) { if (com.xenowarriors.cake.PartyCakes.forParty(2, r).size() != com.xenowarriors.cake.PartyCakes.Size.SMALL) bigSmall++;
+                if (com.xenowarriors.cake.PartyCakes.forParty(12, r).size() != com.xenowarriors.cake.PartyCakes.Size.SMALL) bigLarge++; }
+            PackTests.check("cakes: a bigger party gets more big cakes", bigLarge > bigSmall + 150, "2 guests " + bigSmall + "/400 big, 12 guests " + bigLarge + "/400");
+        }), 160));
+        l.add(new Step("cake_bot", () -> PackTests.server(p -> {
+            com.xenowarriors.cake.BotCakes.always = false;
+            PackTests.check("cakes: a bot wanders over and takes a bite", com.xenowarriors.cake.BotCakes.botBites > cake0[0], "bites " + (com.xenowarriors.cake.BotCakes.botBites - cake0[0]));
+            PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        }), 3));
         // Ultima's Aniri outfit (the flashbacks), front and back, out of battle mode and in it
         l.add(new Step(null, () -> UiTest.character(CharacterType.ULTIMA), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setYRot(0); p.setXRot(10);

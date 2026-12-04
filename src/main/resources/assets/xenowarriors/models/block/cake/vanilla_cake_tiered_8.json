@@ -1,0 +1,149 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "xenowarriors:block/cake/vanilla_side",
+    "top": "xenowarriors:block/cake/vanilla_top",
+    "bottom": "xenowarriors:block/cake/vanilla_bottom",
+    "side": "xenowarriors:block/cake/vanilla_side",
+    "inside": "xenowarriors:block/cake/vanilla_inner"
+  },
+  "elements": [
+    {
+      "from": [
+        11.636,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        8,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            11.636363636363637,
+            0,
+            16,
+            16
+          ],
+          "texture": "#bottom",
+          "cullface": "down"
+        },
+        "up": {
+          "uv": [
+            11.636363636363637,
+            0,
+            16,
+            16
+          ],
+          "texture": "#top"
+        },
+        "north": {
+          "uv": [
+            0,
+            8,
+            4.363636363636363,
+            16
+          ],
+          "texture": "#side"
+        },
+        "south": {
+          "uv": [
+            11.636363636363637,
+            8,
+            16,
+            16
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ],
+          "texture": "#inside"
+        },
+        "east": {
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ],
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        11.636,
+        8,
+        3
+      ],
+      "to": [
+        13,
+        14,
+        13
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            11.636363636363637,
+            3,
+            13,
+            13
+          ],
+          "texture": "#bottom"
+        },
+        "up": {
+          "uv": [
+            11.636363636363637,
+            3,
+            13,
+            13
+          ],
+          "texture": "#top"
+        },
+        "north": {
+          "uv": [
+            3,
+            8,
+            4.363636363636363,
+            14
+          ],
+          "texture": "#side"
+        },
+        "south": {
+          "uv": [
+            11.636363636363637,
+            8,
+            13,
+            14
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            3,
+            8,
+            13,
+            14
+          ],
+          "texture": "#inside"
+        },
+        "east": {
+          "uv": [
+            3,
+            8,
+            13,
+            14
+          ],
+          "texture": "#side"
+        }
+      }
+    }
+  ]
+}

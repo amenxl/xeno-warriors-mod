@@ -1,0 +1,81 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "xenowarriors:block/cake/strawberry_side",
+    "top": "xenowarriors:block/cake/strawberry_top",
+    "bottom": "xenowarriors:block/cake/strawberry_bottom",
+    "side": "xenowarriors:block/cake/strawberry_side",
+    "inside": "xenowarriors:block/cake/strawberry_inner"
+  },
+  "elements": [
+    {
+      "from": [
+        13.091,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        8,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            13.090909090909092,
+            0,
+            16,
+            16
+          ],
+          "texture": "#bottom",
+          "cullface": "down"
+        },
+        "up": {
+          "uv": [
+            13.090909090909092,
+            0,
+            16,
+            16
+          ],
+          "texture": "#top"
+        },
+        "north": {
+          "uv": [
+            0,
+            8,
+            2.9090909090909083,
+            16
+          ],
+          "texture": "#side"
+        },
+        "south": {
+          "uv": [
+            13.090909090909092,
+            8,
+            16,
+            16
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ],
+          "texture": "#inside"
+        },
+        "east": {
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ],
+          "texture": "#side"
+        }
+      }
+    }
+  ]
+}

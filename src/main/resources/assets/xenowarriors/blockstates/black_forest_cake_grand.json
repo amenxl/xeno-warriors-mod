@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "bites=0": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_0"
+    },
+    "bites=1": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_1"
+    },
+    "bites=2": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_2"
+    },
+    "bites=3": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_3"
+    },
+    "bites=4": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_4"
+    },
+    "bites=5": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_5"
+    },
+    "bites=6": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_6"
+    },
+    "bites=7": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_7"
+    },
+    "bites=8": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_8"
+    },
+    "bites=9": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_9"
+    },
+    "bites=10": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_10"
+    },
+    "bites=11": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_11"
+    },
+    "bites=12": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_12"
+    },
+    "bites=13": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_13"
+    },
+    "bites=14": {
+      "model": "xenowarriors:block/cake/black_forest_cake_grand_14"
+    }
+  }
+}

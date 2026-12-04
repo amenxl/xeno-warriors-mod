@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "bites=0": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_0"
+    },
+    "bites=1": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_1"
+    },
+    "bites=2": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_2"
+    },
+    "bites=3": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_3"
+    },
+    "bites=4": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_4"
+    },
+    "bites=5": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_5"
+    },
+    "bites=6": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_6"
+    },
+    "bites=7": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_7"
+    },
+    "bites=8": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_8"
+    },
+    "bites=9": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_9"
+    },
+    "bites=10": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_10"
+    },
+    "bites=11": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_10"
+    },
+    "bites=12": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_10"
+    },
+    "bites=13": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_10"
+    },
+    "bites=14": {
+      "model": "xenowarriors:block/cake/chocolate_cake_tiered_10"
+    }
+  }
+}

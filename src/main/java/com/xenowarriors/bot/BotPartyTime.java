@@ -152,7 +152,13 @@ public final class BotPartyTime {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
                     BlockPos p = pt.center.offset(dx, 0, dz);
                     if (!l.getBlockState(p).isAir() || !l.getBlockState(p.below()).isFaceSturdy(l, p.below(), net.minecraft.core.Direction.UP)) continue;
-                    if (pt.cakes.size() < nCakes && (ring == 1 || (dx + dz) % 2 == 0)) { l.setBlockAndUpdate(p, Blocks.CAKE.defaultBlockState()); pt.cakes.add(p); }
+                    if (pt.cakes.size() < nCakes && (ring == 1 || (dx + dz) % 2 == 0)) {   // (a party cake: a bigger party, a better chance of a big one)
+                        var kind = com.xenowarriors.cake.PartyCakes.forParty(first0.size() + 1, RNG);
+                        if (kind.size() == com.xenowarriors.cake.PartyCakes.Size.LARGE && !l.getBlockState(p.above()).isAir())
+                            kind = com.xenowarriors.cake.PartyCakes.of(com.xenowarriors.cake.PartyCakes.Size.SMALL).get(RNG.nextInt(com.xenowarriors.cake.PartyCakes.of(com.xenowarriors.cake.PartyCakes.Size.SMALL).size()));
+                        l.setBlockAndUpdate(p, kind.block().get().defaultBlockState()); pt.cakes.add(p);
+                        if (kind.size() != com.xenowarriors.cake.PartyCakes.Size.SMALL) bigCakes++;
+                    }
                     else if (pt.barrels.size() < nBarrels && ring >= 2) { l.setBlockAndUpdate(p, Blocks.BARREL.defaultBlockState()); fillBarrel(l, p, avgBond(o, first0), pt.barrels.size()); pt.barrels.add(p); }
                 }
             cakesSet += pt.cakes.size(); barrelsSet += pt.barrels.size();
@@ -363,7 +369,8 @@ public final class BotPartyTime {
     /** How long you have to beat the party crashers. */
     public static final int CRASH_TIME = 20 * 60;
     /** (Tests) cakes and barrels set out; crashes, crashes beaten. */
-    public static int cakesSet, barrelsSet, crashes, crashesBeaten;
+    public static int cakesSet, barrelsSet, crashes, crashesBeaten, bigCakes;
+    private static final java.util.Random RNG = new java.util.Random();
 
     /** One cake, and another for every two more guests (up to 6). */
     public static int cakesFor(int guests) { return Math.max(1, Math.min(6, 1 + (guests - 1) / 2)); }
@@ -518,7 +525,7 @@ public final class BotPartyTime {
         BotRps.partyEnded(o);
         BotPartyGames.partyEnded(o);
         ServerLevel l = o.serverLevel();
-        for (BlockPos c : pt.cakes) if (l.getBlockState(c).is(Blocks.CAKE)) l.removeBlock(c, false);
+        for (BlockPos c : pt.cakes) if (com.xenowarriors.cake.PartyCakeBlock.isCake(l.getBlockState(c))) l.removeBlock(c, false);
         for (BlockPos b : pt.barrels) if (l.getBlockState(b).is(Blocks.BARREL)) {           // (what's left in the barrels is yours: it pops out)
             if (l.getBlockEntity(b) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity be) { be.setCustomName(null); net.minecraft.world.Containers.dropContents(l, b, be); }
             l.removeBlock(b, false);
