@@ -411,7 +411,7 @@ public final class Journey {
             m.back = new Back(p.level().dimension(), p.position(), p.getYRot());
             m.original = ModCapabilities.getType(p);
             m.originalSlot = p.getCapability(ModCapabilities.PLAYER_CHARACTER).map(d -> d.youSlot).orElse(0);
-            p.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> { for (String k : m.picks) if (own(k)) m.own.put(k, d.youSlots[slotOf(k)].copy()); });   // (as they are now)
+            p.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> { for (String pk : m.picks) if (own(pk)) m.own.put(pk, d.youSlots[slotOf(pk)].copy()); });   // (as they are now)
             m.mode = p.gameMode.getGameModeForPlayer();
             m.ready = false;
             setBack(p, m);
