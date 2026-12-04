@@ -426,5 +426,47 @@ final class PackDownTests {
         l.add(new Step(null, () -> PackTests.server(p -> { p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.outfit = 0);
             com.xenowarriors.character.CharacterManager.syncToTrackingAndSelf(p); }), 5));
         l.add(new Step(null, () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; }, 3));
+
+        // bots spend their own APL, and use what they have
+        final com.xenowarriors.bot.PartyBotEntity[] ab = new com.xenowarriors.bot.PartyBotEntity[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            for (var x : com.xenowarriors.bot.PartyBots.bots(p)) x.discard();
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
+            ab[0] = b;
+            if (b == null) { PackTests.check("apl bot: spawned", false, ""); return; }
+            for (var a : com.xenowarriors.apl.Apl.Ability.values()) com.xenowarriors.apl.Apl.setForTest(p, b.charKey(), a, 0);
+            com.xenowarriors.apl.Apl.testEarned = 30;
+            var got = com.xenowarriors.apl.Apl.botSpend(b);
+            PackTests.check("apl bot: spends 30 APL on the useful ones first, spread out", got.equals(List.of("Second Wind 1", "Steady Feet 1", "Revive Range 1", "Quick Reviver 1"))
+                    && com.xenowarriors.apl.Apl.availableFor(p, b.charKey()) == 2, got + " left " + com.xenowarriors.apl.Apl.availableFor(p, b.charKey()));
+            com.xenowarriors.apl.Apl.testEarned = 100000;
+            com.xenowarriors.apl.Apl.botSpend(b);
+            boolean all = true;
+            for (var a : com.xenowarriors.apl.Apl.Ability.values()) all &= com.xenowarriors.apl.Apl.rankOf(b, a) == a.max();
+            PackTests.check("apl bot: with plenty of APL, every ability at its top rank", all, "");
+            com.xenowarriors.apl.Apl.testEarned = 0;
+            for (var a : com.xenowarriors.apl.Apl.Ability.values()) com.xenowarriors.apl.Apl.setForTest(p, b.charKey(), a, 0);
+            com.xenowarriors.apl.Apl.setForTest(p, b.charKey(), com.xenowarriors.apl.Apl.Ability.SECOND_WIND, 1);
+            com.xenowarriors.apl.Apl.setForTest(p, b.charKey(), com.xenowarriors.apl.Apl.Ability.CRAWL, 2);
+            b.moveTo(p.getX() + 8, p.getY(), p.getZ(), 0F, 0F);
+            b.die(p.damageSources().generic());
+            PackTests.check("apl bot: down", b.downed(), "");
+        }), 20));
+        final double[] ad = new double[1];
+        l.add(new Step(null, () -> PackTests.server(p -> { if (ab[0] != null) ad[0] = ab[0].distanceTo(p); }), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var b = ab[0];
+            if (b == null) return;
+            PackTests.check("apl bot: Crawl - crawled toward you while down", b.distanceTo(p) < ad[0] - 0.5 || !b.downed(), PackTests.f(ad[0]) + " -> " + PackTests.f(b.distanceTo(p)));
+        }), 70));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var b = ab[0];
+            if (b == null) return;
+            PackTests.check("apl bot: Second Wind - up by itself after 5 s", !b.downed() && b.getHealth() >= b.getMaxHealth() * 0.24F, "downed " + b.downed() + " hp " + b.getHealth() + " winds " + com.xenowarriors.apl.Apl.botWinds);
+            com.xenowarriors.apl.Apl.testEarned = -1;
+            for (var a : com.xenowarriors.apl.Apl.Ability.values()) com.xenowarriors.apl.Apl.setForTest(p, b.charKey(), a, 0);
+            b.discard();
+        }), 5));
     }
 }

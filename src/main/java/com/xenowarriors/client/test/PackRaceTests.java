@@ -102,8 +102,10 @@ final class PackRaceTests {
         // a Rebringer you make: no Skylander element; blood from a bonded bot
         PartyBotEntity[] garry = {null};
         l.add(new Step(null, () -> PackTests.server(p -> {
-            YouSlot bad = make(p, 5, "Echo", Race.REBRINGER, Element.WIND);
+            YouSlot bad = make(p, 5, "Echo", Race.REBRINGER, Element.CRYSTAL);
             PackTests.check("race rebringer: can't be made with a Skylander element", !bad.exists(), "made " + bad.exists());
+            YouSlot windy = make(p, 5, "Echo", Race.REBRINGER, Element.WIND);
+            PackTests.check("race rebringer: can be made with Wind", windy.exists(), "made " + windy.exists());
             YouSlot s = make(p, 5, "Echo", Race.REBRINGER, Element.FIRE);
             PackTests.check("race rebringer: made with Fire", s.exists() && Race.of(p) == Race.REBRINGER, "race " + Race.of(p));
             p.getPersistentData().remove("xw_bot_rejoin_garry");

@@ -335,6 +335,31 @@ public final class HealingPods {
         return true;
     }
 
+    /**
+     * A bot's Pod Recall (only with the ability - range by its rank): going down near a free pod, it's sent into it to
+     * heal instead. Not on a Journey, or while you're in one of the modes that handle their own knock-outs.
+     */
+    public static boolean recallBot(com.xenowarriors.bot.PartyBotEntity b) {
+        int rank = com.xenowarriors.apl.Apl.rankOf(b, com.xenowarriors.apl.Apl.Ability.POD_RECALL);
+        ServerPlayer o = b.owner();
+        if (rank <= 0 || b.journey() || !(b.level() instanceof ServerLevel l) || inPod(b)) return false;
+        if (o != null && (com.xenowarriors.story.StoryRun.inRun(o) || ArenaLock.sealed(o) || com.xenowarriors.mikiko.HekubladeRealm.inRealm(o)
+                || com.xenowarriors.ka.Clashes.inClash(o) || com.xenowarriors.vr.Vr.inVr(o) || com.xenowarriors.journey.Journey.inRun(o))) return false;
+        if (com.xenowarriors.vr.Vr.is(l) || com.xenowarriors.tower.Tower.is(l)) return false;
+        int r = com.xenowarriors.apl.Apl.POD_RECALL_RANGE[Math.min(com.xenowarriors.apl.Apl.POD_RECALL_RANGE.length - 1, rank)];
+        BlockPos pod = nearestFree(l, b, r, Math.max(8, r / 2));
+        if (pod == null) return false;
+        b.setHealth(Math.max(1F, b.getHealth()));
+        b.clearFire();
+        b.removeEffect(MobEffects.WITHER); b.removeEffect(MobEffects.POISON);
+        b.fallDistance = 0;
+        l.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, b.getX(), b.getY() + 1, b.getZ(), 20, 0.4, 0.8, 0.4, 0.05);
+        if (start(l, pod, b, 0, null) != null) return false;
+        l.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, pod.getX() + 0.5, pod.getY() + 1, pod.getZ() + 0.5, 20, 0.4, 0.8, 0.4, 0.05);
+        com.xenowarriors.apl.Apl.botRecalls++;
+        return true;
+    }
+
     // ------------------------------------------------------------------------------------------------ bots and NPCs
 
     /** Party bots and the mod's human NPCs learn to go to a pod when they're low. */

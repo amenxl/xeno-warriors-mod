@@ -36,6 +36,17 @@ public final class HealthOrbs {
         if (dead.getPersistentData().getBoolean("xw_journey") || dead.getTags().contains("xw_journey")) return;   // (nothing heals you on a Journey: an orb there would only be wasted)
         ServerPlayer credit = com.xenowarriors.collection.Collection.credit(event.getSource().getEntity());
         if (credit == null) return;
+        var bot = com.xenowarriors.bot.PartyBots.botOf(event.getSource().getEntity());
+        if (bot != null) {                                                     // a bot's kill: its own Orb Luck, Orb Magnet and Karma Orbs
+            int bl = com.xenowarriors.apl.Apl.rankOf(bot, com.xenowarriors.apl.Apl.Ability.ORB_LUCK);
+            if (l.random.nextFloat() >= (testChance >= 0 ? testChance : com.xenowarriors.apl.Apl.Ability.ORB_CHANCE[Math.min(bl, 3)])) return;
+            HealthOrbEntity orb = drop(l, dead);
+            if (orb == null) return;
+            int bm = com.xenowarriors.apl.Apl.rankOf(bot, com.xenowarriors.apl.Apl.Ability.ORB_MAGNET);
+            orb.setOwner(bot.getUUID(), com.xenowarriors.apl.Apl.Ability.MAGNET_RANGE[Math.min(bm, 2)]);
+            if (com.xenowarriors.apl.Apl.rankOf(bot, com.xenowarriors.apl.Apl.Ability.KARMA_ORBS) > 0) orb.setKarma(true);
+            return;
+        }
         int luck = com.xenowarriors.apl.Apl.rank(credit, com.xenowarriors.apl.Apl.Ability.ORB_LUCK);
         float chance = testChance >= 0 ? testChance : com.xenowarriors.apl.Apl.Ability.ORB_CHANCE[Math.min(luck, 3)];   // (Orb Luck: more often)
         if (l.random.nextFloat() >= chance) return;

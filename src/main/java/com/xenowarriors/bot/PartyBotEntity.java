@@ -1169,6 +1169,8 @@ public class PartyBotEntity extends PathfinderMob {
         if (pendingHp >= 0 && tickCount > 200) pendingHp = -1;                  // (what didn't come back by now stays as it is)
         if (downed()) {
             if (++downedTicks > PartyBots.BLEED_OUT) { PartyBots.bleedOut(this); return; }
+            if (com.xenowarriors.apl.Apl.botSecondWind(this, downedTicks)) return;   // (its Second Wind: up by itself)
+            com.xenowarriors.apl.Apl.botCrawl(this);                           // (its Crawl: toward you, to be revived)
             if (tickCount % 10 == 0) ((ServerLevel) level()).sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR, getX(), getY() + 0.5, getZ(), 1, .3, .1, .3, 0);
             if (!journey()) com.xenowarriors.party.ReviveCircle.tickBot(this);
             if (isInWater()) {                                                  // down in water: floats up and stays at the top
@@ -1357,6 +1359,7 @@ public class PartyBotEntity extends PathfinderMob {
             if (sparring() && sparFoe != null) { PartyBotEntity f = level() instanceof ServerLevel sl && sl.getEntity(sparFoe) instanceof PartyBotEntity pf ? pf : null; BotSpar.endBots(this, f, f, owner(), "won"); return; }
             if (sparring()) { PartyBots.sparOver(this, false); return; }
             if (com.xenowarriors.party.SenzuRevive.tryBot(this)) return;       // (a Senzu Bean in its bag: eats it and jumps back up)
+            if (com.xenowarriors.gov.HealingPods.recallBot(this)) return;       // (its Pod Recall: a free healing pod nearby takes it instead)
             entityData.set(DOWNED, true);
             downedTicks = 0;
             setTarget(null);
@@ -1388,6 +1391,11 @@ public class PartyBotEntity extends PathfinderMob {
 
     /** (Tests) saved health still waiting to be given back. */
     public float pendingHpForTest() { return pendingHp; }
+
+    /** Up again by itself (Second Wind): with this much health, no revive shockwave. */
+    public void getUpBySelf(float hp) {
+        entityData.set(DOWNED, false); setHealth(Math.max(4F, hp)); downedTicks = 0; com.xenowarriors.party.ReviveCircle.forget(getUUID());
+    }
 
     public void revive() {
         entityData.set(DOWNED, false); setHealth(getMaxHealth() * 0.4F); downedTicks = 0; com.xenowarriors.party.ReviveCircle.forget(getUUID());

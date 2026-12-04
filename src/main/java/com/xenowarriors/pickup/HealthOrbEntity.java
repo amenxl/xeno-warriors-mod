@@ -62,6 +62,7 @@ public class HealthOrbEntity extends Entity {
     /** Who could take this one: a Karma orb only players short of Karma; a health orb anyone hurt (see the static one). */
     private boolean takes(Entity e) {
         if (!karma()) return collector(e);
+        if (e instanceof PartyBotEntity b) return b.isAlive() && !b.downed() && b.karma < 100F;   // (bots have Karma for their skills too)
         if (!(e instanceof net.minecraft.server.level.ServerPlayer p) || !p.isAlive() || p.isSpectator() || p instanceof net.minecraftforge.common.util.FakePlayer) return false;
         return p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).map(d -> d.getKarma() < d.karmaMax).orElse(false);
     }
@@ -82,7 +83,8 @@ public class HealthOrbEntity extends Entity {
         }
         if (tickCount > LIFE) { discard(); return; }
         // Orb Magnet: straight to whoever beat the enemy, from further away
-        net.minecraft.world.entity.player.Player o = owner != null && magnet > 0 ? level().getPlayerByUUID(owner) : null;
+        LivingEntity o = owner == null || magnet <= 0 ? null : level().getPlayerByUUID(owner) != null ? level().getPlayerByUUID(owner)
+                : level() instanceof ServerLevel sl && sl.getEntity(owner) instanceof PartyBotEntity pb ? pb : null;   // (a bot's kill: to the bot)
         LivingEntity mine = o != null && o.level() == level() && o.distanceToSqr(this) < magnet * magnet && takes(o) ? o : null;
         double range = mine != null ? magnet : PULL_RANGE;
         if (mine != null) { if (follow != mine) magnetized++; follow = mine; seek = 10; }
@@ -126,6 +128,12 @@ public class HealthOrbEntity extends Entity {
                 l.sendParticles(ParticleTypes.GLOW, who.getX(), who.getY() + who.getBbHeight() * 0.8, who.getZ(), 6, 0.3, 0.3, 0.3, 0.02);
                 l.playSound(null, who.getX(), who.getY(), who.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.6F, 1.4F + random.nextFloat() * 0.2F);
             }
+            karmaTaken++;
+            discard();
+            return;
+        }
+        if (karma() && who instanceof PartyBotEntity b) {
+            b.karma = Math.min(100F, b.karma + 100F * KARMA_FRACTION);
             karmaTaken++;
             discard();
             return;

@@ -25,6 +25,9 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Ability Points (APL): one for every Character Level a character has gained, each character its own. Spent in
  * Character Customization > Abilities on abilities with ranks (each rank costs more); a reset gives them all back for
@@ -394,4 +397,106 @@ public final class Apl {
 
     /** (Tests) */
     public static int bought, bubbles, blocked, steadied, winds, potions, eaten;
+
+    // ------------------------------------------------------------------ bots spend their own APL
+
+    /**
+     * What a bot buys first: the ones that keep it (and you) in the fight, then the orb ones, then the rest. Auto Eat,
+     * Auto Potion, Auto Boost and Auto Karma Potion come last - a bot already eats, drinks and uses boosts by itself.
+     */
+    public static final Ability[] BOT_ORDER = {Ability.SECOND_WIND, Ability.STEADY_FEET, Ability.REVIVE_RANGE, Ability.QUICK_REVIVER, Ability.REVIVE_BUBBLE,
+            Ability.ORB_LUCK, Ability.CRAWL, Ability.POD_RECALL, Ability.ORB_MAGNET, Ability.KARMA_ORBS,
+            Ability.AUTO_POTION, Ability.AUTO_EAT, Ability.AUTO_BOOST, Ability.AUTO_KARMA};
+
+    /** APL that character has to spend (its level, less what's been spent on it). */
+    public static int availableFor(ServerPlayer owner, String charKey) {
+        int earned = testEarned >= 0 ? testEarned : Math.max(0, com.xenowarriors.bot.PartyBots.levelFor(owner, charKey) - 1);
+        CompoundTag d = data(owner, charKey, false);
+        int s = 0;
+        for (Ability a : Ability.values()) s += a.spentTo(Math.min(a.max(), d.getInt(a.id)));
+        return Math.max(0, earned - s);
+    }
+
+    /**
+     * A bot spends its character's unspent APL on its own: one rank at a time, round after round down {@link #BOT_ORDER}
+     * (so it spreads them over the useful ones before topping any one off) - with enough APL it ends up with every
+     * ability at its top rank. Not while you're playing that character yourself (those are yours to pick). Returns
+     * what it bought.
+     */
+    public static List<String> botSpend(PartyBotEntity b) {
+        List<String> got = new ArrayList<>();
+        ServerPlayer o = b.owner();
+        if (o == null || b.charKey() == null || b.charKey().equals(key(o))) return got;
+        int left = availableFor(o, b.charKey());
+        boolean any = true;
+        while (any && left > 0) {
+            any = false;
+            for (Ability a : BOT_ORDER) {
+                CompoundTag d = data(o, b.charKey(), false);
+                int r = Math.min(a.max(), d.getInt(a.id));
+                if (r >= a.max() || a.costs[r] > left) continue;
+                data(o, b.charKey(), true).putInt(a.id, r + 1);
+                left -= a.costs[r];
+                got.add(a.title + " " + (r + 1));
+                botBought++;
+                any = true;
+            }
+        }
+        if (!got.isEmpty()) com.xenowarriors.compat.DmzNews.bot(o, b, "Abilities", Component.empty().append(b.character().getDisplayName())
+                .append(" spent its APL: " + String.join(", ", got)).withStyle(ChatFormatting.AQUA));
+        return got;
+    }
+
+    /** (Tests) the APL a character has earned, in place of its level (-1: its level). */
+    public static int testEarned = -1;
+    /** (Tests) a rank for one of the owner's characters. */
+    public static void setForTest(Player owner, String charKey, Ability a, int rank) { data(owner, charKey, true).putInt(a.id, rank); }
+
+    /** (Tests) ranks bots bought; Second Winds, crawls and pod recalls they used. */
+    public static int botBought, botWinds, botCrawled, botRecalls;
+
+    @SubscribeEvent
+    public static void onBotTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent e) {
+        if (!(e.getEntity() instanceof PartyBotEntity b) || b.level().isClientSide || b.tickCount % 200 != 37 || b.journey()) return;
+        botSpend(b);
+    }
+
+    private static final String BOT_WIND = "xw_second_wind_at";
+
+    /** Second Wind (a bot's): 5 seconds down, it gets up by itself if it's off cooldown. Returns true if it did. */
+    public static boolean botSecondWind(PartyBotEntity b, int downedTicks) {
+        if (downedTicks < 100) return false;
+        int r = rankOf(b, Ability.SECOND_WIND);
+        if (r <= 0) return false;
+        long cd = new long[]{10, 7, 5}[r - 1] * 60 * 20, now = b.level().getGameTime();
+        long last = b.getPersistentData().getLong(BOT_WIND);
+        if (last != 0 && now - last < cd && now >= last) return false;
+        b.getPersistentData().putLong(BOT_WIND, now);
+        b.getUpBySelf(b.getMaxHealth() * new float[]{0.25F, 0.4F, 0.6F}[r - 1]);
+        b.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 2, false, true));
+        if (b.level() instanceof ServerLevel l) l.sendParticles(ParticleTypes.CLOUD, b.getX(), b.getY() + 0.5, b.getZ(), 30, 0.5, 0.3, 0.5, 0.08);
+        b.level().playSound(null, b.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 0.6F, 1.4F);
+        botWinds++;
+        return true;
+    }
+
+    /**
+     * Crawl (a bot's): down, it crawls along the ground toward you (or whoever's nearest of the party) so you can
+     * revive it - at a quarter / 40% of walking speed. Never off an edge or into a drop.
+     */
+    public static void botCrawl(PartyBotEntity b) {
+        int r = rankOf(b, Ability.CRAWL);
+        ServerPlayer o = b.owner();
+        if (r <= 0 || o == null || o.level() != b.level() || !b.onGround() || b.isInWater()) return;
+        double d = o.distanceTo(b);
+        if (d < 2.0 || d > 32) return;
+        net.minecraft.world.phys.Vec3 dir = o.position().subtract(b.position()).multiply(1, 0, 1).normalize();
+        double speed = 0.215 * (r >= 2 ? 0.4 : 0.25);
+        net.minecraft.core.BlockPos ahead = net.minecraft.core.BlockPos.containing(b.getX() + dir.x * 0.8, b.getY() - 0.5, b.getZ() + dir.z * 0.8);
+        if (b.level().getBlockState(ahead).getCollisionShape(b.level(), ahead).isEmpty()
+                && b.level().getBlockState(ahead.below()).getCollisionShape(b.level(), ahead.below()).isEmpty()) return;   // (a drop ahead: stays put)
+        b.setDeltaMovement(dir.x * speed, b.getDeltaMovement().y, dir.z * speed);
+        b.setYRot((float) (Math.atan2(dir.z, dir.x) * 180 / Math.PI) - 90F); b.yBodyRot = b.getYRot();
+        botCrawled++;
+    }
 }
