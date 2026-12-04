@@ -378,6 +378,7 @@ public final class Journey {
             ServerPlayer p = server.getPlayerList().getPlayer(m.id);
             String why = p == null ? m.name + " isn't online"
                     : m.picks.size() != r.cap() ? m.name + " needs to pick " + r.cap() + " characters"
+                    : m.picks.stream().anyMatch(k -> own(k) && !ownSlots(p).contains(slotOf(k))) ? m.name + " picked one of their own characters that isn't there any more"
                     : !m.ready && !m.id.equals(r.host) ? m.name + " isn't ready"
                     : p.isCreative() || p.isSpectator() ? m.name + " needs to be in Survival or Adventure mode"
                     : com.xenowarriors.party.Duels.isKnockedOut(p) ? m.name + " is down"
@@ -410,6 +411,7 @@ public final class Journey {
             m.back = new Back(p.level().dimension(), p.position(), p.getYRot());
             m.original = ModCapabilities.getType(p);
             m.originalSlot = p.getCapability(ModCapabilities.PLAYER_CHARACTER).map(d -> d.youSlot).orElse(0);
+            p.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> { for (String k : m.picks) if (own(k)) m.own.put(k, d.youSlots[slotOf(k)].copy()); });   // (as they are now)
             m.mode = p.gameMode.getGameModeForPlayer();
             m.ready = false;
             setBack(p, m);
