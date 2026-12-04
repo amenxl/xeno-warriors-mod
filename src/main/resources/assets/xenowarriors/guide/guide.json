@@ -78,6 +78,10 @@
         {
           "title": "Guns and the middle click skill",
           "text": "With a gun in either hand, right click aims and left click shoots - the middle click skill doesn't go off. Put the gun away (or switch hands) to use it again. Bots holding a gun don't use theirs either."
+        },
+        {
+          "title": "Skill damage and DPS",
+          "text": "Every skill and ultimate's card (Character Customization > Skills - hover over it) says how much damage it does and its DPS.\n- Once you've used it: what it really did for you - the average of your uses that hit something, the last one, and your best. Every hit it lands is counted (its later steps too), with everything that changes it: ability tiers, DragonMineZ scaling, race bonuses, the enemy's armor.\n- Before that: the damage it's built to do to one target, before bonuses (the element skills and made characters' ultimates say it; others show 'use it to measure').\n- DPS: the damage of a use spread over its cooldown.\n- Kept per character."
         }
       ]
     },
@@ -315,6 +319,10 @@
         {
           "title": "Element skills: Nova, Eruption, Mantle",
           "text": "Your own characters have three more skills of their element, on top of Element Bolt, Element Wave and the Storm ultimate. Every element has them (pick them in Character Customization > Skills).\n- Element Nova (Lv 20): a ring of your element bursts out from you, 7 blocks - damage, and your element's touch on everyone caught.\n- Element Eruption (Lv 30): the ground where you aim (your target, or the ground you're looking at) glows for a moment, then a column of your element bursts up, 3 blocks around - big damage, a strong touch, and it throws them up (earth and wind: higher).\n- Element Mantle (Lv 40): wrapped in your element for 15 seconds - a gift of its own, and every hit you land carries your element's touch.\n## Each element's touch\n- Fire: burns. Water: washes them back and slows (puts out fires). Earth: throws them up. Ice: slows hard and freezes. Lightning: stuns for a moment.\n- Wind: blows them away. Sound: dizzies. Light: blinds and makes them glow. Crystal: weakens. Cloud: blinds and slows.\n- Plant: roots them in place. Metal: crushes (a little extra damage). Smoke: blinds. Shadow: darkness and slowness.\n- Corruption: withers and drains their Karma. Poison: poisons. Void: pulls them in and withers.\n## Each element's Mantle gift\n- Fire: fire resistance. Water: water breathing and swimming. Earth, Ice: Resistance. Metal: Resistance II.\n- Lightning: Speed II. Wind: Speed, Jump Boost II and slow falling. Sound: Haste II. Light, Plant: Regeneration.\n- Crystal: Absorption II. Cloud: slow falling and Speed. Smoke: invisible for 5 seconds. Shadow: night vision and Speed.\n- Corruption, Void: Strength. Poison: poison can't touch you."
+        },
+        {
+          "title": "Element ultimates",
+          "text": "Your own characters can pick other ultimates of their element for the ultimate slot (Character Customization > Skills, the gold cards) once they reach the level. The later the level, the harder it hits (one target, before bonuses):\n- Element Storm (from the start, ~24): three waves of your element, each wider.\n- Meteor Fall (Lv 25, ~60): four meteors of your element rain down where you aim, then a fifth, bigger one that throws them up.\n- Element Prison (Lv 40, ~90): a dome of your element closes over where you aim - everyone inside is dragged to its heart, slowed and hurt for four seconds, then it collapses on them.\n- Element Dragon (Lv 60, ~140): a serpent of your element weaves through up to five enemies around you (five passes, shared between them - one enemy takes all five), then coils and bursts.\n- Avatar (Lv 80, ~180 and more): you become your element for 12 seconds - it pulses from you every second, your hits carry its touch (like a Mantle), you take far less damage - and it ends in a great burst.\n- Cataclysm (Lv 100, ~250): you rise and gather your element for three seconds, then let it out in a ring that sweeps 30 blocks (lightning: bolts come down on everyone it hits).\nA Demon's Devil Unleashed and an Angel's stronger Storm stay their first choice."
         },
         {
           "title": "Element Crystals (Season 3)",

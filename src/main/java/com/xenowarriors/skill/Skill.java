@@ -41,6 +41,14 @@ public interface Skill {
     /** Use the skill. Return true if it was used, which starts the cooldown. */
     boolean use(ServerPlayer player);
 
+    /**
+     * The damage one use does to a single target before DragonMineZ / race / tier scaling (-1: not stated - the skills
+     * menu then shows what it really did, measured from your own uses; see SkillDamage).
+     */
+    default float baseDamage() {
+        return -1F;
+    }
+
     default Component getName() {
         return Component.translatable("skill.xenowarriors." + getId());
     }

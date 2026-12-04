@@ -158,6 +158,7 @@ public final class SkillManager {
                 ModNetwork.sendToPlayer(new com.xenowarriors.network.SkillLoadoutPacket(d.loadoutWithUlt(type), com.xenowarriors.stats.Stats.characterLevel(player), kaIdOf(player), com.xenowarriors.character.Seasons.highest(player.server)), player));
         SkillLevels.sync(player);                                             // (this character's ability levels)
         com.xenowarriors.compat.DbSkills.sync(player);                       // (and its Dragon Ball techniques in the slots)
+        SkillDamage.sync(player);                                            // (and what its skills really hit for)
     }
 
     /** Last skill someone used near each player, for Mikiko's True Empathy: {skill, game time}. */
@@ -235,6 +236,7 @@ public final class SkillManager {
             }
             // a blast aimed at someone charging their own: CLASH instead
             boolean clash = skill.clashColor() >= 0 && skill.clashesOnUse() && com.xenowarriors.ka.Clashes.tryStart(player, skill.clashColor());
+            if (!clash) SkillDamage.cast(player, skill.getId());                // (a tally of what this use hits for)
             if (clash || com.xenowarriors.combat.SkillContext.callSkill(player, skill.getId(), () -> skill.use(player))) {
                 com.xenowarriors.journey.Journey.onSkill(player);
                 Integer gen = SkillAnimPacket.GENERIC.get(skill.getId());          // newer skills: a general move to go with them
@@ -298,6 +300,7 @@ public final class SkillManager {
         if (left > 0) { player.displayClientMessage(Component.translatable("message.xenowarriors.cooldown", skill.getName(), (left + 19) / 20), true); return false; }
         int cost = SkillLevels.costFor(player, skill.getId(), skill.getKarmaCost(player));
         if (!Karma.has(player, cost)) { Karma.notEnough(player, cost); return false; }
+        SkillDamage.cast(player, skill.getId());
         if (!com.xenowarriors.combat.SkillContext.callSkill(player, skill.getId(), () -> skill.use(player))) return false;
         com.xenowarriors.journey.Journey.onSkill(player);
         Integer gen = SkillAnimPacket.GENERIC.get(skill.getId());

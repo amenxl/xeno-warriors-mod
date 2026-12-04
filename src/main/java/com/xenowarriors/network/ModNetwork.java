@@ -584,6 +584,8 @@ public final class ModNetwork {
                 .encoder(DbSlotsPacket::encode).decoder(DbSlotsPacket::decode).consumerMainThread(DbSlotsPacket::handle).add();
         CHANNEL.messageBuilder(DbSlotPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(DbSlotPacket::encode).decoder(DbSlotPacket::decode).consumerMainThread(DbSlotPacket::handle).add();
+        CHANNEL.messageBuilder(SkillDamagePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)   // (how much your skills really hit for)
+                .encoder(SkillDamagePacket::encode).decoder(SkillDamagePacket::decode).consumerMainThread(SkillDamagePacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

@@ -207,12 +207,29 @@ public class SkillLoadoutScreen extends Screen {
         return I18n.exists(k) ? I18n.get(k) : s.getName().getString().substring(0, Math.min(2, s.getName().getString().length()));
     }
 
+    /**
+     * Damage and DPS: what it really did for you (measured from your own uses - the average, the last one), or until
+     * you've used it, what it's built to do to one target. DPS: damage per use over its cooldown.
+     */
+    public static String damageLine(Skill s, int cooldownTicks) {
+        float[] m = com.xenowarriors.skill.SkillDamage.CLIENT.get(s.getId());
+        float secs = Math.max(1F, cooldownTicks / 20F);
+        if (m != null && m[3] > 0) return "Damage ~" + fmt(m[1]) + " a use (last " + fmt(m[0]) + ", best " + fmt(m[2]) + ")   DPS ~" + fmt1(m[1] / secs);
+        float b = s.baseDamage();
+        if (b > 0) return "Damage " + fmt(b) + " (one target, before bonuses)   DPS " + fmt1(b / secs);
+        return "Damage: use it to measure   DPS: -";
+    }
+
+    private static String fmt(float v) { return v >= 1000 ? String.format(java.util.Locale.ROOT, "%.1fk", v / 1000) : String.valueOf(Math.round(v)); }
+    private static String fmt1(float v) { return v >= 100 ? String.valueOf(Math.round(v)) : String.format(java.util.Locale.ROOT, "%.1f", v); }
+
     public static String desc(Skill s) {
         if (s instanceof com.xenowarriors.skill.DbSkill) return "Dragon Ball technique (DragonMineZ): costs ki, no Karma, with its own cooldown. A ki attack charges while you hold the key and fires when you let go.";
         String k = "skill.xenowarriors." + s.getId() + ".desc", h = "skill.xenowarriors." + s.getId() + ".how";
         int cdt = com.xenowarriors.client.ClientSkillLevels.cooldown(s.getId(), s.getCooldownTicks());     // (with its ability level)
         String cd = cdt < 20 ? "none" : cdt / 20 + "s";
         String stats = UltimaAnim.resource() + " " + com.xenowarriors.client.ClientSkillLevels.cost(s.getId(), s.getKarmaCost()) + "   Cooldown " + cd + (s.clashColor() >= 0 ? "   Can clash" : "");
+        stats += "\n" + damageLine(s, cdt);
         return stats + "\n" + com.xenowarriors.client.ClientSkillLevels.describe(s.getId()) + "\n\n" + (I18n.exists(k) ? I18n.get(k) : "") + (I18n.exists(h) ? "\n\nHow: " + I18n.get(h) : "");
     }
 

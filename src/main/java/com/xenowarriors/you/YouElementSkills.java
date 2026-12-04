@@ -75,6 +75,7 @@ public final class YouElementSkills {
         @Override public Component getName() { return Component.literal(el.title() + " Nova"); }
         @Override public int getCooldownTicks() { return 30 * 20; }
         @Override public int getKarmaCost() { return el.karma * 2 + 10; }
+        @Override public float baseDamage() { return 6F; }
         @Override public boolean use(ServerPlayer p) {
             ServerLevel l = p.serverLevel();
             Vec3 c = p.position();
@@ -128,6 +129,7 @@ public final class YouElementSkills {
         @Override public Component getName() { return Component.literal(el.title() + " Eruption"); }
         @Override public int getCooldownTicks() { return 20 * 20; }
         @Override public int getKarmaCost() { return el.karma * 2; }
+        @Override public float baseDamage() { return 8F; }
         @Override public boolean use(ServerPlayer p) {
             ServerLevel l = p.serverLevel();
             Vec3 at = aimPoint(p);
@@ -211,6 +213,13 @@ public final class YouElementSkills {
             case CORRUPTION, VOID -> p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, t, 0));
             case POISON -> p.removeEffect(MobEffects.POISON);
         }
+    }
+
+    /** Wrapped in an element for this long (the Mantle, the Avatar): its gift, and hits carry its touch. */
+    static void wrap(LivingEntity p, Element el, int ticks) {
+        p.getPersistentData().putLong(MANTLE, p.level().getGameTime() + ticks);
+        p.getPersistentData().putString(MANTLE_EL, el.id());
+        gift(p, el);
     }
 
     public static boolean wearing(LivingEntity e) { return e.getPersistentData().getLong(MANTLE) > e.level().getGameTime(); }

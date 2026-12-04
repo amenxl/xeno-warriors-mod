@@ -33,6 +33,24 @@ public final class YouSkills {
                 : s.angel() ? new YouSkillSet.Storm(s.element, 1.6F) : new YouSkillSet.Storm(s.element, 1F));
     }
 
+    private static final Map<String, List<SkillPool.Entry>> ULT_LISTS = new ConcurrentHashMap<>();
+
+    /**
+     * The ultimates a made character can pick between: their usual one first, then the element ones as they level
+     * (YouUltimates - the later, the harder they hit).
+     */
+    public static List<SkillPool.Entry> ultimates(YouSlot s) {
+        return ULT_LISTS.computeIfAbsent(key(s), k -> {
+            Element el = s.element;
+            return List.of(e(ultimate(s), 0),
+                    e(new YouUltimates.Meteor(el), YouUltimates.METEOR),
+                    e(new YouUltimates.Prison(el), YouUltimates.PRISON),
+                    e(new YouUltimates.Dragon(el), YouUltimates.DRAGON),
+                    e(new YouUltimates.Avatar(el), YouUltimates.AVATAR),
+                    e(new YouUltimates.Cataclysm(el), YouUltimates.CATACLYSM));
+        });
+    }
+
     private static List<SkillPool.Entry> build(YouSlot s) {
         Race r = s.race; Element el = s.element;
         List<SkillPool.Entry> l = new ArrayList<>();

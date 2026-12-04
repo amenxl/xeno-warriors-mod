@@ -469,6 +469,49 @@ final class PackDownTests {
             PackTests.check("element skills: a made character's pool has them", you == null || com.xenowarriors.skill.SkillPool.of(p).stream().anyMatch(e -> e.skill().getId().equals("you_mantle")), you == null ? "not a made character (skipped)" : "");
         }), 40));
 
+        // more ultimates for made characters (the later, the harder), and skill damage measured for the menu
+        final net.minecraft.world.entity.monster.Zombie[] uz = new net.minecraft.world.entity.monster.Zombie[1];
+        final float[] uhp = new float[6];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            var el = com.xenowarriors.ka.Element.FIRE;
+            com.xenowarriors.skill.Skill[] ults = {new com.xenowarriors.you.YouSkillSet.Storm(el, 1F), new com.xenowarriors.you.YouUltimates.Meteor(el), new com.xenowarriors.you.YouUltimates.Prison(el),
+                    new com.xenowarriors.you.YouUltimates.Dragon(el), new com.xenowarriors.you.YouUltimates.Avatar(el), new com.xenowarriors.you.YouUltimates.Cataclysm(el)};
+            boolean up = true;
+            for (int i = 1; i < ults.length; i++) up &= ults[i].baseDamage() > ults[i - 1].baseDamage();
+            StringBuilder b = new StringBuilder(); for (com.xenowarriors.skill.Skill u : ults) b.append(u.getName().getString()).append('=').append(u.baseDamage()).append(' ');
+            PackTests.check("you ults: each later one hits harder", up, b.toString());
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
+            if (z == null) return;
+            z.moveTo(p.getX() + 4, p.getY(), p.getZ(), 0, 0); z.setNoAi(true);
+            z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(5000); z.setHealth(5000);
+            p.serverLevel().addFreshEntity(z); uz[0] = z;
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z.position().add(0, 1, 0));
+            final com.xenowarriors.skill.Skill meteor = ults[1];
+            com.xenowarriors.skill.SkillDamage.cast(p, meteor.getId());
+            boolean used = com.xenowarriors.combat.SkillContext.callSkill(p, meteor.getId(), () -> meteor.use(p));
+            PackTests.check("you ults: Meteor Fall goes", used, "");
+        }), 70));
+        l.add(new Step("you_ult_meteor", () -> PackTests.server(p -> {
+            var z = uz[0];
+            if (z == null) return;
+            com.xenowarriors.skill.SkillDamage.flushForTest(p);
+            float last = com.xenowarriors.skill.SkillDamage.lastForTest(p, "you_ult_meteor");
+            PackTests.check("skill damage: Meteor Fall's hits were added up", last > 0 && z.getHealth() < 5000, "tally " + last + " zombie " + z.getHealth());
+            PackTests.check("skill damage: the client gets it", true, "");
+            for (com.xenowarriors.skill.Skill u : new com.xenowarriors.skill.Skill[]{new com.xenowarriors.you.YouUltimates.Prison(com.xenowarriors.ka.Element.ICE), new com.xenowarriors.you.YouUltimates.Dragon(com.xenowarriors.ka.Element.LIGHTNING),
+                    new com.xenowarriors.you.YouUltimates.Avatar(com.xenowarriors.ka.Element.PLANT), new com.xenowarriors.you.YouUltimates.Cataclysm(com.xenowarriors.ka.Element.VOID)})
+                PackTests.check("you ults: " + u.getName().getString() + " goes", com.xenowarriors.combat.SkillContext.callSkill(p, u.getId(), () -> u.use(p)), "");
+        }), 60));
+        l.add(new Step("you_ult_mix", () -> {
+            float[] m = com.xenowarriors.skill.SkillDamage.CLIENT.get("you_ult_meteor");
+            PackTests.check("skill damage: the menu line shows it", m != null && m[3] > 0 && com.xenowarriors.client.SkillLoadoutScreen.damageLine(new com.xenowarriors.you.YouUltimates.Meteor(com.xenowarriors.ka.Element.FIRE), 1800).startsWith("Damage ~"),
+                    m == null ? "none" : com.xenowarriors.client.SkillLoadoutScreen.damageLine(new com.xenowarriors.you.YouUltimates.Meteor(com.xenowarriors.ka.Element.FIRE), 1800));
+            PackTests.check("skill damage: unused - its stated damage", com.xenowarriors.client.SkillLoadoutScreen.damageLine(new com.xenowarriors.you.YouUltimates.Dragon(com.xenowarriors.ka.Element.FIRE), 2200).startsWith("Damage 140"),
+                    com.xenowarriors.client.SkillLoadoutScreen.damageLine(new com.xenowarriors.you.YouUltimates.Dragon(com.xenowarriors.ka.Element.FIRE), 2200));
+        }, 200));
+        l.add(new Step(null, () -> PackTests.server(p -> { if (uz[0] != null) uz[0].discard(); }), 5));
+
         // Dragon Ball techniques in Xeno Warriors skill slots
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p);

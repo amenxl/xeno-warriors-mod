@@ -128,6 +128,7 @@ public final class YouSkillSet {
         private final Element el; private final float scale;
         public Storm(Element el, float scale) { this.el = el; this.scale = scale; }
         @Override public String getId() { return "you_storm"; }
+        @Override public float baseDamage() { return 3 * 4F * scale; }
         @Override public Component getName() { return Component.literal(el.title() + " Storm"); }
         @Override public int getCooldownTicks() { return 90 * 20; }
         @Override public int getKarmaCost() { return 60; }

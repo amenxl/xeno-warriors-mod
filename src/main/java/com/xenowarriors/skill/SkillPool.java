@@ -236,7 +236,7 @@ public final class SkillPool {
 
     public static List<Entry> ultimates(net.minecraft.world.entity.player.Player p) {
         var s = com.xenowarriors.you.You.slot(p);
-        if (s != null) { Skill u = com.xenowarriors.you.YouSkills.ultimate(s); return u == null ? List.of() : List.of(new Entry(u, 0)); }
+        if (s != null) return com.xenowarriors.you.YouSkills.ultimates(s);   // (their usual one, then the element ultimates)
         return ultimates(typeOf(p));
     }
 
