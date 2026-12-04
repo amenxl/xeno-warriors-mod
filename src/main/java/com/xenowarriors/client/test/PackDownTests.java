@@ -492,6 +492,22 @@ final class PackDownTests {
         }), 10));
         l.add(new Step(null, () -> PackTests.server(p -> { if (sa[0] != null) PackTests.check("story ally: revived by you standing in its circle", !sa[0].downed(), "downed " + sa[0].downed()); if (sa[0] != null) sa[0].discard(); }), 120));
 
+        // story cutscenes: whoever's talking acts their line out
+        l.add(new Step(null, () -> {
+            boolean ok = com.xenowarriors.client.story.StoryCinematic.gesture("", "Hey, you made it!", 0) == com.xenowarriors.anim.Poses.WAVE
+                    && com.xenowarriors.client.story.StoryCinematic.gesture("", "Haha, nice one.", 1) == com.xenowarriors.anim.Poses.LAUGH
+                    && com.xenowarriors.client.story.StoryCinematic.gesture("", "What?! No way...", 1) == com.xenowarriors.anim.Poses.GASP
+                    && com.xenowarriors.client.story.StoryCinematic.gesture("bow", "Anything.", 1) == com.xenowarriors.anim.Poses.BOW
+                    && com.xenowarriors.client.story.StoryCinematic.gesture("", "We stay together.", 1) == com.xenowarriors.anim.Poses.TALK;
+            PackTests.check("cutscene gestures: picked from the line (or its own \"anim\")", ok, "");
+            if (mc.player != null) com.xenowarriors.client.EntityPoses.set(mc.player.getId(), com.xenowarriors.anim.Poses.CHEER, 60);
+            mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        }, 12));
+        l.add(new Step("cutscene_gesture_cheer", () -> {
+            if (mc.player != null) com.xenowarriors.client.EntityPoses.set(mc.player.getId(), com.xenowarriors.anim.Poses.THINK, 60);
+        }, 14));
+        l.add(new Step("cutscene_gesture_think", () -> { mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); }, 3));
+
         // capturing a mission's enemy counts as beating it
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p);

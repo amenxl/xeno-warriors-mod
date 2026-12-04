@@ -125,7 +125,60 @@ public final class StoryCinematic {
         lastSpeaker = l.getString("s");
         String fx = l.getString("fx");
         if (!fx.isEmpty()) playFx(mc, fx, sp);
+        if (sp instanceof LivingEntity le && !l.getString("s").equals("narrator")) {   // the speaker acts the line out; a listener reacts now and then
+            int g = gesture(l.getString("anim"), l.getString("t"), n);
+            com.xenowarriors.client.EntityPoses.set(le.getId(), g, g == com.xenowarriors.anim.Poses.TALK ? 70 : 45);
+            gestures++; lastGesture = g;
+            if (listener instanceof LivingEntity li && li != le) {
+                int r = reaction(l.getString("t"));
+                if (r >= 0) com.xenowarriors.client.EntityPoses.set(li.getId(), r, 35);
+            }
+        }
         if (cut) camO = null;                                                         // (a cut, not a slide)
+    }
+
+    /** (Tests) gestures played, and the last one. */
+    public static int gestures, lastGesture = -1;
+
+    /** A line's own gesture ({@code "anim"}: wave, nod, no, point, shrug, cheer, cross, facepalm, bow, laugh, think, angry, sad, gasp, talk), or one that fits what's said. */
+    public static int gesture(String anim, String text, int n) {
+        switch (anim == null ? "" : anim) {
+            case "wave" -> { return com.xenowarriors.anim.Poses.WAVE; }  case "nod" -> { return com.xenowarriors.anim.Poses.NOD; }
+            case "no" -> { return com.xenowarriors.anim.Poses.SHAKE_HEAD; }  case "point" -> { return com.xenowarriors.anim.Poses.POINT; }
+            case "shrug" -> { return com.xenowarriors.anim.Poses.SHRUG; }  case "cheer" -> { return com.xenowarriors.anim.Poses.CHEER; }
+            case "cross" -> { return com.xenowarriors.anim.Poses.CROSS_ARMS; }  case "facepalm" -> { return com.xenowarriors.anim.Poses.FACEPALM; }
+            case "bow" -> { return com.xenowarriors.anim.Poses.BOW; }  case "laugh" -> { return com.xenowarriors.anim.Poses.LAUGH; }
+            case "think" -> { return com.xenowarriors.anim.Poses.THINK; }  case "angry" -> { return com.xenowarriors.anim.Poses.ANGRY; }
+            case "sad" -> { return com.xenowarriors.anim.Poses.SAD; }  case "gasp" -> { return com.xenowarriors.anim.Poses.GASP; }
+            case "talk" -> { return com.xenowarriors.anim.Poses.TALK; }
+            default -> {}
+        }
+        String t = text == null ? "" : text.toLowerCase(java.util.Locale.ROOT);
+        if (t.matches(".*\\b(ha(ha)+|heh|lol|hah)\\b.*")) return com.xenowarriors.anim.Poses.LAUGH;
+        if (t.matches("^(hey|hi|hello|yo|bye|see you|goodbye)\\b.*")) return com.xenowarriors.anim.Poses.WAVE;
+        if (t.matches(".*\\b(thank you|thanks|forgive me|my apologies|please)\\b.*")) return com.xenowarriors.anim.Poses.BOW;
+        if (t.matches(".*\\b(sorry|i'm sorry|lost|gone|died|dead|miss (him|her|you))\\b.*")) return com.xenowarriors.anim.Poses.SAD;
+        if (t.matches(".*\\b(what\\?!|what the|no way|how\\?!|impossible)\\b.*") || t.contains("?!")) return com.xenowarriors.anim.Poses.GASP;
+        if (t.contains("!!") || t.matches(".*\\b(damn|shut up|how dare|you'll pay|i'll kill|stop it)\\b.*")) return com.xenowarriors.anim.Poses.ANGRY;
+        if (t.matches(".*\\b(we did it|yes!|let's go|alright!|yeah!|woo)\\b.*")) return com.xenowarriors.anim.Poses.CHEER;
+        if (t.matches("^(no|nope|don't|never)\\b.*")) return com.xenowarriors.anim.Poses.SHAKE_HEAD;
+        if (t.matches("^(yes|yeah|right|okay|ok|sure|got it|understood)\\b.*")) return com.xenowarriors.anim.Poses.NOD;
+        if (t.matches(".*\\b(hmm|maybe|i wonder|i think|perhaps)\\b.*") || t.startsWith("...")) return com.xenowarriors.anim.Poses.THINK;
+        if (t.matches(".*\\b(whatever|i don't know|who knows|dunno)\\b.*")) return com.xenowarriors.anim.Poses.SHRUG;
+        if (t.matches(".*\\b(seriously|idiot|ugh)\\b.*")) return com.xenowarriors.anim.Poses.FACEPALM;
+        if (t.matches(".*\\b(you|look|there|that one|over there)\\b.*") && t.endsWith("!")) return com.xenowarriors.anim.Poses.POINT;
+        if (t.endsWith("?")) return n % 2 == 0 ? com.xenowarriors.anim.Poses.SHRUG : com.xenowarriors.anim.Poses.THINK;
+        if (t.endsWith("!")) return n % 3 == 0 ? com.xenowarriors.anim.Poses.POINT : com.xenowarriors.anim.Poses.TALK;
+        return n % 5 == 4 ? com.xenowarriors.anim.Poses.CROSS_ARMS : com.xenowarriors.anim.Poses.TALK;
+    }
+
+    /** How the one listening reacts (-1: they just listen). */
+    static int reaction(String text) {
+        String t = text == null ? "" : text.toLowerCase(java.util.Locale.ROOT);
+        if (t.contains("?!") || t.contains("!!")) return com.xenowarriors.anim.Poses.GASP;
+        if (t.endsWith("?")) return com.xenowarriors.anim.Poses.THINK;
+        if (t.matches(".*\\b(ha(ha)+|lol)\\b.*")) return com.xenowarriors.anim.Poses.LAUGH;
+        return -1;
     }
 
     private static void playFx(Minecraft mc, String fx, Entity sp) {

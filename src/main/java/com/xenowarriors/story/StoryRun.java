@@ -558,6 +558,7 @@ public final class StoryRun {
         c.putString("t", text);
         if (l.variants().containsKey("shot")) c.putString("shot", l.variants().get("shot"));   // (a cutscene's camera for this line)
         if (l.variants().containsKey("fx")) c.putString("fx", l.variants().get("fx"));
+        if (l.variants().containsKey("anim")) c.putString("anim", l.variants().get("anim"));   // (a cutscene line's own gesture)
         if (!l.choice().isEmpty()) {
             ListTag ch = new ListTag();
             for (StoryDefs.Choice o : l.choice()) ch.add(net.minecraft.nbt.StringTag.valueOf(o.text()));

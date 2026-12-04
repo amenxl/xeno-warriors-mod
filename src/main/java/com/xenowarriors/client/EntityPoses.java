@@ -290,6 +290,95 @@ public final class EntityPoses {
                 pose(m.leftLeg, w, 0.45F, 0F, -0.22F);
                 m.head.yRot -= 0.3F * w;
             }
+            // ---- story cutscene gestures
+            case Poses.TALK -> {            // talking with their hands: one hand moving in small beats
+                float w = w(t, dur, 4F, 6F), beat = Mth.sin(t * 0.45F);
+                pose(m.rightArm, w, -0.9F + beat * 0.25F, -0.3F + beat * 0.15F, 0.1F);
+                pose(m.leftArm, w, -0.4F - beat * 0.1F, 0.2F, -0.1F);
+                m.head.yRot += Mth.sin(t * 0.2F) * 0.12F * w;
+            }
+            case Poses.WAVE -> {            // hand up, waving
+                float w = w(t, dur, 3F, 5F);
+                pose(m.rightArm, w, -2.8F, 0F, 0.3F + Mth.sin(t * 0.9F) * 0.35F);
+            }
+            case Poses.NOD -> {             // a couple of nods
+                float w = w(t, dur, 2F, 4F);
+                m.head.xRot += Math.max(0F, Mth.sin(t * 0.7F)) * 0.45F * w;
+            }
+            case Poses.SHAKE_HEAD -> {      // no, no
+                float w = w(t, dur, 2F, 4F);
+                m.head.yRot += Mth.sin(t * 0.8F) * 0.45F * w;
+                pose(m.rightArm, w, -0.5F, 0F, 0.4F);
+            }
+            case Poses.POINT -> {           // pointing straight ahead
+                float w = w(t, dur, 3F, 6F);
+                pose(m.rightArm, w, -1.55F, -0.1F, 0F);
+                m.head.xRot -= 0.05F * w;
+            }
+            case Poses.SHRUG -> {           // palms up, shoulders up
+                float w = w(t, dur, 3F, 5F), up = Math.max(0F, Mth.sin(t * 0.35F));
+                pose(m.rightArm, w, -0.7F, -0.4F, 0.6F + up * 0.2F);
+                pose(m.leftArm, w, -0.7F, 0.4F, -0.6F - up * 0.2F);
+                m.head.zRot += 0.15F * w;
+            }
+            case Poses.CHEER -> {           // fist pumped in the air, a hop of joy in it
+                float w = w(t, dur, 2F, 5F), pump = Mth.sin(t * 0.8F);
+                pose(m.rightArm, w, -2.7F - pump * 0.25F, 0F, 0.25F);
+                pose(m.leftArm, w, -0.6F, 0F, -0.4F);
+                m.head.xRot -= 0.3F * w;
+            }
+            case Poses.CROSS_ARMS -> {      // arms folded across the chest
+                float w = w(t, dur, 4F, 6F);
+                pose(m.rightArm, w, -1.0F, -0.85F, 0F);
+                pose(m.leftArm, w, -1.05F, 0.85F, 0F);
+                m.head.xRot -= 0.1F * w;
+            }
+            case Poses.FACEPALM -> {        // hand over the face, head down
+                float w = w(t, dur, 3F, 6F);
+                pose(m.rightArm, w, -2.1F, -0.55F, 0.2F);
+                m.head.xRot += 0.35F * w;
+            }
+            case Poses.BOW -> {             // a bow from the waist
+                float w = w(t, dur, 4F, 6F);
+                m.body.xRot = lerp(m.body.xRot, 0.55F, w);
+                m.head.xRot += 0.4F * w;
+                pose(m.rightArm, w, 0.25F, 0F, 0.05F);
+                pose(m.leftArm, w, 0.25F, 0F, -0.05F);
+            }
+            case Poses.LAUGH -> {           // head thrown back, shaking with it, a hand on the belly
+                float w = w(t, dur, 2F, 5F), shake = Mth.sin(t * 1.6F) * 0.08F;
+                m.head.xRot -= (0.35F + shake) * w;
+                m.body.xRot = lerp(m.body.xRot, -0.1F + shake, w);
+                pose(m.leftArm, w, -0.8F, 0.6F, 0F);
+            }
+            case Poses.THINK -> {           // hand on the chin, head tilted
+                float w = w(t, dur, 4F, 6F);
+                pose(m.rightArm, w, -1.9F, -0.6F, 0.1F);
+                pose(m.leftArm, w, -0.8F, 0.7F, 0F);
+                m.head.zRot += 0.18F * w;
+                m.head.xRot -= 0.1F * w;
+            }
+            case Poses.ANGRY -> {           // fists clenched and down at the sides, trembling, leaning in
+                float w = w(t, dur, 2F, 5F), tr = Mth.sin(t * 3.1F) * 0.05F;
+                pose(m.rightArm, w, -0.25F + tr, 0F, 0.35F);
+                pose(m.leftArm, w, -0.25F - tr, 0F, -0.35F);
+                m.body.xRot = lerp(m.body.xRot, 0.18F, w);
+                m.head.xRot -= 0.1F * w;
+            }
+            case Poses.SAD -> {             // head hung, shoulders slumped
+                float w = w(t, dur, 5F, 6F);
+                m.head.xRot += 0.55F * w;
+                m.body.xRot = lerp(m.body.xRot, 0.15F, w);
+                pose(m.rightArm, w, 0.1F, 0F, 0.05F);
+                pose(m.leftArm, w, 0.1F, 0F, -0.05F);
+            }
+            case Poses.GASP -> {            // a startled step back, hands up
+                float w = w(t, dur, 1F, 6F);
+                pose(m.rightArm, w, -1.7F, 0F, 0.5F);
+                pose(m.leftArm, w, -1.7F, 0F, -0.5F);
+                m.body.xRot = lerp(m.body.xRot, -0.2F, w);
+                m.head.xRot -= 0.3F * w;
+            }
             case Poses.SHAPE -> {           // hands held out, shaping crystal into place
                 float w = w(t, dur, 2F, 3F), circ = Mth.sin(t * 0.7F) * 0.3F;
                 pose(m.rightArm, w, -1.4F + circ, -0.35F, 0F);
