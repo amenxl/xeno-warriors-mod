@@ -80,6 +80,10 @@
           "text": "With a gun in either hand, right click aims and left click shoots - the middle click skill doesn't go off. Put the gun away (or switch hands) to use it again. Bots holding a gun don't use theirs either."
         },
         {
+          "title": "The Ammo Belt",
+          "text": "A belt for the gun mod's (TACZ) rounds: it holds up to 10,000 of them, any kinds mixed.\n## Getting one\n- Crafting: leather across the top, iron ingot - chest - iron ingot in the middle, and leather in the bottom corners.\n## Using it\n- Wear it as pants, or just carry it in your bag: any rounds you pick up go straight into it.\n- Holding a gun, it keeps one magazine of that gun's rounds loose in your bag (topped up from the belt as you use them), so reloading works as always.\n- Right-click it: puts all your loose rounds in.\n- Sneak + right-click: takes a stack out (a different kind each time).\n- Its tooltip lists what's inside.\n- It never wears out, never breaks and doesn't burn."
+        },
+        {
           "title": "Skill damage and DPS",
           "text": "Every skill and ultimate's card (Character Customization > Skills - hover over it) says how much damage it does and its DPS.\n- Once you've used it: what it really did for you - the average of your uses that hit something, the last one, and your best. Every hit it lands is counted (its later steps too), with everything that changes it: ability tiers, DragonMineZ scaling, race bonuses, the enemy's armor.\n- Before that: the damage it's built to do to one target, before bonuses (the element skills and made characters' ultimates say it; others show 'use it to measure').\n- DPS: the damage of a use spread over its cooldown.\n- Kept per character."
         }

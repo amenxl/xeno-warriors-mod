@@ -41,6 +41,8 @@ public final class ModItems {
             () -> new com.xenowarriors.sky.SkyArmorItem(net.minecraft.world.item.ArmorItem.Type.LEGGINGS, new Item.Properties()));
     public static final RegistryObject<Item> SKY_BOOTS = ITEMS.register("sky_boots",
             () -> new com.xenowarriors.sky.SkyArmorItem(net.minecraft.world.item.ArmorItem.Type.BOOTS, new Item.Properties()));
+    /** Holds the gun mod's rounds (AmmoBeltItem): worn as pants or carried. */
+    public static final RegistryObject<Item> AMMO_BELT = ITEMS.register("ammo_belt", () -> new AmmoBeltItem(new Item.Properties()));
     /** A character's armor for your own characters (bond gifts - you.CharacterGear). */
     public static final RegistryObject<Item> CHAR_HELMET = ITEMS.register("character_helmet",
             () -> new com.xenowarriors.you.CharacterGear.CharacterArmorItem(net.minecraft.world.item.ArmorItem.Type.HELMET, new Item.Properties()));

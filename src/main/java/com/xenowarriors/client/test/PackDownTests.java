@@ -490,7 +490,15 @@ final class PackDownTests {
             b.die(p.damageSources().generic());
             PackTests.check("story ally: goes down (not gone)", b.downed() && b.isAlive(), "");
         }), 10));
-        l.add(new Step(null, () -> PackTests.server(p -> { if (sa[0] != null) PackTests.check("story ally: revived by you standing in its circle", !sa[0].downed(), "downed " + sa[0].downed()); if (sa[0] != null) sa[0].discard(); }), 120));
+        l.add(new Step(null, () -> PackTests.server(p -> { if (sa[0] != null) { sa[0].moveTo(p.getX() + 1, p.getY(), p.getZ()); } }), 60));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var b = sa[0];
+            if (b == null) return;
+            var h = com.xenowarriors.party.ReviveCircle.helperFor(b);
+            PackTests.check("story ally: revived by you standing in its circle", !b.downed(), "downed " + b.downed() + " alive " + b.isAlive() + " removed " + b.isRemoved() + " helper " + h + " dist " + b.distanceTo(p)
+                    + " los " + p.hasLineOfSight(b) + " owner " + b.owner() + " ko " + com.xenowarriors.party.Duels.isKnockedOut(p) + " hp " + b.getHealth());
+            b.discard();
+        }), 80));
 
         // Government soldiers' guns: they fire, never run dry, and reload a magazine at a time (a bolt-action gets its bolt worked)
         final java.util.Map<String, Integer> g0 = new java.util.HashMap<>();
@@ -529,6 +537,40 @@ final class PackDownTests {
             PackTests.check("gov guns: soldiers fire, reload when the magazine's spent, and keep firing (unlimited ammo)", shots >= 6 && reloads >= 1 && hp < 2000,
                     "shots " + shots + " reloads " + reloads + " target hp " + hp + " results " + r);
             for (var e : gz) if (e != null) e.discard();
+        }), 5));
+
+        // the Ammo Belt: rounds you pick up go in; holding a gun keeps a magazine of its rounds loose; never breaks
+        final net.minecraft.world.item.ItemStack[] belt = new net.minecraft.world.item.ItemStack[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            belt[0] = null;
+            if (!com.xenowarriors.compat.TaczGuns.available()) { PackTests.check("ammo belt: TACZ here", true, "no TACZ (skipped)"); return; }
+            PackTests.arena(p); PackTests.clear(p);
+            p.getInventory().clearContent();
+            var b = new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.AMMO_BELT.get());
+            p.getInventory().setItem(20, b);
+            belt[0] = p.getInventory().getItem(20);
+            PackTests.check("ammo belt: never wears out", !belt[0].isDamageableItem() && belt[0].getMaxDamage() == 0, "max damage " + belt[0].getMaxDamage());
+            var ammo = com.xenowarriors.compat.TaczGuns.ammoFor(com.xenowarriors.compat.TaczGuns.gun("tacz:m4a1", 30), 60);
+            PackTests.check("ammo belt: TACZ rounds count as ammo", com.xenowarriors.item.AmmoBeltItem.isAmmo(ammo), "" + ammo);
+            var ie = new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY() + 0.3, p.getZ(), ammo);
+            ie.setNoPickUpDelay();
+            p.level().addFreshEntity(ie);
+        }), 30));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (belt[0] == null) return;
+            var gun = com.xenowarriors.compat.TaczGuns.gun("tacz:m4a1", 30);
+            var kind = com.xenowarriors.compat.TaczGuns.ammoFor(gun, 1);
+            int in = com.xenowarriors.item.AmmoBeltItem.count(belt[0], kind), loose = 0;
+            for (var st : p.getInventory().items) if (net.minecraft.world.item.ItemStack.isSameItemSameTags(st, kind)) loose += st.getCount();
+            PackTests.check("ammo belt: picked-up rounds go into the carried belt", in == 60 && loose == 0, "belt " + in + " loose " + loose);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, gun);
+            int mag = Math.max(1, com.xenowarriors.compat.TaczGuns.stats(gun)[0]);
+            com.xenowarriors.item.AmmoBeltItem.feed(p);
+            loose = 0;
+            for (var st : p.getInventory().items) if (net.minecraft.world.item.ItemStack.isSameItemSameTags(st, kind)) loose += st.getCount();
+            int left = com.xenowarriors.item.AmmoBeltItem.count(belt[0], kind);
+            PackTests.check("ammo belt: holding a gun keeps a magazine of its rounds in the bag", loose == Math.min(mag, 60) && left == 60 - loose, "mag " + mag + " loose " + loose + " belt " + left);
+            p.getInventory().clearContent();
         }), 5));
 
         // a grab / wire bind whose "let go" never arrives: the mash prompt goes on its own, and you can attack again
@@ -657,7 +699,7 @@ final class PackDownTests {
             if (z == null) return;
             com.xenowarriors.skill.SkillDamage.flushForTest(p);
             float last = com.xenowarriors.skill.SkillDamage.lastForTest(p, "you_ult_meteor");
-            PackTests.check("skill damage: Meteor Fall's hits were added up", last > 0 && z.getHealth() < 5000, "tally " + last + " zombie " + z.getHealth());
+            PackTests.check("skill damage: Meteor Fall's hits were added up", last > 0 && z.getHealth() < z.getMaxHealth(), "tally " + last + " zombie " + z.getHealth() + "/" + z.getMaxHealth());
             PackTests.check("skill damage: the client gets it", true, "");
             for (com.xenowarriors.skill.Skill u : new com.xenowarriors.skill.Skill[]{new com.xenowarriors.you.YouUltimates.Prison(com.xenowarriors.ka.Element.ICE), new com.xenowarriors.you.YouUltimates.Dragon(com.xenowarriors.ka.Element.LIGHTNING),
                     new com.xenowarriors.you.YouUltimates.Avatar(com.xenowarriors.ka.Element.PLANT), new com.xenowarriors.you.YouUltimates.Cataclysm(com.xenowarriors.ka.Element.VOID)})

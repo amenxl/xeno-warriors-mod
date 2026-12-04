@@ -1306,5 +1306,6 @@
   "skill.xenowarriors.you_eruption.how": "Aim at a target (or the ground) within about 24 blocks.",
   "skill.xenowarriors.you_mantle": "Element Mantle",
   "skill.xenowarriors.you_mantle.short": "MT",
-  "skill.xenowarriors.you_mantle.desc": "Wrapped in your element for 15 seconds: a gift of its own (fire: fire resistance, water: swimming, earth/ice/metal: resistance, lightning/wind: speed, light/plant: regeneration, crystal: absorption, smoke: invisibility, shadow: night vision, corruption/void: strength...) - and every hit you land carries your element's touch."
+  "skill.xenowarriors.you_mantle.desc": "Wrapped in your element for 15 seconds: a gift of its own (fire: fire resistance, water: swimming, earth/ice/metal: resistance, lightning/wind: speed, light/plant: regeneration, crystal: absorption, smoke: invisibility, shadow: night vision, corruption/void: strength...) - and every hit you land carries your element's touch.",
+  "item.xenowarriors.ammo_belt": "Ammo Belt"
 }
