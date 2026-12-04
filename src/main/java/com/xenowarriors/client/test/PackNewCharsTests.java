@@ -67,9 +67,10 @@ final class PackNewCharsTests {
                     for (SkillPool.Entry e : SkillPool.of(t)) if (e.skill().getId().equals(rl)) inPool = true;
                     PackTests.check("new " + t.getId() + ": click move " + rl + " is in its pool", inPool, "");
                 }
-                int slots = 0;
-                for (int i = 0; i < 4; i++) if (SkillPool.entry(t, i) != null && !SkillPool.rlOnly(t, SkillPool.entry(t, i))) slots++;
-                PackTests.check("new " + t.getId() + ": four skills in the default slots", slots == 4, "slots " + slots);
+                int slots = 0, can = 0;                                          // (click moves stay off the slots - as many slot skills as the pool has, up to four)
+                for (int i : SkillPool.defaultLoadout(t)) if (SkillPool.entry(t, i) != null && !SkillPool.rlOnly(t, SkillPool.entry(t, i))) slots++;
+                for (SkillPool.Entry e : SkillPool.of(t)) if (!SkillPool.rlOnly(t, e)) can++;
+                PackTests.check("new " + t.getId() + ": default slots filled (no click move in them)", slots == Math.min(4, can), "slots " + slots + " of " + Math.min(4, can));
             }, 2));
             // every skill and the ultimate, on a husk in front
             List<Skill> skills = new ArrayList<>();
@@ -110,7 +111,7 @@ final class PackNewCharsTests {
                             "on " + NcSkills.formActive(p) + " look " + look));
                 }, 5));
                 l.add(new Step(null, () -> PackTests.server(p -> { NcSkills.clear(p.getUUID()); com.xenowarriors.skill.UltForms.resetForTest(p); p.removeAllEffects(); }), 15));
-                l.add(new Step(null, () -> PackTests.check("new " + t.getId() + ": the form's look goes when it ends", ClientCharacterData.outfit(mc.player) == 0, "outfit " + ClientCharacterData.outfit(mc.player)), 2));
+                l.add(new Step(null, () -> PackTests.check("new " + t.getId() + ": the form's look goes when it ends", ClientCharacterData.outfit(mc.player) == (t == CharacterType.AVA || t == CharacterType.PERSEPHONE ? t.formOutfit() : 0), "outfit " + ClientCharacterData.outfit(mc.player)), 2));   // (Ava and Persephone keep their demon look - they never learned to change back)
             }
         }
         // Kyle's buff and Chase's Hidden Will on the wheel
