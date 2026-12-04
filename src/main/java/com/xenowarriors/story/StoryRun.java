@@ -587,7 +587,7 @@ public final class StoryRun {
         if (ctx.equals("step")) {
             StoryDefs.Step st = r.cur();
             if (st != null) for (ServerPlayer m : players(s, r)) {
-                for (String c : st.meet()) Story.meet(m, c);
+                for (String c : st.meet()) { Story.meet(m, c); StoryLevels.raise(m, c, StoryLevels.floor(r.mission)); }   // (met now: up to this mission's level)
                 boolean msky = com.xenowarriors.character.Race.of(m).skylanderKind();
                 if (msky) for (var e : st.skyBond().entrySet())
                     if (com.xenowarriors.party.Bonds.level(m, e.getKey()) < e.getValue()) com.xenowarriors.party.Bonds.set(m, e.getKey(), e.getValue(), 0);
@@ -607,6 +607,7 @@ public final class StoryRun {
         for (String c : who) {
             CharacterType t = CharacterType.byId(bodyOf(c));
             if (t == CharacterType.NONE || taken(have, c)) continue;
+            StoryLevels.raise(h, t.getId(), StoryLevels.floor(r.mission));          // (up to this mission's level first)
             PartyBotEntity b = com.xenowarriors.bot.PartyBots.spawn(h, t, new CompoundTag());
             if (b == null) continue;
             possess(b, c);
@@ -625,6 +626,7 @@ public final class StoryRun {
         StoryDefs.Step st = r.cur();
         ServerLevel l = world(s);
         if (st == null || l == null || st.waves().isEmpty()) return;
+        if (r.wave == 0 && !r.hub) for (ServerPlayer p : players(s, r)) StoryLevels.missionStarted(p, r.mission);   // (everyone you've met: up to this mission's level)
         List<StoryDefs.Spawn> w = st.waves().get(Math.min(r.wave, st.waves().size() - 1));
         for (StoryDefs.Spawn sp : w) if (corrupted(sp.e())) { nightFor(s); break; }       // (C-souls: it's night first)
         List<ServerPlayer> ps = players(s, r);

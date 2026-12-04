@@ -474,6 +474,11 @@ final class PackDownTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p);
             for (var x : com.xenowarriors.bot.PartyBots.bots(p)) x.discard();
+            int lv0 = com.xenowarriors.bot.PartyBots.levelFor(p, "sam");
+            boolean up = com.xenowarriors.story.StoryLevels.raise(p, "sam", 40);
+            boolean again = com.xenowarriors.story.StoryLevels.raise(p, "sam", 10);
+            PackTests.check("story levels: a character comes up to the mission's level (never down)", (up || lv0 >= 100) && !again && com.xenowarriors.bot.PartyBots.levelFor(p, "sam") >= 100,
+                    "lv " + lv0 + " -> " + com.xenowarriors.bot.PartyBots.levelFor(p, "sam"));
             var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, new net.minecraft.nbt.CompoundTag());
             if (b == null) return;
             b.addTag(com.xenowarriors.story.StoryRun.BOT_TAG);
