@@ -131,11 +131,11 @@ public final class StorySides {
         send(p, l, "side:" + ch, choices);
     }
 
-    /** Mikiko's storyline's racers can be raced from its hub (once you've met them, and not as yourself). */
+    /** Every storyline's racers can be raced from its hub (once you've met them, and not as yourself). */
     static boolean canRace(ServerPlayer p, String ch) {
         if (!StoryRaces.racer(ch) || StoryRaces.busy(p)) return false;
         StoryRun.Run r = StoryRun.runOf(p);
-        if (r == null || !r.hub || !"mikiko".equals(r.path)) return false;
+        if (r == null || !r.hub || !StoryRaces.racesIn(r.path, ch)) return false;
         if (com.xenowarriors.character.ModCapabilities.getType(p).getId().equals(ch)) return false;
         return Story.met(p, ch);
     }
@@ -164,10 +164,11 @@ public final class StorySides {
         if (kind.equals("race")) {
             if (!canRace(p, ch) || sideOf(p) != null) return;
             StoryRun.Run hub = StoryRun.runOf(p);
+            String path = hub == null ? "mikiko" : hub.path;
             List<ServerPlayer> ps = new ArrayList<>();
             if (hub != null) { ps.addAll(StoryRun.players(p.server, hub)); StoryRun.close(p.server, hub, null); }
             if (!ps.contains(p)) ps.add(p);
-            StoryRaces.race(p, ch, ps);
+            StoryRaces.race(p, ch, ps, path);
             return;
         }
         if (!kind.equals("side")) return;

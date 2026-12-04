@@ -73,6 +73,31 @@ final class PackRaceTests2 {
         }), 90));
         l.add(new Step("run_failed", () -> PackTests.server(p -> PackTests.check("timed run: out of time - the mission's failed", StoryRaces.runsFailed >= 1 && !StoryRun.inRun(p),
                 "failed " + StoryRaces.runsFailed + " in run " + StoryRun.inRun(p))), 5));
+        // races in the other storylines: their own racers and course looks, longer against faster racers, new obstacles
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("races: every storyline has racers from its hub", StoryRaces.racesIn("sr", "senju") && StoryRaces.racesIn("rhalix", "lexy") && StoryRaces.racesIn("gov", "kyle")
+                    && StoryRaces.racesIn("s2_royals", "athrea") && !StoryRaces.racesIn("sr", "zane"), "");
+            PackTests.check("races: faster racers, longer courses (100 / 160 / 220)", StoryRaces.lengthFor("yuri") == 100 && StoryRaces.lengthFor("lexy") == 160 && StoryRaces.lengthFor("senju") == 220,
+                    StoryRaces.lengthFor("yuri") + "/" + StoryRaces.lengthFor("lexy") + "/" + StoryRaces.lengthFor("senju"));
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.RHALIX);
+            StoryRaces.testRacerSpeed = Double.NaN;
+            StoryRaces.race(p, "senju", List.of(p), "sr");
+        }), 60));
+        l.add(new Step("race_sky_long", () -> PackTests.server(p -> {
+            var c = StoryRaces.courseForTest(p);
+            boolean ladder = false, ice = false, quartz = false;
+            if (c != null) for (int z = 0; z <= c.length(); z++) for (int x = -4; x <= 4; x++) for (int y = 0; y <= 4; y++) {
+                var st = p.serverLevel().getBlockState(c.origin().offset(x, y, z));
+                if (st.is(net.minecraft.world.level.block.Blocks.LADDER)) ladder = true;
+                if (st.is(net.minecraft.world.level.block.Blocks.PACKED_ICE)) ice = true;
+                if (st.is(net.minecraft.world.level.block.Blocks.QUARTZ_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR)) quartz = true;
+            }
+            PackTests.check("races: Senju's sky course is 220 long, quartz, with the new obstacles (ladder wall, ice)", c != null && c.length() == 220 && quartz && ladder && ice,
+                    c == null ? "no course" : "len " + c.length() + " quartz " + quartz + " ladder " + ladder + " ice " + ice);
+            if (c != null) p.connection.teleport(c.origin().getX() + 0.5, c.origin().getY() + 1, c.finishZ() + 1.5, 0F, 0F);
+        }), 80));
+        l.add(new Step("race_sky_done", () -> {}, 5));
+
         // the bigger battle places: parkour spots
         l.add(new Step(null, () -> PackTests.server(p -> StoryRun.testPlace(p, "battlefield", List.of("rhalix"))), 60));
         l.add(new Step("parkour_battlefield", () -> PackTests.check("battle places: parkour spots built", com.xenowarriors.story.StoryScenes.parkourSpots > 0, "spots " + com.xenowarriors.story.StoryScenes.parkourSpots), 3));

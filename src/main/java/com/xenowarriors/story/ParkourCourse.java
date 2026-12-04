@@ -15,7 +15,9 @@ import java.util.List;
  * A straight parkour course (races and timed runs): a lane 9 wide running north from a start line to a finish arch, with
  * an obstacle every 10 blocks - hurdles to hop, gaps to jump, steps to climb, a narrow beam and stepping stones over a
  * pit, a wall to clamber over, pillars to weave round. Falling into a pit puts you back at the last checkpoint. Themed:
- * the farm (hay, fences, crops), rooftops (brick, chimneys, gaps between roofs), the facility (concrete and iron).
+ * the farm (hay, fences, crops), rooftops (brick, chimneys, gaps between roofs), the facility (concrete and iron), the
+ * sky (white and quartz), the nether (Akuma's), the palace (quartz and gold), the forest (moss and spruce). Newer
+ * obstacles: pillars to hop, a zigzag path over a pit, a ladder wall, an ice stretch, a roofed tunnel. 100 to 300 long.
  * Also works out the line a racer runs: down the middle, hopping each obstacle.
  */
 public final class ParkourCourse {
@@ -23,7 +25,8 @@ public final class ParkourCourse {
 
     public static final int LENGTH = 100, HALF = 4;
     /** Obstacle kinds, in the order a course cycles through them (shuffled by its seed). */
-    static final String[] KINDS = {"hurdle", "gap", "steps", "beam", "stones", "wall", "slalom", "hurdle", "gap"};
+    static final String[] KINDS = {"hurdle", "gap", "steps", "beam", "stones", "wall", "slalom", "hurdle", "gap",
+            "towers", "zigzag", "climb", "ice", "tunnel"};
 
     /** A built course: where it is, its checkpoints (z offsets), and the racer's line (absolute positions, 4 a block). */
     public record Course(BlockPos origin, int length, List<Integer> checkpoints, List<Vec3> line) {
@@ -50,8 +53,11 @@ public final class ParkourCourse {
     static BlockState b(Block k) { return k.defaultBlockState(); }
 
     /** Builds one (clearing the space first). {@code origin} is the start line's middle, at floor level. */
-    public static Course build(ServerLevel l, BlockPos o, String theme, long seed) {
-        int L = LENGTH;
+    public static Course build(ServerLevel l, BlockPos o, String theme, long seed) { return build(l, o, theme, seed, LENGTH); }
+
+    /** The same, this long (100 to 300 blocks: an obstacle every 10). */
+    public static Course build(ServerLevel l, BlockPos o, String theme, long seed, int length) {
+        int L = Math.max(60, Math.min(300, length));
         RandomSource rnd = RandomSource.create(seed);
         for (int cx = (o.getX() - 12) >> 4; cx <= (o.getX() + 12) >> 4; cx++)
             for (int cz = (o.getZ() - 8) >> 4; cz <= (o.getZ() + L + 12) >> 4; cz++) l.getChunk(cx, cz);
@@ -61,6 +67,14 @@ public final class ParkourCourse {
                 low = b(Blocks.STONE_BRICKS); tall = b(Blocks.BRICKS); beam = b(Blocks.SPRUCE_PLANKS); deco = b(Blocks.LANTERN); }
             case "facility" -> { floor = b(Blocks.LIGHT_GRAY_CONCRETE); floor2 = b(Blocks.GRAY_CONCRETE); under = b(Blocks.IRON_BLOCK); rail = b(Blocks.IRON_BARS);
                 low = b(Blocks.SMOOTH_STONE); tall = b(Blocks.POLISHED_ANDESITE); beam = b(Blocks.IRON_BLOCK); deco = b(Blocks.SEA_LANTERN); }
+            case "sky" -> { floor = b(Blocks.WHITE_CONCRETE); floor2 = b(Blocks.SNOW_BLOCK); under = b(Blocks.CALCITE); rail = b(Blocks.WHITE_STAINED_GLASS_PANE);
+                low = b(Blocks.QUARTZ_BLOCK); tall = b(Blocks.QUARTZ_PILLAR); beam = b(Blocks.LIGHT_BLUE_CONCRETE); deco = b(Blocks.SEA_LANTERN); }
+            case "nether" -> { floor = b(Blocks.NETHER_BRICKS); floor2 = b(Blocks.RED_NETHER_BRICKS); under = b(Blocks.BLACKSTONE); rail = b(Blocks.NETHER_BRICK_FENCE);
+                low = b(Blocks.CRIMSON_PLANKS); tall = b(Blocks.POLISHED_BLACKSTONE_BRICKS); beam = b(Blocks.CRIMSON_STEM); deco = b(Blocks.SHROOMLIGHT); }
+            case "palace" -> { floor = b(Blocks.SMOOTH_QUARTZ); floor2 = b(Blocks.GOLD_BLOCK); under = b(Blocks.QUARTZ_BLOCK); rail = b(Blocks.QUARTZ_SLAB);
+                low = b(Blocks.PURPUR_BLOCK); tall = b(Blocks.QUARTZ_PILLAR); beam = b(Blocks.GOLD_BLOCK); deco = b(Blocks.LANTERN); }
+            case "forest" -> { floor = b(Blocks.MOSS_BLOCK); floor2 = b(Blocks.COARSE_DIRT); under = b(Blocks.ROOTED_DIRT); rail = b(Blocks.SPRUCE_FENCE);
+                low = b(Blocks.MOSSY_COBBLESTONE); tall = b(Blocks.SPRUCE_LOG); beam = b(Blocks.SPRUCE_LOG); deco = b(Blocks.TORCH); }
             default -> { floor = b(Blocks.GRASS_BLOCK); floor2 = b(Blocks.DIRT_PATH); under = b(Blocks.DIRT); rail = b(Blocks.OAK_FENCE);
                 low = b(Blocks.HAY_BLOCK); tall = b(Blocks.OAK_LOG); beam = b(Blocks.OAK_LOG); deco = b(Blocks.SUNFLOWER); }
         }
@@ -68,7 +82,7 @@ public final class ParkourCourse {
         // clear and lay the lane
         for (int x = -8; x <= 8; x++) for (int z = -5; z <= L + 7; z++) for (int y = -7; y <= 10; y++) l.setBlock(o.offset(x, y, z), air, 2);
         for (int z = -3; z <= L + 5; z++) for (int x = -HALF; x <= HALF; x++) {
-            l.setBlock(o.offset(x, 0, z), Math.abs(x) <= 1 && !theme.equals("facility") ? floor2 : (rnd.nextInt(6) == 0 ? floor2 : floor), 2);
+            l.setBlock(o.offset(x, 0, z), Math.abs(x) <= 1 && !theme.equals("facility") && !theme.equals("palace") ? floor2 : (rnd.nextInt(6) == 0 ? floor2 : floor), 2);
             l.setBlock(o.offset(x, -1, z), under, 2);
         }
         // the sides: a low rail, and walls of light so nobody leaves the course
@@ -124,6 +138,34 @@ public final class ParkourCourse {
             }
             case "wall" -> {                                                        // a step, then a two-high wall to climb over
                 for (int x = -HALF; x <= HALF; x++) { l.setBlock(o.offset(x, 1, z), low, 2); for (int y = 1; y <= 2; y++) l.setBlock(o.offset(x, y, z + 1), tall, 2); }
+            }
+            case "towers" -> {                                                      // pillar to pillar over a pit, up a step and back down
+                pit(l, o, z, z + 6, air);
+                int[][] ps = {{0, 0, 1}, {0, 1, 3}, {0, 1, 5}};
+                for (int[] q : ps) for (int y = -1; y <= q[1]; y++) l.setBlock(o.offset(q[0], y, z + q[2]), y == q[1] ? low : tall, 2);
+            }
+            case "zigzag" -> {                                                      // a one-wide path over a pit, left, across, right, across, left
+                pit(l, o, z, z + 8, air);
+                for (int dz = 0; dz <= 2; dz++) l.setBlock(o.offset(-2, 0, z + dz), beam, 2);
+                for (int x = -2; x <= 2; x++) l.setBlock(o.offset(x, 0, z + 3), beam, 2);
+                for (int dz = 4; dz <= 5; dz++) l.setBlock(o.offset(2, 0, z + dz), beam, 2);
+                for (int x = -2; x <= 2; x++) l.setBlock(o.offset(x, 0, z + 6), beam, 2);
+                for (int dz = 7; dz <= 8; dz++) l.setBlock(o.offset(-2, 0, z + dz), beam, 2);
+            }
+            case "climb" -> {                                                       // a tall wall with ladders up, a ledge along the top, then down
+                BlockState ladder = b(Blocks.LADDER).setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.NORTH);
+                for (int x = -HALF; x <= HALF; x++) for (int dz = 1; dz <= 3; dz++) for (int y = 1; y <= 4; y++) l.setBlock(o.offset(x, y, z + dz), tall, 2);
+                for (int x = -1; x <= 1; x++) for (int y = 1; y <= 4; y++) l.setBlock(o.offset(x, y, z), ladder, 2);
+                for (int x = -HALF; x <= HALF; x += HALF) l.setBlock(o.offset(x, 1, z + 4), low, 2);   // (a step or two down the far side)
+            }
+            case "ice" -> {                                                         // a slippery stretch with a hurdle in it and a gap at the end
+                for (int dz = 0; dz <= 5; dz++) for (int x = -HALF; x <= HALF; x++) l.setBlock(o.offset(x, 0, z + dz), b(Blocks.PACKED_ICE), 2);
+                for (int x = -HALF; x <= HALF; x++) l.setBlock(o.offset(x, 1, z + 3), low, 2);
+                pit(l, o, z + 6, z + 7, air);
+            }
+            case "tunnel" -> {                                                      // under a roof, with hurdles inside
+                for (int dz = 0; dz <= 6; dz++) for (int x = -HALF; x <= HALF; x++) l.setBlock(o.offset(x, 4, z + dz), tall, 2);
+                for (int x = -HALF; x <= HALF; x++) { l.setBlock(o.offset(x, 1, z + 2), low, 2); l.setBlock(o.offset(x, 1, z + 5), low, 2); }
             }
             case "slalom" -> {
                 for (int i = 0; i < 3; i++) {

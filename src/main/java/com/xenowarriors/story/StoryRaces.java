@@ -38,6 +38,31 @@ public final class StoryRaces {
     /** Mikiko's storyline's racers, slowest to fastest, and their running speed (blocks a second; you sprint at ~5.6). */
     public static final List<String> RACERS = List.of("zane", "kaeru", "fox_girl", "mikiko");
     public static final double[] SPEED = {4.3, 5.0, 5.7, 6.4};
+    /** Everyone who races, and how fast they run (blocks a second). */
+    public static final Map<String, Double> RACER_SPEED = Map.ofEntries(
+            Map.entry("zane", 4.3), Map.entry("kaeru", 5.0), Map.entry("fox_girl", 5.7), Map.entry("mikiko", 6.4),
+            Map.entry("yuri", 4.2), Map.entry("sam", 4.4), Map.entry("technica", 4.6), Map.entry("max", 4.7), Map.entry("persephone", 4.8),
+            Map.entry("zack", 5.0), Map.entry("ranrea", 5.2), Map.entry("kyle", 5.3), Map.entry("kyrie", 5.4), Map.entry("kaitlyn", 5.4),
+            Map.entry("keita", 5.5), Map.entry("athrea", 5.5), Map.entry("lexy", 5.6), Map.entry("logan", 5.8), Map.entry("aioni", 5.9),
+            Map.entry("kill", 6.1), Map.entry("rhalix", 6.2), Map.entry("senju", 6.5), Map.entry("ultima", 6.6));
+    /** Each storyline's racers (from its hub) and its course's look. */
+    public static final Map<String, List<String>> PATH_RACERS = Map.ofEntries(
+            Map.entry("mikiko", RACERS), Map.entry("rhalix", List.of("sam", "max", "kyrie", "lexy", "rhalix")),
+            Map.entry("sr", List.of("persephone", "keita", "logan", "kill", "senju")), Map.entry("gov", List.of("yuri", "technica", "max", "kyle")),
+            Map.entry("past", List.of("yuri", "technica", "kyle")), Map.entry("s2_blade", List.of("fox_girl", "kaeru", "mikiko")),
+            Map.entry("s2_demons", List.of("zack", "kaitlyn", "aioni")), Map.entry("s2_fall", List.of("zane", "yuri", "rhalix", "mikiko")),
+            Map.entry("s2_xeno", List.of("yuri", "rhalix", "mikiko")), Map.entry("s2_royals", List.of("ranrea", "athrea", "kyrie")),
+            Map.entry("s2_sp", List.of("sam", "max", "kyle")), Map.entry("s2_finale", List.of("yuri", "rhalix", "mikiko", "ultima")));
+    public static final Map<String, String> PATH_THEME = Map.ofEntries(
+            Map.entry("mikiko", "farm"), Map.entry("rhalix", "rooftops"), Map.entry("sr", "sky"), Map.entry("gov", "facility"), Map.entry("past", "forest"),
+            Map.entry("s2_blade", "farm"), Map.entry("s2_demons", "nether"), Map.entry("s2_fall", "facility"), Map.entry("s2_xeno", "facility"),
+            Map.entry("s2_royals", "palace"), Map.entry("s2_sp", "rooftops"), Map.entry("s2_finale", "sky"));
+
+    public static double speedOf(String ch) { return RACER_SPEED.getOrDefault(ch, 5.0); }
+    /** Speed levels the first win against them gives: the faster they are, the more (1 to 5). */
+    public static int levelsFor(String ch) { return Math.max(1, Math.min(5, (int) Math.round((speedOf(ch) - 3.6) / 0.7))); }
+    /** The course is longer against a faster racer: 100 blocks, 160, then 220 for the fastest. */
+    public static int lengthFor(String ch) { double v = speedOf(ch); return v < 5.0 ? 100 : v < 5.85 ? 160 : 220; }
     /** How much faster racers run (and how much less time a timed run gives) on each difficulty: Story, Normal, Hard, Very Hard, Xeno. */
     public static final double[] DIFF_SPEED = {1.0, 1.07, 1.15, 1.25, 1.4};
     public static final double[] DIFF_TIME = {1.0, 0.9, 0.8, 0.72, 0.62};
@@ -65,19 +90,25 @@ public final class StoryRaces {
     public static boolean busy(ServerPlayer p) { return OF.containsKey(p.getUUID()); }
     private static Session of(ServerPlayer p) { UUID h = OF.get(p.getUUID()); return h == null ? null : SESSIONS.get(h); }
 
-    public static boolean racer(String ch) { return RACERS.contains(ch); }
+    public static boolean racer(String ch) { return RACER_SPEED.containsKey(ch); }
+    /** Races this storyline's hub can offer against this character. */
+    public static boolean racesIn(String path, String ch) { List<String> l = path == null ? null : PATH_RACERS.get(path); return l != null && l.contains(ch); }
 
     // ------------------------------------------------------------------ races
 
     /** Race this character (from the hub): the party goes to a course in the side missions' map. */
-    public static void race(ServerPlayer host, String ch, List<ServerPlayer> party) {
-        int tier = RACERS.indexOf(ch);
+    public static void race(ServerPlayer host, String ch, List<ServerPlayer> party) { race(host, ch, party, "mikiko"); }
+
+    /** Race this character from that storyline's hub: its own course look, and longer against faster racers. */
+    public static void race(ServerPlayer host, String ch, List<ServerPlayer> party, String path) {
         ServerLevel l = SideArenas.level(host.server);
-        if (tier < 0 || l == null) return;
+        if (!racer(ch) || l == null) return;
+        int tier = levelsFor(ch) - 1;
         int slot = SideArenas.take();
-        ParkourCourse.Course c = ParkourCourse.build(l, SideArenas.center(slot).offset(0, 0, -50), "farm", slot * 131L + 7);
+        int len = lengthFor(ch);
+        ParkourCourse.Course c = ParkourCourse.build(l, SideArenas.center(slot).offset(0, 0, -60), PATH_THEME.getOrDefault(path, "farm"), slot * 131L + 7 + host.getRandom().nextInt(1000), len);
         int diff = Story.difficulty(host);
-        Session s = new Session(host.getUUID(), c, l, ch, tier, diff, RACE_LIMIT);
+        Session s = new Session(host.getUUID(), c, l, ch, tier, diff, RACE_LIMIT * (long) len / 100);
         s.slot = slot;
         s.onEnd = (ss, won) -> raceOver(ss);
         for (int i = 0; i < party.size(); i++) {
@@ -100,7 +131,7 @@ public final class StoryRaces {
         s.start = l.getGameTime();
         SESSIONS.put(s.host, s);
         String name = CharacterType.byId(ch).getDisplayName().getString();
-        for (ServerPlayer m : players(s)) m.sendSystemMessage(Component.literal("Race against " + name + "! First to the golden arch wins. "
+        for (ServerPlayer m : players(s)) m.sendSystemMessage(Component.literal("Race against " + name + "! First to the golden arch wins (" + len + " blocks). "
                 + (Story.difficulty(host) > 0 ? "(" + Story.DIFFS[diff] + ": they run faster)" : "")).withStyle(ChatFormatting.AQUA));
     }
 
@@ -219,7 +250,7 @@ public final class StoryRaces {
         }
         // the racer runs its line
         if (s.bot != null && s.bot.isAlive() && !s.racerDone) {
-            double sp = (Double.isNaN(testRacerSpeed) ? SPEED[s.tier] : testRacerSpeed) * DIFF_SPEED[Math.max(0, Math.min(DIFF_SPEED.length - 1, s.diff))];
+            double sp = (Double.isNaN(testRacerSpeed) ? speedOf(s.racer) : testRacerSpeed) * DIFF_SPEED[Math.max(0, Math.min(DIFF_SPEED.length - 1, s.diff))];
             s.racerPos += sp / 20.0 * 4;                                          // (the line has 4 points a block)
             int i = (int) Math.min(s.course.line().size() - 1, Math.floor(s.racerPos));
             Vec3 at = s.course.line().get(i), was = s.bot.position();
