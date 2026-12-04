@@ -145,6 +145,49 @@ public final class Elements {
         else t.hurt(m.damageSources().generic(), dmg);
     }
 
+    /** (The You element skills) a hit of the caster's element damage. */
+    public static void strike(LivingEntity m, LivingEntity t, float dmg) { hit(m, t, dmg); }
+
+    /**
+     * An element's lasting touch on a target - what the Nova, Eruption and Mantle leave on whoever they catch: fire
+     * burns, water washes them back, earth throws them up, ice slows and freezes, lightning stuns, wind blows them away,
+     * sound dizzies, light blinds and marks them, crystal weakens, cloud blinds and slows, plant roots, metal crushes
+     * (a little extra damage), smoke blinds, shadow darkens and slows, corruption withers and drains Karma, poison
+     * poisons, void pulls them in and withers. No damage of its own (besides metal's), so it can ride on any hit.
+     */
+    public static void status(LivingEntity m, LivingEntity t, Element el, float power) {
+        if (!(t.level() instanceof ServerLevel l) || !t.isAlive()) return;
+        int d = Math.round(power * 20);                                     // (seconds * power: ticks)
+        Vec3 away = t.position().subtract(m.position()).multiply(1, 0, 1);
+        away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 0) : away.normalize();
+        switch (el) {
+            case FIRE -> t.setSecondsOnFire(Math.max(2, Math.round(3 * power)));
+            case WATER -> { t.clearFire(); t.push(away.x * 0.9 * power, 0.2, away.z * 0.9 * power); t.hurtMarked = true; t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 2 * d, 0)); }
+            case EARTH -> { t.push(0, 0.55 * Math.min(1.5, power), 0); t.hurtMarked = true; l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DIRT.defaultBlockState()), t.getX(), t.getY() + 0.2, t.getZ(), 12, 0.4, 0.1, 0.4, 0.05); }
+            case ICE -> { t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 3 * d, 2)); t.setTicksFrozen(Math.max(t.getTicksFrozen(), 160)); }
+            case LIGHTNING -> { t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Math.max(10, d), 6)); l.sendParticles(ParticleTypes.ELECTRIC_SPARK, t.getX(), t.getY() + 1, t.getZ(), 10, 0.3, 0.5, 0.3, 0.1); }
+            case WIND -> { t.push(away.x * 1.4 * power, 0.45, away.z * 1.4 * power); t.hurtMarked = true; }
+            case SOUND -> t.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 4 * d, 0));
+            case LIGHT -> { t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 2 * d, 0)); t.addEffect(new MobEffectInstance(MobEffects.GLOWING, 5 * d, 0)); }
+            case CRYSTAL -> t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 4 * d, 0));
+            case CLOUD -> { t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 3 * d, 0)); t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 3 * d, 0)); }
+            case PLANT -> { Vec3 at = t.position(); int n = Math.max(10, 2 * d); for (int i = 0; i < n; i++) ServerScheduler.later(i, () -> { if (t.isAlive()) Rooting.hold(t, at); }); }
+            case METAL -> hit(m, t, 1.5F * power);
+            case SMOKE -> t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 3 * d, 0));
+            case SHADOW -> { t.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 4 * d, 0)); t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 2 * d, 0)); }
+            case CORRUPTION -> {
+                t.addEffect(new MobEffectInstance(MobEffects.WITHER, 2 * d, 0));
+                if (t instanceof ServerPlayer sp) com.xenowarriors.karma.Karma.add(sp, -6F * power);
+                else if (EnemyKarma.usesKarma(t)) EnemyKarma.spend(t, 6F * power);
+            }
+            case POISON -> t.addEffect(new MobEffectInstance(MobEffects.POISON, 4 * d, 0));
+            case VOID -> { Vec3 in = m.position().subtract(t.position()).normalize().scale(0.6 * power); t.push(in.x, 0.1, in.z); t.hurtMarked = true; t.addEffect(new MobEffectInstance(MobEffects.WITHER, 2 * d, 0)); }
+        }
+    }
+
+    /** Is this one on the caster's side (no element skill touches them)? */
+    public static boolean allyOf(LivingEntity m, LivingEntity o) { return ally(m, o); }
+
     /** On the same side as the caster: for mobs the same kind, for players their party. */
     private static boolean ally(LivingEntity m, LivingEntity o) {
         if (m instanceof Player || com.xenowarriors.combat.Allies.side(m) != null) return com.xenowarriors.combat.Allies.isAlly(m, o);   // (a player's side: party, pets, bots, souls)

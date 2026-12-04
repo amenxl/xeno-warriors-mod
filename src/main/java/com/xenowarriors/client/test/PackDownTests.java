@@ -427,6 +427,48 @@ final class PackDownTests {
             com.xenowarriors.character.CharacterManager.syncToTrackingAndSelf(p); }), 5));
         l.add(new Step(null, () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; }, 3));
 
+        // the element skills: Nova, Eruption, Mantle - every element
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            var you = com.xenowarriors.you.You.slot(p);
+            StringBuilder bad = new StringBuilder();
+            for (var el : com.xenowarriors.ka.Element.values()) {
+                java.util.List<net.minecraft.world.entity.monster.Zombie> zs = new java.util.ArrayList<>();
+                for (int i = 0; i < 2; i++) {
+                    var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
+                    if (z == null) continue;
+                    z.moveTo(p.getX() + 3 + i, p.getY(), p.getZ(), 0, 0); z.setNoAi(true);
+                    z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500); z.setHealth(500);
+                    p.serverLevel().addFreshEntity(z); zs.add(z);
+                }
+                boolean nova = new com.xenowarriors.you.YouElementSkills.Nova(el).use(p);
+                boolean mantle = new com.xenowarriors.you.YouElementSkills.Mantle(el).use(p);
+                if (!nova || !mantle || com.xenowarriors.you.YouElementSkills.mantleOf(p) != el) bad.append(el).append(' ');
+                for (var z : zs) com.xenowarriors.skill.ServerScheduler.later(12, z::discard);
+            }
+            PackTests.check("element skills: Nova and Mantle work for every element", bad.length() == 0, "bad " + bad);
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
+            if (z != null) {
+                z.moveTo(p.getX() + 2, p.getY(), p.getZ(), 0, 0); z.setNoAi(true);
+                z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500); z.setHealth(500);
+                p.serverLevel().addFreshEntity(z);
+                int t0 = com.xenowarriors.you.YouElementSkills.touches;
+                new com.xenowarriors.you.YouElementSkills.Mantle(com.xenowarriors.ka.Element.FIRE).use(p);
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.living.LivingHurtEvent(z, p.damageSources().playerAttack(p), 2F));
+                PackTests.check("element skills: a Fire Mantle's hit sets them on fire", com.xenowarriors.you.YouElementSkills.touches > t0 && z.getRemainingFireTicks() > 0, "fire " + z.getRemainingFireTicks());
+                int e0 = com.xenowarriors.you.YouElementSkills.eruptions;
+                p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z.position().add(0, 1, 0));
+                boolean er = new com.xenowarriors.you.YouElementSkills.Eruption(com.xenowarriors.ka.Element.EARTH).use(p);
+                final var zz = z;
+                final float hp0 = z.getHealth();
+                com.xenowarriors.skill.ServerScheduler.later(20, () -> {
+                    PackTests.check("element skills: Earth Eruption bursts up under the target", er && com.xenowarriors.you.YouElementSkills.eruptions > e0 && zz.getHealth() < hp0, "used " + er + " hp " + hp0 + " -> " + zz.getHealth());
+                    zz.discard();
+                });
+            }
+            PackTests.check("element skills: a made character's pool has them", you == null || com.xenowarriors.skill.SkillPool.of(p).stream().anyMatch(e -> e.skill().getId().equals("you_mantle")), you == null ? "not a made character (skipped)" : "");
+        }), 40));
+
         // Dragon Ball techniques in Xeno Warriors skill slots
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p);

@@ -76,6 +76,10 @@ public final class YouSkills {
         if (s.element2 != null) { l.add(e(new YouSkillSet.Bolt(s.element2, true), 0)); l.add(e(new YouSkillSet.Wave(s.element2, true), 0)); }   // (an Element Crystal's)
         if (s.ascended) { l.add(e(new YouSkillSet.DivineLight(), 0)); l.add(e(new YouAngel.AngelEye(), 0)); }
         if (r == Race.FOX_KIN) l.add(e(new YouSkillSet.KitsuneFinal(), YouSkillSet.KitsuneFinal.LEVEL));   // (after the rest: saved loadouts keep their skills)
+        // three more of your element: Nova, Eruption, Mantle (after everything: saved loadouts keep their skills)
+        l.add(e(new YouElementSkills.Nova(el), YouElementSkills.NOVA_LEVEL));
+        l.add(e(new YouElementSkills.Eruption(el), YouElementSkills.ERUPTION_LEVEL));
+        l.add(e(new YouElementSkills.Mantle(el), YouElementSkills.MANTLE_LEVEL));
         return List.copyOf(l);
     }
 
