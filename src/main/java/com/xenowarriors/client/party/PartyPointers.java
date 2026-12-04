@@ -57,8 +57,9 @@ public class PartyPointers implements IGuiOverlay {
                 int sx = (int) Math.round(width / 2.0 * (1 + nx)), sy = (int) Math.round(height / 2.0 * (1 - ny));
                 g.drawCenteredString(font, "▼", sx, sy - 4, 0xFF000000 | color);
                 int w = font.width(label);
-                g.fill(sx - w / 2 - 2, sy - 16, sx + w / 2 + 2, sy - 6, 0x80000000);
-                g.drawCenteredString(font, label, sx, sy - 15, 0xFF000000 | color);
+                int lxs = (int) Mth.clamp(sx, w / 2F + 4, width - w / 2F - 4), lys = Math.max(16, sy);   // (the name stays on the screen near an edge)
+                g.fill(lxs - w / 2 - 2, lys - 16, lxs + w / 2 + 2, lys - 6, 0x80000000);
+                g.drawCenteredString(font, label, lxs, lys - 15, 0xFF000000 | color);
             } else {
                 // off screen: an arrow on the edge pointing their way
                 double dx = lx, dy = ly;

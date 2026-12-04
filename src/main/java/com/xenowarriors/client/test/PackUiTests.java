@@ -216,7 +216,7 @@ final class PackUiTests {
         server(mc, l, "missionbag", com.xenowarriors.compat.MissionBag::open);
         server(mc, l, "karmaaltar", p -> p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) -> new com.xenowarriors.altar.KarmaAltarMenu(id, inv,
                 net.minecraft.world.inventory.ContainerLevelAccess.NULL), net.minecraft.network.chat.Component.literal("Karma Altar"))));
-        l.add(new Step(null, () -> { close(mc); com.xenowarriors.client.screen.C2Screen.ask(); }, 20));
+        l.add(new Step(null, () -> { close(mc); PackTests.server(com.xenowarriors.you.YouPaths::open); }, 20));   // (the C2 page only opens at a Government terminal - opened straight from the server here)
         l.add(new Step("ui_c2", () -> {}, 2));
         l.add(new Step(null, () -> checkOpen(mc, "c2"), 2));
 
