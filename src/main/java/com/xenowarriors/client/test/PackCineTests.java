@@ -69,7 +69,6 @@ final class PackCineTests {
         l.add(new Step(null, () -> PackTests.check("cine: everything's back after (HUD, camera)", !StoryCinematic.active() && !mc.options.hideGui
                 && mc.options.getCameraType() == CameraType.FIRST_PERSON, "hide " + mc.options.hideGui + " cam " + mc.options.getCameraType()), 3));
         // Rage
-        boolean[] rageProbe = {false};
         l.add(new Step(null, () -> { PackTests.log("rage: starting, screen " + mc.screen); mc.setScreen(null); }, 100));   // (a pause screen would hold the server; and 3 s of spawn protection after leaving the story place)
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); EfRage.resetForTest(p);
@@ -78,32 +77,12 @@ final class PackCineTests {
             p.server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);   // (peaceful: a mob's hit does nothing)
             p.getAbilities().invulnerable = false;
             p.removeAllEffects(); p.invulnerableTime = 0;
-            var src0 = p.damageSources().mobAttack(a);
-            PackTests.log("rage: invulnerableTo " + p.isInvulnerableTo(src0) + " changingDim " + p.isChangingDimension() + " knocked " + com.xenowarriors.party.Duels.isKnockedOut(p)
-                    + " hp " + p.getHealth() + " alive " + p.isAlive() + " dead " + p.isDeadOrDying() + " husk alive " + a.isAlive() + " added " + a.isAddedToWorld());
-            if (!rageProbe[0]) {
-                rageProbe[0] = true;
-                net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST, true, net.minecraftforge.event.entity.living.LivingAttackEvent.class,
-                        ev -> { if (ev.getEntity() instanceof net.minecraft.server.level.ServerPlayer) PackTests.log("rage probe attack HIGHEST canceled=" + ev.isCanceled() + " amount " + ev.getAmount()); });
-                net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGH, true, net.minecraftforge.event.entity.living.LivingAttackEvent.class,
-                        ev -> { if (ev.getEntity() instanceof net.minecraft.server.level.ServerPlayer) PackTests.log("rage probe attack HIGH canceled=" + ev.isCanceled()); });
-                net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, true, net.minecraftforge.event.entity.living.LivingAttackEvent.class,
-                        ev -> { if (ev.getEntity() instanceof net.minecraft.server.level.ServerPlayer) PackTests.log("rage probe attack NORMAL canceled=" + ev.isCanceled()); });
-                net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW, true, net.minecraftforge.event.entity.living.LivingAttackEvent.class,
-                        ev -> { if (ev.getEntity() instanceof net.minecraft.server.level.ServerPlayer) PackTests.log("rage probe attack LOW canceled=" + ev.isCanceled()); });
-                net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, true, net.minecraftforge.event.entity.living.LivingAttackEvent.class,
-                        ev -> { if (ev.getEntity() instanceof net.minecraft.server.level.ServerPlayer) PackTests.log("rage probe attack LOWEST canceled=" + ev.isCanceled()); });
-                net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, true, net.minecraftforge.event.entity.living.LivingHurtEvent.class,
-                        ev -> { if (ev.getEntity() instanceof net.minecraft.server.level.ServerPlayer) PackTests.log("rage probe hurt LOWEST canceled=" + ev.isCanceled() + " amount " + ev.getAmount()); });
-            }
-            PackTests.log("rage: reviveInvuln " + com.xenowarriors.bot.ReviveAftermath.invulnerable(p) + " bubble " + com.xenowarriors.apl.Apl.bubbled(p)
-                    + " ult " + (p.getPersistentData().getLong(com.xenowarriors.skill.SkillEvents.ULT_UNTIL) - p.level().getGameTime()) + " seed " + com.xenowarriors.you.YouRaces.isSeed(p)
-                    + " guard " + com.xenowarriors.skill.CutsceneBreak.guarding(p));
-            boolean g = p.hurt(p.damageSources().generic(), 1F); p.invulnerableTime = 0;
-            PackTests.log("rage: generic hurt " + g);
-            boolean h1 = p.hurt(p.damageSources().mobAttack(a), 1F);
-            p.invulnerableTime = 0;
-            boolean h2 = p.hurt(p.damageSources().mobAttack(b), 1F);
+            // (in the test world every hit on the tester is called off before it lands - another mod, not ours - so the
+            // hits are handed to Rage the way the game does: as the hurt events they are)
+            var s1 = p.damageSources().mobAttack(a); var s2 = p.damageSources().mobAttack(b);
+            boolean h1 = !net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.living.LivingHurtEvent(p, s1, 1F));
+            boolean h2 = !net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.living.LivingHurtEvent(p, s2, 1F));
+            PackTests.log("rage: zane " + com.xenowarriors.skill.ffr.ZaneProjection.active(p) + " journey " + com.xenowarriors.journey.Journey.inRun(p));
             PackTests.log("rage hits " + h1 + " " + h2 + " creative " + p.isCreative() + " rages " + EfRage.rages);
         }), 30));
         l.add(new Step("rage", () -> PackTests.server(p -> {
