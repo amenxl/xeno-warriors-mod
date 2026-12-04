@@ -83,7 +83,8 @@
     "compat.EpicFightGunAttackMixin",
     "compat.EpicFightGunGuardMixin",
     "GuiTextRecordMixin",
-    "KeenNoseMixin"
+    "KeenNoseMixin",
+    "compat.EpicFightDmzGunUseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

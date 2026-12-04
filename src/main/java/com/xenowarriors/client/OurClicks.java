@@ -28,10 +28,18 @@ public final class OurClicks {
     public static boolean guard(Player p) {
         if (p == null) return false;
         if (com.xenowarriors.client.forms.GunClient.held(p) != null) { com.xenowarriors.client.forms.GunClient.efGuardsBlocked++; return true; }
+        if (dmzGun(p)) { dmzGunUses++; return true; }                        // (a Dragon Ball gun: right-click fires it)
         boolean ours = busy(p) || p.getMainHandItem().getItem() instanceof com.xenowarriors.forms.WiresItem;
         if (ours) guardsKept++;
         return ours;
     }
+
+    /** Holding one of our Dragon Ball guns (Blaster Rifle, Burst Cannon, Blaster Mortar): right-click shoots, never guards. */
+    public static boolean dmzGun(Player p) {
+        return p != null && (p.getMainHandItem().getItem() instanceof com.xenowarriors.item.DmzGunItem || p.getOffhandItem().getItem() instanceof com.xenowarriors.item.DmzGunItem);
+    }
+    /** (tests) right-clicks handed back for a Dragon Ball gun. */
+    public static int dmzGunUses;
 
     /** No Epic Fight dodge / step either. */
     public static boolean dodge(Player p) {

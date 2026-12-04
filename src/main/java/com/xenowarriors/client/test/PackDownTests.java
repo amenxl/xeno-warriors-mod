@@ -23,12 +23,17 @@ final class PackDownTests {
     private static void hold(ItemStack s) { PackTests.server(p -> p.getInventory().setItem(p.getInventory().selected, s)); }
 
     static void build(Minecraft mc, List<Step> l) {
+        buildMain(mc, l);
+        // (the newest checks last, so they never change what the ones above start from)
         journeyOwn(mc, l);
         dmzGunStance(mc, l);
         rainTent(mc, l);
         sideGround(mc, l);
         everfull(mc, l);
         tamagami(mc, l);
+    }
+
+    static void buildMain(Minecraft mc, List<Step> l) {
         l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); p.setYRot(0); p.setXRot(10); }), 20));
         l.add(new Step(null, () -> { mc.setScreen(null); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 5));
@@ -541,7 +546,7 @@ final class PackDownTests {
             int shots = r.getOrDefault("SUCCESS", 0) - g0.getOrDefault("SUCCESS", 0), reloads = r.getOrDefault("RELOADED", 0) - g0.getOrDefault("RELOADED", 0);
             float hp = gz[0] instanceof net.minecraft.world.entity.LivingEntity z ? z.getHealth() : -1;
             PackTests.check("gov guns: soldiers fire, reload when the magazine's spent, and keep firing (unlimited ammo)", shots >= 6 && reloads >= 1 && gz[0] instanceof net.minecraft.world.entity.LivingEntity zl && zl.getHealth() < zl.getMaxHealth(),
-                    "shots " + shots + " reloads " + reloads + " target hp " + hp + " results " + r);
+                    "shots " + shots + " reloads " + reloads + " target hp " + hp + " results " + r + govInfo(gz[1]) + govInfo(gz[2]));
             for (var e : gz) if (e != null) e.discard();
         }), 5));
 
@@ -757,7 +762,7 @@ final class PackDownTests {
             com.xenowarriors.bot.BondWeapons.forgetForTest(p, CharacterType.SAM);
             int bw0 = com.xenowarriors.bot.BondWeapons.given;
             com.xenowarriors.bot.BondWeapons.ask(p, b);
-            boolean bat = p.getInventory().contains(new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.SAM_BAT.get()));
+            boolean bat = p.getInventory().hasAnyOf(java.util.Set.of(com.xenowarriors.item.ModItems.SAM_BAT.get()));   // (an enchanted one: not the same as a plain bat)
             com.xenowarriors.bot.BondWeapons.ask(p, b);
             PackTests.check("bond weapons: at bond 100 Sam gives you his bat (once)", com.xenowarriors.bot.BondWeapons.given == bw0 + 1 && bat, "given " + (com.xenowarriors.bot.BondWeapons.given - bw0) + " bat " + bat);
             PackTests.check("bond weapons: never Rhalix's or Mikiko's", !com.xenowarriors.bot.BondWeapons.offers(CharacterType.RHALIX) && !com.xenowarriors.bot.BondWeapons.offers(CharacterType.MIKIKO) && com.xenowarriors.bot.BondWeapons.offers(CharacterType.KYRIE), "");
@@ -1103,6 +1108,7 @@ final class PackDownTests {
         l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             p.serverLevel().setWeatherParameters(0, 20 * 600, true, false);
+            p.serverLevel().setRainLevel(1F);                                    // (the test world doesn't cycle the weather: rain at once)
             tb[0] = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.KYRIE, null);
             if (tb[0] != null) tb[0].moveTo(p.getX() + 2, p.getY(), p.getZ() + 2);
         }); }, 40));
@@ -1115,7 +1121,7 @@ final class PackDownTests {
             BlockPos ridge = at[0] == null ? null : at[0].above(com.xenowarriors.bot.BotRainTent.RIDGE);
             PackTests.check("rain tent: raining in the open with room - a bot asks, and the tent goes up", com.xenowarriors.bot.BotRainTent.rainedOn(p) && site != null && ok
                     && com.xenowarriors.bot.BotRainTent.asked == asked + 1 && ridge != null && p.level().getBlockState(ridge).is(Blocks.WHITE_WOOL),
-                    "rained " + com.xenowarriors.bot.BotRainTent.rainedOn(p) + " site " + site + " built " + ok + " ridge " + (ridge == null ? null : p.level().getBlockState(ridge)));
+                    "rained " + com.xenowarriors.bot.BotRainTent.rainedOn(p) + " (raining " + p.level().isRaining() + ", " + p.level().getBiome(p.blockPosition()).value().getPrecipitationAt(p.blockPosition()) + ") site " + site + " built " + ok + " ridge " + (ridge == null ? null : p.level().getBlockState(ridge)));
             if (at[0] != null) p.teleportTo(at[0].getX() + 0.5, at[0].getY(), at[0].getZ() - 6.5);
             p.setYRot(0); p.setXRot(15);
         }), 30));
@@ -1138,6 +1144,7 @@ final class PackDownTests {
             BlockPos ridge = at[0] == null ? null : at[0].above(com.xenowarriors.bot.BotRainTent.RIDGE);
             PackTests.check("rain tent: taken down afterwards (only its own blocks)", !com.xenowarriors.bot.BotRainTent.has(p) && ridge != null && p.level().getBlockState(ridge).isAir(), "ridge " + (ridge == null ? null : p.level().getBlockState(ridge)));
             p.serverLevel().setWeatherParameters(20 * 600, 0, false, false);
+            p.serverLevel().setRainLevel(0F);
             if (tb[0] != null) tb[0].discard();
             mc.options.setCameraType(CameraType.FIRST_PERSON);
         }), 20));
@@ -1202,5 +1209,14 @@ final class PackDownTests {
             if (e != null) e.discard();
             PackTests.check("dmz fix: Tamagami 3's pillars can't crash the game", ok, what);
         }), 5));
+    }
+
+    /** (diagnostics) what a test Gov soldier is up to. */
+    static String govInfo(Object o) {
+        if (!(o instanceof com.xenowarriors.gov.GovAgentEntity g)) return " | no soldier";
+        StringBuilder b = new StringBuilder(" | alive " + g.isAlive() + " guard " + g.guard() + " gun " + g.hasGun() + " " + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(g.getMainHandItem().getItem())
+                + " panic " + g.panicking() + " target " + (g.getTarget() == null ? "-" : g.getTarget().getType().toShortString()) + " goals [");
+        for (var w : g.goalSelector.getAvailableGoals()) b.append(w.getGoal().getClass().getSimpleName()).append(w.isRunning() ? "*" : "").append(' ');
+        return b.append("]").toString();
     }
 }
