@@ -749,11 +749,11 @@ final class PackDownTests {
             if (b == null) return;
             com.xenowarriors.party.Bonds.set(p, b.charKey(), 100, 0);
             com.xenowarriors.bot.BondWeapons.forgetForTest(p, CharacterType.SAM);
-            int g0 = com.xenowarriors.bot.BondWeapons.given;
+            int bw0 = com.xenowarriors.bot.BondWeapons.given;
             com.xenowarriors.bot.BondWeapons.ask(p, b);
             boolean bat = p.getInventory().contains(new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.SAM_BAT.get()));
             com.xenowarriors.bot.BondWeapons.ask(p, b);
-            PackTests.check("bond weapons: at bond 100 Sam gives you his bat (once)", com.xenowarriors.bot.BondWeapons.given == g0 + 1 && bat, "given " + (com.xenowarriors.bot.BondWeapons.given - g0) + " bat " + bat);
+            PackTests.check("bond weapons: at bond 100 Sam gives you his bat (once)", com.xenowarriors.bot.BondWeapons.given == bw0 + 1 && bat, "given " + (com.xenowarriors.bot.BondWeapons.given - bw0) + " bat " + bat);
             PackTests.check("bond weapons: never Rhalix's or Mikiko's", !com.xenowarriors.bot.BondWeapons.offers(CharacterType.RHALIX) && !com.xenowarriors.bot.BondWeapons.offers(CharacterType.MIKIKO) && com.xenowarriors.bot.BondWeapons.offers(CharacterType.KYRIE), "");
             b.discard();
             p.getInventory().clearContent();
