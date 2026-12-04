@@ -90,6 +90,9 @@ final class PackCineTests {
                 net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, true, net.minecraftforge.event.entity.living.LivingHurtEvent.class,
                         ev -> { if (ev.getEntity() instanceof net.minecraft.server.level.ServerPlayer) PackTests.log("rage probe hurt LOWEST canceled=" + ev.isCanceled() + " amount " + ev.getAmount()); });
             }
+            PackTests.log("rage: reviveInvuln " + com.xenowarriors.bot.ReviveAftermath.invulnerable(p) + " bubble " + com.xenowarriors.apl.Apl.bubbled(p)
+                    + " ult " + (p.getPersistentData().getLong(com.xenowarriors.skill.SkillEvents.ULT_UNTIL) - p.level().getGameTime()) + " seed " + com.xenowarriors.you.YouRaces.isSeed(p)
+                    + " guard " + com.xenowarriors.skill.CutsceneBreak.guarding(p));
             boolean g = p.hurt(p.damageSources().generic(), 1F); p.invulnerableTime = 0;
             PackTests.log("rage: generic hurt " + g);
             boolean h1 = p.hurt(p.damageSources().mobAttack(a), 1F);
