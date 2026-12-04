@@ -1165,13 +1165,20 @@ final class StoryPlaces2 {
                 if (y <= top) set(l, c.offset(s2, y, z + dz), panel);
             }
         }
-        fill(l, c, -2, 1, zf, 2, 4, zf, b(Blocks.AIR));                                  // the way in
+        // (no way out: the facility's huge and there's no outside to it - the grass round the hall is gone, so nobody walks out
+        //  and no enemy comes in from outside)
+        int RR = radius("gov_hall");
+        for (int x = -RR - 1; x <= RR + 1; x++) for (int z = -RR - 1; z <= RR + 1; z++) {
+            if (x >= x0 && x <= x1 && z >= zb && z <= zf) continue;
+            for (int y = -6; y <= 0; y++) set(l, c.offset(x, y, z), b(Blocks.AIR));
+            for (int y = 1; y <= 4; y++) if (l.getBlockState(c.offset(x, y, z)).is(Blocks.BARRIER)) set(l, c.offset(x, y, z), b(Blocks.AIR));
+        }
         for (int x = -16; x <= 16; x += 8) set(l, c.offset(x, h, -4), b(Blocks.SEA_LANTERN));
         if (stage >= 1) {
             // the hole in the far wall, the moon and clouds beyond, the moonlight on the floor
             for (int x = -9; x <= 9; x++) for (int y = 5; y <= h + 1; y++) {
                 double dy = (y - 10) / 1.1, rr = 8.5 + ((x * 31 + y * 17) % 3 - 1) * 0.6;
-                if (x * x + dy * dy * 1.6 <= rr * rr) set(l, c.offset(x, y, zb), b(Blocks.AIR));
+                if (x * x + dy * dy * 1.6 <= rr * rr) set(l, c.offset(x, y, zb), b(Blocks.BARRIER));   // (open to see through, not to walk out of)
             }
             for (int x = -10; x <= 10; x++) for (int y = 3; y <= 20; y++) for (int z = zb - 8; z < zb; z++) set(l, c.offset(x, y, z), b(Blocks.AIR));
             for (int x = -4; x <= 4; x++) for (int y = -4; y <= 4; y++) if (x * x + y * y <= 17) set(l, c.offset(x, 12 + y, zb - 8), b(x * x + y * y <= 8 ? Blocks.SEA_LANTERN : Blocks.WHITE_CONCRETE));
@@ -1187,13 +1194,13 @@ final class StoryPlaces2 {
             // the hole in the right wall, and the city at night through it
             for (int z = -10; z <= 0; z++) for (int y = 3; y <= 11; y++) {
                 double dz = z + 5, dy = (y - 7) * 1.2;
-                if (dz * dz + dy * dy <= 26 + ((z * 13 + y * 7) % 4)) set(l, c.offset(x1, y, z), b(Blocks.AIR));
+                if (dz * dz + dy * dy <= 26 + ((z * 13 + y * 7) % 4)) set(l, c.offset(x1, y, z), b(Blocks.BARRIER));
             }
             for (int[] t : new int[][]{{-9, 10}, {-6, 14}, {-2, 8}, {1, 12}}) {
                 int tz = t[0], th = t[1];
                 for (int dz = 0; dz <= 2; dz++) for (int y = 1; y <= th; y++) set(l, c.offset(x1 + 7, y, tz + dz), b(y % 3 == 0 && dz == 1 ? Blocks.SHROOMLIGHT : Blocks.BLACK_CONCRETE));
             }
-            for (int z = -10; z <= 0; z++) set(l, c.offset(x1 + 1, 2, z), b(Blocks.PINK_TERRACOTTA));   // (rubble at the edge)
+            for (int z = -10; z <= 0; z++) { set(l, c.offset(x1 + 1, 0, z), b(Blocks.PINK_TERRACOTTA)); set(l, c.offset(x1 + 1, 1, z), b(Blocks.PINK_TERRACOTTA)); }   // (rubble at the edge)
         }
     }
 
