@@ -263,6 +263,8 @@ public final class SkillPool {
     public static Skill inSlot(net.minecraft.world.entity.player.Player p, int[] loadout, int slot) {
         if (slot == SkillManager.ULTIMATE_SLOT) return ultimate(p, loadout);
         if (loadout == null || slot < 0 || slot >= loadout.length) return null;
+        Skill db = com.xenowarriors.compat.DbSkills.skill(p, slot);             // (a Dragon Ball technique put over this slot)
+        if (db != null) return db;
         Entry e = entry(p, loadout[slot]);
         return e == null || rlOnly(typeOf(p), e) ? null : e.skill();
     }

@@ -219,8 +219,13 @@ public class CharacterCustomScreen extends Screen {
     /** UI test: press the upgrade button on this skill's card. */
     public void testUpgrade(String id) { ModNetwork.sendToServer(new com.xenowarriors.network.SkillLevelsPacket(id, List.of())); }
 
+    /** Dragon Ball techniques you've learned (DragonMineZ): a card each after the ultimates, on a new row - click one to put it in the picked slot. */
+    private List<com.xenowarriors.compat.DbSkills.Tech> dbTechs() { return minecraft.player == null ? List.of() : com.xenowarriors.compat.DbSkills.learned(minecraft.player); }
+    private int dbCardStart() { int u = ultCardStart() + (ultChoices().size() > 1 ? ultChoices().size() : 0); return u + (u % 2) + (dbTechs().isEmpty() ? 0 : 2); }   // (a row for the header)
+    private static int dbSlotOf(String id) { for (int i = 0; i < com.xenowarriors.compat.DbSkills.SLOTS; i++) if (id.equals(com.xenowarriors.compat.DbSkills.CLIENT[i])) return i; return -1; }
+
     private int maxSkillScroll() {
-        int rows = (ultCardStart() + (ultChoices().size() > 1 ? ultChoices().size() : 0) + 1) / 2;
+        int rows = (dbTechs().isEmpty() ? ultCardStart() + (ultChoices().size() > 1 ? ultChoices().size() : 0) + 1 : dbCardStart() + dbTechs().size() + 1) / 2;
         return Math.max(0, rows * (CARD_H + 3) - (VH - LIST_Y - 2));
     }
 
@@ -281,11 +286,30 @@ public class CharacterCustomScreen extends Screen {
                     String sid = pool.get(i).skill().getId();
                     if (com.xenowarriors.client.ClientSkillLevels.canUpgrade(sid) && overUpgrade(vx, vy, skillX(k), skillY(k))) { testUpgrade(sid); click(); return true; }
                     ModNetwork.CHANNEL.sendToServer(new SetSkillSlotPacket(selectedSlot, i));
+                    com.xenowarriors.compat.DbSkills.CLIENT[selectedSlot] = null;   // (a Dragon Ball technique over that slot comes out)
                     int[] l = ClientSkillState.loadout().clone();
                     for (int q = 0; q < l.length; q++) if (l[q] == i) l[q] = l[selectedSlot];
                     l[selectedSlot] = i;
                     ClientSkillState.setLoadout(l, ClientSkillState.level());
                     selectedSlot = (selectedSlot + 1) % SkillManager.ULTIMATE_SLOT;
+                    click();
+                    return true;
+                }
+            List<com.xenowarriors.compat.DbSkills.Tech> dbs = dbTechs();
+            if (!dbs.isEmpty() && vy >= LIST_Y && vy < VH)
+                for (int k = 0; k < dbs.size(); k++) {
+                    int i = dbCardStart() + k;
+                    if (!inBox(vx, vy, skillX(i), skillY(i), CARD_W, CARD_H)) continue;
+                    String id = dbs.get(k).id();
+                    int at = dbSlotOf(id);
+                    if (at >= 0) {                                          // in a slot already: click again to take it out
+                        ModNetwork.CHANNEL.sendToServer(new com.xenowarriors.network.DbSlotPacket(com.xenowarriors.network.DbSlotPacket.SET, at, "", -1));
+                        com.xenowarriors.compat.DbSkills.CLIENT[at] = null; com.xenowarriors.compat.DbSkills.CLIENT_NAMES[at] = null;
+                    } else {
+                        ModNetwork.CHANNEL.sendToServer(new com.xenowarriors.network.DbSlotPacket(com.xenowarriors.network.DbSlotPacket.SET, selectedSlot, id, -1));
+                        com.xenowarriors.compat.DbSkills.CLIENT[selectedSlot] = id; com.xenowarriors.compat.DbSkills.CLIENT_NAMES[selectedSlot] = dbs.get(k).name();
+                        selectedSlot = (selectedSlot + 1) % SkillManager.ULTIMATE_SLOT;
+                    }
                     click();
                     return true;
                 }
@@ -788,6 +812,31 @@ public class CharacterCustomScreen extends Screen {
             scaled(g, ell(line, (int) ((x + CARD_W - 3 - tx - (up ? UP_W : 0)) / 0.75F)), tx, y + 12.5F, 0.75F, !open ? 0xAA5555 : on ? 0xFFD24A : 0x99AABB);
             if (over) tip = !seasonOk ? List.of("???", "Season " + e.season() + " content (locked, no spoilers)")
                     : lines(e.skill().getName().getString() + " (ultimate)", SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel()));
+        }
+        List<com.xenowarriors.compat.DbSkills.Tech> dbs = dbTechs();
+        if (!dbs.isEmpty()) {
+            int hy = skillY(dbCardStart() - 2);
+            if (hy + CARD_H >= LIST_Y && hy <= VH) {
+                scaled(g, "DRAGON BALL TECHNIQUES", 5, hy + 4, 0.8F, 0xFFB030);
+                scaled(g, "click: into the picked slot (again: out)", 5, hy + 13, 0.65F, 0x8A8A9A);
+            }
+            for (int k = 0; k < dbs.size(); k++) {
+                var t = dbs.get(k);
+                int i = dbCardStart() + k;
+                int x = skillX(i) + Math.round((1F - rowIn(i / 2 + 2)) * 18F), y = skillY(i);
+                if (y + CARD_H < LIST_Y || y > VH) continue;
+                int at = dbSlotOf(t.id());
+                boolean over = my >= LIST_Y && inBox(mx, my, x, y, CARD_W, CARD_H);
+                g.fill(x, y, x + CARD_W, y + CARD_H, at >= 0 ? 0xFF203828 : over ? 0xFF2A2A3A : 0xFF1C1C24);
+                g.fill(x, y, x + 2, y + CARD_H, 0xFFFF9A20);
+                scaled(g, ell(t.name(), (int) ((x + CARD_W - 5 - (x + 5)) / 0.9F)), x + 5, y + 3, 0.9F, 0xFFE0B0);
+                String kind = switch (t.kind()) { case KI -> "Ki attack - hold to charge"; case STRIKE -> "Ki melee"; default -> "Evasion"; };
+                String line = at >= 0 ? "Slot " + (at + 1) + " - " + kind : kind;
+                scaled(g, ell(line, (int) ((CARD_W - 8) / 0.75F)), x + 5, y + 12.5F, 0.75F, at >= 0 ? 0x77DD88 : 0x99AABB);
+                if (over) tip = lines(t.name() + " (DragonMineZ)", "A technique you learned in DragonMineZ. In a skill slot it costs ki (no Karma) and has its own cooldown - "
+                        + (t.kind() == com.xenowarriors.compat.DbSkills.Kind.KI ? "hold the skill key to charge it, let go to fire." : "the skill key uses it at once.")
+                        + "\nDragonMineZ's own keys still work as always. It sits over the slot's skill: take it out and that skill's back.");
+            }
         }
         g.disableScissor();
         if (maxSkillScroll() > 0) {                          // on a dark tab so it doesn't print over the last card's text

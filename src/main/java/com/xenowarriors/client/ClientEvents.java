@@ -38,6 +38,8 @@ public final class ClientEvents {
 
     private static boolean ultHeld;
     private static boolean lockWasDown;
+    /** The skill slot whose Dragon Ball technique is being charged (its key held), or -1. */
+    private static int dbHeld = -1;
     /** (Tests) lock-on key presses acted on. */
     public static int lockToggles;
 
@@ -60,11 +62,24 @@ public final class ClientEvents {
         for (int slot = 0; slot < ModKeyMappings.SKILLS.length; slot++) {
             while (ModKeyMappings.SKILLS[slot].consumeClick()) {
                 if (XenoCutscene.frozenTarget()) { XenoCutscene.counter(slot); continue; }   // caught in a Xeno Blast: fight back
+                if (mc.player != null && ClientCharacterData.getLocal() != CharacterType.NONE && !UltimateCutscene.active()
+                        && slot < com.xenowarriors.compat.DbSkills.SLOTS && com.xenowarriors.compat.DbSkills.CLIENT[slot] != null) {   // a Dragon Ball technique in this slot
+                    var t = LockOn.target();
+                    ModNetwork.sendToServer(new com.xenowarriors.network.DbSlotPacket(com.xenowarriors.network.DbSlotPacket.START, slot, "", t == null ? -1 : t.getId()));
+                    dbHeld = slot;
+                    continue;
+                }
                 if (mc.player != null && ClientCharacterData.getLocal() != CharacterType.NONE && !UltimateCutscene.active()) {
                     ModNetwork.sendToServer(new UseSkillPacket(slot));
                     if (slot == com.xenowarriors.skill.SkillManager.ULTIMATE_SLOT) ultHeld = true;
                 }
             }
+        }
+
+        // a Dragon Ball ki attack charges while its key is held: let go, it fires
+        if (dbHeld >= 0 && !ModKeyMappings.SKILLS[dbHeld].isDown()) {
+            dbHeld = -1;
+            ModNetwork.sendToServer(new com.xenowarriors.network.DbSlotPacket(com.xenowarriors.network.DbSlotPacket.RELEASE, 0, "", -1));
         }
 
         // the ultimate charges while its key is held: tell the server when it's let go

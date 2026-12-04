@@ -344,7 +344,7 @@ public final class KhHud implements IGuiOverlay {
                 nx += rowH;
             }
             small(g, font, name, nx, y + 3.5F, alpha(sup ? 0xC896FF : ult ? 0xFFF0C8 : 0xFFFFFF, a), 0.65F);
-            String right = cd > 0 ? (ClientSkillState.cooldownTicks(s) + 19) / 20 + "s" : sk != null ? String.valueOf(sk.getKarmaCost()) : "";
+            String right = cd > 0 ? (ClientSkillState.cooldownTicks(s) + 19) / 20 + "s" : sk instanceof com.xenowarriors.skill.DbSkill ? "KI" : sk != null ? String.valueOf(sk.getKarmaCost()) : "";
             boolean afford = sk == null || mc.player.isCreative() || ClientSkillState.karma() >= sk.getKarmaCost();
             small(g, font, right, x + w - 4 - font.width(right) * 0.6F, y + 3.5F, alpha(cd > 0 ? 0xFF6E6E : afford ? 0x8CC8FF : 0xFF5555, a), 0.6F);
             y += rowH + 2;

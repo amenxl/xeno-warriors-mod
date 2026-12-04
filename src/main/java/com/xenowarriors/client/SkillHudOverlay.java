@@ -44,6 +44,19 @@ public class SkillHudOverlay implements IGuiOverlay {
                         : name.length() <= 2 ? name : name.substring(0, 2);
                 if (!SkillIcons.draw(g, skill.getId(), x, top, SIZE)) g.drawCenteredString(font, shortName, x + SIZE / 2, top + 4, 0xFFFFFF);
 
+                if (skill instanceof com.xenowarriors.skill.DbSkill db) {       // a Dragon Ball technique: ki, and DragonMineZ's own cooldown
+                    g.fill(x, top + SIZE - 2, x + SIZE, top + SIZE, 0xFFFF9A20);
+                    g.pose().pushPose();
+                    g.pose().translate(x + 1.5F, top + SIZE - 6, 0);
+                    g.pose().scale(0.6F, 0.6F, 1F);
+                    g.drawString(font, "KI", 0, 0, 0xFFD040);
+                    g.pose().popPose();
+                    int left2 = com.xenowarriors.compat.DbSkills.cooldownLeft(mc.player, db.techId);
+                    if (left2 > 0) {
+                        g.fill(x, top, x + SIZE, top + SIZE, 0x90000000);
+                        g.drawCenteredString(font, String.valueOf((left2 + 19) / 20), x + SIZE / 2, top + 8, 0xFF5555);
+                    }
+                } else {
                 // not enough Karma: tint the slot blue and show the cost in red
                 int realCost = ClientSkillLevels.cost(skill.getId(), skill.getKarmaCost());       // (with its ability level)
                 boolean canAfford = mc.player.isCreative() || ClientSkillState.karma() >= realCost;
@@ -70,6 +83,7 @@ public class SkillHudOverlay implements IGuiOverlay {
                     g.fill(x, top + SIZE - shade, x + SIZE, top + SIZE, 0xB0000000);
                     int seconds = (ClientSkillState.cooldownTicks(slot) + 19) / 20;
                     g.drawCenteredString(font, String.valueOf(seconds), x + SIZE / 2, top + 8, 0xFF5555);
+                }
                 }
             }
 

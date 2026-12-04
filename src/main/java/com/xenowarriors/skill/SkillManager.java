@@ -140,6 +140,7 @@ public final class SkillManager {
             for (int i = 0; i < l.length; i++) if (l[i] == index) l[i] = l[slot];
             l[slot] = index;
             d.setLoadout(type, l);
+            com.xenowarriors.compat.DbSkills.cleared(player, slot);            // (a Dragon Ball technique over that slot comes out)
             // swapping doesn't skip cooldowns: the new slot waits at least 5 seconds
             for (int i = 0; i < ULTIMATE_SLOT; i++) {
                 long until = Math.max(d.cooldownEnd[i], now(player) + 100);
@@ -156,6 +157,7 @@ public final class SkillManager {
         player.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d ->
                 ModNetwork.sendToPlayer(new com.xenowarriors.network.SkillLoadoutPacket(d.loadoutWithUlt(type), com.xenowarriors.stats.Stats.characterLevel(player), kaIdOf(player), com.xenowarriors.character.Seasons.highest(player.server)), player));
         SkillLevels.sync(player);                                             // (this character's ability levels)
+        com.xenowarriors.compat.DbSkills.sync(player);                       // (and its Dragon Ball techniques in the slots)
     }
 
     /** Last skill someone used near each player, for Mikiko's True Empathy: {skill, game time}. */
@@ -192,6 +194,7 @@ public final class SkillManager {
         if (slot == ULTIMATE_SLOT && !UltCharge.firing && com.xenowarriors.party.TeamUltimate.onUltimateKey(player)) return;
         CharacterType type = ModCapabilities.getType(player);
         Skill skill = get(player, slot);
+        if (skill instanceof DbSkill) { com.xenowarriors.compat.DbSkills.start(player, slot, -1); return; }   // (a Dragon Ball technique: DragonMineZ casts it)
         if (skill == null) {
             player.displayClientMessage(Component.translatable("message.xenowarriors.skill_locked"), true);
             return;

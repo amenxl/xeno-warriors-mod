@@ -208,6 +208,7 @@ public class SkillLoadoutScreen extends Screen {
     }
 
     public static String desc(Skill s) {
+        if (s instanceof com.xenowarriors.skill.DbSkill) return "Dragon Ball technique (DragonMineZ): costs ki, no Karma, with its own cooldown. A ki attack charges while you hold the key and fires when you let go.";
         String k = "skill.xenowarriors." + s.getId() + ".desc", h = "skill.xenowarriors." + s.getId() + ".how";
         int cdt = com.xenowarriors.client.ClientSkillLevels.cooldown(s.getId(), s.getCooldownTicks());     // (with its ability level)
         String cd = cdt < 20 ? "none" : cdt / 20 + "s";

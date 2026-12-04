@@ -580,6 +580,10 @@ public final class ModNetwork {
                 .encoder(RequestActionPacket::encode).decoder(RequestActionPacket::decode).consumerMainThread(RequestActionPacket::handle).add();
         CHANNEL.messageBuilder(SenzuPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)   // (eating a Senzu Bean instead of going down)
                 .encoder(SenzuPacket::encode).decoder(SenzuPacket::decode).consumerMainThread(SenzuPacket::handle).add();
+        CHANNEL.messageBuilder(DbSlotsPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)   // (Dragon Ball techniques in your skill slots)
+                .encoder(DbSlotsPacket::encode).decoder(DbSlotsPacket::decode).consumerMainThread(DbSlotsPacket::handle).add();
+        CHANNEL.messageBuilder(DbSlotPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(DbSlotPacket::encode).decoder(DbSlotPacket::decode).consumerMainThread(DbSlotPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

@@ -427,6 +427,36 @@ final class PackDownTests {
             com.xenowarriors.character.CharacterManager.syncToTrackingAndSelf(p); }), 5));
         l.add(new Step(null, () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.options.hideGui = false; }, 3));
 
+        // Dragon Ball techniques in Xeno Warriors skill slots
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            com.xenowarriors.compat.DmzPerCharacter.markCreatedForTest(p);
+            boolean k1 = com.xenowarriors.compat.DbSkills.learnForTest(p, "kamehameha"), k2 = com.xenowarriors.compat.DbSkills.learnForTest(p, "kaioken_attack");
+            var learned = com.xenowarriors.compat.DbSkills.learned(p);
+            PackTests.check("db skills: learned techniques listed", k1 && k2 && learned.stream().anyMatch(t -> t.id().equals("kamehameha") && t.kind() == com.xenowarriors.compat.DbSkills.Kind.KI)
+                    && learned.stream().anyMatch(t -> t.id().equals("kaioken_attack") && t.kind() == com.xenowarriors.compat.DbSkills.Kind.STRIKE), "learned " + learned + " " + com.xenowarriors.compat.DbSkills.last);
+            com.xenowarriors.compat.DbSkills.set(p, 0, "kamehameha");
+            com.xenowarriors.compat.DbSkills.set(p, 1, "kaioken_attack");
+            var sk = com.xenowarriors.skill.SkillManager.get(p, 0);
+            PackTests.check("db skills: Kamehameha sits in skill slot 1", sk instanceof com.xenowarriors.skill.DbSkill d && d.techId.equals("kamehameha"), String.valueOf(sk));
+            boolean ki = com.xenowarriors.compat.DbSkills.start(p, 0, -1);
+            String why = com.xenowarriors.compat.DbSkills.last;
+            com.xenowarriors.compat.DbSkills.release(p);
+            PackTests.check("db skills: its key goes through DragonMineZ's own start (charges, or says why not)", ki ? why.startsWith("charge") : why.equals("not ready") || why.equals("can't start") || why.equals("cooldown"), why);
+            boolean st = com.xenowarriors.compat.DbSkills.start(p, 1, -1);
+            PackTests.check("db skills: Kaioken Attack (ki melee) goes off", st && com.xenowarriors.compat.DbSkills.last.startsWith("strike"), com.xenowarriors.compat.DbSkills.last);
+        }), 20));
+        l.add(new Step("db_skills_hud", () -> { mc.options.hideGui = false; PackTests.check("db skills: the client knows the slots",
+                "kamehameha".equals(com.xenowarriors.compat.DbSkills.CLIENT[0]) && "kaioken_attack".equals(com.xenowarriors.compat.DbSkills.CLIENT[1]),
+                java.util.Arrays.toString(com.xenowarriors.compat.DbSkills.CLIENT) + " " + java.util.Arrays.toString(com.xenowarriors.compat.DbSkills.CLIENT_NAMES)); }, 10));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            int idx = com.xenowarriors.skill.SkillPool.defaultLoadout(com.xenowarriors.character.ModCapabilities.getType(p))[0];
+            if (idx >= 0) com.xenowarriors.skill.SkillManager.setSlot(p, 0, idx);
+            PackTests.check("db skills: a skill of ours put back in the slot takes the technique out", idx < 0 || com.xenowarriors.compat.DbSkills.slotId(p, 0) == null, String.valueOf(com.xenowarriors.compat.DbSkills.slotId(p, 0)));
+            com.xenowarriors.compat.DbSkills.set(p, 1, "");
+            PackTests.check("db skills: taken out again", com.xenowarriors.compat.DbSkills.slotId(p, 1) == null, "");
+        }), 10));
+
         // bots spend their own APL, and use what they have
         final com.xenowarriors.bot.PartyBotEntity[] ab = new com.xenowarriors.bot.PartyBotEntity[1];
         l.add(new Step(null, () -> PackTests.server(p -> {

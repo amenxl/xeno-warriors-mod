@@ -267,6 +267,7 @@ public final class DmzBotKi {
         List<Object> pool = new ArrayList<>();
         List<Double> w = new ArrayList<>();
         double sum = 0;
+        List<String> slotted = DbSkills.slottedFor(b.owner(), b.charKey());
         for (Object t : ready) {
             float[] ki = DmzBotPower.kiCost(b, k.stats, t);                          // {has, costs}
             if (ki != null && ki[0] < ki[1]) continue;                                 // (can't pay for it now)
@@ -289,6 +290,7 @@ public final class DmzBotKi {
             if (strongT) s *= 1 + 0.35 * Math.min(4, Math.max(0, dmg));               // (big hitters for strong enemies)
             else if (ki != null && max > 0) s /= 1 + 2.0 * ki[1] / max;                // (cheap ones for the small fry)
             try { if (ready.size() > 1 && techId.invoke(t).equals(k.last)) s *= 0.35; } catch (Throwable ignored) {}
+            try { if (slotted.contains((String) techId.invoke(t))) s *= 3.0; } catch (Throwable ignored) {}   // (one you put in its character's skill slots: its favourite)
             if (!(s > 0)) continue;
             pool.add(t); w.add(s); sum += s;
         }
