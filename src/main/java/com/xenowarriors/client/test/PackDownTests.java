@@ -669,6 +669,35 @@ final class PackDownTests {
             com.xenowarriors.you.YouAttune.setForTest(p, el, 0);
         }), 5));
 
+        // a bot on its Flying Nimbus: flies high enough that it stands on the cloud (never down in the ground)
+        final com.xenowarriors.bot.PartyBotEntity[] nb = new com.xenowarriors.bot.PartyBotEntity[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            nb[0] = null;
+            if (!net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")) { PackTests.check("nimbus: DragonMineZ here", true, "skipped"); return; }
+            PackTests.arena(p); PackTests.clear(p);
+            for (var x : com.xenowarriors.bot.PartyBots.bots(p)) x.discard();
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.STEVIE, new net.minecraft.nbt.CompoundTag());
+            if (b == null) return;
+            b.moveTo(p.getX() + 3, p.getY() + 4, p.getZ(), 0F, 0F);
+            boolean got = com.xenowarriors.compat.DmzBotNimbus.receiveForTest(b);
+            PackTests.check("nimbus: a bot that can't fly rides its Flying Nimbus", !b.naturalFlier() && b.nimbus() || b.naturalFlier() || b.dmzFly(), "got " + got + " nimbus " + b.nimbus());
+            nb[0] = b;
+        }), 2));
+        for (int k = 0; k < 30; k++) l.add(new Step(null, () -> PackTests.server(p -> {
+            var b = nb[0];
+            if (b != null && b.nimbus()) com.xenowarriors.bot.BotMoves.flyToForTest(b, new net.minecraft.world.phys.Vec3(p.getX() + 6, p.getY(), p.getZ()), 0.5);
+        }), 1));
+        l.add(new Step("bot_nimbus_low", () -> PackTests.check("nimbus: drawn standing on the cloud (riding, cloud a block under its feet)",
+                nb[0] == null || !nb[0].nimbus() || mc.level == null || !(mc.level.getEntity(nb[0].getId()) instanceof com.xenowarriors.bot.PartyBotEntity cb)
+                        || com.xenowarriors.client.bot.NimbusUnder.riding(cb) && com.xenowarriors.client.bot.NimbusUnder.DROP >= 0.95, ""), 1));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var b = nb[0];
+            if (b == null || !b.nimbus()) return;
+            double h = com.xenowarriors.bot.BotMoves.heightAboveGround(b);
+            PackTests.check("nimbus: flying low, it keeps the cloud off the ground (stands on it about a block up)", h > 0.95 && h < 1.6 && b.isNoGravity(), "height " + h);
+        }), 1));
+        l.add(new Step(null, () -> PackTests.server(p -> { if (nb[0] != null) nb[0].discard(); }), 2));
+
         // bots drink milk when they're hit with debuffs (and keep the bucket)
         final com.xenowarriors.bot.PartyBotEntity[] mb = new com.xenowarriors.bot.PartyBotEntity[1];
         final int[] mk = new int[1];

@@ -674,7 +674,7 @@
         },
         {
           "title": "Bots and the Flying Nimbus",
-          "text": "A bot that can't fly yet (not a natural flier, and it hasn't learned DragonMineZ's Fly) goes to Master Korin when he's near (within 40 blocks, when things are quiet) and asks him for a Flying Nimbus.\n- With a Flying Nimbus (or a Black Nimbus) in its bag, it flies wherever the fliers fly, standing on the cloud - when you fly, it rides along with you, and when it falls behind on foot (12 blocks or more) it hops on the cloud to catch up instead of walking.\n- Once it learns to fly by itself it stops using the cloud.\n- You can also just put a nimbus in its bag."
+          "text": "A bot that can't fly yet (not a natural flier, and it hasn't learned DragonMineZ's Fly) goes to Master Korin when he's near (within 40 blocks, when things are quiet) and asks him for a Flying Nimbus.\n- With a Flying Nimbus (or a Black Nimbus) in its bag, it flies wherever the fliers fly, standing on the cloud - when you fly, it rides along with you, and when it falls behind on foot (12 blocks or more) it hops on the cloud to catch up instead of walking.\n- On the cloud it stands on top of it, and flying low it keeps about a block up so the cloud never goes into the ground. Back on the ground, it steps off and the cloud goes.\n- Once it learns to fly by itself it stops using the cloud.\n- You can also just put a nimbus in its bag."
         },
         {
           "title": "Gravity for bots and enemies",

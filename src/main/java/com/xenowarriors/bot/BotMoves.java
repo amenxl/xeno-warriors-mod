@@ -38,6 +38,7 @@ public final class BotMoves {
         b.selfFlying = true;
         b.flewAt = b.tickCount;
         b.setNoGravity(true);
+        if (b.nimbus() && !b.naturalFlier() && !b.dmzFly()) goal = nimbusClear(b, goal);   // (on its Flying Nimbus: the cloud under it stays off the ground)
         Vec3 d = goal.subtract(b.position());
         double dist = d.length();
         Vec3 v = dist < 0.3 ? Vec3.ZERO : d.normalize().scale(Math.min(speed, Math.max(0.12, dist * 0.35)));
@@ -48,6 +49,20 @@ public final class BotMoves {
             face(b, (float) Math.toDegrees(Math.atan2(-d.x, d.z)));
         }
     }
+
+    /** On a Flying Nimbus the bot stands about a block up on the cloud: it flies at least this high over the ground. */
+    public static final double NIMBUS_CLEARANCE = 1.15;
+
+    /** A flight goal for a bot riding its nimbus: never so low the cloud would be in the ground. */
+    static Vec3 nimbusClear(PartyBotEntity b, Vec3 goal) {
+        double h = heightAboveGround(b);
+        if (h >= NIMBUS_CLEARANCE + 0.5 && goal.y >= b.getY() - 1) return goal;
+        double floor = b.getY() - h + NIMBUS_CLEARANCE;                        // (the ground right under it, plus the cloud)
+        return goal.y < floor ? new Vec3(goal.x, floor, goal.z) : goal;
+    }
+
+    /** (Tests) */
+    public static void flyToForTest(PartyBotEntity b, Vec3 goal, double speed) { flyTo(b, goal, speed); }
 
     /** Stops flying under its own power: gravity back on (it doesn't get hurt landing). */
     static void land(PartyBotEntity b) {
