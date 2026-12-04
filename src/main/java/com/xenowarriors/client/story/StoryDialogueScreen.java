@@ -157,7 +157,7 @@ public class StoryDialogueScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         if (cine && StoryCinematic.active()) {                                     // the cutscene's black bars (and a white flash)
             float fl = StoryCinematic.flash();
-            if (fl > 0) g.fill(0, 0, width, height, ((int) (fl * 200) << 24) | 0xFFFFFF);
+            if (fl > 0) g.fill(0, 0, width, height, ((int) (fl * 200) << 24) | StoryCinematic.flashColor);
             int bar = Math.round(height * 0.11F * StoryCinematic.bars());
             g.fill(0, 0, width, bar, 0xFF000000);
             g.fill(0, height - bar, width, height, 0xFF000000);

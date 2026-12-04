@@ -482,6 +482,40 @@ final class StoryPlaces2 {
         moon(l, c, -2, 17, -RR - 7, 7);
     }
 
+    /**
+     * Inside the Hekublade, where Mikiko meets Kaeru (EP 21, the user's video): deep space all round - a dark dome full of
+     * stars and a few teal glows, a glowing purple band along the horizon - over a floor of dark glass with starlight
+     * under it, like the stars reflected (the same dark glass as the blade's own world, HekubladeRealm).
+     */
+    static void hekubladeInside(ServerLevel l, BlockPos c, RandomSource r) {
+        int RR = radius("hekublade_inside"), D = RR + 12;
+        for (int x = -RR; x <= RR; x++) for (int z = -RR; z <= RR; z++) {             // starlight under the glass
+            if (!inside(x, z, RR)) continue;
+            set(l, c.offset(x, -1, z), (x % 5 == 0 && z % 5 == 0) || r.nextInt(45) == 0 ? b(Blocks.SEA_LANTERN) : b(Blocks.BLACK_CONCRETE));
+        }
+        for (int x = -D - 1; x <= D + 1; x++) for (int z = -D - 1; z <= D + 1; z++) for (int y = -2; y <= D + 1; y++) {
+            double d = Math.sqrt(x * x + y * y + z * z);
+            if (Math.abs(d - D) > 0.6 && !(y == -2 && x * x + z * z < D * D && x * x + z * z > (RR + 1) * (RR + 1))) continue;
+            BlockState s;
+            if (y <= 0) s = b(Blocks.BLACK_CONCRETE);                                    // (the dark beyond the floor's edge)
+            else if (y <= 2) s = b(Blocks.PURPLE_CONCRETE);                              // the glowing band along the horizon
+            else if (y == 3) s = b(Blocks.MAGENTA_STAINED_GLASS);
+            else if (y <= 5) s = b(r.nextInt(3) == 0 ? Blocks.PURPLE_CONCRETE : Blocks.BLUE_CONCRETE);
+            else if (y <= 7) s = b(Blocks.BLUE_CONCRETE);
+            else {
+                int k = r.nextInt(100);
+                s = b(k < 4 ? Blocks.SEA_LANTERN : k < 7 ? Blocks.WHITE_CONCRETE : k < 9 ? Blocks.LIGHT_BLUE_CONCRETE
+                        : Math.abs(x + z) % 23 < 3 && y < 20 ? Blocks.CYAN_TERRACOTTA : y < 14 ? Blocks.BLUE_TERRACOTTA : Blocks.BLACK_CONCRETE);
+            }
+            set(l, c.offset(x, y, z), s);
+            if (y >= 1 && y <= 3) set(l, c.offset((int) Math.round(x * (D - 1.0) / D), y, (int) Math.round(z * (D - 1.0) / D)), b(Blocks.PEARLESCENT_FROGLIGHT));   // (lights the band from inside)
+        }
+        for (int i = 0; i < 40; i++) {                                                    // a few stars hanging closer in
+            int x = r.nextInt(2 * RR) - RR, z = r.nextInt(2 * RR) - RR, y = 12 + r.nextInt(D - 16);
+            if (x * x + y * y + z * z < (D - 3) * (D - 3)) set(l, c.offset(x, y, z), b(Blocks.END_ROD));
+        }
+    }
+
     // ------------------------------------------------------------------ Aurora: the mall street
 
     /**

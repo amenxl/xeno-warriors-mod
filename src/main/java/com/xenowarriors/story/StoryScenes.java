@@ -22,7 +22,7 @@ public final class StoryScenes {
             "train_station", "school", "mountain_village", "gov_facility", "battlefield", "sr_tunnels", "sr_barracks", "sr_cells",
             "royal_palace", "f2_ruins", "palace_balcony", "night_sky", "aurora_mall", "underclass_city", "village_city", "capital_arcade", "akuma_hq", "lab_hallway", "keepers_palace",
             "gov_hall", "gov_hall_moon", "gov_hall_breach", "tenjo_village", "tenjo_house", "kyle_office", "vr_room", "kyrie_room",
-            "run_farm", "run_rooftops", "run_facility");
+            "run_farm", "run_rooftops", "run_facility", "hekublade_inside");
     public static final int R = 22, Y = 100, SPACING = 512, Z0 = 60000, PLACE_GAP = 160;
 
     /** How far a place reaches (its floor's radius): bigger places for the big fights, so a crowd doesn't all end up in one spot. */
@@ -36,7 +36,7 @@ public final class StoryScenes {
             case "sky_island" -> 28;
             case "sr_hideout", "sr_tunnels", "sr_barracks", "sr_cells" -> 34;
             case "royal_capital", "gov_facility", "school", "sp_hideout",
-                 "royal_palace", "f2_ruins", "night_sky", "aurora_mall", "underclass_city", "village_city", "akuma_hq", "keepers_palace", "gov_hall", "gov_hall_moon", "gov_hall_breach", "vr_room" -> 30;
+                 "royal_palace", "f2_ruins", "night_sky", "aurora_mall", "underclass_city", "village_city", "akuma_hq", "keepers_palace", "gov_hall", "gov_hall_moon", "gov_hall_breach", "vr_room", "hekublade_inside" -> 30;
             default -> R;
         };
     }
@@ -61,7 +61,7 @@ public final class StoryScenes {
             case "train_station" -> "Mountain Village Station"; case "school" -> "Elementalist School"; case "mountain_village" -> "Mountain Village";
             case "gov_facility" -> "Government Facility, Aurora"; case "battlefield" -> "The Highway of Broken Dreams";
             case "royal_palace" -> "The Royal Palace"; case "f2_ruins" -> "What's Left of F2"; case "palace_balcony" -> "The Palace Balcony";
-            case "night_sky" -> "The Night Sky"; case "aurora_mall" -> "Aurora - the Mall"; case "underclass_city" -> "Underclass City";
+            case "night_sky" -> "The Night Sky"; case "hekublade_inside" -> "Inside the Hekublade"; case "aurora_mall" -> "Aurora - the Mall"; case "underclass_city" -> "Underclass City";
             case "village_city" -> "Mountain Village - Downtown"; case "capital_arcade" -> "Royal Capital - the Arcade"; case "akuma_hq" -> "Akuma Squad HQ"; case "lab_hallway" -> "The Lab Hallway"; case "keepers_palace" -> "The Keepers' Palace";
             case "gov_hall", "gov_hall_moon", "gov_hall_breach" -> "Government Facility F3 - the Hall"; case "tenjo_village" -> "The Tenjos' Village (Year 90)";
             case "tenjo_house" -> "The Tenjos' Hideaway"; case "kyle_office" -> "Kyle's Office";
@@ -236,6 +236,7 @@ public final class StoryScenes {
             case "f2_ruins" -> { floor = b(Blocks.RED_SAND); floor2 = b(Blocks.ORANGE_TERRACOTTA); edge = b(Blocks.TERRACOTTA); }
             case "palace_balcony" -> { floor = b(Blocks.PURPUR_BLOCK); floor2 = b(Blocks.PURPUR_PILLAR); edge = b(Blocks.SMOOTH_QUARTZ); }
             case "night_sky" -> { floor = b(Blocks.PURPLE_STAINED_GLASS); floor2 = b(Blocks.WHITE_STAINED_GLASS); edge = b(Blocks.PURPLE_WOOL); }
+            case "hekublade_inside" -> { floor = b(Blocks.BLACK_STAINED_GLASS); floor2 = b(Blocks.BLUE_STAINED_GLASS); edge = b(Blocks.BLACK_CONCRETE); }
             case "aurora_mall" -> { floor = b(Blocks.BLUE_TERRACOTTA); floor2 = b(Blocks.PURPLE_TERRACOTTA); edge = b(Blocks.STONE); }
             case "village_city" -> { floor = b(Blocks.GRAY_CONCRETE); floor2 = b(Blocks.LIGHT_GRAY_CONCRETE); edge = b(Blocks.STONE); }
             case "tenjo_house", "kyle_office", "vr_room", "kyrie_room" -> { floor = b(Blocks.STONE); floor2 = b(Blocks.STONE); edge = b(Blocks.STONE); }
@@ -285,6 +286,7 @@ public final class StoryScenes {
             case "f2_ruins" -> StoryPlaces2.f2Ruins(l, c, rnd);
             case "palace_balcony" -> StoryPlaces2.balcony(l, c, rnd);
             case "night_sky" -> StoryPlaces2.nightSky(l, c, rnd);
+            case "hekublade_inside" -> StoryPlaces2.hekubladeInside(l, c, rnd);
             case "aurora_mall" -> StoryPlaces2.mall(l, c, rnd);
             case "underclass_city" -> StoryPlaces2.underclass(l, c, rnd);
             case "village_city" -> StoryPlaces2.villageCity(l, c, rnd);

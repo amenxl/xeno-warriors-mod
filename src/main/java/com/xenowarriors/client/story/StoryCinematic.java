@@ -31,7 +31,7 @@ import net.minecraftforge.fml.common.Mod;
  * Story cutscenes: at the story's big moments (scenes marked {@code "cine": true} in the story files) the camera leaves
  * you while the lines play - black bars top and bottom, no HUD or name tags, and a shot on whoever's talking: close on
  * their face, over the listener's shoulder, a wide shot of everyone, from below, from above, or slowly circling them,
- * each drifting slowly. A line can pick its own shot ({@code "shot"}) and add an effect ({@code "fx"}: shake, flash,
+ * each drifting slowly. A line can pick its own shot ({@code "shot"}) and add an effect ({@code "fx"}: shake, flash, redflash,
  * power). Hold Backspace to skip it (the host skips to the scene's last line; everyone else just gets their camera back).
  * Only your own screen: nothing is sent to the server.
  */
@@ -66,6 +66,8 @@ public final class StoryCinematic {
     /** Black bars' size, 0-1 (they slide in). */
     static float bars() { return active ? Math.min(1F, age / 10F) : 0F; }
     static float flash() { return flash; }
+    /** The flash's colour (white, or red). */
+    static int flashColor = 0xFFFFFF;
 
     // ------------------------------------------------------------------ from the dialogue screen
 
@@ -185,7 +187,8 @@ public final class StoryCinematic {
         fxPlayed++;
         for (String f : fx.split(",")) switch (f.trim()) {
             case "shake" -> shake = 14;
-            case "flash" -> flash = 1F;
+            case "flash" -> { flash = 1F; flashColor = 0xFFFFFF; }
+            case "redflash" -> { flash = 1F; flashColor = 0xE0202A; }       // (Kaeru's Fox Heal: the screen floods red)
             case "power" -> {
                 if (mc.level == null || sp == null) break;
                 for (int k = 0; k < 40; k++) {

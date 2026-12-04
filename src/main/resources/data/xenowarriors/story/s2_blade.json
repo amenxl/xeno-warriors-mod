@@ -8,13 +8,13 @@
       "id": "b1", "title": "Inside the Hekublade", "karma": 31000, "lvl": 12,
       "desc": "Mikiko's heart has stopped. His soul lands somewhere quiet - and someone there is very annoyed about it.",
       "steps": [
-        {"type": "scene", "place": "night_sky", "npcs": ["mikiko", "kaeru"], "meet": ["kaeru"], "lines": [
-          {"s": "kaeru", "t": "Hey! You're not supposed to be here! Master's going to be so upset!"},
-          {"s": "kaeru", "t": "", "duo": "And who are THESE two - {names}?!", "trio": "And three more?! {names}?!", "full": "And FOUR of you?! {names}?! Master's going to explode!"},
-          {"s": "kaeru", "t": "Your heart STOPPED, you idiot. Hold still. ...Fox Heal."},
-          {"s": "mikiko", "t": "Ow... who ARE you?"},
-          {"s": "kaeru", "t": "Kaeru! You usually call me Heku. Master Kitsune put my soul in the blade - I'm its guardian."},
-          {"s": "kaeru", "t": "And WHERE IS YOUR TAIL?! No wonder you're losing! Now get back in your body!"}
+        {"type": "scene", "cine": true, "place": "hekublade_inside", "npcs": ["mikiko", "kaeru"], "meet": ["kaeru"], "lines": [
+          {"s": "kaeru", "t": "Hey! You're not supposed to be here! Master's going to be so upset!", "anim": "point", "shot": "low"},
+          {"s": "kaeru", "t": "", "duo": "And who are THESE two - {names}?!", "trio": "And three more?! {names}?!", "full": "And FOUR of you?! {names}?! Master's going to explode!", "anim": "facepalm", "shot": "wide"},
+          {"s": "kaeru", "t": "Your heart STOPPED, you idiot. Hold still. ...Fox Heal.", "anim": "cross", "fx": "redflash,power"},
+          {"s": "mikiko", "t": "Ow... who ARE you?", "anim": "gasp", "shot": "over"},
+          {"s": "kaeru", "t": "Kaeru! You usually call me Heku. Master Kitsune put my soul in the blade - I'm its guardian.", "anim": "bow"},
+          {"s": "kaeru", "t": "And WHERE IS YOUR TAIL?! No wonder you're losing! Now get back in your body!", "anim": "angry", "fx": "shake", "shot": "orbit"}
         ]},
         {"type": "scene", "place": "gov_hall", "npcs": ["mikiko", "kaeru", "rhalix", "ultima"], "lines": [
           {"s": "mikiko", "t": "Kaeru! ...Uh."},
