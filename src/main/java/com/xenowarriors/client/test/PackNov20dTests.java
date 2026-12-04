@@ -490,6 +490,24 @@ final class PackNov20dTests {
             if (b != null) com.xenowarriors.party.Bonds.revived(b, p);
             PackTests.check("revive: getting a bot back up gives a little extra bond each time", com.xenowarriors.party.Bonds.revivedBoosts > pg[3], "boosts " + (com.xenowarriors.party.Bonds.revivedBoosts - pg[3]));
         }), 20));
+        // ---- Go Fish with a bot
+        l.add(new Step(null, () -> PackTests.server(p -> { pg[5] = com.xenowarriors.bot.BotPartyGames.fishPlayed; com.xenowarriors.bot.BotPartyGames.nowForTest(p, 3); }), 30));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("party games: a bot asks you to play Go Fish (a card)", com.xenowarriors.bot.BotPartyGames.askingForTest(p), "");
+            com.xenowarriors.bot.BotPartyGames.answerForTest(p, 3);
+        }), 30));
+        l.add(new Step("party_gofish", () -> PackTests.check("party games: the Go Fish table opens, 40 cards", mc.screen instanceof com.xenowarriors.client.party.PartyGameScreens.GoFish f && f.cardsLeftForTest() + f.booksForTest() * 4 == 40,
+                String.valueOf(mc.screen)), 3));
+        for (int k = 0; k < 600; k++) l.add(new Step(k == 20 ? "party_gofish_mid" : null, () -> {
+            if (!(mc.screen instanceof com.xenowarriors.client.party.PartyGameScreens.GoFish f) || f.botTurnForTest() || f.busyForTest() || f.doneForTest()) return;
+            var rs = f.myRanksForTest();
+            if (!rs.isEmpty()) f.ask(rs.get(0));
+        }, 4));
+        l.add(new Step("party_gofish_done", () -> {
+            int[] r = com.xenowarriors.client.party.PartyGameScreens.GoFish.lastResult;
+            PackTests.check("party games: Go Fish plays to the end - all ten books down", r[0] + r[1] == 10, "you " + r[0] + " bot " + r[1] + " seen " + com.xenowarriors.client.party.PartyGameScreens.GoFish.seen);
+        }, 3));
+        l.add(new Step(null, () -> PackTests.server(p -> PackTests.check("party games: the Go Fish result reaches the server", com.xenowarriors.bot.BotPartyGames.fishPlayed > pg[5], "played " + (com.xenowarriors.bot.BotPartyGames.fishPlayed - pg[5]))), 100));
         if (net.minecraftforge.fml.ModList.get().isLoaded("epicfight")) {
             l.add(new Step(null, () -> { pg[4] = com.xenowarriors.client.PartyHats.efDraws; pg[7] = com.xenowarriors.client.PartyHats.layerDraws; PackWomTests.battle(true); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 30));
             l.add(new Step("party_hat_ef", () -> {
