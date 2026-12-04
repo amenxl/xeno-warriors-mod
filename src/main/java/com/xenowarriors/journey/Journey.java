@@ -1441,10 +1441,10 @@ public final class Journey {
             mt.put("picks", new IntArrayTag(m.picks.stream().mapToInt(Journey::code).toArray()));
             mt.put("chosen", new IntArrayTag(m.chosen.stream().mapToInt(Journey::code).toArray()));
             CompoundTag hpm = new CompoundTag(), own = new CompoundTag();
-            for (String t : m.picks) {
-                if (r.hp.containsKey(t)) hpm.putFloat(String.valueOf(code(t)), r.hp.get(t));
-                var s = m.own.get(t);
-                if (s != null) own.put(String.valueOf(code(t)), ownTag(s, slotOf(t)));
+            for (String pk : m.picks) {
+                if (r.hp.containsKey(pk)) hpm.putFloat(String.valueOf(code(pk)), r.hp.get(pk));
+                var ys = m.own.get(pk);
+                if (ys != null) own.put(String.valueOf(code(pk)), ownTag(ys, slotOf(pk)));
             }
             mt.put("hp", hpm);
             mt.put("own", own);
