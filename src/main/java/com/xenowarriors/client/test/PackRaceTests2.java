@@ -118,7 +118,7 @@ final class PackRaceTests2 {
             p.connection.teleport(c.origin().getX() + com.xenowarriors.story.ParkourCourse.ZIP_X + 0.5, c.origin().getY() + com.xenowarriors.story.ParkourCourse.ZIP_TOP - 0.9, c.origin().getZ() + zs + 0.5, 0F, 0F);
         }), 4));
         l.add(new Step("zip_riding", () -> PackTests.server(p -> PackTests.check("zip lines: grabbed at the top of the tower - riding it", com.xenowarriors.story.ParkourCourse.zipping(p) && com.xenowarriors.story.ParkourCourse.zipRides > zr[0],
-                "rides " + (com.xenowarriors.story.ParkourCourse.zipRides - zr[0]) + " y " + PackTests.f(p.getY()))), 20));
+                "rides " + (com.xenowarriors.story.ParkourCourse.zipRides - zr[0]) + " y " + PackTests.f(p.getY()))), 60));      // (the ride's about 37 ticks: wait till it's over)
         l.add(new Step(null, () -> PackTests.server(p -> {
             var c = StoryRaces.courseForTest(p);
             PackTests.check("zip lines: carried well on down the course, then let go", c != null && !com.xenowarriors.story.ParkourCourse.zipping(p) && p.getZ() > c.origin().getZ() + c.zips().get(0) + 20 && !p.isNoGravity(),

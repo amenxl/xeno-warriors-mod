@@ -287,6 +287,7 @@ public final class StoryRaces {
         List<ServerPlayer> ps = players(s);
         ps.removeIf(p -> p.level() != s.level || !p.isAlive());
         if (s.endAt >= 0) {
+            for (ServerPlayer p : ps) ParkourCourse.letGo(p);                      // (the race is over: nobody left hanging off a zip line)
             if (now >= s.endAt) end(s);
             return;
         }
