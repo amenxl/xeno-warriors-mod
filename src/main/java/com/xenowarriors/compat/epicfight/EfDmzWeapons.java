@@ -45,6 +45,7 @@ public final class EfDmzWeapons {
                 WeaponCapabilityPresets.LONGSWORD, CapabilityItem.Styles.TWO_HAND));
         types.put(XenoWarriors.id("dmz_katana"), both(WeaponCapabilityPresets.UCHIGATANA, CapabilityItem.Styles.TWO_HAND,
                 WeaponCapabilityPresets.TACHI, CapabilityItem.Styles.TWO_HAND));
+        EfDmzGuns.presets(types);                                                  // (our Dragon Ball guns: gun stances)
     }
 
     /** Puts our own attacks at the front of one style's combo, keeping its dash and air attacks (the last two). */

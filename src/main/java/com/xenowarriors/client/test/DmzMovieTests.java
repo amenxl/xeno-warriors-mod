@@ -310,6 +310,30 @@ public final class DmzMovieTests {
                     + (pr.contains("objective0=1") && e != null ? " OK" : " FAIL"));
         }); }, 20);
         step("dmzmovie_piccolo_came", () -> mc.setScreen(null), 5);
+        // The Turtle Hermit: no trip to Kame House - the find counts at once and Master Roshi comes to you
+        final String[] RK = new String[1];
+        step(null, () -> { Dmz6Tests.noDmzScreen(mc); server(p -> {
+            try {
+                var sagas = (Map<?, ?>) Class.forName("com.dragonminez.common.quest.QuestRegistry").getMethod("getAllSagas").invoke(null);
+                for (var en : sagas.entrySet()) for (Object q : (List<?>) call(en.getValue(), "getQuests"))
+                    for (Object o : (List<?>) call(q, "getObjectives"))
+                        if (RK[0] == null && o.getClass().getSimpleName().equals("StructureObjective") && "dragonminez:roshi_house".equals(String.valueOf(call(o, "getStructureId"))))
+                            RK[0] = String.valueOf(stat("com.dragonminez.common.quest.PlayerQuestData", "sagaQuestKey", new Class<?>[]{String.class, int.class}, en.getKey(), call(q, "getId")));
+            } catch (Throwable t) { log("roshi: couldn't read the sagas " + t + " FAIL"); }
+            if (RK[0] == null) { log("roshi: no mission with Kame House FAIL"); return; }
+            DmzQuests.accept(p, RK[0]);
+            DmzPerCharacter.syncAll(p);
+            log("roshi: accepted " + RK[0] + " -> " + DmzQuests.progress(p, RK[0], 0));
+        }); }, 80);
+        step(null, () -> { Dmz6Tests.noDmzScreen(mc); server(p -> {
+            if (RK[0] == null) return;
+            DmzTalkNpcs.update(p);
+            String pr = DmzQuests.progress(p, RK[0], 0);
+            Entity e = DmzTalkNpcs.tempFor(p, RK[0]);
+            log("roshi: away from Kame House " + pr + " | Roshi came: " + (e == null ? "nobody" : e.getDisplayName().getString() + String.format(" %.1f blocks away", Math.sqrt(e.distanceToSqr(p))))
+                    + (pr.contains("objective0=1") && e != null ? " OK" : " FAIL"));
+        }); }, 20);
+        step("dmzmovie_roshi_came", () -> mc.setScreen(null), 5);
         step(null, () -> server(p -> { dump(); log("done"); }), 20);
     }
 }

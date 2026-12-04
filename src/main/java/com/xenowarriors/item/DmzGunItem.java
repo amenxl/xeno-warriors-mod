@@ -33,6 +33,7 @@ public class DmzGunItem extends Item implements Guns.Marker {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player p, InteractionHand hand) {
         ItemStack stack = p.getItemInHand(hand);
+        if (!p.getCooldowns().isOnCooldown(this)) com.xenowarriors.compat.DmzGunAnim.mark(p, kind);     // (the shooting pose, both sides)
         if (kind.held) {                                                         // the rifle: keeps firing while held
             p.startUsingItem(hand);
             return InteractionResultHolder.consume(stack);

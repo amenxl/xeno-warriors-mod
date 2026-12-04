@@ -173,9 +173,10 @@ public final class DmzMovieMissions {
 
     /**
      * Places you never have to go to for a mission, whatever the mission: Piccolo's house (Piccolo Takes Gohan - "find
-     * Piccolo's house and talk to him": the find counts at once and Piccolo comes to you for the talk, see DmzTalkNpcs).
+     * Piccolo's house and talk to him") and Kame House (The Turtle Hermit - "find Kame House and talk to Master Roshi"):
+     * the find counts at once and Piccolo / Roshi comes to you for the talk (see DmzTalkNpcs).
      */
-    public static final Set<String> ANYWHERE = Set.of("dragonminez:piccolo_house");
+    public static final Set<String> ANYWHERE = Set.of("dragonminez:piccolo_house", "dragonminez:roshi_house");
     /** (For the tests) how often one of those was counted as reached. */
     public static int waivedAnywhere;
 
