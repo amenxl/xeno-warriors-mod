@@ -70,7 +70,8 @@ public final class SkillPool {
                 new Entry(new NetsuSkill(), 0), new Entry(new FireBlitzSkill(), 0),
                 new Entry(new DanceKickSkill(), 15, 3), new Entry(new NetsuBurstSkill(), 30, 2),
                 new Entry(new ManifestGreatnessSkill(), 50, 1), new Entry(new TrueEmpathySkill(), 75, 3),
-                new Entry(new com.xenowarriors.soul.SoulSplitterSkill(), 10, 2)));
+                new Entry(new com.xenowarriors.soul.SoulSplitterSkill(), 10, 2),
+                new Entry(new com.xenowarriors.skill.mikiko.DarkModeSkill(), 20, 2)));   // (Season 2: C-soul Dark mode - appended so saved loadouts don't shift)
         Skill blazing = new BlazingWindSkill();
         ULTIMATE.put(CharacterType.MIKIKO, blazing);
         // a second ultimate to pick for the ultimate slot, once he's strong enough

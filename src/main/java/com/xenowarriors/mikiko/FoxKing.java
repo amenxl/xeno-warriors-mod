@@ -111,6 +111,7 @@ public final class FoxKing {
             p.displayClientMessage(Component.literal("Fox King mode can't be stopped - wait for it to end (" + (END.get(p.getUUID()) - now + 19) / 20 + "s)").withStyle(ChatFormatting.GOLD), true);
             return;
         }
+        if (DarkMode.on(p)) { p.displayClientMessage(Component.literal("Not while he's in Dark mode").withStyle(ChatFormatting.DARK_RED), true); return; }
         long ready = READY.getOrDefault(p.getUUID(), 0L);
         if (now < ready) {
             p.displayClientMessage(Component.literal("Fox King needs to recover (" + (ready - now + 19) / 20 + "s)").withStyle(ChatFormatting.RED), true);

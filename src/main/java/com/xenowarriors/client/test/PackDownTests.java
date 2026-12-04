@@ -711,6 +711,36 @@ final class PackDownTests {
                     miss.length() == 0 && mm != null && mm.rightWing != null && com.xenowarriors.client.FemaleBody.npc("maddie"), miss.toString());
         }, 2));
 
+        // Mikiko's Dark mode: transforms (2 s), then dark - the client draws it - and his heart stops at 200 bpm
+        final int[] dk = new int[2];
+        l.add(new Step(null, () -> UiTest.character(CharacterType.MIKIKO), 30));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.setKarma(d.karmaMax));
+            com.xenowarriors.mikiko.DarkMode.readyForTest(p);
+            boolean went = com.xenowarriors.mikiko.DarkMode.toggle(p);
+            dk[0] = com.xenowarriors.mikiko.DarkMode.stopped;
+            PackTests.check("dark mode: Mikiko goes dark (transforming first)", went && com.xenowarriors.mikiko.DarkMode.on(p) && !com.xenowarriors.mikiko.DarkMode.dark(p), "went " + went);
+        }), 20));
+        l.add(new Step("dark_mode_transform", () -> PackTests.check("dark mode: the transformation shows (glitching)", mc.player != null && com.xenowarriors.client.mikiko.DarkModeClient.transforming(mc.player.getId()), ""), 40));
+        l.add(new Step("dark_mode_on", () -> {
+            PackTests.check("dark mode: drawn dark - black skin, the C-soul face", mc.player != null && com.xenowarriors.client.mikiko.DarkModeClient.activeForTest(mc.player.getId())
+                    && com.xenowarriors.client.render.CharacterDetailLayer.faceFrame(mc.player, new com.xenowarriors.client.render.CharacterDetailLayer.FaceFrame()).face == com.xenowarriors.client.mikiko.DarkModeClient.FACE
+                    && mc.player.getSkinTextureLocation().getPath().endsWith("_csoul.png"), mc.player == null ? "" : mc.player.getSkinTextureLocation().toString());
+            PackTests.server(p -> {
+                PackTests.check("dark mode: stronger and faster while dark", com.xenowarriors.mikiko.DarkMode.dark(p) && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > 0.1, "bpm " + com.xenowarriors.mikiko.DarkMode.bpm(p));
+                com.xenowarriors.mikiko.DarkMode.bpmForTest(p, 199.5F);
+            });
+        }, 30));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("dark mode: at 200 bpm his heart stops - out of Dark mode, and it needs a long rest", com.xenowarriors.mikiko.DarkMode.stopped > dk[0] && !com.xenowarriors.mikiko.DarkMode.on(p),
+                    "stopped " + (com.xenowarriors.mikiko.DarkMode.stopped - dk[0]) + " on " + com.xenowarriors.mikiko.DarkMode.on(p));
+            p.removeAllEffects(); p.setHealth(p.getMaxHealth());
+            com.xenowarriors.mikiko.DarkMode.readyForTest(p);
+            if (com.xenowarriors.party.Duels.isDowned(p)) com.xenowarriors.party.Duels.foxRevive(p, p);
+        }), 10));
+        l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 30));
+
         // bots drink milk when they're hit with debuffs (and keep the bucket)
         final com.xenowarriors.bot.PartyBotEntity[] mb = new com.xenowarriors.bot.PartyBotEntity[1];
         final int[] mk = new int[1];

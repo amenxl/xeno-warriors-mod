@@ -235,6 +235,7 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
         f.damage = null; f.mouth = null; f.expr = null;
         f.silhouette = com.xenowarriors.client.kaeru.ChangeClient.silhouette(p.getId());
         if (f.silhouette) { f.face = com.xenowarriors.client.kaeru.ChangeClient.SIL_FACE; return f; }
+        if (type == CharacterType.MIKIKO && com.xenowarriors.client.mikiko.DarkModeClient.dark(p.getId())) { f.face = com.xenowarriors.client.mikiko.DarkModeClient.FACE; return f; }   // Dark mode: glowing red eyes, a grin
         String expr = expression(p, type);
         f.expr = expr;
         var fusion = com.xenowarriors.client.FusionLook.of(p);
@@ -723,7 +724,10 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
             }
             return;
         }
-        model.root.render(poseStack, buffer, packedLight, overlay);
+        boolean darkMode = type == CharacterType.MIKIKO && com.xenowarriors.client.mikiko.DarkModeClient.dark(player.getId());
+        if (darkMode) model.root.render(poseStack, buffer, packedLight, overlay, com.xenowarriors.client.mikiko.DarkModeClient.R,
+                com.xenowarriors.client.mikiko.DarkModeClient.G, com.xenowarriors.client.mikiko.DarkModeClient.B, 1F);   // Dark mode: his dreads and gear gone dark red-black
+        else model.root.render(poseStack, buffer, packedLight, overlay);
         if (!noHead) com.xenowarriors.client.race.RaceLook.render(player, parent, poseStack, buffers, packedLight, overlay);   // Namekian antennae, Saiyan tail...
         if (com.xenowarriors.client.compat.DmzForms.ssj4Own(player)) ssj4Fur(parent, poseStack, buffers, packedLight, overlay);   // Super Saiyan 4: the red fur
         if (com.xenowarriors.client.cel.Cel.outline() && !noHead) {                 // cel-shading: the ink outline around him
@@ -813,6 +817,8 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
             if (recordFaces) RENDERED.put(player.getId(), ff.face + "|" + ff.damage + "|" + ff.mouth);
             VertexConsumer faceBuffer = buffers.getBuffer(RenderType.entityCutoutNoCull(ff.face));
             renderFace(model, parent, player, poseStack, faceBuffer, packedLight, overlay);
+            if (ff.face == com.xenowarriors.client.mikiko.DarkModeClient.FACE)       // Dark mode: the red eyes glow
+                renderFace(model, parent, player, poseStack, buffers.getBuffer(RenderType.eyes(ff.face)), packedLight, overlay);
 
             if (ff.damage != null && exists(ff.damage))
                 renderFace(model, parent, player, poseStack, buffers.getBuffer(RenderType.entityTranslucent(ff.damage)), packedLight, overlay);

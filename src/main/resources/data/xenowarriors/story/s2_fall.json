@@ -57,7 +57,7 @@
           {"s": "zane", "n": "Zane (Chipped)", "t": "Behold - my elemental change!"},
           {"s": "narrator", "t": "His water turns to quicksand under Rhalix's feet."}
         ]},
-        {"type": "fight", "if": "mikiko", "place": "gov_hall", "obj": "Ultima at 25% - and Mikiko is going dark", "allies": ["mikiko"], "waves": [
+        {"type": "fight", "if": "mikiko", "place": "gov_hall", "obj": "Ultima at 25% - and Mikiko is going dark", "dark": true, "allies": ["mikiko"], "waves": [
           [{"e": "ultima", "boss": true, "name": "Ultima (25%)", "escape": 0.5}]
         ], "escape_lines": [
           {"s": "mikiko", "t": "You fed the beast corruption. Now the beast feeds on you."},
@@ -70,14 +70,14 @@
       "id": "f3", "title": "The Unbreakable Corruption", "karma": 30500, "lvl": 12,
       "desc": "Corrupted Mikiko overpowers Ultima, sees through Kyle's invisibility - and won't stop.",
       "steps": [
-        {"type": "scene", "place": "gov_hall", "npcs": ["mikiko:corrupted", "ultima", "rhalix"], "lines": [
-          {"s": "mikiko:corrupted", "n": "Mikiko (Corrupted)", "t": "Why don't you go 100%, Ultima? Don't you wanna play?"},
+        {"type": "scene", "place": "gov_hall", "npcs": ["npc:dark_mikiko", "ultima", "rhalix"], "lines": [
+          {"s": "dark_mikiko", "n": "Corrupted Mikiko", "t": "Why don't you go 100%, Ultima? Don't you wanna play?"},
           {"s": "ultima", "t": "My chip says you're about to have a heart attack."},
           {"s": "yuri", "t": "(radio) Mikiko! Your body can't handle this! Rhalix - help him!"},
           {"s": "rhalix", "t": "What would Fox Girl say if she saw you like this?! Remember when Ai Oni took me over? My turn."}
         ]},
         {"type": "fight", "place": "gov_hall", "obj": "Stop Corrupted Mikiko", "allies": ["rhalix"], "waves": [
-          [{"e": "csoul_boss", "boss": true, "name": "Mikiko (Corrupted)"}]
+          [{"e": "dark_mikiko", "boss": true, "name": "Corrupted Mikiko"}]
         ]},
         {"type": "scene", "cine": true, "place": "gov_hall", "npcs": ["rhalix", "ultima", "mikiko"], "lines": [
           {"s": "yuri", "t": "(radio) Mikiko's heart readings... they're blank."},

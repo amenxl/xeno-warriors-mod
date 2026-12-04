@@ -152,6 +152,16 @@ public class HumanNpcEntity extends PathfinderMob {
         reactUntil = tickCount + ticks;
     }
 
+    /** A story fighter who isn't a Sky Hater (Corrupted Mikiko): fights like a raider, bare-handed, no armband. */
+    public void makeStoryFighter(float hp, float dmg) {
+        entityData.set(FIGHTER, true);
+        entityData.set(RAIDER, true);
+        var h = getAttribute(Attributes.MAX_HEALTH); if (h != null) h.setBaseValue(hp);
+        var d = getAttribute(Attributes.ATTACK_DAMAGE); if (d != null) d.setBaseValue(dmg);
+        setHealth(getMaxHealth());
+        setPersistenceRequired();
+    }
+
     public void makeRaider(boolean captain) {
         entityData.set(SKY_HATER, true);
         entityData.set(FIGHTER, true);

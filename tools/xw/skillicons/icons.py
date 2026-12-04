@@ -363,6 +363,14 @@ def _(i):
     i.figure(16, Y, BOTH_UP, col=(230, 70, 60))
     for x in (5, 27): i.up(x, 14, (255, 90, 80))
 
+@spec('dark_mode', 'mikiko')
+def _(i):
+    i.circle(16, 17, 13, fill=(150, 10, 16), alpha=110)
+    i.figure(16, Y, GUARD, col=(26, 14, 16))
+    i.line((13, 9), (14, 9), (255, 40, 40), 1)
+    i.line((18, 9), (19, 9), (255, 40, 40), 1)
+    for x in (5, 27): i.up(x, 14, (200, 20, 30))
+
 @spec('true_empathy', 'mikiko')
 def _(i):
     i.figure(22, Y, PUNCH, ghost=True, col=(150, 210, 255))

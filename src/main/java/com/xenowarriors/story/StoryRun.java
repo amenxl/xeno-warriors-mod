@@ -121,6 +121,14 @@ public final class StoryRun {
     public static Run runOf(Player p) { UUID h = MEMBER.get(p.getUUID()); return h == null ? null : RUNS.get(h); }
     public static boolean inRun(Player p) { return MEMBER.containsKey(p.getUUID()); }
 
+    /** This player is in a story fight where Mikiko goes dark (a step marked "dark"). */
+    public static boolean darkFight(Player p) {
+        Run r = runOf(p);
+        if (r == null || !(r.phase == FIGHT || r.phase == SURVIVE)) return false;
+        StoryDefs.Step st = r.cur();
+        return st != null && st.dark();
+    }
+
     // ------------------------------------------------------------------ the menu
 
     public static void openMenu(ServerPlayer p) {
@@ -437,6 +445,7 @@ public final class StoryRun {
                 r.surviveUntil = (l == null ? 0 : l.getGameTime()) + st.seconds() * 20L;
                 spawnWave(s, r);
                 for (ServerPlayer p : players(s, r)) p.displayClientMessage(Component.literal(r.objective()).withStyle(ChatFormatting.YELLOW), true);
+                if (st.dark()) for (ServerPlayer p : players(s, r)) com.xenowarriors.mikiko.DarkMode.story(p);   // (Mikiko goes dark for it)
             }
             case "run" -> {                                                          // a timed run: start line to the finish arch before the time's up
                 clearNpcs(s, r);
@@ -731,6 +740,16 @@ public final class StoryRun {
                 case "gov", "gov_elite" -> { var g = com.xenowarriors.gov.GovEntities.GOV_AGENT.get().create(l); if (g != null) { g.moveTo(c.getX(), c.getY() + 1, c.getZ()); g.setup(true, e.equals("gov_elite") ? 2 : 1, c); } en = g; }
                 case "knight", "skylander" -> en = byId(l, "xenowarriors:royal_guard");
                 case "csoul_boss" -> en = com.xenowarriors.corrupted.ModCorrupted.C_SOUL.get().create(l);
+                case "dark_mikiko" -> {                                                  // Mikiko gone dark (his C-soul form): a fighter with his look
+                    var h = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(l);
+                    if (h != null) {
+                        h.moveTo(c.getX(), c.getY() + 1, c.getZ());
+                        try { h.finalizeSpawn(l, l.getCurrentDifficultyAt(c), MobSpawnType.EVENT, null, null); } catch (Throwable ignored) {}
+                        h.makeStoryFighter(60F, 6F);
+                        h.setLook("dark_mikiko");
+                    }
+                    en = h;
+                }
                 case "ultima", "ultima_proto" -> en = byId(l, "xenowarriors:ultima_prototype");
                 case "wolf" -> en = EntityType.WOLF.create(l);
                 case "bear" -> en = EntityType.POLAR_BEAR.create(l);
@@ -837,13 +856,14 @@ public final class StoryRun {
             Map.entry("mimicry", "Mimicry"), Map.entry("minta", "Minta Tenjo"), Map.entry("gracie", "Gracie"), Map.entry("euphoria", "Euphoria"),
             Map.entry("examiner", "Examiner 3062"), Map.entry("council", "Royal Council"), Map.entry("koixea", "Queen Koixea"), Map.entry("sainea", "Queen Sainea"),
             Map.entry("barry", "Barry"), Map.entry("seedling", "Seedling King"), Map.entry("tree_demon", "Tree Demon"), Map.entry("old_fox_king", "The Old Fox King"),
-            Map.entry("maddie", "Maddie"), Map.entry("skylander_guy", "Skylander"), Map.entry("xylan", "Xylan the Warlord"));
+            Map.entry("maddie", "Maddie"), Map.entry("skylander_guy", "Skylander"), Map.entry("xylan", "Xylan the Warlord"),
+            Map.entry("dark_mikiko", "Corrupted Mikiko"));
     /** Their looks (one of NpcLooks's, or their own from the user's pictures - tools/xw/npcs/npcs.py and story_people.py). */
     static final Map<String, String> PEOPLE_LOOK = Map.ofEntries(Map.entry("hannah", "soldier"), Map.entry("mimicry", "mimicry"), Map.entry("minta", "minta"),
             Map.entry("gracie", "redhair"), Map.entry("euphoria", "girl"), Map.entry("examiner", "briefcase"), Map.entry("council", "briefcase"),
             Map.entry("koixea", "woman"), Map.entry("sainea", "woman"), Map.entry("barry", "spiky"), Map.entry("seedling", "seedling"), Map.entry("tree_demon", "spiky"),
             Map.entry("old_fox_king", "old_fox_king"), Map.entry("maddie", "maddie"), Map.entry("skylander_guy", "messy"),
-            Map.entry("xylan", "xylan"));
+            Map.entry("xylan", "xylan"), Map.entry("dark_mikiko", "dark_mikiko"));
 
     static String bodyOf(String token) { int i = token.indexOf(':'); return i < 0 ? token : token.substring(0, i); }
     static String soulOf(String token) { int i = token.indexOf(':'); return i < 0 ? token : token.substring(i + 1); }

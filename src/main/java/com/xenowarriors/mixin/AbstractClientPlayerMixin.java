@@ -51,6 +51,7 @@ public abstract class AbstractClientPlayerMixin {
     @org.spongepowered.asm.mixin.Unique
     private void xenowarriors$set(CallbackInfoReturnable<ResourceLocation> cir, CharacterType type, ResourceLocation tex) {
         AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
+        if (type == CharacterType.MIKIKO && com.xenowarriors.client.mikiko.DarkModeClient.dark(self.getId())) tex = com.xenowarriors.client.mikiko.DarkModeClient.skin(tex);   // Dark mode: his skin gone black
         cir.setReturnValue(com.xenowarriors.client.race.RaceLook.tint(com.xenowarriors.client.race.FormHair.tint(tex, self), self, type));
     }
 

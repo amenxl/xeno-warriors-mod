@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String VERSION = "112";      // (bump whenever packets are added or moved)
+    private static final String VERSION = "113";      // (bump whenever packets are added or moved)
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             XenoWarriors.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -588,6 +588,8 @@ public final class ModNetwork {
                 .encoder(SkillDamagePacket::encode).decoder(SkillDamagePacket::decode).consumerMainThread(SkillDamagePacket::handle).add();
         CHANNEL.messageBuilder(PhoneSettingsPacket.class, id++)                // (the phone's Settings app: both ways)
                 .encoder(PhoneSettingsPacket::encode).decoder(PhoneSettingsPacket::decode).consumerMainThread(PhoneSettingsPacket::handle).add();
+        CHANNEL.messageBuilder(DarkModePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)    // (Mikiko's Dark mode: state and heart rate)
+                .encoder(DarkModePacket::encode).decoder(DarkModePacket::decode).consumerMainThread(DarkModePacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

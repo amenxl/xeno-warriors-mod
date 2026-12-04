@@ -1307,5 +1307,8 @@
   "skill.xenowarriors.you_mantle": "Element Mantle",
   "skill.xenowarriors.you_mantle.short": "MT",
   "skill.xenowarriors.you_mantle.desc": "Wrapped in your element for 15 seconds: a gift of its own (fire: fire resistance, water: swimming, earth/ice/metal: resistance, lightning/wind: speed, light/plant: regeneration, crystal: absorption, smoke: invisibility, shadow: night vision, corruption/void: strength...) - and every hit you land carries your element's touch.",
-  "item.xenowarriors.ammo_belt": "Ammo Belt"
+  "item.xenowarriors.ammo_belt": "Ammo Belt",
+  "skill.xenowarriors.dark_mode": "Dark Mode",
+  "skill.xenowarriors.dark_mode.short": "DM",
+  "skill.xenowarriors.dark_mode.desc": "His soul's corruption takes him over (25 Karma): body gone black, glowing red eyes, a red aura. +40% attack, +25% speed, Resistance, and he sees anything invisible. His heart rate climbs the whole time - faster with every hit and kill - and at 200 bpm it stops. Use again to pull back."
 }

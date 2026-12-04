@@ -92,6 +92,16 @@ public final class Duels {
 
     public static void downForTest(ServerPlayer p) { down(p); }
 
+    /** Mikiko's heart stops (Dark mode, mikiko/DarkMode): down for a teammate to revive, if he has any - else he just collapses. */
+    public static void heartStop(ServerPlayer p) {
+        if (hasTeam(p) && !DOWNED.containsKey(p.getUUID())) { down(p); return; }
+        p.setHealth(Math.min(p.getHealth(), 2F));
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 4, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 3, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.JUMP, 200, 250, false, false));
+    }
+
     public static void clearForTest(Player a) { Duel d = ACTIVE.get(a.getUUID()); if (d != null) { ACTIVE.remove(d.a); ACTIVE.remove(d.b); } }
 
     /** (Tests) DragonMineZ party checks a battle let through. */
