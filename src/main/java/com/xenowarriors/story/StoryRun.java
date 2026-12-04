@@ -1153,7 +1153,7 @@ public final class StoryRun {
         }
         for (UUID id : new ArrayList<>(r.foes)) {
             Entity e = l.getEntity(id);
-            if (!(e instanceof Mob m) || !m.isAlive()) { r.foes.remove(id); continue; }
+            if (!(e instanceof Mob m) || !m.isAlive() || com.xenowarriors.you.YouCapture.ownerOf(m) != null) { r.foes.remove(id); continue; }   // (captured: as good as beaten)
             alive++;
             if (m.getY() < StoryScenes.Y - 12) { m.discard(); r.foes.remove(id); continue; }
             if (r.place != null && offIsland(r, m)) {                                         // (enemies don't fly off the island either)

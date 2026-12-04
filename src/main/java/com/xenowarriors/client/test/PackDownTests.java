@@ -469,6 +469,21 @@ final class PackDownTests {
             PackTests.check("element skills: a made character's pool has them", you == null || com.xenowarriors.skill.SkillPool.of(p).stream().anyMatch(e -> e.skill().getId().equals("you_mantle")), you == null ? "not a made character (skipped)" : "");
         }), 40));
 
+        // capturing a mission's enemy counts as beating it
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
+            if (z == null) return;
+            z.moveTo(p.getX() + 3, p.getY(), p.getZ(), 0, 0);
+            z.addTag(com.xenowarriors.story.StoryRun.FOE_TAG); z.addTag(com.xenowarriors.raid.FactionRaids.TAG);
+            p.serverLevel().addFreshEntity(z);
+            int k0 = com.xenowarriors.you.YouCapture.missionKills;
+            com.xenowarriors.you.YouCapture.capture(p, z);
+            PackTests.check("capture: a mission's enemy captured counts as beaten (out of the wave / raid)", com.xenowarriors.you.YouCapture.missionKills > k0
+                    && !z.getTags().contains(com.xenowarriors.story.StoryRun.FOE_TAG) && !z.getTags().contains(com.xenowarriors.raid.FactionRaids.TAG) && p.getUUID().equals(com.xenowarriors.you.YouCapture.ownerOf(z)), "tags " + z.getTags());
+            com.xenowarriors.you.YouCapture.release(z); z.discard();
+        }), 10));
+
         // Kill keeps his wings hidden; Senju (the SR leader) has bigger ones
         final int[] kw = new int[1];
         l.add(new Step(null, () -> { kw[0] = com.xenowarriors.client.RhalixWingsClient.killHidden; UiTest.character(CharacterType.KILL); }, 40));

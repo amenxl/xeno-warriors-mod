@@ -111,6 +111,33 @@ public final class YouCapture {
         l.playSound(null, m.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8F, 1.6F);
         l.playSound(null, m.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1F, 1.2F);
         p.displayClientMessage(Component.literal("Captured! The " + m.getType().getDescription().getString() + " is yours now - sneak + right-click it to make it wait or follow").withStyle(ChatFormatting.AQUA), false);
+        countsAsKill(p, m);
+    }
+
+    /** (Tests) captures counted as kills for missions. */
+    public static int missionKills;
+    private static java.lang.reflect.Method dmzQuestKill, dmzRaidKill;
+    private static boolean dmzLooked;
+
+    /**
+     * A capture counts as defeating it, for whatever wanted it beaten: a story side mission, a bounty, DragonMineZ's
+     * missions (and its raid marks) - and story waves and faction raids stop waiting for it. It's yours now, not theirs.
+     */
+    static void countsAsKill(ServerPlayer p, Mob m) {
+        var ev = new net.minecraftforge.event.entity.living.LivingDeathEvent(m, p.damageSources().playerAttack(p));
+        try { com.xenowarriors.story.StorySides.onDeath(ev); } catch (Throwable t) { XenoWarriors.LOGGER.debug("capture: side mission", t); }
+        try { com.xenowarriors.bounty.Bounties.onDeath(ev); } catch (Throwable t) { XenoWarriors.LOGGER.debug("capture: bounty", t); }
+        if (!dmzLooked) {
+            dmzLooked = true;
+            if (net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")) {
+                try { dmzQuestKill = Class.forName("com.dragonminez.server.events.QuestEvents").getMethod("onEntityKill", net.minecraftforge.event.entity.living.LivingDeathEvent.class); } catch (Throwable t) { XenoWarriors.LOGGER.warn("Captures can't count for DragonMineZ missions", t); }
+                try { dmzRaidKill = Class.forName("com.dragonminez.server.world.raid.RaidTriggerEvents").getMethod("onMarkedMobKilled", net.minecraftforge.event.entity.living.LivingDeathEvent.class); } catch (Throwable t) { XenoWarriors.LOGGER.debug("capture: no DMZ raid marks", t); }
+            }
+        }
+        try { if (dmzQuestKill != null) dmzQuestKill.invoke(null, ev); } catch (Throwable t) { XenoWarriors.LOGGER.warn("A capture couldn't count for a DragonMineZ mission", t); }
+        try { if (dmzRaidKill != null) dmzRaidKill.invoke(null, ev); } catch (Throwable t) { XenoWarriors.LOGGER.debug("capture: DMZ raid mark", t); }
+        for (String tag : new String[]{com.xenowarriors.story.StorySides.TAG, com.xenowarriors.story.StoryRun.FOE_TAG, com.xenowarriors.raid.FactionRaids.TAG}) m.removeTag(tag);
+        missionKills++;
     }
 
     /** Let go (from the Pets menu or a command): it goes back to the wild. */

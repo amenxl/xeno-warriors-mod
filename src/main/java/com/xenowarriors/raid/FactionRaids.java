@@ -409,7 +409,7 @@ public final class FactionRaids {
         for (Iterator<UUID> it = r.raiders.iterator(); it.hasNext(); ) {
             UUID u = it.next();
             Entity e = r.level.getEntity(u);
-            if (e instanceof LivingEntity le && le.isAlive()) { alive.add(le); r.unloaded.remove(u); continue; }
+            if (e instanceof LivingEntity le && le.isAlive() && com.xenowarriors.you.YouCapture.ownerOf(le) == null) { alive.add(le); r.unloaded.remove(u); continue; }   // (captured: out of the raid)
             if (e != null) { it.remove(); continue; }                   // dead / gone
             int n = r.unloaded.merge(u, 10, Integer::sum);
             if (n > 600) { it.remove(); r.unloaded.remove(u); }         // lost in an unloaded chunk for 30 s: it's out (and is cleared when it loads)
