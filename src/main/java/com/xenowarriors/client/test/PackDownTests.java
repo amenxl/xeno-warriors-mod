@@ -26,6 +26,7 @@ final class PackDownTests {
         journeyOwn(mc, l);
         dmzGunStance(mc, l);
         rainTent(mc, l);
+        sideGround(mc, l);
         l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 40));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); p.setYRot(0); p.setXRot(10); }), 20));
         l.add(new Step(null, () -> { mc.setScreen(null); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 5));
@@ -1138,5 +1139,24 @@ final class PackDownTests {
             if (tb[0] != null) tb[0].discard();
             mc.options.setCameraType(CameraType.FIRST_PERSON);
         }), 20));
+    }
+
+    /** Side missions' arenas: nothing breaks the ground - skills, explosions, mobs, or DragonMineZ's ki attacks. */
+    static void sideGround(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var side = com.xenowarriors.story.SideArenas.level(p.server);
+            boolean grief = side == null || com.xenowarriors.modes.ModeRules.canGrief(side);
+            String ki = "no dmz";
+            boolean kiOk = true;
+            try {
+                var m = Class.forName("com.dragonminez.common.init.MainGameRules").getMethod("canKiGrief", net.minecraft.world.level.Level.class, BlockPos.class, net.minecraft.world.entity.Entity.class);
+                Object sideKi = side == null ? null : m.invoke(null, side, new BlockPos(0, 100, 0), p);
+                ki = "side " + sideKi;
+                kiOk = Boolean.FALSE.equals(sideKi);
+            } catch (ClassNotFoundException ignored) {
+            } catch (Throwable t) { ki = "error " + t; kiOk = false; }
+            PackTests.check("side missions: the arena ground can't be broken (skills, explosions, mobs, ki attacks)", !grief && kiOk,
+                    "canGrief " + grief + " ki " + ki + " stopped " + com.xenowarriors.modes.ModeRules.kiGriefStopped);
+        }), 5));
     }
 }

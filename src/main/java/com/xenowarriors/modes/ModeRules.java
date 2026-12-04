@@ -19,6 +19,8 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * The game modes' arenas and the Hekublade's realm are not for digging:
  * - Journey and the Tower (both in the Tower dimension) and VR: no breaking or placing blocks at all.
+ * - The side missions' arenas: nothing breaks them either (SideArenas also stops placing there).
+ * - DragonMineZ's ki attacks don't blow holes in any of these either (DragonMineZKiGriefMixin).
  * - The Hekublade realm: nothing can be broken (placing is still fine - Mikiko furnishes his house).
  * Nothing else breaks blocks there either: explosions, mobs (endermen, ravagers, withers), trampled farmland, bots.
  * Operators in creative mode can still build (to fix or decorate an arena).
@@ -34,12 +36,18 @@ public final class ModeRules {
 
     /** A mode's arena (Journey, the Tower, VR): no building at all. */
     public static boolean arena(LevelAccessor level) {
-        return level instanceof Level l && (com.xenowarriors.tower.Tower.is(l) || com.xenowarriors.vr.Vr.is(l));
+        return level instanceof Level l && (com.xenowarriors.tower.Tower.is(l) || com.xenowarriors.vr.Vr.is(l)));
     }
 
     /** May blocks be broken in this level (by anyone or anything)? */
+    /** (DragonMineZKiGriefMixin) may a ki attack break blocks here? */
+    public static boolean kiGriefDenied(Level level) { return level != null && !level.isClientSide && !canGrief(level); }
+    /** (Tests) ki attacks stopped from breaking blocks. */
+    public static int kiGriefStopped;
+
     public static boolean canGrief(LevelAccessor level) {
-        return !(arena(level) || (level instanceof Level l && l.dimension() == com.xenowarriors.mikiko.HekubladeRealm.KEY));
+        return !(arena(level) || (level instanceof Level l && (l.dimension() == com.xenowarriors.mikiko.HekubladeRealm.KEY
+                || com.xenowarriors.story.SideArenas.is(l))));   // (side missions' arenas: the ground stays)
     }
 
     private static boolean builder(Player p) { return p.isCreative() && p.hasPermissions(2); }

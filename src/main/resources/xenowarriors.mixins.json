@@ -42,7 +42,9 @@
     "BlockItemSaveMixin",
     "PlayerSaveSnapshotMixin",
     "ItemStackWearMixin",
-    "BigModPacketMixin"
+    "BigModPacketMixin",
+    "compat.DragonMineZKiGriefMixin",
+    "compat.DragonMineZKiGriefGateMixin"
   ],
   "client": [
     "compat.GeckoBufferGuardMixin",
