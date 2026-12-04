@@ -861,7 +861,7 @@ public final class StoryRun {
     /** Their looks (one of NpcLooks's, or their own from the user's pictures - tools/xw/npcs/npcs.py and story_people.py). */
     static final Map<String, String> PEOPLE_LOOK = Map.ofEntries(Map.entry("hannah", "soldier"), Map.entry("mimicry", "mimicry"), Map.entry("minta", "minta"),
             Map.entry("gracie", "redhair"), Map.entry("euphoria", "girl"), Map.entry("examiner", "briefcase"), Map.entry("council", "briefcase"),
-            Map.entry("koixea", "woman"), Map.entry("sainea", "woman"), Map.entry("barry", "spiky"), Map.entry("seedling", "seedling"), Map.entry("tree_demon", "spiky"),
+            Map.entry("koixea", "woman"), Map.entry("sainea", "sainea"), Map.entry("barry", "spiky"), Map.entry("seedling", "seedling"), Map.entry("tree_demon", "spiky"),
             Map.entry("old_fox_king", "old_fox_king"), Map.entry("maddie", "maddie"), Map.entry("skylander_guy", "messy"),
             Map.entry("xylan", "xylan"), Map.entry("dark_mikiko", "dark_mikiko"));
 
@@ -953,6 +953,7 @@ public final class StoryRun {
                 h.setYRot(0F); h.setYHeadRot(0F); h.yBodyRot = 0F;
                 h.setNoAi(true); h.setInvulnerable(true); h.setPersistenceRequired();
                 h.addTag(NPC_TAG);
+                if (key.equals("sainea")) h.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.SAINEA_PARASOL.get()));   // (her parasol: her weapon, in her hand)
                 h.getPersistentData().putString("xw_story_char", c);
                 h.getPersistentData().putString("xw_story_run", r.host.toString());
                 l.addFreshEntity(h);

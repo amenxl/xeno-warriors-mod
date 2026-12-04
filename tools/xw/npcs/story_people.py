@@ -297,7 +297,49 @@ def xy_fit(f):
         A([5.65, 18.4, min(tipz, tipz - s * 1.6)], [6.35, 20.0, max(tipz, tipz - s * 1.6)], '#c4c4cc')
 SPECS['xylan']['fit'] = xy_fit
 
-ORDER = ['old_fox_king', 'mimicry', 'seedling', 'xylan']
+# ================================================================== Queen Sainea
+# pale, long hair black at the top running to dark red (a fringe over one eye, red flowers in it), brown eyes; a red
+# off-the-shoulder sweater, a dark corset belt, dark grey cropped trousers, red-and-black striped socks, black lace-up boots
+# with red laces, red flower cuffs (her parasol is her weapon: held, not part of the look)
+SN_R, SN_R2, SN_K, SN_G = '#7a1410', '#5a0e0c', '#121014', '#2e2e32'
+def sn_paint(part, face, x, y, W, H, o):
+    if part == 'body':
+        if y < 2 and face in ('front', 'back') and (x < 2 or x > 5): return '#f2e4e2'      # bare shoulders
+        if 7 <= y <= 9: return '#3a3a40'                                                  # the corset belt
+        return SN_R
+    if part in ('rarm', 'larm'):
+        return SN_R if y < 5 else None
+    if part in ('rleg', 'lleg'):
+        if face == 'bottom': return SN_K
+        if y >= 9: return SN_K                                                            # boots
+        if y >= 6: return SN_R if y % 2 == 0 else SN_K                                    # striped socks
+        return SN_G
+    return None
+SPECS['sainea'] = dict(name='Queen Sainea', skin='#f2e4e2', eyes='#5a2a1a', hair=['#121014', '#5a0e0c'], paint=sn_paint,
+    brow=['.kkkkkk..', 'k........'], eye=['..kkkkkk.', 'kkkkkkkkk', '.kooppok.', '.kWopook.', '.kooooOk.', '..kkkkk..', ''],
+    mouth=['.kkkk.'], mouth_x=13, mouth_y=24)
+def sn_fit(f):
+    hair(f, '#121014', '#3a0a0a', back_len=14, side_len=18,
+         locks=fringe_locks(5, 31.4, 7, 3.4, 1.6, 0.3) + [([1.8, 31.6, -4.85], [0.4, -1, -0.2], 6.0, 2.8)]
+         + [([s * 4.6, 30, z], [s * 0.35, -1, 0.1], 10.0, 2.0) for s in (1, -1) for z in (-2.4, 0.2, 2.6)]
+         + [([x, 30, 4.7], [x * 0.04, -1, 0.2], 13.0, 2.4) for x in (-2.8, 0, 2.8)])
+    for s in (1, -1):                                                                  # the red ends of her hair
+        for z in (-2.4, 0.2, 2.6): f.add('head', [s * 4.6 - 0.9, 20.0, z - 0.9], [s * 4.6 + 0.9, 23.0, z + 0.9], SN_R2)
+    for x in (-2.8, 0, 2.8): f.add('head', [x - 1.1, 17.0, 4.0], [x + 1.1, 20.5, 6.2], SN_R2)
+    for k, (x, y, z) in enumerate(((-4.6, 31.5, 1.0), (-4.9, 29.6, 2.6), (-3.6, 32.6, 3.2), (-4.7, 28.0, 0.0))):   # red flowers in her hair
+        f.add('head', [x - 0.8, y - 0.8, z - 0.8], [x + 0.8, y + 0.8, z + 0.8], '#8a1812' if k % 2 else '#6a100c', rot=[0, 45, 45], origin=[x, y, z])
+    # the sweater (off the shoulder), the corset belt, a cropped hem
+    shell(f, 'body', [-4, 13.0, -2], [4, 22.6, 2], 0.28, SN_R, {'front': lambda x, y: '#3a3a40' if .2 < y < .45 else SN_R})
+    f.add('body', [-4.4, 22.0, -2.4], [4.4, 22.9, 2.4], SN_R2)
+    f.add('body', [-0.8, 15.2, -2.6], [0.8, 17.4, -2.35], '#8a1812')                     # the lacing
+    pants(f, SN_G, 6.0, SN_R, baggy=0.2)
+    shoes(f, SN_K, '#0a0a0c', 4.0, lace='#8a1812')
+    # (her parasol is a weapon she holds - item xenowarriors:sainea_parasol - not part of her)
+    for s in (1, -1):                                                                    # red flower cuffs
+        f.add('right_arm' if s > 0 else 'left_arm', [s * 6 - 1.8, 12.4, -1.8], [s * 6 + 1.8, 13.6, 1.8], '#6a100c')
+SPECS['sainea']['fit'] = sn_fit
+
+ORDER = ['old_fox_king', 'mimicry', 'seedling', 'xylan', 'sainea']
 
 def build(key):
     spec = SPECS[key]

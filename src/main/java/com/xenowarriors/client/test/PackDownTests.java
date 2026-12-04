@@ -701,7 +701,7 @@ final class PackDownTests {
         // story people with their own looks (the user's pictures): model, skin, face and dialogue portrait each
         l.add(new Step(null, () -> {
             StringBuilder miss = new StringBuilder();
-            for (String k : new String[]{"old_fox_king", "mimicry", "seedling", "xylan", "maddie"}) {
+            for (String k : new String[]{"old_fox_king", "mimicry", "seedling", "xylan", "maddie", "sainea"}) {
                 if (com.xenowarriors.client.npc.NpcRenderer.model(k) == null) miss.append(k).append(":model ");
                 for (String t : new String[]{"textures/entity/npc/" + k + ".png", "textures/entity/npc/" + k + "_details.png", "textures/entity/npc/" + k + "_face.png", "textures/gui/story/portrait_" + k + ".png"})
                     if (mc.getResourceManager().getResource(com.xenowarriors.XenoWarriors.id(t)).isEmpty()) miss.append(t).append(' ');

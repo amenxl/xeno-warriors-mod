@@ -58,8 +58,9 @@ public class StoryScreen extends Screen {
         if (st.getBoolean("s2") && st.getBoolean("active")) {                       // the season tabs
             for (int sn = 1; sn <= 2; sn++) {
                 final int k = sn;
+                int tx = Math.max(width / 2 - 64, 12 + font.width(TITLE + season) + 10);   // (never over the title on a narrow window)
                 addRenderableWidget(Button.builder(Component.literal((season == k ? "▶ " : "") + "Season " + k), b -> { season = k; sel = null; init(); })
-                        .bounds(width / 2 - 64 + (k - 1) * 66, 5, 62, 18).build());
+                        .bounds(tx + (k - 1) * 66, 5, 62, 18).build());
             }
         }
         int bx = width - 132, by = height - 30;
@@ -100,6 +101,7 @@ public class StoryScreen extends Screen {
     // ------------------------------------------------------------------ looks
 
     private static final int CARD_W = 160, LIST_X = 12, LIST_Y = 34;
+    private static final String TITLE = "STORY MODE - SEASON ";
     /** A card's height: a little shorter when the season has a lot of storylines. */
     private int cardH() { return paths().size() > 6 ? 27 : 30; }
 
@@ -196,12 +198,22 @@ public class StoryScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        renderBackground(g);
-        g.fillGradient(0, 0, width, 28, 0xE0101018, 0x80101018);
+        // a solid backdrop (the world and the HUD used to show through, under the mission list), a header bar
+        g.fillGradient(0, 0, width, height, 0xF4141420, 0xF80A0A12);
+        g.fillGradient(0, 0, width, 28, 0xFF1C1C2A, 0xFF121220);
+        g.fill(0, 28, width, 29, 0xFF000000 | 0xE8B030);
         CompoundTag st = StoryClient.state;
-        g.drawString(font, "STORY MODE - SEASON " + season, 12, 12, 0xFFE8B030, true);
-        String kl = "Your Karma Level: " + com.xenowarriors.karma.KarmaLevel.fmt(st.getLong("karma"));
-        g.drawString(font, kl, width - font.width(kl) - 12, 12, 0xFFB0C8FF, true);
+        g.drawString(font, TITLE + season, 12, 10, 0xFFE8B030, true);
+        // your Karma Level: in the header's right end - or, where the Mode buttons are, in the footer's left corner
+        String kl = "Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(st.getLong("karma"));
+        int klw = font.width(kl) + 12;
+        boolean modeBtns = st.getInt("diffMax") > 0 && st.getBoolean("active") && !st.contains("obj");
+        int tabsEnd = st.getBoolean("s2") && st.getBoolean("active") ? Math.max(width / 2 - 64, 12 + font.width(TITLE + season) + 10) + 128 : 12 + font.width(TITLE + season);
+        int kx, ky;
+        if (!modeBtns && width - 12 - klw > tabsEnd + 6) { kx = width - 12 - klw; ky = 6; }
+        else { kx = LIST_X; ky = height - 24; }
+        g.fill(kx, ky, kx + klw, ky + 16, 0xC0283048); outline(g, kx, ky, kx + klw, ky + 16, 0xFF4A5A88);
+        g.drawString(font, kl, kx + 6, ky + 4, 0xFFB0C8FF, false);
         cards(g, mx, my);
         if (!st.getBoolean("active")) {
             int y = bannerAt(g, "finale", 180, 34, "Season 1: the Xeno Warriors' story", "Rhalix and Mikiko - and you", 0xE8B030) + 8;
@@ -254,8 +266,23 @@ public class StoryScreen extends Screen {
                 CompoundTag m = ms.getCompound(i);
                 boolean done = m.getBoolean("done"), now = status == 2 && i == cur;
                 int c = done ? 0xFF70B070 : now ? 0xFFFFE080 : 0xFF9098A8;
-                String line = (done ? "✔ " : now ? "▶ " : "  ") + m.getString("title") + (m.getBoolean("extra") ? " (extra)" : "") + "   KL " + com.xenowarriors.karma.KarmaLevel.fmt(m.getInt("karma"));
-                g.drawString(font, line, x, y, c, false);
+                // a row: its mark, the title (cut to fit), an "extra" tag, and the Karma Level it needs at the right
+                int rw = Math.min(width - x - 12, 340);
+                g.fill(x - 2, y - 1, x + rw, y + 10, now ? 0x60000000 | dim(pathColor(sel), 0.6F) : (i & 1) == 0 ? 0x30FFFFFF : 0x18FFFFFF);
+                String klS = "KL " + com.xenowarriors.karma.KarmaLevel.fmt(m.getInt("karma"));
+                int klW = font.width(klS);
+                g.drawString(font, klS, x + rw - klW - 4, y + 1, done ? 0xFF5A8A5A : now ? 0xFFFFE080 : 0xFF7A8090, false);
+                g.drawString(font, done ? "✔" : now ? "▶" : "•", x + 1, y + 1, c, false);
+                String tag = m.getBoolean("extra") ? "extra" : null;
+                int tagW = tag == null ? 0 : font.width(tag) + 6;
+                int room = rw - 14 - klW - 10 - tagW;
+                String title = font.width(m.getString("title")) > room ? font.plainSubstrByWidth(m.getString("title"), Math.max(10, room - font.width("..."))) + "..." : m.getString("title");
+                g.drawString(font, title, x + 12, y + 1, c, false);
+                if (tag != null) {
+                    int tx = x + 12 + font.width(title) + 4;
+                    g.fill(tx, y, tx + tagW, y + 9, 0x80405070);
+                    g.drawString(font, tag, tx + 3, y + 1, 0xFFA0C0E0, false);
+                }
                 y += 11;
                 if (now) {
                     for (var w : font.split(Component.literal(m.getString("desc")), width - x - 16)) { g.drawString(font, w, x + 12, y, 0xFFC0C0D0, false); y += 10; }
@@ -276,7 +303,7 @@ public class StoryScreen extends Screen {
             if (!c.getBoolean("met")) continue;
             CharacterType t = CharacterType.byId(c.getString("id"));
             int cx = gx + (n % 2) * 82, cy = gy + (n / 2) * 20;
-            if (cy > height - 52) break;
+            if (cy > height - 52 || (ky > height / 2 && cy + 16 > ky - 2)) break;                // (never under the Karma Level chip)
             g.blit(portrait(t.getId()), cx, cy, 16, 16, 0, 0, 128, 128, 128, 128);
             boolean play = c.getBoolean("play");
             g.drawString(font, font.plainSubstrByWidth(t.getDisplayName().getString(), 58), cx + 19, cy, play ? 0xFF88DD88 : 0xFFD0D0D8, false);
