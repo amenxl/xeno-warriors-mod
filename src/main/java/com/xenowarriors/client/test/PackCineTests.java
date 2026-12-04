@@ -85,6 +85,12 @@ final class PackCineTests {
                 rageProbe[0] = true;
                 net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST, true, net.minecraftforge.event.entity.living.LivingAttackEvent.class,
                         ev -> { if (ev.getEntity() instanceof net.minecraft.server.level.ServerPlayer) PackTests.log("rage probe attack HIGHEST canceled=" + ev.isCanceled() + " amount " + ev.getAmount()); });
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGH, true, net.minecraftforge.event.entity.living.LivingAttackEvent.class,
+                        ev -> { if (ev.getEntity() instanceof net.minecraft.server.level.ServerPlayer) PackTests.log("rage probe attack HIGH canceled=" + ev.isCanceled()); });
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, true, net.minecraftforge.event.entity.living.LivingAttackEvent.class,
+                        ev -> { if (ev.getEntity() instanceof net.minecraft.server.level.ServerPlayer) PackTests.log("rage probe attack NORMAL canceled=" + ev.isCanceled()); });
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW, true, net.minecraftforge.event.entity.living.LivingAttackEvent.class,
+                        ev -> { if (ev.getEntity() instanceof net.minecraft.server.level.ServerPlayer) PackTests.log("rage probe attack LOW canceled=" + ev.isCanceled()); });
                 net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, true, net.minecraftforge.event.entity.living.LivingAttackEvent.class,
                         ev -> { if (ev.getEntity() instanceof net.minecraft.server.level.ServerPlayer) PackTests.log("rage probe attack LOWEST canceled=" + ev.isCanceled()); });
                 net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, true, net.minecraftforge.event.entity.living.LivingHurtEvent.class,
