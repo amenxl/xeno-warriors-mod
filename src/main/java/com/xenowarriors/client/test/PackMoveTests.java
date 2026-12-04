@@ -126,7 +126,7 @@ final class PackMoveTests {
                 PackTests.log(String.format(java.util.Locale.ROOT, "moves %s (x%d): ticks %d moving %d sliding %d snaps %d twitches %d stuck %d far %d", e.getKey(), s[6], s[0], s[1], s[2], s[3], s[4], s[5], s[7]));
                 if (s[1] > 0 && s[2] > s[1] / 5) bad.append(e.getKey()).append(" slides ").append(s[2]).append("/").append(s[1]).append("; ");
                 if (s[3] > 3 * s[6]) bad.append(e.getKey()).append(" snaps ").append(s[3]).append("; ");
-                if (s[4] > 6 * s[6]) bad.append(e.getKey()).append(" twitches ").append(s[4]).append("; ");
+                if (s[4] > Math.max(6 * s[6], s[0] / 40))   // (a fight turns them back and forth for real: up to one turn-back every 2 s) bad.append(e.getKey()).append(" twitches ").append(s[4]).append("; ");
                 if (s[5] > 40 * s[6]) bad.append(e.getKey()).append(" stuck ").append(s[5]).append("; ");
             }
             for (String sl : SNAPLOG) PackTests.log("moves snap: " + sl);
@@ -167,7 +167,7 @@ final class PackMoveTests {
                 if (moving) t.moving++;
                 if (moving && le.walkAnimation.speed() < 0.05F && !le.isPassenger() && le.onGround() && !le.isNoGravity()) t.sliding++;
                 float d = Mth.wrapDegrees(yaw - t.yaw);
-                if (Math.abs(d) > 50F && v < 2.0) {
+                if (Math.abs(d) > 50F && v < 2.0 && le.hurtTime == 0 && le.deathTime == 0) {   // (not while knocked about or falling over)
                     t.snaps++;
                     if (SNAPLOG.size() < 40) SNAPLOG.add(String.format(java.util.Locale.ROOT, "%s %.0f deg %s head %.0f yRot %.0f target %s",
                             kind, d, moving ? "walking" : "standing", Mth.wrapDegrees(le.yHeadRot - yaw), Mth.wrapDegrees(le.getYRot() - yaw),
