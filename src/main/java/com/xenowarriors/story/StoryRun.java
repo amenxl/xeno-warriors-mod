@@ -263,8 +263,9 @@ public final class StoryRun {
         StoryDefs.Mission m = Story.mission(host);
         if (m == null) { host.displayClientMessage(Component.literal("Pick a storyline first").withStyle(ChatFormatting.RED), true); return; }
         long kl = com.xenowarriors.karma.KarmaLevel.of(host);
-        if (kl < m.karma() && !host.isCreative()) {
-            host.displayClientMessage(Component.literal("\"" + m.title() + "\" needs Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(m.karma()) + " (yours: " + com.xenowarriors.karma.KarmaLevel.fmt(kl) + ")").withStyle(ChatFormatting.RED), false);
+        int need = Story.karmaFor(host, m);                                    // (more on the harder difficulties)
+        if (kl < need && !host.isCreative()) {
+            host.displayClientMessage(Component.literal("\"" + m.title() + "\" needs Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(need) + " (yours: " + com.xenowarriors.karma.KarmaLevel.fmt(kl) + ")").withStyle(ChatFormatting.RED), false);
             return;
         }
         Run r = new Run(host.getUUID(), Story.current(host), m, freeSlot(), false);

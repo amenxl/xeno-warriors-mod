@@ -79,6 +79,20 @@ public final class Story {
     public static final double[] DIFF_PAY = {1.0, 1.5, 2.0, 3.0, 5.0};
 
     /** The difficulty this player's story runs on now (0 = Story). */
+    /**
+     * How much more Karma Level a mission asks for on each difficulty: as much harder as its enemies are (the square root
+     * of their health x damage boost - Story x1, Normal x1.4, Hard x2, Very Hard x2.8, Xeno x5.3).
+     */
+    public static double karmaScale(int diff) {
+        int d = Math.max(0, Math.min(DIFFS.length - 1, diff));
+        return Math.sqrt(DIFF_HP[d] * DIFF_DMG[d]);
+    }
+
+    /** The Karma Level a mission needs on this player's difficulty. */
+    public static int karmaFor(Player p, StoryDefs.Mission m) {
+        return m == null ? 0 : (int) Math.round(m.karma() * karmaScale(difficulty(p)));
+    }
+
     public static int difficulty(Player p) { return Math.max(0, Math.min(DIFFS.length - 1, root(p).getInt("diff"))); }
     /** The highest difficulty they've unlocked (beating the Season 1 story on one unlocks the next). */
     public static int unlockedDifficulty(Player p) { return Math.max(0, Math.min(DIFFS.length - 1, root(p).getInt("diffMax"))); }
@@ -325,7 +339,7 @@ public final class Story {
                 StoryDefs.Mission m = pd.missions().get(i);
                 CompoundTag mt = new CompoundTag();
                 mt.putString("title", m.title()); mt.putString("desc", m.desc() == null ? "" : m.desc());
-                mt.putInt("karma", m.karma()); mt.putBoolean("extra", m.extra());
+                mt.putInt("karma", karmaFor(p, m)); mt.putBoolean("extra", m.extra());
                 mt.putBoolean("done", status == 3 || (status == 2 && i < missionIndex(p)));
                 ms.add(mt);
             }
