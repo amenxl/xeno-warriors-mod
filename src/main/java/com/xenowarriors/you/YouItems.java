@@ -48,6 +48,7 @@ public final class YouItems {
         public void appendHoverText(ItemStack s, Level l, List<Component> tip, TooltipFlag f) {
             tip.add(Component.literal("Dropped by a Spell Caster").withStyle(ChatFormatting.GRAY));
             tip.add(Component.literal("Your own character: use it to take this as a second element").withStyle(ChatFormatting.DARK_AQUA));
+            tip.add(Component.literal("Already have it: attunes it instead (+" + YouAttune.PER + "% its damage, up to " + YouAttune.MAX + " times)").withStyle(ChatFormatting.DARK_AQUA));
         }
 
         @Override
@@ -64,11 +65,14 @@ public final class YouItems {
     }
 
     /**
-     * Your own character takes {@code el} as a second element (an Element Crystal, or Zane's work). With apply false:
+     * Your own character takes {@code el} as a second element (an Element Crystal, or Zane's work) - or, if it has it
+     * already, attunes it (YouAttune: more damage with it, up to 50 times). With apply false:
      * only checks - the reason it can't, or null if it can.
      */
     public static String giveSecond(ServerPlayer p, Element el, boolean apply) {
         YouSlot s = You.slot(p);
+        if (s != null && el != null && (s.element == el || s.element2 == el) && com.xenowarriors.character.Seasons.unlocked(p.server, com.xenowarriors.foes.Foes.SEASON))
+            return YouAttune.attune(p, s, el, apply);                           // (an element it already has: attunes it - more damage with it)
         String no = !com.xenowarriors.character.Seasons.unlocked(p.server, com.xenowarriors.foes.Foes.SEASON) ? "Season 3 content - locked" : s == null ? "Only your own characters can take a second element" : s.element2 != null ? s.name + " already has a second element (" + s.element2.title() + ")"
                 : s.element == el ? el.title() + " is already " + s.name + "'s element"
                 : s.race == com.xenowarriors.character.Race.REBRINGER && com.xenowarriors.character.Race.skyOnly(el) && !com.xenowarriors.race.RacePassives.skyBlood(s)

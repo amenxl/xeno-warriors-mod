@@ -653,6 +653,22 @@ final class PackDownTests {
             for (var ie : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(10))) ie.discard();
         }), 10));
 
+        // Element attunement: a crystal of an element you already have: +2% its damage each, up to 50
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var you = com.xenowarriors.you.You.slot(p);
+            if (you == null || !com.xenowarriors.character.Seasons.unlocked(p.server, com.xenowarriors.foes.Foes.SEASON)) { PackTests.check("attune: a made character with Season 3", true, "skipped"); return; }
+            var el = you.element;
+            com.xenowarriors.you.YouAttune.setForTest(p, el, 0);
+            String no = com.xenowarriors.you.YouItems.giveSecond(p, el, true);
+            int one = com.xenowarriors.you.YouAttune.level(p, el);
+            float m1 = com.xenowarriors.you.YouAttune.mult(p, el);
+            com.xenowarriors.you.YouAttune.setForTest(p, el, 50);
+            String full = com.xenowarriors.you.YouItems.giveSecond(p, el, false);
+            PackTests.check("attune: a crystal of your own element attunes it (+2%), and stops at 50", no == null && one == 1 && Math.abs(m1 - 1.02F) < 1e-4 && full != null && com.xenowarriors.you.YouAttune.mult(p, el) == 2F,
+                    "no " + no + " lv " + one + " x" + m1 + " full " + full);
+            com.xenowarriors.you.YouAttune.setForTest(p, el, 0);
+        }), 5));
+
         // bots drink milk when they're hit with debuffs (and keep the bucket)
         final com.xenowarriors.bot.PartyBotEntity[] mb = new com.xenowarriors.bot.PartyBotEntity[1];
         final int[] mk = new int[1];
