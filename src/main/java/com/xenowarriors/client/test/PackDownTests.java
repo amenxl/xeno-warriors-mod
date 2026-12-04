@@ -573,6 +573,111 @@ final class PackDownTests {
             p.getInventory().clearContent();
         }), 5));
 
+        // Sky Rounds: a Sky version of any rounds; crafting; a gun's loaded count; homing; Gov drops; Yuri's orders
+        final net.minecraft.world.entity.Entity[] sk = new net.minecraft.world.entity.Entity[2];
+        final net.minecraft.world.phys.Vec3[] skv = new net.minecraft.world.phys.Vec3[1];
+        final int[] sk0 = new int[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            sk[0] = sk[1] = null;
+            if (!com.xenowarriors.compat.TaczGuns.available()) { PackTests.check("sky rounds: TACZ here", true, "no TACZ (skipped)"); return; }
+            PackTests.arena(p); PackTests.clear(p);
+            p.getInventory().clearContent();
+            var gun = com.xenowarriors.compat.TaczGuns.gun("tacz:m4a1", 0);
+            var kind = com.xenowarriors.compat.TaczGuns.ammoFor(gun, 1);
+            var sky = com.xenowarriors.compat.SkyTechRounds.make(kind.copyWithCount(5));
+            PackTests.check("sky rounds: a Sky version of any rounds (same kind underneath)", com.xenowarriors.compat.SkyTechRounds.isSky(sky) && com.xenowarriors.item.AmmoBeltItem.isAmmo(sky)
+                    && net.minecraft.world.item.ItemStack.isSameItemSameTags(com.xenowarriors.compat.SkyTechRounds.plain(sky), kind) && !com.xenowarriors.compat.SkyTechRounds.isSky(kind), "" + sky.getTag());
+            // crafting: 8 rounds around a Sky Crystal
+            var grid = new net.minecraft.world.inventory.TransientCraftingContainer(p.inventoryMenu, 3, 3);
+            for (int i = 0; i < 9; i++) grid.setItem(i, i == 4 ? new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.SKY_CRYSTAL.get()) : kind.copyWithCount(3));
+            var rec = p.server.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, p.level());
+            var out = rec.map(r -> r.assemble(grid, p.level().registryAccess())).orElse(net.minecraft.world.item.ItemStack.EMPTY);
+            grid.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+            boolean wrong = p.server.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, p.level()).map(r -> r instanceof com.xenowarriors.item.SkyRoundRecipe).orElse(false);
+            PackTests.check("sky rounds: 8 rounds around a Sky Crystal craft 8 Sky Rounds", com.xenowarriors.compat.SkyTechRounds.isSky(out) && out.getCount() == 8 && !wrong, "out " + out + " wrong " + wrong);
+            // a gun's magazine: Sky Rounds taken from the bag on a reload are loaded; shots spend them
+            com.xenowarriors.compat.SkyTechRounds.track(gun, 0, 30, 32, 2);
+            int a = com.xenowarriors.compat.SkyTechRounds.loaded(gun);
+            com.xenowarriors.compat.SkyTechRounds.track(gun, 30, 27, 2, 2);
+            int b2 = com.xenowarriors.compat.SkyTechRounds.loaded(gun);
+            com.xenowarriors.compat.SkyTechRounds.track(gun, 27, 30, 2, 2);
+            PackTests.check("sky rounds: the gun knows how many it loaded and spends them first", a == 30 && b2 == 27 && com.xenowarriors.compat.SkyTechRounds.loaded(gun) == 27, a + " " + b2 + " " + com.xenowarriors.compat.SkyTechRounds.loaded(gun));
+            // homing: a shot fired off to the side bends back toward the enemy
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
+            z.moveTo(p.getX() + 14, p.getY(), p.getZ(), 0, 0); z.setNoAi(true);
+            p.serverLevel().addFreshEntity(z); sk[0] = z;
+            var ar = new net.minecraft.world.entity.projectile.Arrow(p.level(), p);
+            ar.setNoGravity(true);
+            ar.moveTo(p.getX(), p.getY() + 1.5, p.getZ());
+            ar.setDeltaMovement(new net.minecraft.world.phys.Vec3(1, 0, 1).normalize().scale(0.6));
+            p.serverLevel().addFreshEntity(ar); sk[1] = ar;
+            com.xenowarriors.compat.SkyTechRounds.mark(ar);
+            sk0[0] = com.xenowarriors.compat.SkyTechRounds.turned;
+            skv[0] = ar.getDeltaMovement();
+            // Yuri's order: bond 50, 32 of your rounds -> 32 Sky Rounds (in a while)
+            com.xenowarriors.party.Bonds.set(p, "yuri", 60, 0);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, gun.copy());
+            p.getInventory().add(kind.copyWithCount(40));
+            int o0 = com.xenowarriors.bot.SkyRoundOrders.ordered;
+            boolean ok = com.xenowarriors.bot.BotItemRequests.fulfill(p, "sky:yuri");
+            int plainLeft = 0; for (var st : p.getInventory().items) if (net.minecraft.world.item.ItemStack.isSameItemSameTags(st, kind)) plainLeft += st.getCount();
+            boolean again = com.xenowarriors.bot.BotItemRequests.fulfill(p, "sky:yuri");
+            int got = com.xenowarriors.bot.SkyRoundOrders.deliver(p, false);
+            int now = com.xenowarriors.bot.SkyRoundOrders.deliver(p, true);
+            int skyHave = com.xenowarriors.compat.SkyTechRounds.looseSky(p, kind);
+            PackTests.check("sky rounds: Yuri takes 32 rounds, works a while (one order at a time), then hands back 32 Sky Rounds",
+                    ok && !again && com.xenowarriors.bot.SkyRoundOrders.ordered == o0 + 1 && plainLeft == 8 && got == 0 && now == 32 && skyHave == 32, "ok " + ok + " again " + again + " left " + plainLeft + " early " + got + " later " + now + " sky " + skyHave);
+            p.getInventory().clearContent();
+        }), 10));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (!(sk[1] instanceof net.minecraft.world.entity.projectile.Projectile ar) || !(sk[0] instanceof net.minecraft.world.entity.LivingEntity z)) return;
+            var v = ar.isAlive() ? ar.getDeltaMovement() : skv[0];
+            var to = z.position().add(0, 1, 0).subtract(ar.position()).normalize();
+            double before = skv[0].normalize().dot(z.position().add(0, 1, 0).subtract(p.position().add(0, 1.5, 0)).normalize()), after = v.normalize().dot(to);
+            PackTests.check("sky rounds: a shot that's off bends toward the enemy", com.xenowarriors.compat.SkyTechRounds.turned > sk0[0] && (!ar.isAlive() || after > before), "turns " + (com.xenowarriors.compat.SkyTechRounds.turned - sk0[0]) + " aim " + before + " -> " + after + " alive " + ar.isAlive());
+            ar.discard(); z.discard();
+            // a Sky Rounds soldier sometimes drops some
+            var g = com.xenowarriors.gov.GovEntities.GOV_AGENT.get().create(p.serverLevel());
+            g.moveTo(p.getX() + 3, p.getY(), p.getZ(), 0F, 0F);
+            g.setup(true, 0, g.blockPosition());
+            g.getPersistentData().putBoolean("xw_gun_rolled", true);
+            g.getPersistentData().putBoolean("xw_sky_ammo", true);
+            g.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, com.xenowarriors.compat.TaczGuns.gun("tacz:m4a1", 30));
+            p.serverLevel().addFreshEntity(g);
+            float was = com.xenowarriors.gov.GovAgentEntity.SKY_DROP;
+            com.xenowarriors.gov.GovAgentEntity.SKY_DROP = 1F;
+            int d0 = com.xenowarriors.gov.GovAgentEntity.skyDropped;
+            g.hurt(p.damageSources().playerAttack(p), 100000F);
+            com.xenowarriors.gov.GovAgentEntity.SKY_DROP = was;
+            PackTests.check("sky rounds: Gov soldiers who carry them sometimes drop a few", com.xenowarriors.gov.GovAgentEntity.skyDropped > d0, "dropped " + (com.xenowarriors.gov.GovAgentEntity.skyDropped - d0) + " dead " + !g.isAlive());
+            for (var ie : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(10))) ie.discard();
+        }), 10));
+
+        // bots drink milk when they're hit with debuffs (and keep the bucket)
+        final com.xenowarriors.bot.PartyBotEntity[] mb = new com.xenowarriors.bot.PartyBotEntity[1];
+        final int[] mk = new int[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            for (var x : com.xenowarriors.bot.PartyBots.bots(p)) x.discard();
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, new net.minecraft.nbt.CompoundTag());
+            if (b == null) return;
+            b.moveTo(p.getX() + 2, p.getY(), p.getZ(), 0F, 0F);
+            for (int i = 0; i < b.inventory.getContainerSize(); i++) b.inventory.setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+            b.inventory.setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MILK_BUCKET));
+            b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, 600, 1));
+            b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
+            mk[0] = com.xenowarriors.bot.BotPotions.milkDrinks;
+            mb[0] = b;
+        }), 80));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var b = mb[0];
+            if (b == null) return;
+            boolean clear = !b.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS) && !b.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+            PackTests.check("bots: drink milk when hit with debuffs (the bucket's kept)", clear && com.xenowarriors.bot.BotPotions.milkDrinks > mk[0] && b.inventory.getItem(3).is(net.minecraft.world.item.Items.BUCKET),
+                    "clear " + clear + " drinks " + (com.xenowarriors.bot.BotPotions.milkDrinks - mk[0]) + " slot " + b.inventory.getItem(3));
+            b.discard();
+        }), 5));
+
         // a grab / wire bind whose "let go" never arrives: the mash prompt goes on its own, and you can attack again
         l.add(new Step(null, () -> { if (mc.player != null) com.xenowarriors.client.forms.FormsFx.staleBindForTest(mc.player.getId() + 777777, mc.player.getId()); }, 5));
         l.add(new Step(null, () -> PackTests.check("mash prompt: on while the bind's live", mc.player != null && com.xenowarriors.client.forms.FormsFx.anyBindForTest(mc.player.getId()), ""), 80));

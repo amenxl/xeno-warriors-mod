@@ -161,11 +161,11 @@ public class AmmoBeltItem extends ArmorItem {
         return l;
     }
 
-    /** Loose rounds of this kind in the bag (not in a belt). */
+    /** Loose rounds of this kind in the bag (not in a belt), Sky Rounds of it too. */
     static int loose(Player p, ItemStack kind) {
         int n = 0;
-        for (ItemStack s : p.getInventory().items) if (ItemStack.isSameItemSameTags(s, kind)) n += s.getCount();
-        for (ItemStack s : p.getInventory().offhand) if (ItemStack.isSameItemSameTags(s, kind)) n += s.getCount();
+        for (ItemStack s : p.getInventory().items) if (com.xenowarriors.compat.SkyTechRounds.sameKind(s, kind)) n += s.getCount();
+        for (ItemStack s : p.getInventory().offhand) if (com.xenowarriors.compat.SkyTechRounds.sameKind(s, kind)) n += s.getCount();
         return n;
     }
 
@@ -203,7 +203,7 @@ public class AmmoBeltItem extends ArmorItem {
         if (!isAmmo(s) || belts(p).isEmpty()) return;
         int keep = 0;
         Object[] need = heldGunNeed(p);
-        if (need != null && ItemStack.isSameItemSameTags((ItemStack) need[0], s)) keep = Math.max(0, (int) need[1] - loose(p, s));
+        if (need != null && com.xenowarriors.compat.SkyTechRounds.sameKind(s, (ItemStack) need[0])) keep = Math.max(0, (int) need[1] - loose(p, s));
         int before = s.getCount();
         ItemStack toBelt = s.copyWithCount(Math.max(0, before - keep));
         int in = stow(p, toBelt);
@@ -215,7 +215,7 @@ public class AmmoBeltItem extends ArmorItem {
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ARMOR_EQUIP_CHAIN, SoundSource.PLAYERS, 0.35F, 1.6F);
     }
 
-    /** Holding a gun: keeps a magazine of its rounds loose in your bag (from the belt) so it reloads as always. */
+    /** Holding a gun: keeps a magazine of its rounds loose in your bag (from the belt; its Sky Rounds first) so it reloads as always. */
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p.tickCount % 10 != 4 || p.isSpectator()) return;
@@ -230,9 +230,10 @@ public class AmmoBeltItem extends ArmorItem {
         if (belts.isEmpty()) return 0;
         ItemStack kind = (ItemStack) need[0];
         int want = (int) need[1] - loose(p, kind), moved = 0;
+        for (ItemStack k : new ItemStack[]{com.xenowarriors.compat.SkyTechRounds.make(kind), kind})   // (its Sky Rounds first)
         for (ItemStack b : belts) {
             if (want <= 0) break;
-            for (ItemStack out : extract(b, kind, want)) {
+            for (ItemStack out : extract(b, k, want)) {
                 int c = out.getCount();
                 if (!p.getInventory().add(out)) { int back = out.getCount(); insert(b, out); c -= back; want = 0; }   // (bag full: the rest goes back)
                 else want -= c;

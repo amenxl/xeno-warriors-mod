@@ -235,7 +235,7 @@ public class GovAgentEntity extends PathfinderMob {
 
     public boolean skyAmmo() { return getPersistentData().getBoolean("xw_sky_ammo"); }
 
-    /** Some guards carry a gun (and some of those load Sky-tech rounds). Rolled once per guard. */
+    /** Some guards carry a gun (Heavy Gunners and Marksmen load Sky Rounds, and a few riflemen). Rolled once per guard. */
     private void armWithGun() {
         var t = getPersistentData();
         if (t.getBoolean("xw_gun_rolled") || !guard() || !com.xenowarriors.compat.TaczGuns.available()) return;
@@ -260,7 +260,7 @@ public class GovAgentEntity extends PathfinderMob {
             var hp = getAttribute(Attributes.MAX_HEALTH); if (hp != null) { hp.setBaseValue(hp.getBaseValue() + 20); setHealth(getMaxHealth()); }
             setCustomName(net.minecraft.network.chat.Component.literal("Gov Heavy Gunner"));
         } else if (rank == RANK_MARKSMAN) setCustomName(net.minecraft.network.chat.Component.literal("Gov Marksman"));
-        if (random.nextFloat() < 0.35F) t.putBoolean("xw_sky_ammo", true);
+        if (rank != RANK_RIFLE || random.nextFloat() < 0.15F) t.putBoolean("xw_sky_ammo", true);   // (Sky Rounds: the elite ranks always, a few riflemen)
     }
 
     /** Keeps 6-16 blocks away and fires in bursts while it can see its target. */
@@ -397,7 +397,9 @@ public class GovAgentEntity extends PathfinderMob {
     public boolean removeWhenFarAway(double d) { return false; }
 
     /** (Tests) rounds dropped with soldiers' guns. */
-    public static int ammoDropped;
+    public static int ammoDropped, skyDropped;
+    /** How often a Sky Rounds soldier drops a few of them. */
+    public static float SKY_DROP = 0.3F;
 
     /** Guards sometimes carry a Gov Keycard (opens a facility vault). */
     @Override
@@ -414,6 +416,10 @@ public class GovAgentEntity extends PathfinderMob {
                 spawnAtLocation(ammo);
                 ammoDropped += ammo.getCount();
             }
+        }
+        if (!gun.isEmpty() && skyAmmo() && random.nextFloat() < SKY_DROP + looting * 0.05F) {   // (now and then a few of its Sky Rounds)
+            ItemStack sky = com.xenowarriors.compat.SkyTechRounds.forGun(gun, 4 + random.nextInt(9));
+            if (!sky.isEmpty()) { spawnAtLocation(sky); skyDropped += sky.getCount(); }
         }
         if (hit && guard() && random.nextFloat() < 0.08F + looting * 0.03F) spawnAtLocation(GovItems.KEYCARD.get());
     }

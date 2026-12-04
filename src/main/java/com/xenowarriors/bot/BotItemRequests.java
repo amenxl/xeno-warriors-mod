@@ -167,7 +167,8 @@ public final class BotItemRequests {
     public static void open(ServerPlayer p) {
         CompoundTag r = root(p);
         long t = now(p);
-        List<RequestsPacket.Entry> out = new ArrayList<>(ZaneCrystals.entries(p)), waiting = new ArrayList<>();   // (Zane's crystal work first, when it's open to you)
+        List<RequestsPacket.Entry> out = new ArrayList<>(ZaneCrystals.entries(p)), waiting = new ArrayList<>();
+        out.addAll(SkyRoundOrders.entries(p));                                    // (Yuri / Technica: Sky Rounds)   // (Zane's crystal work first, when it's open to you)
         for (String k : r.getAllKeys()) {
             CompoundTag q = r.getCompound(k);
             if (q.getBoolean("open")) {
@@ -183,6 +184,7 @@ public final class BotItemRequests {
 
     /** Give: takes the items from your inventory, hands them over (used up at once) and grows the bond. */
     public static boolean fulfill(ServerPlayer p, String key) {
+        if (key.startsWith(SkyRoundOrders.PREFIX)) return SkyRoundOrders.serve(p, key);   // (Sky Rounds from Yuri / Technica)
         if (key.startsWith("zane:")) return ZaneCrystals.serve(p, key);          // (Zane's crystal work)
         CompoundTag r = root(p);
         CompoundTag q = r.getCompound(key);

@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * Bots drink potions from their own bag when it makes sense: healing or regeneration when they're hurt, Karma
  * potions when they're low on Karma for skills (a Karma Regeneration Potion a little earlier, so it refills over time), fire resistance when they're burning, water breathing when they're
- * running out of air, strength against something tough. A potion takes a moment to drink and leaves a glass bottle.
+ * running out of air, strength against something tough, and milk when they're hit with debuffs (poison, slowness, weakness...). A potion takes a moment to drink and leaves a glass bottle.
  */
 public final class BotPotions {
     private BotPotions() {}
@@ -47,6 +47,14 @@ public final class BotPotions {
         }
         if (--b.drinkTicks >= 0) return;
         drink(b, pot);
+        if (pot.is(Items.MILK_BUCKET)) {                                     // (milk: the bucket's left)
+            pot.shrink(1);
+            if (pot.isEmpty()) b.inventory.setItem(b.drinkSlot, new ItemStack(Items.BUCKET));
+            else { ItemStack left = b.inventory.addItem(new ItemStack(Items.BUCKET)); if (!left.isEmpty()) b.spawnAtLocation(left); }
+            b.drinkSlot = -1;
+            b.drinkReady = b.tickCount + 40;
+            return;
+        }
         boolean karma = pot.getItem() instanceof com.xenowarriors.item.KarmaPotionItem || pot.getItem() instanceof com.xenowarriors.item.KarmaRegenPotionItem;   // (Karma potions leave no bottle)
         pot.shrink(1);
         if (karma) { /* nothing left over */ }
@@ -59,6 +67,12 @@ public final class BotPotions {
     /** The potion's effects on the bot (or its Karma back). */
     private static void drink(PartyBotEntity b, ItemStack pot) {
         b.drinks++;
+        if (pot.is(Items.MILK_BUCKET)) {
+            b.curePotionEffects(pot);                                          // (what milk cures: the debuffs - and its buffs, like for you)
+            b.lastDrink = "milk";
+            milkDrinks++;
+            return;
+        }
         if (pot.getItem() instanceof com.xenowarriors.item.KarmaPotionItem) {
             b.karma = Math.min(100F, b.karma + com.xenowarriors.item.KarmaPotionItem.RESTORE);
             b.level().playSound(null, b.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1F, 1.3F);
@@ -85,11 +99,25 @@ public final class BotPotions {
 
     /** A potion it can drink (not splash or lingering), or a Karma potion. */
     static boolean drinkable(ItemStack s) {
-        return s.is(Items.POTION) || s.getItem() instanceof com.xenowarriors.item.KarmaPotionItem || s.getItem() instanceof com.xenowarriors.item.KarmaRegenPotionItem;
+        return s.is(Items.POTION) || s.is(Items.MILK_BUCKET) || s.getItem() instanceof com.xenowarriors.item.KarmaPotionItem || s.getItem() instanceof com.xenowarriors.item.KarmaRegenPotionItem;
     }
 
-    /** (Tests) Karma Regeneration Potions drunk by bots. */
-    public static int regenDrinks;
+    /** (Tests) Karma Regeneration Potions drunk by bots; milk drunk. */
+    public static int regenDrinks, milkDrinks;
+
+    /** Debuffs worth a bucket of milk: a harmful effect with more than 2 s left (or Wither / Poison at all). */
+    static boolean debuffed(PartyBotEntity b) {
+        for (MobEffectInstance e : b.getActiveEffects()) {
+            if (e.getEffect().getCategory() != net.minecraft.world.effect.MobEffectCategory.HARMFUL) continue;
+            if (e.getDuration() > 40 || e.getEffect() == MobEffects.WITHER || e.getEffect() == MobEffects.POISON) return true;
+        }
+        return false;
+    }
+
+    private static int findMilk(PartyBotEntity b) {
+        for (int i = 0; i < b.inventory.getContainerSize(); i++) if (b.inventory.getItem(i).is(Items.MILK_BUCKET)) return i;
+        return -1;
+    }
 
     /** Only good effects (no poison, harming, weakness...). */
     private static boolean wholesome(ItemStack s) {
@@ -130,6 +158,7 @@ public final class BotPotions {
         if (b.isUnderWater() && b.getAirSupply() < b.getMaxAirSupply() / 3 && !b.hasEffect(MobEffects.WATER_BREATHING) && (s = find(b, MobEffects.WATER_BREATHING)) >= 0) return s;
         float hp = b.getHealth() / b.getMaxHealth();
         if (hp < 0.35F && (s = find(b, MobEffects.HEAL)) >= 0) return s;
+        if (debuffed(b) && (s = findMilk(b)) >= 0) return s;                  // (hit with debuffs: milk clears them)
         if (hp < 0.5F && !b.hasEffect(MobEffects.REGENERATION) && (s = find(b, MobEffects.REGENERATION)) >= 0) return s;
         if (hp < 0.5F && (s = find(b, MobEffects.HEAL)) >= 0) return s;
         boolean fighting = b.getTarget() != null && b.getTarget().isAlive();

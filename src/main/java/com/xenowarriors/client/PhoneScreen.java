@@ -178,6 +178,13 @@ public class PhoneScreen extends Screen {
             var e = list.get(i);
             if (e.minutes() >= 0) continue;                                       // (waiting: nothing to press)
             int yy = y + (i - start) * 36;
+            if (e.key().startsWith(com.xenowarriors.bot.SkyRoundOrders.PREFIX)) {   // Yuri / Technica: Sky Rounds
+                Button ask = addRenderableWidget(Button.builder(Component.literal("Ask"), btn -> ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(1, e.key())))
+                        .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Hands over " + e.n() + " of your rounds; they come back as Sky Rounds in " + com.xenowarriors.bot.SkyRoundOrders.MINUTES + " minutes")))
+                        .bounds(x + bw - 30, yy + 2, 30, 13).build());
+                ask.active = !e.item().isEmpty() && e.have() >= e.n();
+                continue;
+            }
             if (e.key().startsWith("zane:")) {                                    // Zane's crystal work: pick the element, ask
                 boolean pick = !e.key().equals(com.xenowarriors.bot.ZaneCrystals.REMOVE);
                 Button ask = addRenderableWidget(Button.builder(Component.literal("Ask"), btn -> ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(1,
@@ -221,6 +228,15 @@ public class PhoneScreen extends Screen {
             if (e.minutes() < 0) g.fill(x - 2, yy - 2, x + 1, yy + 32, TIER_COLOR[Math.max(0, Math.min(3, e.tier()))]);
             com.xenowarriors.client.journey.JourneyScreen.face(g, t, x + 2, yy, 16);
             small(g, e.name(), x + 21, yy + 1, 0xFF000000 | (t.getColor() & 0xFFFFFF), W - 20 - 21 - 50);
+            if (e.key().startsWith(com.xenowarriors.bot.SkyRoundOrders.PREFIX)) {   // Yuri / Technica: Sky Rounds
+                g.fill(x - 2, yy - 2, x + 1, yy + 32, 0xFF60C8FF);
+                if (!e.item().isEmpty()) g.renderItem(e.item(), x + 2, yy + 16);
+                if (e.minutes() >= 0) { small(g, "Working on " + e.n() + " Sky Rounds (~" + Math.max(1, e.minutes()) + " min)", x + 21, yy + 12, 0xFF9AA0B8, W - 20 - 21); continue; }
+                if (e.item().isEmpty()) { small(g, "Hold a gun so they know which rounds", x + 21, yy + 12, 0xFFE07070, W - 20 - 21); continue; }
+                small(g, e.n() + " rounds -> " + e.n() + " Sky Rounds (" + com.xenowarriors.bot.SkyRoundOrders.MINUTES + " min)", x + 21, yy + 11, 0xFF60C8FF, W - 20 - 21 - 34);
+                small(g, "You have " + Math.min(e.have(), 9999) + "/" + e.n(), x + 21, yy + 21, e.have() >= e.n() ? 0xFF70E070 : 0xFFE07070, W - 20 - 21);
+                continue;
+            }
             if (e.key().startsWith("zane:")) {                                      // Zane's crystal work
                 g.fill(x - 2, yy - 2, x + 1, yy + 32, 0xFFB070FF);
                 if (e.minutes() >= 0) { small(g, "Resting (~" + e.minutes() + " min)", x + 21, yy + 12, 0xFF9AA0B8, W - 20 - 21); continue; }
