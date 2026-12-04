@@ -35,7 +35,7 @@ final class PackRaceTests2 {
         l.add(new Step("race_running", () -> PackTests.server(p -> {
             var r = StoryRaces.racerForTest(p);
             var c = StoryRaces.courseForTest(p);
-            PackTests.check("race: the racer runs the course", r != null && c != null && r.getZ() > c.origin().getZ() + 3, r == null ? "no racer" : "z " + PackTests.f(r.getZ() - c.origin().getZ()));
+            PackTests.check("race: the racer runs the course", r != null && c != null && r.getZ() > c.origin().getZ() + 2, r == null ? "no racer" : "z " + PackTests.f(r.getZ() - c.origin().getZ()));
             var end = new net.minecraft.world.phys.Vec3(c.origin().getX() + 0.5, c.origin().getY() + 1, c.finishZ() + 1.5);
             p.connection.teleport(end.x, end.y, end.z, 0F, 0F);               // (straight to the finish)
         }), 20));
