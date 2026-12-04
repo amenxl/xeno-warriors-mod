@@ -69,7 +69,7 @@ final class PackCineTests {
         l.add(new Step(null, () -> PackTests.check("cine: everything's back after (HUD, camera)", !StoryCinematic.active() && !mc.options.hideGui
                 && mc.options.getCameraType() == CameraType.FIRST_PERSON, "hide " + mc.options.hideGui + " cam " + mc.options.getCameraType()), 3));
         // Rage
-        l.add(new Step(null, () -> { PackTests.log("rage: starting, screen " + mc.screen); mc.setScreen(null); }, 40));   // (a pause screen would hold the server)
+        l.add(new Step(null, () -> { PackTests.log("rage: starting, screen " + mc.screen); mc.setScreen(null); }, 100));   // (a pause screen would hold the server; and 3 s of spawn protection after leaving the story place)
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); EfRage.resetForTest(p);
             var a = PackTests.husk(p, 2, 0); var b = PackTests.husk(p, -2, 0);
