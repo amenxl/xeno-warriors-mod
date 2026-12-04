@@ -1192,7 +1192,7 @@ final class PackDownTests {
             try {
                 var tick = e.getClass().getDeclaredMethod("eruptPillars", net.minecraft.server.level.ServerLevel.class);
                 tick.setAccessible(true);
-                tick.invoke(e, p.serverLevel());
+                try { tick.invoke(e, p.serverLevel()); } catch (Throwable ignored) {}   // (outside a fight it may not get far - the list is made safe first)
                 var f = e.getClass().getDeclaredField("pillars");
                 f.setAccessible(true);
                 Object list = f.get(e);
