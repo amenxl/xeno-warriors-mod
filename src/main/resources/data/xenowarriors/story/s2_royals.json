@@ -70,7 +70,7 @@
           {"s": "narrator", "t": "Mid-fight, Chase cuts the Seedling King down. A seed drops into his hand."},
           {"s": "chase", "t": "If I ever see you fighting another Keeper again... you're dead."}
         ]},
-        {"type": "scene", "place": "keepers_palace", "npcs": ["senju", "chase", "npc:maddie", "npc:mimicry"], "lines": [
+        {"type": "scene", "place": "keepers_palace", "npcs": ["senju", "chase", "npc:maddie", "npc:mimicry", "npc:xylan"], "lines": [
           {"s": "senju", "t": "Xylan the Warlord has been captured. He works for me now."},
           {"s": "chase", "t": "...A human the devil himself feared."},
           {"s": "maddie", "n": "Maddie", "t": "Xylan, reveal your presence! ...Uh. Father? He won't listen to me."},

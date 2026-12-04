@@ -837,12 +837,13 @@ public final class StoryRun {
             Map.entry("mimicry", "Mimicry"), Map.entry("minta", "Minta Tenjo"), Map.entry("gracie", "Gracie"), Map.entry("euphoria", "Euphoria"),
             Map.entry("examiner", "Examiner 3062"), Map.entry("council", "Royal Council"), Map.entry("koixea", "Queen Koixea"), Map.entry("sainea", "Queen Sainea"),
             Map.entry("barry", "Barry"), Map.entry("seedling", "Seedling King"), Map.entry("tree_demon", "Tree Demon"), Map.entry("old_fox_king", "The Old Fox King"),
-            Map.entry("maddie", "Maddie"), Map.entry("skylander_guy", "Skylander"));
-    /** Their looks (one of NpcLooks's, or their own - Henery's). */
-    static final Map<String, String> PEOPLE_LOOK = Map.ofEntries(Map.entry("hannah", "soldier"), Map.entry("mimicry", "waver"), Map.entry("minta", "minta"),
+            Map.entry("maddie", "Maddie"), Map.entry("skylander_guy", "Skylander"), Map.entry("xylan", "Xylan the Warlord"));
+    /** Their looks (one of NpcLooks's, or their own from the user's pictures - tools/xw/npcs/npcs.py and story_people.py). */
+    static final Map<String, String> PEOPLE_LOOK = Map.ofEntries(Map.entry("hannah", "soldier"), Map.entry("mimicry", "mimicry"), Map.entry("minta", "minta"),
             Map.entry("gracie", "redhair"), Map.entry("euphoria", "girl"), Map.entry("examiner", "briefcase"), Map.entry("council", "briefcase"),
-            Map.entry("koixea", "woman"), Map.entry("sainea", "woman"), Map.entry("barry", "spiky"), Map.entry("seedling", "gunner"), Map.entry("tree_demon", "spiky"),
-            Map.entry("old_fox_king", "capboy"), Map.entry("maddie", "girl"), Map.entry("skylander_guy", "messy"));
+            Map.entry("koixea", "woman"), Map.entry("sainea", "woman"), Map.entry("barry", "spiky"), Map.entry("seedling", "seedling"), Map.entry("tree_demon", "spiky"),
+            Map.entry("old_fox_king", "old_fox_king"), Map.entry("maddie", "maddie"), Map.entry("skylander_guy", "messy"),
+            Map.entry("xylan", "xylan"));
 
     static String bodyOf(String token) { int i = token.indexOf(':'); return i < 0 ? token : token.substring(0, i); }
     static String soulOf(String token) { int i = token.indexOf(':'); return i < 0 ? token : token.substring(i + 1); }

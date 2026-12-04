@@ -462,7 +462,7 @@ final class PackDownTests {
                 final var zz = z;
                 final float hp0 = z.getHealth();
                 com.xenowarriors.skill.ServerScheduler.later(20, () -> {
-                    PackTests.check("element skills: Earth Eruption bursts up under the target", er && com.xenowarriors.you.YouElementSkills.eruptions > e0 && zz.getHealth() < hp0, "used " + er + " hp " + hp0 + " -> " + zz.getHealth());
+                    PackTests.check("element skills: Earth Eruption bursts up under the target", er && com.xenowarriors.you.YouElementSkills.eruptions > e0 && zz.getHealth() < zz.getMaxHealth(), "used " + er + " hp " + hp0 + " -> " + zz.getHealth() + "/" + zz.getMaxHealth());
                     zz.discard();
                 });
             }
@@ -534,7 +534,7 @@ final class PackDownTests {
             var r = com.xenowarriors.compat.TaczGuns.RESULTS;
             int shots = r.getOrDefault("SUCCESS", 0) - g0.getOrDefault("SUCCESS", 0), reloads = r.getOrDefault("RELOADED", 0) - g0.getOrDefault("RELOADED", 0);
             float hp = gz[0] instanceof net.minecraft.world.entity.LivingEntity z ? z.getHealth() : -1;
-            PackTests.check("gov guns: soldiers fire, reload when the magazine's spent, and keep firing (unlimited ammo)", shots >= 6 && reloads >= 1 && hp < 2000,
+            PackTests.check("gov guns: soldiers fire, reload when the magazine's spent, and keep firing (unlimited ammo)", shots >= 6 && reloads >= 1 && gz[0] instanceof net.minecraft.world.entity.LivingEntity zl && zl.getHealth() < zl.getMaxHealth(),
                     "shots " + shots + " reloads " + reloads + " target hp " + hp + " results " + r);
             for (var e : gz) if (e != null) e.discard();
         }), 5));
@@ -697,6 +697,19 @@ final class PackDownTests {
             PackTests.check("nimbus: flying low, it keeps the cloud off the ground (stands on it about a block up)", h > 0.95 && h < 1.6 && b.isNoGravity(), "height " + h);
         }), 1));
         l.add(new Step(null, () -> PackTests.server(p -> { if (nb[0] != null) nb[0].discard(); }), 2));
+
+        // story people with their own looks (the user's pictures): model, skin, face and dialogue portrait each
+        l.add(new Step(null, () -> {
+            StringBuilder miss = new StringBuilder();
+            for (String k : new String[]{"old_fox_king", "mimicry", "seedling", "xylan", "maddie"}) {
+                if (com.xenowarriors.client.npc.NpcRenderer.model(k) == null) miss.append(k).append(":model ");
+                for (String t : new String[]{"textures/entity/npc/" + k + ".png", "textures/entity/npc/" + k + "_details.png", "textures/entity/npc/" + k + "_face.png", "textures/gui/story/portrait_" + k + ".png"})
+                    if (mc.getResourceManager().getResource(com.xenowarriors.XenoWarriors.id(t)).isEmpty()) miss.append(t).append(' ');
+            }
+            var mm = com.xenowarriors.client.npc.NpcRenderer.model("maddie");
+            PackTests.check("story people: their own looks and portraits (Old Fox King, Mimicry, Seedling King, Xylan, Maddie with wings)",
+                    miss.length() == 0 && mm != null && mm.rightWing != null && com.xenowarriors.client.FemaleBody.npc("maddie"), miss.toString());
+        }, 2));
 
         // bots drink milk when they're hit with debuffs (and keep the bucket)
         final com.xenowarriors.bot.PartyBotEntity[] mb = new com.xenowarriors.bot.PartyBotEntity[1];

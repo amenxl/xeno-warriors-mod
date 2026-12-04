@@ -48,6 +48,9 @@ public class XWHumanPatch<T extends PathfinderMob> extends HumanoidMobPatch<T> {
     @Override
     protected yesman.epicfight.world.entity.ai.goal.CombatBehaviors.Builder<HumanoidMobPatch<?>> getHoldingItemWeaponMotionBuilder() {
         if (getOriginal().getMainHandItem().isEmpty()) return fists();
+        // a gun (TACZ) in hand: no Epic Fight fighting AI at all - its chase-and-swing goals took over a Gov soldier's own
+        // gun goal (it ran up and swung the rifle instead of firing), and Epic Arsenal cancels shots mid-animation
+        if (com.xenowarriors.compat.TaczGuns.isGun(getOriginal().getMainHandItem())) return null;
         return super.getHoldingItemWeaponMotionBuilder();
     }
 
