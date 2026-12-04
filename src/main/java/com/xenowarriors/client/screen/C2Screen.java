@@ -58,7 +58,9 @@ public class C2Screen extends Screen {
             Button b = addRenderableWidget(Button.builder(Component.literal("Undergo"), bt -> { confirming = idx; rebuildWidgets(); }).bounds(x0 + w - 70, y + CARD_H - 24, 64, 20).build());
             b.active = r.why().isEmpty();
         }
-        addRenderableWidget(Button.builder(Component.literal("Back to the terminal"), b -> onClose()).bounds(width / 2 - 70, Math.min(height - 26, y0 + 3 * (CARD_H + 4) + 6), 140, 20).build());
+        int by = y0 + 3 * (CARD_H + 4) + 6;
+        if (by + 20 <= height - 2) addRenderableWidget(Button.builder(Component.literal("Back to the terminal"), b -> onClose()).bounds(width / 2 - 70, by, 140, 20).build());
+        else addRenderableWidget(Button.builder(Component.literal("Back"), b -> onClose()).bounds(x0 + w - 60, 1, 60, 14).build());   // (a small window: up in the corner, off the cards)
     }
 
     @Override

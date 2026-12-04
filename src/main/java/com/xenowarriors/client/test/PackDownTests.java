@@ -160,7 +160,7 @@ final class PackDownTests {
             var c = net.minecraft.world.entity.EntityType.COW.create(p.serverLevel());
             c.moveTo(p.getX() - 4, p.getY(), p.getZ() + 3, 0, 0); c.addTag("xw_pack"); p.serverLevel().addFreshEntity(c); cow[0] = c;
             var v = net.minecraft.world.entity.EntityType.VILLAGER.create(p.serverLevel());
-            v.moveTo(p.getX() + 4, p.getY(), p.getZ() + 4, 0, 0); v.addTag("xw_pack"); v.addTag("xw_village_checked");   // (stays a villager: not swapped for a townsperson) p.serverLevel().addFreshEntity(v);
+            v.moveTo(p.getX() + 4, p.getY(), p.getZ() + 4, 0, 0); v.addTag("xw_pack"); v.addTag("xw_village_checked"); p.serverLevel().addFreshEntity(v);   // (stays a villager: not swapped for a townsperson)
         }), 20));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.log("party crowd before: " + p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(20),
                 e -> e.getTags().contains("xw_pack")).stream().map(e -> e.getType().toShortString()).toList()); com.xenowarriors.bot.BotPartyTime.start(p); }), 60));
