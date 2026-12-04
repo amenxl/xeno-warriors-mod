@@ -40,8 +40,11 @@ public final class EnderSaiyans {
     public static final RegistryObject<Item> SPAWN_EGG = com.xenowarriors.item.ModItems.ITEMS.register("ender_saiyan_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ENDER_SAIYAN, 0x161616, 0xB35AF2, new Item.Properties()));
 
-    /** Chance per player per 30-second check: at night in the Overworld, and any time in the End (a bit more often). */
-    public static float SPAWN_CHANCE = 1F / 60F, END_CHANCE = 1F / 30F;
+    /**
+     * Chance per player per 30-second check: at night in the Overworld (about one night in ten), and any time in the
+     * End (a bit more often). A third of what it was - it showed up too often.
+     */
+    public static float SPAWN_CHANCE = 1F / 180F, END_CHANCE = 1F / 90F;
 
     public static void init() {}
 
