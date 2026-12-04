@@ -28,7 +28,7 @@ final class PackYouPortraitTests {
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         }); }, 40));
         for (String st : new String[]{"kh", "blazing"}) {
-            l.add(new Step(null, () -> { ClientSettings.setHudStyle(st); YouPortrait.lastFilled = 0; }, 25));
+            l.add(new Step(null, () -> { ClientSettings.setHudStyle(st); YouPortrait.lastFilled = 0; YouPortrait.retakeForTest(); }, 25));
             l.add(new Step("youportrait_" + st, () -> {
                 PackTests.check("youportrait " + st + ": your own warrior's portrait taken (" + ClientSettings.hudStyle() + ")",
                         com.xenowarriors.client.ClientCharacterData.getLocal() == CharacterType.YOU && YouPortrait.taken > 0 && YouPortrait.lastFilled > 1500,

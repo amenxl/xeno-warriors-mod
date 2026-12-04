@@ -56,6 +56,9 @@ public final class YouPortrait {
     /** (Tests) pictures taken, and whether the last one had anything on it. */
     public static int taken, lastFilled;
 
+    /** (Tests) the next draw takes a new picture. */
+    public static void retakeForTest() { for (Slot s : SLOTS.values()) s.taken = Long.MIN_VALUE; }
+
     /** Draws it (false: nobody to take a picture of - the caller draws its own fallback). */
     public static boolean draw(GuiGraphics g, LivingEntity e, CharacterType type, int x, int y, int size, boolean redFlash) {
         if (e == null) return false;
