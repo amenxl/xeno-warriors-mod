@@ -500,8 +500,8 @@ final class PackNov20dTests {
                 String.valueOf(mc.screen)), 3));
         for (int k = 0; k < 600; k++) l.add(new Step(k == 20 ? "party_gofish_mid" : null, () -> {
             if (!(mc.screen instanceof com.xenowarriors.client.party.PartyGameScreens.GoFish f) || f.botTurnForTest() || f.busyForTest() || f.doneForTest()) return;
-            var rs = f.myRanksForTest();
-            if (!rs.isEmpty()) f.ask(rs.get(0));
+            var ranks = f.myRanksForTest();
+            if (!ranks.isEmpty()) f.ask(ranks.get(0));
         }, 4));
         l.add(new Step("party_gofish_done", () -> {
             int[] r = com.xenowarriors.client.party.PartyGameScreens.GoFish.lastResult;
