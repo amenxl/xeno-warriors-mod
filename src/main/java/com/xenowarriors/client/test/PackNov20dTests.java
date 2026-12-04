@@ -491,7 +491,8 @@ final class PackNov20dTests {
             PackTests.check("revive: getting a bot back up gives a little extra bond each time", com.xenowarriors.party.Bonds.revivedBoosts > pg[3], "boosts " + (com.xenowarriors.party.Bonds.revivedBoosts - pg[3]));
         }), 20));
         // ---- Go Fish with a bot
-        l.add(new Step(null, () -> PackTests.server(p -> { pg[5] = com.xenowarriors.bot.BotPartyGames.fishPlayed; com.xenowarriors.bot.BotPartyGames.nowForTest(p, 3); }), 30));
+        l.add(new Step(null, () -> PackTests.server(p -> { pg[5] = com.xenowarriors.bot.BotPartyGames.fishPlayed; com.xenowarriors.bot.BotPartyTime.endInForTest(p, 20 * 300);   // (a long game: the party's kept going for the tests after it)
+            com.xenowarriors.bot.BotPartyGames.nowForTest(p, 3); }), 30));
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("party games: a bot asks you to play Go Fish (a card)", com.xenowarriors.bot.BotPartyGames.askingForTest(p), "");
             com.xenowarriors.bot.BotPartyGames.answerForTest(p, 3);
