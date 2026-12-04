@@ -106,21 +106,29 @@ public final class StorySides {
         int bond = Story.bond(p, t), need = Story.need(t);
         String status = Story.playable(p, t) ? name + " is playable." : "Bond " + bond + "/" + need + " to play " + name + ".";
         boolean race = canRace(p, ch);
+        long topWait = StoryRaces.racer(ch) ? StoryRaces.topWait(p, ch) : 0;
+        if (topWait > 0) status += " (Race rematch in " + (topWait / 1200 + 1) + " min.)";
         if (d == null) {
-            if (race) { offer(p, ch, List.of(line(ch, "Hey. ...You look fast. Wanna race?"), line("narrator", status)), List.of("race"), List.of("Race " + name, "Not now")); return; }
+            if (race) { offer(p, ch, List.of(line(ch, "Hey. ...You look fast. Wanna race?"), line("narrator", status)), List.of("race"), List.of(raceLabel(p, ch, name), "Not now")); return; }
             send(p, List.of(line(ch, "Hey."), line("narrator", status)), "side:" + ch, null); return;
         }
         if (sideOf(p) != null) { send(p, List.of(line(ch, "You're already helping someone. Finish that first."), line("narrator", status)), "side:" + ch, null); return; }
         long wait = readyIn(p, ch);
         if (wait > 0) {
             if (race) { offer(p, ch, List.of(line(ch, "Thanks for earlier. Nothing else right now... but I'll race you."), line("narrator", status + " (" + (wait / 1200 + 1) + " min until their next request)")),
-                    List.of("race"), List.of("Race " + name, "Not now")); return; }
+                    List.of("race"), List.of(raceLabel(p, ch, name), "Not now")); return; }
             send(p, List.of(line(ch, "Thanks for earlier. Come back later, I might need you again."), line("narrator", status + " (" + (wait / 1200 + 1) + " min until their next request)")), "side:" + ch, null); return;
         }
         List<StoryDefs.Line> l = new ArrayList<>(d.start());
         l.add(line("narrator", "Side mission: " + d.title() + " - beat " + d.n() + " " + what(d.e()) + " in " + place(d.e()) + ". " + status));
-        if (race) offer(p, ch, l, List.of("side", "race"), List.of("Accept (" + d.title() + ")", "Race " + name, "Not now"));
+        if (race) offer(p, ch, l, List.of("side", "race"), List.of("Accept (" + d.title() + ")", raceLabel(p, ch, name), "Not now"));
         else offer(p, ch, l, List.of("side"), List.of("Accept (" + d.title() + ")", "Not now"));
+    }
+
+    /** "Race Rhalix (Level 3/10)". */
+    static String raceLabel(ServerPlayer p, String ch, String name) {
+        int lv = StoryRaces.nextLevel(p, ch);
+        return "Race " + name + " (Level " + lv + "/" + StoryRaces.LEVELS + (StoryRaces.beaten(p, ch) >= StoryRaces.LEVELS ? ", rematch" : "") + ")";
     }
 
     /** What each choice they were offered does ("side", "race"; the last is always "not now"). */
@@ -137,6 +145,7 @@ public final class StorySides {
         StoryRun.Run r = StoryRun.runOf(p);
         if (r == null || !r.hub || !StoryRaces.racesIn(r.path, ch)) return false;
         if (com.xenowarriors.character.ModCapabilities.getType(p).getId().equals(ch)) return false;
+        if (StoryRaces.topWait(p, ch) > 0) return false;                         // (the top level: a rematch only every 10 minutes)
         return Story.met(p, ch);
     }
 

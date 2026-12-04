@@ -24,12 +24,16 @@ public final class ParkourCourse {
     private ParkourCourse() {}
 
     public static final int LENGTH = 100, HALF = 4;
+    /** A zip line: its tower stands at the side of the lane (x = ZIP_X), its line runs ZIP_LEN blocks on at ZIP_Y up. */
+    public static final int ZIP_X = 3, ZIP_Y = 10, ZIP_LEN = 30, ZIP_TOP = 8;
+    /** How fast a zip line carries you (blocks a tick: about three times a sprint). */
+    public static final double ZIP_SPEED = 0.85;
     /** Obstacle kinds, in the order a course cycles through them (shuffled by its seed). */
     static final String[] KINDS = {"hurdle", "gap", "steps", "beam", "stones", "wall", "slalom", "hurdle", "gap",
             "towers", "zigzag", "climb", "ice", "tunnel"};
 
     /** A built course: where it is, its checkpoints (z offsets), and the racer's line (absolute positions, 4 a block). */
-    public record Course(BlockPos origin, int length, List<Integer> checkpoints, List<Vec3> line) {
+    public record Course(BlockPos origin, int length, List<Integer> checkpoints, List<Vec3> line, List<Integer> zips) {
         public Vec3 start(int lane, int lanes) {
             double x = lanes <= 1 ? 0 : -3 + 6.0 * lane / (lanes - 1);
             return new Vec3(origin.getX() + 0.5 + x, origin.getY() + 1, origin.getZ() + 1.5);
@@ -112,7 +116,10 @@ public final class ParkourCourse {
             String kind = kinds.get(k++ % kinds.size());
             obstacle(l, o, z, kind, low, tall, beam, air);
         }
-        return new Course(o, L, cps, line(l, o, L));
+        // zip lines: optional shortcuts over three obstacles - climb the ladder tower at the side, ride the line down
+        List<Integer> zips = new ArrayList<>();
+        for (int zs = 19; zs + ZIP_LEN <= L - 11; zs += 60) { zipLine(l, o, zs, theme, tall); zips.add(zs); }
+        return new Course(o, L, cps, line(l, o, L), zips);
     }
 
     private static void pit(ServerLevel l, BlockPos o, int z0, int z1, BlockState air) {
@@ -191,14 +198,14 @@ public final class ParkourCourse {
             xs[z] = x;
             int xi = (int) Math.round(x);
             double t = Double.NaN;
-            for (int y = 6; y >= -1; y--) if (solid(l, o.offset(xi, y, z))) { t = y; break; }
-            top[z] = t;
+            for (int y = 6; y >= -1; y--) { double sf = surface(l, o.offset(xi, y, z)); if (!Double.isNaN(sf)) { t = y + sf; break; } }
+            top[z] = t;                                                             // (the height of what's underfoot: a dirt path's a little lower than grass)
         }
         // across a pit: a jump from one edge to the other
         for (int z = 0; z < n; z++) if (Double.isNaN(top[z])) {
             int a = z - 1, b2 = z;
             while (b2 < n && Double.isNaN(top[b2])) b2++;
-            double ya = a >= 0 ? top[a] : 0, yb = b2 < n ? top[b2] : 0;
+            double ya = a >= 0 ? top[a] : 1, yb = b2 < n ? top[b2] : 1;
             for (int zz = z; zz < b2; zz++) {
                 double f = (zz - a) / (double) (b2 - a);
                 top[zz] = ya + (yb - ya) * f + Math.sin(Math.PI * f) * 1.2;
@@ -213,7 +220,7 @@ public final class ParkourCourse {
             double h = top[Math.min(n - 1, zi)];
             if (zi + 1 < n) h = Math.max(h, top[zi + 1] - (1 - (z - zi)) * 0.9);
             double x = xs[Math.min(n - 1, zi)];
-            out.add(new Vec3(o.getX() + 0.5 + x, o.getY() + 1 + h, o.getZ() + z + 0.5));
+            out.add(new Vec3(o.getX() + 0.5 + x, o.getY() + h, o.getZ() + z + 0.5));
         }
         // smooth the sideways weaving
         for (int pass = 0; pass < 4; pass++) for (int i = 1; i + 1 < out.size(); i++) {
@@ -221,6 +228,92 @@ public final class ParkourCourse {
             out.set(i, new Vec3((a.x + m.x * 2 + c.x) / 4, m.y, m.z));
         }
         return out;
+    }
+
+    /**
+     * How high the top of this block's collision is (0-1, a dirt path 0.94, a slab 0.5), or NaN if you can't stand on it.
+     * (The racer's line used to count only full blocks: on the farm course's dirt path down the middle it ran a block
+     * down, inside the floor.)
+     */
+    private static double surface(ServerLevel l, BlockPos p) {
+        BlockState s = l.getBlockState(p);
+        if (s.isAir() || s.is(Blocks.BARRIER) || s.is(Blocks.LADDER)) return Double.NaN;
+        var shape = s.getCollisionShape(l, p);
+        if (shape.isEmpty()) return Double.NaN;
+        return shape.max(net.minecraft.core.Direction.Axis.Y);
+    }
+
+    // ------------------------------------------------------------------ zip lines
+
+    /** A ladder tower at the lane's side and the line from its top, high over the next three obstacles, down to the lane. */
+    private static void zipLine(ServerLevel l, BlockPos o, int zs, String theme, BlockState tall) {
+        BlockState ladder = b(Blocks.LADDER).setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.WEST);
+        for (int y = 1; y <= ZIP_TOP - 1; y++) { l.setBlock(o.offset(ZIP_X + 1, y, zs), tall, 2); l.setBlock(o.offset(ZIP_X, y, zs), ladder, 2); }
+        l.setBlock(o.offset(ZIP_X + 1, ZIP_TOP, zs), b(Blocks.GOLD_BLOCK), 2);                 // (the top: where you grab on)
+        l.setBlock(o.offset(ZIP_X + 1, ZIP_TOP + 1, zs), b(Blocks.LANTERN), 2);
+        BlockState chain = b(Blocks.CHAIN).setValue(net.minecraft.world.level.block.ChainBlock.AXIS, net.minecraft.core.Direction.Axis.Z);
+        for (int dz = 1; dz <= ZIP_LEN + 1; dz++) {
+            int y = (int) Math.round(zipY(dz));
+            l.setBlock(o.offset(ZIP_X, y, zs + dz), chain, 2);
+        }
+        for (int y = 1; y <= 4; y++) l.setBlock(o.offset(ZIP_X + 1, y, zs + ZIP_LEN + 2), tall, 2);   // (the post at the bottom end)
+        l.setBlock(o.offset(ZIP_X, 4, zs + ZIP_LEN + 2), b(Blocks.CHAIN), 2);
+    }
+
+    /** The line's height (above the floor) this far along it: level across the top, then down to the lane at the end. */
+    static double zipY(double dz) {
+        double flat = ZIP_LEN - 3;
+        if (dz <= flat) return ZIP_Y;
+        return ZIP_Y - (dz - flat) / 3.0 * (ZIP_Y - 4);
+    }
+
+    private static final class Ride { Course c; int zs; double at; }
+    private static final java.util.Map<java.util.UUID, Ride> RIDING = new java.util.HashMap<>();
+    /** (Tests) rides taken. */
+    public static int zipRides;
+
+    /** Riding a zip line now. */
+    public static boolean zipping(net.minecraft.world.entity.player.Player p) { return RIDING.containsKey(p.getUUID()); }
+
+    /** Each tick for a player on a course: grabs a zip line at the top of its tower, carries them along it, lets go at the end. */
+    public static void zipTick(net.minecraft.server.level.ServerPlayer p, Course c) {
+        Ride r = RIDING.get(p.getUUID());
+        if (r == null) {
+            if (c.zips().isEmpty() || p.isPassenger()) return;
+            for (int zs : c.zips()) {
+                double gx = c.origin().getX() + ZIP_X + 0.5, gz = c.origin().getZ() + zs + 0.5, gy = c.origin().getY() + ZIP_TOP - 1;
+                double dx = p.getX() - gx, dz = p.getZ() - gz;
+                if (dx * dx + dz * dz < 1.6 && p.getY() >= gy - 0.2 && p.getY() < gy + 3) {
+                    r = new Ride(); r.c = c; r.zs = zs; r.at = 0;
+                    RIDING.put(p.getUUID(), r);
+                    zipRides++;
+                    p.setNoGravity(true);
+                    com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_RAISE, 60);
+                    p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.CHAIN_PLACE, net.minecraft.sounds.SoundSource.PLAYERS, 1F, 1.2F);
+                    break;
+                }
+            }
+            if (r == null) return;
+        }
+        if (r.c != c || p.isShiftKeyDown() && r.at > 3) { letGo(p); return; }         // (sneak to drop off)
+        r.at += ZIP_SPEED;
+        if (r.at >= ZIP_LEN + 1) { letGo(p); return; }
+        BlockPos o = c.origin();
+        Vec3 want = new Vec3(o.getX() + ZIP_X + 0.5, o.getY() + zipY(r.at) - 2.1, o.getZ() + r.zs + 0.5 + r.at);
+        Vec3 v = want.subtract(p.position());
+        if (v.length() > 3) { p.connection.teleport(want.x, want.y, want.z, p.getYRot(), p.getXRot()); v = Vec3.ZERO; }
+        p.setDeltaMovement(v.x, v.y, Math.max(v.z, ZIP_SPEED * 0.8));
+        p.hurtMarked = true;
+        p.fallDistance = 0;
+        if (((int) r.at) % 3 == 0) p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, want.x, want.y + 2.2, want.z, 2, 0.1, 0.05, 0.1, 0.05);
+    }
+
+    /** Off the line (its end, sneaking, the race over). */
+    public static void letGo(net.minecraft.server.level.ServerPlayer p) {
+        if (RIDING.remove(p.getUUID()) == null) return;
+        p.setNoGravity(false);
+        p.fallDistance = 0;
+        com.xenowarriors.anim.Poses.clearState(p);
     }
 
     private static boolean solid(ServerLevel l, BlockPos p) {

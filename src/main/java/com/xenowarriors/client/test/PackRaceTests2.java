@@ -26,7 +26,9 @@ final class PackRaceTests2 {
             com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.RHALIX);
             speed0[0] = com.xenowarriors.stats.Stats.level(p, Stat.SPEED);
             StoryRaces.testRacerSpeed = 1.0;                                      // (a slow Zane: you win)
+            StoryRaces.setBeatenForTest(p, "zane", 9);                            // (his top level: the first win there gives a Speed level)
             StoryRaces.race(p, "zane", List.of(p));
+            PackTests.check("race levels: you race the next level you haven't beaten", StoryRaces.levelForTest(p) == 10, "level " + StoryRaces.levelForTest(p));
         }), 30));
         l.add(new Step(null, () -> { mc.options.hideGui = false; mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); }, 5));
         l.add(new Step("race_countdown", () -> PackTests.server(p -> PackTests.check("race: on the course, the racer beside you",
@@ -44,6 +46,9 @@ final class PackRaceTests2 {
             int now = com.xenowarriors.stats.Stats.level(p, Stat.SPEED);
             PackTests.check("race: beat Zane - +1 Speed level, back where you were", now == speed0[0] + 1 && !com.xenowarriors.story.SideArenas.is(p.level()) && !StoryRaces.busy(p),
                     "speed " + speed0[0] + " -> " + now + " in " + p.level().dimension().location() + " won " + StoryRaces.racesWon);
+            PackTests.check("race levels: level 10 beaten - a rematch only in 10 minutes", StoryRaces.beaten(p, "zane") == 10 && StoryRaces.topWait(p, "zane") > 20 * 60 * 9, "wait " + StoryRaces.topWait(p, "zane"));
+            PackTests.check("race levels: each level faster (Lv 1 80%, Lv 10 125%)", Math.abs(StoryRaces.levelMult(1) - 0.8) < 1e-6 && Math.abs(StoryRaces.levelMult(10) - 1.25) < 1e-6 && StoryRaces.levelMult(5) > StoryRaces.levelMult(4), "");
+            StoryRaces.setBeatenForTest(p, "zane", 0);
         }), 5));
         // a fast racer: you lose (nothing)
         l.add(new Step(null, () -> PackTests.server(p -> { StoryRaces.testRacerSpeed = 60.0; speed0[0] = com.xenowarriors.stats.Stats.level(p, Stat.SPEED); StoryRaces.race(p, "mikiko", List.of(p)); }), 160));
@@ -97,6 +102,34 @@ final class PackRaceTests2 {
             if (c != null) p.connection.teleport(c.origin().getX() + 0.5, c.origin().getY() + 1, c.finishZ() + 1.5, 0F, 0F);
         }), 80));
         l.add(new Step("race_sky_done", () -> {}, 5));
+
+        // a zip line: climb the tower, grab the line, ride it over three obstacles; and Rhalix flies now and then
+        final int[] zr = new int[2];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            StoryRaces.testRacerSpeed = Double.NaN;
+            StoryRaces.setBeatenForTest(p, "rhalix", 0);
+            zr[0] = com.xenowarriors.story.ParkourCourse.zipRides; zr[1] = StoryRaces.racerFlights;
+            StoryRaces.race(p, "rhalix", List.of(p), "rhalix");
+        }), 80));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var c = StoryRaces.courseForTest(p);
+            if (c == null || c.zips().isEmpty()) { PackTests.check("zip lines: on the course", false, c == null ? "no course" : "no zips"); return; }
+            int zs = c.zips().get(0);
+            p.connection.teleport(c.origin().getX() + com.xenowarriors.story.ParkourCourse.ZIP_X + 0.5, c.origin().getY() + com.xenowarriors.story.ParkourCourse.ZIP_TOP - 0.9, c.origin().getZ() + zs + 0.5, 0F, 0F);
+        }), 4));
+        l.add(new Step("zip_riding", () -> PackTests.server(p -> PackTests.check("zip lines: grabbed at the top of the tower - riding it", com.xenowarriors.story.ParkourCourse.zipping(p) && com.xenowarriors.story.ParkourCourse.zipRides > zr[0],
+                "rides " + (com.xenowarriors.story.ParkourCourse.zipRides - zr[0]) + " y " + PackTests.f(p.getY()))), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var c = StoryRaces.courseForTest(p);
+            PackTests.check("zip lines: carried well on down the course, then let go", c != null && !com.xenowarriors.story.ParkourCourse.zipping(p) && p.getZ() > c.origin().getZ() + c.zips().get(0) + 20 && !p.isNoGravity(),
+                    c == null ? "" : "z " + PackTests.f(p.getZ() - c.origin().getZ()) + " zipping " + com.xenowarriors.story.ParkourCourse.zipping(p));
+        }), 120));
+        l.add(new Step("race_rhalix_flies", () -> PackTests.server(p -> {
+            PackTests.check("races: Rhalix flies now and then for a burst of speed", StoryRaces.racerFlights > zr[1], "flights " + (StoryRaces.racerFlights - zr[1]));
+            var c = StoryRaces.courseForTest(p);
+            if (c != null) p.connection.teleport(c.origin().getX() + 0.5, c.origin().getY() + 1, c.finishZ() + 1.5, 0F, 0F);
+        }), 80));
+        l.add(new Step(null, () -> PackTests.server(p -> StoryRaces.setBeatenForTest(p, "rhalix", 0)), 5));
 
         // the bigger battle places: parkour spots
         l.add(new Step(null, () -> PackTests.server(p -> StoryRun.testPlace(p, "battlefield", List.of("rhalix"))), 60));

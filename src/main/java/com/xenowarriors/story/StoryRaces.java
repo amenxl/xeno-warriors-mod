@@ -68,6 +68,56 @@ public final class StoryRaces {
     public static final double[] DIFF_TIME = {1.0, 0.9, 0.8, 0.72, 0.62};
     public static final int COUNTDOWN = 60, RACE_LIMIT = 20 * 120, END_WAIT = 60;
 
+    // ------------------------------------------------------------------ race levels
+
+    /**
+     * Each racer has 10 levels, faster each time (level 1 at 80% of their speed, up 5% a level to 125% at 10). You race the
+     * next one you haven't beaten; a beaten level can't be raced again - except the last: level 10 can be raced again,
+     * but only every 10 minutes (so Speed can't be farmed). Beating a new level: half a Speed level's XP; beating level 10
+     * the first time: Speed levels by how fast they are (1-5); again: half a level's XP.
+     */
+    public static final int LEVELS = 10, TOP_COOLDOWN = 10 * 60 * 20;
+    public static double levelMult(int lv) { return 0.80 + 0.05 * (Math.max(1, Math.min(LEVELS, lv)) - 1); }
+    private static final String BEATEN = "xw_race_lv", TOP_READY = "xw_race_top";
+
+    /** The highest level of this racer you've beaten (0-10). */
+    public static int beaten(net.minecraft.world.entity.player.Player p, String ch) {
+        return p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getCompound(BEATEN).getInt(ch);
+    }
+    static void setBeaten(net.minecraft.world.entity.player.Player p, String ch, int lv) {
+        var pers = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        var t = pers.getCompound(BEATEN); t.putInt(ch, Math.max(0, Math.min(LEVELS, lv))); pers.put(BEATEN, t);
+        p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, pers);
+    }
+    /** The level you'd race them at next. */
+    public static int nextLevel(net.minecraft.world.entity.player.Player p, String ch) { return Math.min(LEVELS, beaten(p, ch) + 1); }
+    /** Ticks until level 10 can be raced again (0: now). */
+    public static long topWait(ServerPlayer p, String ch) {
+        if (beaten(p, ch) < LEVELS) return 0;
+        long at = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getCompound(TOP_READY).getLong(ch);
+        return Math.max(0, at - p.server.overworld().getGameTime());
+    }
+    static void topCooldown(ServerPlayer p, String ch) {
+        var pers = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        var t = pers.getCompound(TOP_READY); t.putLong(ch, p.server.overworld().getGameTime() + TOP_COOLDOWN); pers.put(TOP_READY, t);
+        p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, pers);
+    }
+    /** (Tests) */
+    public static void setBeatenForTest(ServerPlayer p, String ch, int lv) { setBeaten(p, ch, lv); topCooldownClear(p, ch); }
+    static void topCooldownClear(ServerPlayer p, String ch) {
+        var pers = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        var t = pers.getCompound(TOP_READY); t.remove(ch); pers.put(TOP_READY, t);
+        p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, pers);
+    }
+
+    /** Who flies now and then mid-race for a burst of speed (Rhalix). */
+    public static final java.util.Set<String> FLIERS = java.util.Set.of("rhalix");
+    /** A flight: every this many ticks, this long, this much faster, this high. */
+    public static final int FLY_EVERY = 160, FLY_FOR = 50;
+    public static final double FLY_BOOST = 1.6, FLY_HEIGHT = 2.4;
+    /** (Tests) flights taken by racers. */
+    public static int racerFlights;
+
     static final class Session {
         final UUID host; final List<UUID> players = new ArrayList<>(); final ParkourCourse.Course course; final ServerLevel level;
         final String racer; final int tier, diff; final long limitTicks;
@@ -103,7 +153,7 @@ public final class StoryRaces {
     public static void race(ServerPlayer host, String ch, List<ServerPlayer> party, String path) {
         ServerLevel l = SideArenas.level(host.server);
         if (!racer(ch) || l == null) return;
-        int tier = levelsFor(ch) - 1;
+        int tier = nextLevel(host, ch);                                            // (the race's level: the next one not beaten yet)
         int slot = SideArenas.take();
         int len = lengthFor(ch);
         ParkourCourse.Course c = ParkourCourse.build(l, SideArenas.center(slot).offset(0, 0, -60), PATH_THEME.getOrDefault(path, "farm"), slot * 131L + 7 + host.getRandom().nextInt(1000), len);
@@ -131,7 +181,7 @@ public final class StoryRaces {
         s.start = l.getGameTime();
         SESSIONS.put(s.host, s);
         String name = CharacterType.byId(ch).getDisplayName().getString();
-        for (ServerPlayer m : players(s)) m.sendSystemMessage(Component.literal("Race against " + name + "! First to the golden arch wins (" + len + " blocks). "
+        for (ServerPlayer m : players(s)) m.sendSystemMessage(Component.literal("Race against " + name + " - Level " + tier + "/" + LEVELS + "! First to the golden arch wins (" + len + " blocks). Climb a ladder tower to ride its zip line - a shortcut. "
                 + (Story.difficulty(host) > 0 ? "(" + Story.DIFFS[diff] + ": they run faster)" : "")).withStyle(ChatFormatting.AQUA));
     }
 
@@ -143,17 +193,25 @@ public final class StoryRaces {
             boolean beat = s.won && won;
             if (beat) {
                 racesWon++;
-                String flag = "race:" + s.racer + ":" + s.diff;
-                int levels = s.tier + 1;
-                if (!Story.flag(p, flag)) {
-                    Story.setFlag(p, flag);
-                    giveSpeedLevels(p, levels);
-                    p.sendSystemMessage(Component.literal("You beat " + name + "! +" + levels + " Speed level" + (levels > 1 ? "s" : "") + "!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-                } else {
-                    int lv = com.xenowarriors.stats.Stats.level(p, Stat.SPEED);
-                    float xp = Stat.SPEED.needed(lv) * 0.5F * levels * (float) DIFF_SPEED[s.diff];
+                int lv = s.tier, had = beaten(p, s.racer);
+                if (lv > had) {                                                     // a new level beaten
+                    setBeaten(p, s.racer, lv);
+                    if (lv >= LEVELS) {
+                        int levels = levelsFor(s.racer);
+                        giveSpeedLevels(p, levels);
+                        topCooldown(p, s.racer);
+                        p.sendSystemMessage(Component.literal("You beat " + name + " at the top level! +" + levels + " Speed level" + (levels > 1 ? "s" : "") + "! (A rematch in 10 minutes.)").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                    } else {
+                        int slv = com.xenowarriors.stats.Stats.level(p, Stat.SPEED);
+                        com.xenowarriors.stats.Stats.addXp(p, Stat.SPEED, Stat.SPEED.needed(slv) * 0.5F);
+                        p.sendSystemMessage(Component.literal("You beat " + name + " - Level " + lv + "! Speed XP up. Next: Level " + (lv + 1) + " (they'll be faster).").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                    }
+                } else {                                                            // the top level again (every 10 minutes)
+                    int slv = com.xenowarriors.stats.Stats.level(p, Stat.SPEED);
+                    float xp = Stat.SPEED.needed(slv) * 0.5F;
                     com.xenowarriors.stats.Stats.addXp(p, Stat.SPEED, xp);
-                    p.sendSystemMessage(Component.literal("You beat " + name + " again! +" + Math.round(xp) + " Speed XP").withStyle(ChatFormatting.GOLD));
+                    topCooldown(p, s.racer);
+                    p.sendSystemMessage(Component.literal("You beat " + name + " again! +" + Math.round(xp) + " Speed XP (next rematch in 10 minutes)").withStyle(ChatFormatting.GOLD));
                 }
                 int bl = com.xenowarriors.party.Bonds.level(p, s.racer);
                 com.xenowarriors.party.Bonds.set(p, s.racer, bl + 2, 0);
@@ -203,6 +261,7 @@ public final class StoryRaces {
     static void cancel(UUID host) {
         Session s = SESSIONS.remove(host);
         if (s == null) return;
+        for (ServerPlayer p : players(s)) ParkourCourse.letGo(p);
         for (UUID id : s.players) OF.remove(id);
         if (s.bot != null) s.bot.discard();
         if (s.slot >= 0) SideArenas.free(s.slot);
@@ -250,10 +309,22 @@ public final class StoryRaces {
         }
         // the racer runs its line
         if (s.bot != null && s.bot.isAlive() && !s.racerDone) {
-            double sp = (Double.isNaN(testRacerSpeed) ? speedOf(s.racer) : testRacerSpeed) * DIFF_SPEED[Math.max(0, Math.min(DIFF_SPEED.length - 1, s.diff))];
+            double sp = (Double.isNaN(testRacerSpeed) ? speedOf(s.racer) * levelMult(s.tier) : testRacerSpeed) * DIFF_SPEED[Math.max(0, Math.min(DIFF_SPEED.length - 1, s.diff))];
+            // a flier takes off now and then: faster, a couple of blocks up, then back down to run
+            long ft = t - COUNTDOWN - FLY_EVERY / 2;
+            double lift = 0;
+            boolean flying = FLIERS.contains(s.racer) && ft >= 0 && ft % FLY_EVERY < FLY_FOR;
+            if (flying) {
+                double f = (ft % FLY_EVERY) / (double) FLY_FOR;
+                lift = FLY_HEIGHT * Math.min(1, Math.min(f, 1 - f) * 5);
+                sp *= FLY_BOOST;
+                if (ft % FLY_EVERY == 0) { racerFlights++; s.level.playSound(null, s.bot.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.NEUTRAL, 1F, 1.2F); }
+                if (t % 3 == 0) s.level.sendParticles(ParticleTypes.CLOUD, s.bot.getX(), s.bot.getY() + 0.2, s.bot.getZ(), 2, 0.2, 0.05, 0.2, 0.01);
+            }
+            if (s.bot.isNoGravity() != flying) s.bot.setNoGravity(flying);           // (drawn flying while it's up)
             s.racerPos += sp / 20.0 * 4;                                          // (the line has 4 points a block)
             int i = (int) Math.min(s.course.line().size() - 1, Math.floor(s.racerPos));
-            Vec3 at = s.course.line().get(i), was = s.bot.position();
+            Vec3 at = s.course.line().get(i).add(0, lift, 0), was = s.bot.position();
             Vec3 step = at.subtract(was);
             float yaw = step.horizontalDistanceSqr() > 1e-4 ? (float) Math.toDegrees(Math.atan2(-step.x, step.z)) : 0F;
             s.bot.moveTo(at.x, at.y, at.z, yaw, 0F);
@@ -264,7 +335,8 @@ public final class StoryRaces {
         }
         // the players: falls, the finish, the clock
         for (ServerPlayer p : ps) {
-            if (s.finished.contains(p.getUUID())) continue;
+            if (s.finished.contains(p.getUUID())) { ParkourCourse.letGo(p); continue; }
+            ParkourCourse.zipTick(p, s.course);                                     // (a zip line: grab it at the top of its tower)
             if (s.course.fell(p)) {
                 Vec3 cp = s.course.checkpoint(p);
                 p.connection.teleport(cp.x, cp.y, cp.z, 0F, p.getXRot());
@@ -311,6 +383,7 @@ public final class StoryRaces {
 
     private static void end(Session s) {
         SESSIONS.remove(s.host);
+        for (ServerPlayer p : players(s)) ParkourCourse.letGo(p);
         for (UUID id : s.players) OF.remove(id);
         if (s.bot != null) s.bot.discard();
         try { if (s.onEnd != null) s.onEnd.accept(s, s.won); }
@@ -325,6 +398,14 @@ public final class StoryRaces {
     }
 
     public static void serverReset() { SESSIONS.clear(); OF.clear(); }
+
+    @SubscribeEvent
+    public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) ParkourCourse.letGo(p);       // (never left floating off a zip line)
+    }
+
+    /** (Tests) this race's level. */
+    public static int levelForTest(ServerPlayer p) { Session s = of(p); return s == null ? -1 : s.tier; }
 
     /** (Tests) the course this player is on (null: none) and whether they've finished. */
     public static ParkourCourse.Course courseForTest(ServerPlayer p) { Session s = of(p); return s == null ? null : s.course; }
