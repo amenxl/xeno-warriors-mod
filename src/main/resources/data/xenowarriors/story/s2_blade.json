@@ -323,11 +323,12 @@
       }
     },
     {
-      "id": "b3",
-      "title": "Lunar",
-      "karma": 34000,
+      "id": "b3m",
+      "title": "The Moon Goddess",
+      "karma": 33000,
       "lvl": 13,
-      "desc": "Rhalix's nights of meditating were trials: butterflies, ice, and the memories he lost. Under the moon, he's someone calmer.",
+      "solo": "rhalix",
+      "desc": "Rhalix alone, meditating under the moon - and someone is waiting for him in his mind. (Play as Rhalix.)",
       "steps": [
         {
           "type": "scene",
@@ -351,6 +352,44 @@
           ]
         },
         {
+          "type": "scene",
+          "place": "night_sky",
+          "npcs": [
+            "rhalix",
+            "npc:moon_goddess"
+          ],
+          "lines": [
+            {
+              "s": "moon_goddess",
+              "n": "The Moon Goddess",
+              "t": "So you finally sat still long enough to hear me, Rhalix Murasaki."
+            },
+            {
+              "s": "rhalix",
+              "t": "...Who are you? Where is this?"
+            },
+            {
+              "s": "moon_goddess",
+              "n": "The Moon Goddess",
+              "t": "Your mind. And I am the one who held the moon before any of you had wings. Gravity bends to you - the moon is gravity's quiet sister."
+            },
+            {
+              "s": "moon_goddess",
+              "n": "The Moon Goddess",
+              "t": "I can teach you its form. Lunar. But the moon only answers to a calm heart, and yours is a storm."
+            },
+            {
+              "s": "rhalix",
+              "t": "Then teach me. Whatever it takes."
+            },
+            {
+              "s": "moon_goddess",
+              "n": "The Moon Goddess",
+              "t": "Three trials. Fear, the dark, and the past you lost. Fail one and you wake up with nothing. Begin."
+            }
+          ]
+        },
+        {
           "type": "survive",
           "place": "night_sky",
           "obj": "Lunar trial: stay calm in the dark",
@@ -367,6 +406,47 @@
             ]
           ]
         },
+        {
+          "type": "scene",
+          "place": "night_sky",
+          "npcs": [
+            "rhalix",
+            "npc:moon_goddess"
+          ],
+          "lines": [
+            {
+              "s": "moon_goddess",
+              "n": "The Moon Goddess",
+              "t": "Hm. You didn't run. Even from the memories you can't see."
+            },
+            {
+              "s": "rhalix",
+              "t": "Even if they're gone, I'm still the one who did those things. I'm Rhalix Murasaki."
+            },
+            {
+              "s": "moon_goddess",
+              "n": "The Moon Goddess",
+              "t": "...Good answer. The moon is yours - Lunar Form. Use it like the moon: quietly, and only when the night needs it."
+            },
+            {
+              "s": "narrator",
+              "t": "Rhalix opens his eyes. Silver light runs through his wires."
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "money": 300,
+        "bond": {}
+      }
+    },
+    {
+      "id": "b3",
+      "title": "Lunar",
+      "karma": 34000,
+      "lvl": 13,
+      "desc": "Back from his trials with the Moon Goddess, Rhalix is someone calmer under the moon - and the Government's halls are about to find out.",
+      "steps": [
         {
           "type": "scene",
           "cine": true,

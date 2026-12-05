@@ -97,7 +97,7 @@ public enum CharacterType {
             case YURI -> new String[]{"Default", "C1 PJs"};
             case ULTIMA -> new String[]{"Default", "Aniri (Flashback)"};
             case KYRIE -> new String[]{"Default", "Season 2"};
-            case LEXY -> new String[]{"Default", "Season 2 (SR)", "Season 3", "Season 3 (Fused with Persephone)"};
+            case LEXY -> new String[]{"Default", "Season 2 (SR)", "Season 3"};                      // ("s3fused": Persephone Fusion's look - a transformation, see formOutfit)
             case MAX -> new String[]{"Default", "Royal Capital", "Season 3", "Government"};
             case SAM -> new String[]{"Default", "Royal Capital", "Season 3"};
             case AVA, PERSEPHONE -> new String[]{"Sky Rebellion", "Casual"};
@@ -145,7 +145,7 @@ public enum CharacterType {
     /** The look a form puts on (Ava and Persephone's Demon Form): its outfit number, past the ones you can pick; 0 = none. */
     public int formOutfit() {
         String[] k = outfitKeys();
-        for (int i = outfitNames().length; i < k.length; i++) if (k[i].equals("demon")) return i;
+        for (int i = outfitNames().length; i < k.length; i++) if (k[i].equals("demon") || k[i].equals("s3fused")) return i;
         return 0;
     }
 

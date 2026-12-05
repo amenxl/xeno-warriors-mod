@@ -218,4 +218,49 @@ public final class LexySkills {
             return true;
         }
     }
+
+    /**
+     * Persephone Fusion (Season 3 transformation, from the toggle wheel): Lexy and Persephone fused - her hair goes black to
+     * purple, horns, red eyes, her purple top (the user's picture). 60 s, or until it's switched off: much stronger,
+     * faster and tougher, her hits leave them bleeding Karma (wither). Then she's tired for a bit.
+     */
+    public static class PersephoneFusion implements Skill {
+        public static final int TICKS = 20 * 60;
+        @Override public String getId() { return "persephone_fusion"; }
+        @Override public int getCooldownTicks() { return 60 * 20; }
+        @Override public int getKarmaCost() { return 40; }
+        @Override public boolean use(ServerPlayer p) {
+            var key = com.xenowarriors.bot.PartyBots.skillKey(p);
+            if (SpState.fusion(p)) {                                                 // (switched off early)
+                SpState.FUSION.remove(key);
+                p.displayClientMessage(Component.literal("Lexy and Persephone come apart").withStyle(ChatFormatting.GRAY), true);
+                return true;
+            }
+            long until = SpState.now(p) + TICKS;
+            SpState.FUSION.put(key, until);
+            ServerLevel l = p.serverLevel();
+            for (int i = 0; i < TICKS; i += 10) {
+                ServerScheduler.later(i, () -> {
+                    if (!p.isAlive() || !SpState.fusion(p)) return;
+                    p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 30, 1, false, false));
+                    p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, 1, false, false));
+                    p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 30, 0, false, false));
+                    l.sendParticles(FUSE, p.getX(), p.getY() + 1, p.getZ(), 5, 0.4, 0.8, 0.4, 0);
+                    l.sendParticles(RED, p.getX(), p.getY() + 1.9, p.getZ(), 2, 0.25, 0.1, 0.25, 0);
+                });
+            }
+            ServerScheduler.later(TICKS, () -> {
+                if (!p.isAlive()) return;
+                p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 0));
+                p.displayClientMessage(Component.literal("The fusion fades... Lexy's back to herself").withStyle(ChatFormatting.GRAY), true);
+            });
+            l.sendParticles(ParticleTypes.EXPLOSION, p.getX(), p.getY() + 1, p.getZ(), 1, 0, 0, 0, 0);
+            l.sendParticles(FUSE, p.getX(), p.getY() + 1, p.getZ(), 60, 0.8, 1, 0.8, 0);
+            l.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.5F, 1.7F);
+            p.displayClientMessage(Component.literal("Lexy and Persephone - FUSED!").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD), true);
+            return true;
+        }
+    }
+
+    static final DustParticleOptions FUSE = new DustParticleOptions(new Vector3f(0.5F, 0.12F, 0.8F), 1.4F);
 }

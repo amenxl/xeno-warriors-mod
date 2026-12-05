@@ -176,6 +176,7 @@ public final class StoryRun {
 
     /** Can this character be on your side in this run's mission? Your own characters always; the story's people only if they're in it. */
     static boolean allowed(Run r, CharacterType t) {
+        if (r != null && !r.hub && r.mission != null && r.mission.solo() != null && t != null) return t.getId().equals(r.mission.solo());   // (a solo mission: only them)
         if (r == null || r.hub || r.mission == null || t == null || t == CharacterType.YOU || t == CharacterType.NONE) return true;
         return cast(r.mission).contains(t.getId());
     }
@@ -271,7 +272,8 @@ public final class StoryRun {
         Run r = new Run(host.getUUID(), Story.current(host), m, freeSlot(), false);
         CharacterType ht = com.xenowarriors.character.ModCapabilities.getType(host);
         if (!allowed(r, ht)) {
-            host.displayClientMessage(Component.literal(ht.getDisplayName().getString() + " isn't in \"" + m.title() + "\" - play your own character (or someone who's in it) to start it").withStyle(ChatFormatting.RED), false);
+            host.displayClientMessage(Component.literal(m.solo() != null ? "\"" + m.title() + "\" is " + CharacterType.byId(m.solo()).getDisplayName().getString() + "'s alone - play as " + CharacterType.byId(m.solo()).getDisplayName().getString() + " to start it"
+                    : ht.getDisplayName().getString() + " isn't in \"" + m.title() + "\" - play your own character (or someone who's in it) to start it").withStyle(ChatFormatting.RED), false);
             return;
         }
         r.sky = com.xenowarriors.character.Race.of(host).skylanderKind();

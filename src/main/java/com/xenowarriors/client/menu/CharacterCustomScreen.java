@@ -877,7 +877,7 @@ public class CharacterCustomScreen extends Screen {
 
     // ------------------------------------------------------------------ Passives and R+L Click (toggle.Toggles)
 
-    private static final int PROW_Y = 56, PROW_H = 30, SW_W = 30, SW_H = 12;
+    private static final int PROW_Y = 56, PROW_H = 30, SW_W = 30, SW_H = 12, WH_W = 30;
     private int prowY(int i) { return PROW_Y + i * (PROW_H + 4); }
 
     /** Three rows a page (they'd run into the hint and the tab bar otherwise); arrows, or the mouse wheel, turn them. */
@@ -907,12 +907,12 @@ public class CharacterCustomScreen extends Screen {
             g.fill(x, y, x + 2, y + PROW_H, locked ? 0xFF555555 : 0xFF000000 | r.color());
             String kind = r.kind() == 0 ? "TRANSFORMATION" : r.kind() == 1 ? "BUFF" : r.kind() == 3 ? "PASSIVE - WORKS BY ITSELF" : r.kind() == 4 ? "TRACKING" : "PASSIVE";
             scaled(g, kind, x + 5, y + 2.5F, 0.55F, locked ? 0x777777 : light(r.color()));
-            scaled(g, ell(r.title(), (int) ((w - SW_W - 50) / 0.95F)), x + 5, y + 8, 0.95F, locked ? 0x888888 : 0xFFFFFF);
+            scaled(g, ell(r.title(), (int) ((w - SW_W - WH_W - 54) / 0.95F)), x + 5, y + 8, 0.95F, locked ? 0x888888 : 0xFFFFFF);
             // level and mastery
             boolean aplRow = com.xenowarriors.apl.Apl.Ability.byId(r.id()) != null;
             String lv = locked ? r.locked() : aplRow ? "Ability - rank " + r.level() + " (Abilities tab)" : (r.kind() == 0 ? "Tier " + r.level() + "  •  Mastery " + Math.round(r.mastery()) + "/100"
                     : "Lv " + r.level() + "  •  " + Math.round(r.mastery()) + "% to next");
-            scaled(g, ell(lv, (int) ((w - SW_W - 14) / 0.7F)), x + 5, y + 19, 0.7F, locked ? 0xAA5555 : 0x99AABB);
+            scaled(g, ell(lv, (int) ((w - SW_W - WH_W - 18) / 0.7F)), x + 5, y + 19, 0.7F, locked ? 0xAA5555 : 0x99AABB);
             if (!locked && !aplRow) {
                 int bw = w - SW_W - 14;
                 g.fill(x + 5, y + PROW_H - 3, x + 5 + bw, y + PROW_H - 2, 0xFF2A2A34);
@@ -926,7 +926,17 @@ public class CharacterCustomScreen extends Screen {
             int knob = on ? sx + SW_W - SW_H : sx;
             g.fill(knob + 1, sy + 1, knob + SW_H - 1, sy + SW_H - 1, locked ? 0xFF505058 : 0xFFE8E8F0);
             scaled(g, on ? "ON" : "OFF", on ? sx + 3 : sx + SW_H + 2, sy + 3, 0.65F, locked ? 0x777777 : 0xFFFFFF);
-            if (over) tip = passiveTip(r);
+            // the wheel switch: show this one on the quick wheel (hold the transform key) or not
+            if (r.kind() != 3) {
+                int wx = sx - WH_W - 4, wy = sy;
+                boolean onWheel = com.xenowarriors.client.WheelPicks.shown(r.id()), wOver = inBox(mx, my, wx, wy, WH_W, SW_H);
+                g.fill(wx - 1, wy - 1, wx + WH_W + 1, wy + SW_H + 1, wOver ? 0xFFFFFFFF : 0xFF000000);
+                g.fill(wx, wy, wx + WH_W, wy + SW_H, onWheel ? 0xFF2A4A7A : 0xFF2A2A30);
+                scaled(g, onWheel ? "WHEEL" : "HIDDEN", wx + 3, wy + 3, 0.6F, onWheel ? 0xFFFFFF : 0x8A8A9A);
+                if (wOver) tip = List.of(onWheel ? "Shown on the quick wheel" : "Hidden from the quick wheel", "Click: " + (onWheel ? "hide it from" : "show it on") + " the wheel you get holding the transform key.",
+                        "It still works either way - this only tidies the wheel.");
+            }
+            if (over && tip == null) tip = passiveTip(r);
         }
         if (pages > 1) {                                                                  // the page arrows
             String lbl = "PAGE " + (passivePage + 1) + " / " + pages + "   (" + rows.size() + " in all)";
@@ -939,7 +949,7 @@ public class CharacterCustomScreen extends Screen {
                 scaled(g, side == 0 ? "<" : ">", ax + 6, PAGE_Y + 2, 0.8F, can ? 0xFFFFFF : 0x55555F);
             }
         }
-        scaled(g, "Hold the transform key in game for the quick wheel", 6, VH - 10, 0.65F, 0x8A8A9A);
+        scaled(g, "Hold the transform key for the quick wheel - WHEEL/HIDDEN picks what's on it", 6, VH - 10, 0.65F, 0x8A8A9A);
         return tip;
     }
 
@@ -977,6 +987,7 @@ public class CharacterCustomScreen extends Screen {
         for (int i = from; i < Math.min(rows.size(), from + PER_PAGE); i++) {
             var r = rows.get(i);
             int x = 4, y = prowY(i - from), w = VW - 8, sx = x + w - SW_W - 5, sy = y + (PROW_H - SW_H) / 2;
+            if (r.kind() != 3 && inBox(vx, vy, sx - WH_W - 4, sy, WH_W, SW_H)) { com.xenowarriors.client.WheelPicks.toggle(r.id()); click(); return true; }   // (the wheel switch)
             if (!inBox(vx, vy, sx - 2, sy - 2, SW_W + 4, SW_H + 4) && !inBox(vx, vy, x, y, w, PROW_H)) continue;
             if (!r.locked().isEmpty()) return true;
             ModNetwork.sendToServer(new com.xenowarriors.network.ToggleActionPacket(r.enabled() ? com.xenowarriors.network.ToggleActionPacket.DISABLE : com.xenowarriors.network.ToggleActionPacket.ENABLE, r.id()));

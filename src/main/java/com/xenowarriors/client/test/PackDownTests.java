@@ -40,6 +40,9 @@ final class PackDownTests {
         royals(mc, l);
         splitHelp(mc, l);
         dbCooldowns(mc, l);
+        wheelPicks(mc, l);
+        lexyFusion(mc, l);
+        moonGoddess(mc, l);
     }
 
     static void buildMain(Minecraft mc, List<Step> l) {
@@ -1492,5 +1495,61 @@ final class PackDownTests {
             var cs = new com.xenowarriors.client.menu.CharacterCustomScreen(null); mc.setScreen(cs); cs.testTab(1);
         }, 20));
         l.add(new Step("down_db_cooldowns", () -> mc.setScreen(null), 5));
+    }
+
+    /** Customization > Passives: each row can be hidden from the quick wheel (kept per character). */
+    static void wheelPicks(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> UiTest.character(CharacterType.MIKIKO), 40));
+        l.add(new Step(null, () -> {
+            boolean before = com.xenowarriors.client.WheelPicks.shown("netsu");
+            com.xenowarriors.client.WheelPicks.toggle("netsu");
+            boolean hidden = !com.xenowarriors.client.WheelPicks.shown("netsu");
+            var cs = new com.xenowarriors.client.menu.CharacterCustomScreen(null); mc.setScreen(cs); cs.testTab(4);
+            PackTests.check("passives: a row can be hidden from the quick wheel", before && hidden, "before " + before + " hidden " + hidden);
+        }, 20));
+        l.add(new Step("down_wheel_picks", () -> {
+            com.xenowarriors.client.WheelPicks.toggle("netsu");
+            PackTests.check("passives: and shown on it again", com.xenowarriors.client.WheelPicks.shown("netsu"), "");
+            mc.setScreen(null);
+        }, 5));
+    }
+
+    /** Lexy's Persephone Fusion: a Season 3 transformation (the toggle wheel) that puts on her fused look. */
+    static void lexyFusion(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.character.Seasons.set(p.server, Math.max(3, com.xenowarriors.character.Seasons.highest(p.server)))), 5));
+        l.add(new Step(null, () -> UiTest.character(CharacterType.LEXY), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            com.xenowarriors.toggle.Toggles.use(p, com.xenowarriors.toggle.Toggles.Entry.FUSION);
+        }), 20));
+        l.add(new Step("down_lexy_fusion", () -> {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            boolean[] on = {false};
+            PackTests.server(p -> on[0] = com.xenowarriors.skill.sp.SpState.fusion(p));
+            int o = com.xenowarriors.client.ClientCharacterData.outfit(mc.player), want = CharacterType.LEXY.formOutfit();
+            PackTests.check("lexy: Persephone Fusion is a transformation that puts on her fused look", on[0] && want > 0 && o == want, "on " + on[0] + " outfit " + o + " fused " + want);
+        }, 10));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.toggle.Toggles.use(p, com.xenowarriors.toggle.Toggles.Entry.FUSION);
+            PackTests.check("lexy: and it can be switched off", !com.xenowarriors.skill.sp.SpState.fusion(p), "");
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        }), 10));
+    }
+
+    /** The Moon Goddess: Rhalix's Lunar training is a mission of its own - Rhalix only - with her in it. */
+    static void moonGoddess(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var path = com.xenowarriors.story.StoryDefs.PATHS.get("s2_blade");
+            int k = path == null ? -1 : path.indexOf("b3m");
+            var m = k < 0 ? null : path.missions().get(k);
+            boolean her = false;
+            if (m != null) for (var st : m.steps()) if (st.npcs().contains("npc:moon_goddess")) her = true;
+            PackTests.check("story: the Moon Goddess trains Rhalix (a Rhalix-only mission)", m != null && "rhalix".equals(m.solo()) && her && k + 1 < path.missions().size() && path.missions().get(k + 1).id().equals("b3"),
+                    "mission " + (m == null ? null : m.id()) + " solo " + (m == null ? null : m.solo()) + " her " + her);
+            com.xenowarriors.story.StoryRun.testPlace(p, "night_sky", List.of("rhalix", "npc:moon_goddess"));
+            p.setYRot(0F); p.setXRot(5F);
+        }), 60));
+        l.add(new Step("down_moon_goddess", () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.quit(p, null)), 10));
     }
 }

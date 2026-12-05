@@ -36,7 +36,7 @@ import java.util.*;
 public final class SpState {
     /** player -> game time it ends */
     static final Map<UUID, Long> GRAVITY_FIELD = new HashMap<>(), WIND_WALL = new HashMap<>(), BOXING = new HashMap<>(),
-            KNOCKOUT = new HashMap<>(), PERSEPHONE = new HashMap<>();
+            KNOCKOUT = new HashMap<>(), PERSEPHONE = new HashMap<>(), FUSION = new HashMap<>();
     /** victim entity id -> bomb */
     static final Map<Integer, Bomb> BOMBS = new HashMap<>();
     /** victim entity id -> vampire wound */
@@ -54,13 +54,15 @@ public final class SpState {
 
     /** Switched characters: this player's timed stances, fields and takeovers end (they belong to the character who used them). */
     public static void clear(UUID id) {
-        GRAVITY_FIELD.remove(id); WIND_WALL.remove(id); BOXING.remove(id); KNOCKOUT.remove(id); PERSEPHONE.remove(id);
+        GRAVITY_FIELD.remove(id); WIND_WALL.remove(id); BOXING.remove(id); KNOCKOUT.remove(id); PERSEPHONE.remove(id); FUSION.remove(id);
         WOUNDS.values().removeIf(w -> w.owner().equals(id));
     }
 
     public static boolean boxing(Entity e) { return on(BOXING, e); }
     public static boolean knockout(Entity e) { return on(KNOCKOUT, e); }
     public static boolean persephone(Entity e) { return on(PERSEPHONE, e); }
+    /** Lexy fused with Persephone (Season 3 transformation). */
+    public static boolean fusion(Entity e) { return on(FUSION, e); }
     public static boolean hasBomb(Entity e) { return BOMBS.containsKey(e.getId()); }
 
     public static void plantBomb(ServerPlayer owner, LivingEntity t, int ticks, float dmg) {

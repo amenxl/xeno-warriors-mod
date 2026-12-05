@@ -1137,7 +1137,8 @@ public final class NcSkills {
     private static final Map<UUID, Integer> SENT = new HashMap<>();
 
     /** Bits the clients need: 1 = in a form (Ava / Persephone's demon look), 2 = Hidden Will (no lock-on). */
-    static int flags(ServerPlayer p) { return (on(FORM, p) ? 1 : 0) | (hiddenWill(p) || on(VANISH, p) ? 2 : 0); }
+    static int flags(ServerPlayer p) { return (on(FORM, p) || com.xenowarriors.skill.sp.SpState.fusion(p) ? 1 : 0) |   // (1 also: Lexy fused with Persephone - her fused look)
+             (hiddenWill(p) || on(VANISH, p) ? 2 : 0); }
 
     static void sync(ServerPlayer p) {
         int f = flags(p);

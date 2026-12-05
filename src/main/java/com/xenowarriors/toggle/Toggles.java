@@ -50,6 +50,7 @@ public final class Toggles {
         FOX_KING("fox_king", "Fox King", Kind.TRANSFORM, 0xFFB347),
         // Mikiko's C-soul form (Season 2): from the wheel - the transform key stays Fox King
         DARK_MODE("dark_mode", "Dark Mode", Kind.TRANSFORM, 0x9A1A28),
+        FUSION("persephone_fusion", "Persephone Fusion", Kind.TRANSFORM, 0x7A1EA8),
         DEMONS_REMNANTS("demons_remnants", "Demon's Remnants", Kind.TRANSFORM, 0xC0303A),
         DEVIL_UNLEASHED("devil_unleashed", "Devil Unleashed", Kind.TRANSFORM, 0x8A1A2A),
         PERSEPHONE("persephone", "Persephone", Kind.TRANSFORM, 0xE04A8A),
@@ -173,7 +174,7 @@ public final class Toggles {
             case TECHNICA -> List.of(Entry.GRAVITY_BOOTS, Entry.VISOR_SCAN, Entry.RESCUE_PLATFORM);
             case KAERU -> List.of(Entry.SCENT_TRACK, Entry.TRUE_EMPATHY);
             case KILL -> List.of(Entry.DEVIL_UNLEASHED);
-            case LEXY -> List.of(Entry.PERSEPHONE);
+            case LEXY -> List.of(Entry.PERSEPHONE, Entry.FUSION);
             case ZACK, KAITLYN, AVA, PERSEPHONE -> List.of(Entry.DEMON_FORM);
             case SENJU -> List.of(Entry.HEAVENLY_DEMON);
             case KYLE -> List.of(Entry.MODIFICATION_SURGE);
@@ -255,7 +256,7 @@ public final class Toggles {
 
     /** The skill behind a buff / passive (null for a transformation). */
     static Skill skill(Player p, Entry e) {
-        String id = e.kind == Kind.TRANSFORM && e != Entry.LIVING_WEAPON && e != Entry.DARK_MODE ? null : e.id;
+        String id = e.kind == Kind.TRANSFORM && e != Entry.LIVING_WEAPON && e != Entry.DARK_MODE && e != Entry.FUSION ? null : e.id;
         if (id == null) return null;
         for (SkillPool.Entry en : SkillPool.of(p)) if (en.skill().getId().equals(id)) return en.skill();
         if (e == Entry.TRUE_EMPATHY) return EMPATHY;                                 // (Kaeru and Rebringers: the passive, not a slot skill)
@@ -276,6 +277,7 @@ public final class Toggles {
         return switch (e) {
             case FOX_KING -> com.xenowarriors.mikiko.FoxKing.active(p);
             case DARK_MODE -> com.xenowarriors.mikiko.DarkMode.on(p);
+            case FUSION -> com.xenowarriors.skill.sp.SpState.fusion(p);
             case DEMONS_REMNANTS -> com.xenowarriors.rhalix.DemonsRemnants.active(p);
             case DEVIL_UNLEASHED, PERSEPHONE, DEMON_FORM, HEAVENLY_DEMON -> com.xenowarriors.skill.UltForms.activeNow(p);
             case MODIFICATION_SURGE -> com.xenowarriors.skill.nc.NcSkills.surge(p);
@@ -311,7 +313,7 @@ public final class Toggles {
 
     /** The transformation this character's transform key uses (null: none of these). */
     public static Entry transformOf(Player p) {
-        for (Entry e : of(p)) if (e.kind == Kind.TRANSFORM && e != Entry.DARK_MODE) return e;
+        for (Entry e : of(p)) if (e.kind == Kind.TRANSFORM && e != Entry.DARK_MODE && e != Entry.FUSION) return e;
         return null;
     }
 
@@ -333,6 +335,21 @@ public final class Toggles {
                     String why = unavailable(p, e);
                     if (why != null) { p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.RED), true); return; }
                     com.xenowarriors.mikiko.DarkMode.toggle(p);
+                    break;
+                }
+                if (e == Entry.FUSION) {                                             // (Lexy's own: not the transform key's Persephone takeover)
+                    if (!enabled(p, e)) { p.displayClientMessage(Component.literal(e.title + " is turned off (Character Customization > Passives)").withStyle(ChatFormatting.GRAY), true); return; }
+                    String why = unavailable(p, e);
+                    if (why != null) { p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.RED), true); return; }
+                    Skill s = skill(p, e);
+                    if (s == null) return;
+                    if (!com.xenowarriors.skill.sp.SpState.fusion(p) && !p.isCreative()) {
+                        long now = p.level().getGameTime(), ready = p.getPersistentData().getLong("xw_fusion_ready");
+                        if (now < ready) { p.displayClientMessage(Component.literal("Persephone Fusion: " + (ready - now) / 20 + "s").withStyle(ChatFormatting.GRAY), true); return; }
+                        if (!com.xenowarriors.karma.Karma.trySpend(p, s.getKarmaCost())) { p.displayClientMessage(Component.literal("Not enough Karma").withStyle(ChatFormatting.RED), true); return; }
+                        p.getPersistentData().putLong("xw_fusion_ready", now + com.xenowarriors.skill.sp.LexySkills.PersephoneFusion.TICKS + s.getCooldownTicks());
+                    }
+                    s.use(p);
                     break;
                 }
                 if (!enabled(p, e)) { transformAllowed(p); return; }

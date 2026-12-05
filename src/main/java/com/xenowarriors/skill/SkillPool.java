@@ -101,7 +101,8 @@ public final class SkillPool {
         POOL.put(CharacterType.LEXY, List.of(
                 new Entry(new com.xenowarriors.skill.sp.LexySkills.FreakPunch(), 0), new Entry(new com.xenowarriors.skill.sp.LexySkills.TableBreaker(), 0),
                 new Entry(new com.xenowarriors.skill.sp.LexySkills.KarmaSurge(), 0), new Entry(new com.xenowarriors.skill.sp.LexySkills.WingRush(), 0),
-                new Entry(new com.xenowarriors.skill.sp.LexySkills.IronGrip(), 20)));
+                new Entry(new com.xenowarriors.skill.sp.LexySkills.IronGrip(), 20),
+                new Entry(new com.xenowarriors.skill.sp.LexySkills.PersephoneFusion(), 0, 3)));   // (Season 3: her transformation - the toggle wheel, not a slot)
         ULTIMATE.put(CharacterType.LEXY, new com.xenowarriors.skill.sp.LexySkills.MaynayaCrash());   // (Persephone is her transformation now: UltForms)
         POOL.put(CharacterType.MAX, List.of(
                 new Entry(new com.xenowarriors.skill.sp.MaxSkills.DaggerFlurry(), 0), new Entry(new com.xenowarriors.skill.sp.MaxSkills.WindOfSorrow(), 0),
@@ -294,7 +295,7 @@ public final class SkillPool {
     }
 
     /** Skills that are a transformation now (Character Customization > Transformations / the wheel), never in a slot. */
-    public static final java.util.Set<String> TRANSFORM_ONLY = java.util.Set.of("dark_mode");
+    public static final java.util.Set<String> TRANSFORM_ONLY = java.util.Set.of("dark_mode", "persephone_fusion");
 
     public static boolean transformOnly(Entry e) {
         return e != null && TRANSFORM_ONLY.contains(e.skill().getId());

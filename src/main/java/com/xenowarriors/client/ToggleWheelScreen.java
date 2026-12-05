@@ -43,7 +43,7 @@ public class ToggleWheelScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
 
     /** What goes on the wheel (the automatic passives are switched only in Character Customization). */
-    private List<TogglesPacket.Row> rows() { return TogglesPacket.CLIENT.rows().stream().filter(r -> r.kind() != 3).toList(); }
+    private List<TogglesPacket.Row> rows() { return TogglesPacket.CLIENT.rows().stream().filter(r -> r.kind() != 3 && com.xenowarriors.client.WheelPicks.shown(r.id())).toList(); }   // (minus the ones hidden from it in Customization > Passives)
 
     private boolean keyHeld() {
         var key = ModKeyMappings.FOX_KING.getKey();
