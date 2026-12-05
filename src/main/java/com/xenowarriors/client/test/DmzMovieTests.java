@@ -348,6 +348,7 @@ public final class DmzMovieTests {
             if (SW[0] == null) { log("sacred water: not found FAIL"); return; }
             DmzQuests.accept(p, SW[0]);
             DmzPerCharacter.syncAll(p);
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));   // (what he's handed: he comes once you carry it)
             log("sacred water: accepted " + SW[0] + " -> " + DmzQuests.progress(p, SW[0], 0));
         }); }, 80);
         step(null, () -> { Dmz6Tests.noDmzScreen(mc); server(p -> {
