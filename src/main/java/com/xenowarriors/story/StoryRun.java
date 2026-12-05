@@ -654,7 +654,7 @@ public final class StoryRun {
         for (ServerPlayer p : ps) for (PartyBotEntity b : com.xenowarriors.bot.PartyBots.bots(p)) if (b.isAlive() && !b.getTags().contains(BOT_TAG)) r.bots++;
         List<LivingEntity> teamA = new ArrayList<>(), teamB = new ArrayList<>();
         if (r.split) teams(s, r, teamA, teamB);
-        float shareB = teamA.isEmpty() || teamB.isEmpty() ? 0F : Math.max(0.3F, Math.min(0.6F, teamB.size() / (float) (teamA.size() + teamB.size())));
+        float shareB = teamA.isEmpty() || teamB.isEmpty() ? 0F : Math.max(0.3F, Math.min(0.7F, teamB.size() / (float) (teamA.size() + teamB.size())));   // (each side's foes by how many hold it)
         int made = 0;
         List<BlockPos> seeds = new ArrayList<>();                                        // (only where you can get to them: not inside a shut building or a wall)
         for (ServerPlayer p : ps) if (p.level() == l) seeds.add(p.blockPosition());
@@ -1282,6 +1282,9 @@ public final class StoryRun {
             if (!aLeft && bLeft) {
                 openBars(s, r);
                 for (ServerPlayer p : ps) title(p, "", r.roomB.contains(p.getUUID()) ? "The bars are open - help is coming!" : "The bars are open - go help the others!");
+            } else if (aLeft && !bLeft) {                                            // the other side's cleared first: the bars open and they come to help you
+                openBars(s, r);
+                for (ServerPlayer p : ps) title(p, "", r.roomB.contains(p.getUUID()) ? "The bars are open - go help the others!" : "The bars are open - help is coming!");
             }
         }
         if (r.phase == SURVIVE) {
@@ -1399,6 +1402,9 @@ public final class StoryRun {
         ServerLevel l = world(s);
         for (ServerPlayer p : players(s, r)) if (p.isAlive() && !p.isSpectator()) (r.roomB.contains(p.getUUID()) ? b : a).add(p);
         if (l == null) return;
+        for (ServerPlayer p : players(s, r)) for (PartyBotEntity pb : com.xenowarriors.bot.PartyBots.bots(p))   // (bots that stayed with you: your room)
+            if (pb.isAlive() && !pb.downed() && !r.roomB.contains(pb.getUUID())) a.add(pb);
+        for (UUID id : r.allies) if (!r.roomB.contains(id) && l.getEntity(id) instanceof LivingEntity le && le.isAlive()) a.add(le);   // (an ally on your side)
         for (UUID id : r.roomB) {
             Entity e = l.getEntity(id);
             if (e instanceof PartyBotEntity pb) { if (pb.isAlive() && !pb.downed()) b.add(pb); }
@@ -1417,8 +1423,13 @@ public final class StoryRun {
         int k = 0;
         for (ServerPlayer p : ps) if (!p.getUUID().equals(r.host) && k++ % 2 == 1) r.roomB.add(p.getUUID());   // (more than two of you: some go the other way)
         if (ps.size() == 2) for (ServerPlayer p : ps) if (!p.getUUID().equals(r.host)) r.roomB.add(p.getUUID());
-        for (ServerPlayer p : ps) for (PartyBotEntity b : com.xenowarriors.bot.PartyBots.bots(p)) if (b.isAlive() && !b.downed()) r.roomB.add(b.getUUID());
-        for (UUID a : r.allies) r.roomB.add(a);
+        // the bots: shared out so nobody's left alone - every other one stays with you (one bot alone goes to the other room)
+        List<PartyBotEntity> bots = new ArrayList<>();
+        for (ServerPlayer p : ps) for (PartyBotEntity b : com.xenowarriors.bot.PartyBots.bots(p)) if (b.isAlive() && !b.downed()) bots.add(b);
+        int inB = 0, inA = 0;
+        for (ServerPlayer p : ps) if (r.roomB.contains(p.getUUID())) inB++; else inA++;
+        for (PartyBotEntity b : bots) { if (inB <= inA) { r.roomB.add(b.getUUID()); inB++; } else inA++; }
+        for (UUID a : r.allies) { if (inB <= inA) { r.roomB.add(a); inB++; } else inA++; }   // (the story's allies: to the smaller side)
         boolean anyA = false;
         for (ServerPlayer p : ps) if (!r.roomB.contains(p.getUUID())) anyA = true;
         if (r.roomB.isEmpty() || !anyA) { r.roomB.clear(); return; }
@@ -1445,6 +1456,8 @@ public final class StoryRun {
             pb.teleportTo(c.getX() + 0.5 + 6 + kb++ * 1.5, StoryScenes.Y + 1, c.getZ() + 8.5);
             pb.getNavigation().stop();
         }
+        for (ServerPlayer p : players(s, r)) for (PartyBotEntity pb : com.xenowarriors.bot.PartyBots.bots(p))   // (the bots that stay with you: your side)
+            if (pb.isAlive() && !r.roomB.contains(pb.getUUID())) { pb.teleportTo(c.getX() + 0.5 - 6 - ka++ * 1.5, StoryScenes.Y + 1, c.getZ() + 8.5); pb.getNavigation().stop(); }
     }
 
     /** A spot in a room for a foe to come in: the far side of that room. */

@@ -833,9 +833,12 @@ public class CharacterCustomScreen extends Screen {
                 g.fill(x, y, x + 2, y + CARD_H, 0xFFFF9A20);
                 scaled(g, ell(t.name(), (int) ((x + CARD_W - 5 - (x + 5)) / 0.9F)), x + 5, y + 3, 0.9F, 0xFFE0B0);
                 String kind = switch (t.kind()) { case KI -> "Ki attack - hold to charge"; case STRIKE -> "Ki melee"; default -> "Evasion"; };
-                String line = at >= 0 ? "Slot " + (at + 1) + " - " + kind : kind;
-                scaled(g, ell(line, (int) ((CARD_W - 8) / 0.75F)), x + 5, y + 12.5F, 0.75F, at >= 0 ? 0x77DD88 : 0x99AABB);
-                if (over) tip = lines(t.name() + " (DragonMineZ)", "A technique you learned in DragonMineZ. In a skill slot it costs ki (no Karma) and has its own cooldown - "
+                int cdLeft = com.xenowarriors.compat.DbSkills.cooldownLeft(minecraft.player, t.id()), cdAll = com.xenowarriors.compat.DbSkills.cooldownTicks(minecraft.player, t.id());
+                String cd = cdLeft > 0 ? String.format(java.util.Locale.ROOT, "CD %.1fs left", cdLeft / 20F) : cdAll > 0 ? String.format(java.util.Locale.ROOT, "CD %.1fs", cdAll / 20F) : "";   // (its cooldown: what's left of it while it's cooling down)
+                String line = (at >= 0 ? "Slot " + (at + 1) + " - " : "") + (cd.isEmpty() ? kind : cd + "  " + kind);
+                scaled(g, ell(line, (int) ((CARD_W - 8) / 0.75F)), x + 5, y + 12.5F, 0.75F, cdLeft > 0 ? 0xFF8A5A : at >= 0 ? 0x77DD88 : 0x99AABB);
+                if (over) tip = lines(t.name() + " (DragonMineZ)", (cdAll > 0 ? String.format(java.util.Locale.ROOT, "Cooldown: %.1fs", cdAll / 20F) + (cdLeft > 0 ? String.format(java.util.Locale.ROOT, " (%.1fs left)", cdLeft / 20F) : " (ready)") + "\n" : "")
+                        + "A technique you learned in DragonMineZ. In a skill slot it costs ki (no Karma) and has its own cooldown - "
                         + (t.kind() == com.xenowarriors.compat.DbSkills.Kind.KI ? "hold the skill key to charge it, let go to fire." : "the skill key uses it at once.")
                         + "\nDragonMineZ's own keys still work as always. It sits over the slot's skill: take it out and that skill's back.");
             }

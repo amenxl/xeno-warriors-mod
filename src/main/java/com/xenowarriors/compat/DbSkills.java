@@ -88,10 +88,13 @@ public final class DbSkills {
                 validLock = Class.forName("com.dragonminez.common.network.C2S.TechniqueChargeC2S").getDeclaredMethod("validLockTarget", ServerPlayer.class, stats, int.class);
                 validLock.setAccessible(true);
             } catch (Throwable t) { validLock = null; }
+            try {                                                                   // (a strike's cooldown key: the client reads it too, for the menus)
+                strikeCdKey = Class.forName("com.dragonminez.server.events.players.combat.StrikeAttackHandler").getDeclaredMethod("getTechniqueCooldownKey", String.class);
+                strikeCdKey.setAccessible(true);
+            } catch (Throwable ignored) { strikeCdKey = null; }
             try {
                 Class<?> sh = Class.forName("com.dragonminez.server.events.players.combat.StrikeAttackHandler");
                 requestStrike = sh.getMethod("requestStrike", ServerPlayer.class, int.class);
-                try { strikeCdKey = sh.getDeclaredMethod("getTechniqueCooldownKey", String.class); strikeCdKey.setAccessible(true); } catch (Throwable ignored) {}
                 evasionCast = Class.forName("com.dragonminez.server.events.players.combat.EvasionAttackHandler").getMethod("cast", ServerPlayer.class, String.class, int.class);
                 markDirty = Class.forName("com.dragonminez.common.network.StatsDeltaSync").getMethod("markDirty", ServerPlayer.class, String[].class);
                 castEvent = Class.forName("com.dragonminez.common.events.DMZEvent$KiAttackCastEvent").getConstructor(Player.class, stats, kiData);
@@ -324,6 +327,18 @@ public final class DbSkills {
 
     private static void dirty(ServerPlayer p) {
         try { if (markDirty != null) markDirty.invoke(null, p, (Object) new String[]{"Techniques"}); } catch (Throwable ignored) {}
+    }
+
+    /** A technique's full cooldown (ticks): DragonMineZ's own number for it, as its menu shows (0 if unknown). */
+    public static int cooldownTicks(Player p, String id) {
+        Object s = stats(p);
+        if (s == null || id == null) return 0;
+        try {
+            Object t = ((Map<?, ?>) unlocked.invoke(getTechniques.invoke(s))).get(id);
+            if (t == null) return 0;
+            try { return (Integer) t.getClass().getMethod("getActualCooldown").invoke(t); }
+            catch (NoSuchMethodException e) { return (Integer) t.getClass().getMethod("getCooldown").invoke(t); }
+        } catch (Throwable e) { return 0; }
     }
 
     /** The cooldown left on a technique (ticks), from the player's DragonMineZ data (the client's copy works too). */

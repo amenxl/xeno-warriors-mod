@@ -84,7 +84,8 @@
     "compat.EpicFightGunGuardMixin",
     "GuiTextRecordMixin",
     "KeenNoseMixin",
-    "compat.EpicFightDmzGunUseMixin"
+    "compat.EpicFightDmzGunUseMixin",
+    "compat.DragonMineZSkillMenuCooldownMixin"
   ],
   "injectors": {
     "defaultRequire": 1

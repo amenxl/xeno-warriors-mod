@@ -38,6 +38,8 @@ final class PackDownTests {
         pirateRaid(mc, l);
         farmAnimals(mc, l);
         royals(mc, l);
+        splitHelp(mc, l);
+        dbCooldowns(mc, l);
     }
 
     static void buildMain(Minecraft mc, List<Step> l) {
@@ -1452,5 +1454,43 @@ final class PackDownTests {
             com.xenowarriors.client.story.StoryClient.state.putBoolean("s2done", false);
         }, 2));
         l.add(new Step(null, () -> mc.setScreen(null), 5));
+    }
+
+    /** Split fights: your bots are shared out (some stay with you), and if the other side clears its foes first the bars open so they can help you. */
+    static void splitHelp(Minecraft mc, List<Step> l) {
+        final int[] sp = new int[1];
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            for (CharacterType t : new CharacterType[]{CharacterType.MAX, CharacterType.SAM, CharacterType.KYRIE}) com.xenowarriors.bot.PartyBots.spawn(p, t, new net.minecraft.nbt.CompoundTag());
+            sp[0] = com.xenowarriors.story.StoryRun.splitBarsOpened;
+            com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 3);
+        }); }, 80));
+        l.add(new Step("down_split_help", () -> PackTests.server(p -> {
+            int bots = 0, withYou = 0;
+            var roomB = com.xenowarriors.story.StoryRun.roomBForTest(p);
+            for (var b : com.xenowarriors.bot.PartyBots.bots(p)) if (b.isAlive() && !b.downed()) { bots++; if (!roomB.contains(b.getUUID())) withYou++; }
+            PackTests.check("story split: the bots are shared out - some stay on your side", com.xenowarriors.story.StoryRun.splitForTest(p) && bots >= 2 && withYou >= 1 && withYou < bots,
+                    "bots " + bots + " with you " + withYou + " other room " + roomB.size());
+            com.xenowarriors.story.StoryRun.killRoomForTest(p, 1);
+        }), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("story split: the other side cleared first - the bars open so they can help you", com.xenowarriors.story.StoryRun.splitBarsOpened > sp[0], "opened " + (com.xenowarriors.story.StoryRun.splitBarsOpened - sp[0]) + " " + com.xenowarriors.story.StoryRun.stepForTest(p));
+            com.xenowarriors.story.StoryRun.quit(p, null);
+            for (var b : com.xenowarriors.bot.PartyBots.bots(p)) b.discard();
+            PackTests.clear(p);
+        }), 10));
+    }
+
+    /** Dragon Ball techniques in the skills menu show their cooldown (and what's left of it). */
+    static void dbCooldowns(Minecraft mc, List<Step> l) {
+        if (!net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")) return;
+        l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.compat.DbSkills.learnForTest(p, "kamehameha"); com.xenowarriors.compat.DbSkills.learnForTest(p, "kaioken_attack"); }), 30));
+        l.add(new Step(null, () -> {
+            int ki = com.xenowarriors.compat.DbSkills.cooldownTicks(mc.player, "kamehameha"), st = com.xenowarriors.compat.DbSkills.cooldownTicks(mc.player, "kaioken_attack");
+            PackTests.check("dragon ball techniques: the skills menu knows their cooldowns (ki attack and strike)", ki > 0 && st > 0, "kamehameha " + ki + " kaioken attack " + st);
+            var cs = new com.xenowarriors.client.menu.CharacterCustomScreen(null); mc.setScreen(cs); cs.testTab(1);
+        }, 20));
+        l.add(new Step("down_db_cooldowns", () -> mc.setScreen(null), 5));
     }
 }
