@@ -131,7 +131,7 @@ public final class Toggles {
         };
     }
 
-    public static final float RL_COOLDOWN = 0.8F;
+    public static final float RL_COOLDOWN = 0.5F;   // (the middle click skill: half its usual cooldown - was 80%)
     private static final String ROOT = "xw_toggles", RL = "xw_rl_skill";
 
     /** This player's entries (by who they're playing), and the APL abilities they've bought for that character. */
