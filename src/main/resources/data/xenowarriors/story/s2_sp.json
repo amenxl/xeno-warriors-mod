@@ -62,15 +62,20 @@
           "lines": [
             {
               "s": "kyle",
-              "t": "Sintrie. And you brought a Skylander. (He has karma now...)"
+              "t": "Sintrie. And you brought a Skylander. (He has karma now...)",
+              "anim": "point",
+              "shot": "wide"
             },
             {
               "s": "sam",
-              "t": "At least WE aren't turning people into demons!"
+              "t": "At least WE aren't turning people into demons!",
+              "anim": "angry"
             },
             {
               "s": "max",
-              "t": "(...Sam.) He means it like a title."
+              "t": "(...Sam.) He means it like a title.",
+              "anim": "think",
+              "shot": "low"
             },
             {
               "s": "you",
@@ -81,7 +86,9 @@
                   "reply": [
                     {
                       "s": "kyle",
-                      "t": "How's my Kyle Phone working? Everyone who tells you their real name... is mine."
+                      "t": "How's my Kyle Phone working? Everyone who tells you their real name... is mine.",
+                      "anim": "laugh",
+                      "shot": "over"
                     }
                   ]
                 },
@@ -92,11 +99,13 @@
                     {
                       "s": "hannah",
                       "n": "Gov Girl",
-                      "t": "Your 'captain' got his butt handed to him."
+                      "t": "Your 'captain' got his butt handed to him.",
+                      "anim": "cross"
                     },
                     {
                       "s": "sam",
-                      "t": "Say that again!"
+                      "t": "Say that again!",
+                      "anim": "angry"
                     }
                   ]
                 }
@@ -104,9 +113,12 @@
             },
             {
               "s": "max",
-              "t": "Sintrie... that was my name. I won't forget it again."
+              "t": "Sintrie... that was my name. I won't forget it again.",
+              "anim": "cross",
+              "shot": "low"
             }
-          ]
+          ],
+          "cine": true
         }
       ],
       "reward": {

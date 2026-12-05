@@ -1311,15 +1311,24 @@ final class StoryPlaces2 {
             if (side) for (int y = 1; y <= h; y++) set(l, c.offset(x, y, z), Math.floorMod(x + z, 6) == 0 ? b(Blocks.LIGHT_BLUE_TERRACOTTA) : panel);
         }
         fill(l, c, -1, 1, zf, 1, 3, zf, b(Blocks.AIR));
-        // the big screen
+        // the big screen (as in the show: dark glass, a cyan gauge, a half-full bar, the temperature box at the corner)
+        fill(l, c, -13, 3, zb + 1, -1, 8, zb + 1, b(Blocks.LIGHT_GRAY_CONCRETE));             // (its white frame)
         fill(l, c, -12, 4, zb + 1, -2, 7, zb + 1, b(Blocks.BLACK_STAINED_GLASS));
-        for (int[] p : new int[][]{{-10, 6}, {-9, 5}, {-6, 6}, {-5, 6}, {-4, 5}, {-7, 4}, {-6, 4}, {-5, 4}}) set(l, c.offset(p[0], p[1], zb), b(Blocks.CYAN_CONCRETE));
-        fill(l, c, -12, 3, zb + 1, -2, 3, zb + 1, b(Blocks.IRON_BLOCK));
+        for (int[] p : new int[][]{{-5, 7}, {-4, 7}, {-6, 6}, {-3, 6}, {-6, 5}, {-3, 5}, {-4, 4}}) set(l, c.offset(p[0], p[1], zb + 1), b(Blocks.CYAN_STAINED_GLASS));   // the gauge
+        for (int x = -11; x <= -7; x++) set(l, c.offset(x, 5, zb + 1), b(x <= -9 ? Blocks.LIGHT_BLUE_STAINED_GLASS : Blocks.GRAY_STAINED_GLASS));                 // the bar, half full
+        set(l, c.offset(-2, 7, zb + 1), b(Blocks.LIGHT_BLUE_STAINED_GLASS));                                                                   // (-80°C)
+        fill(l, c, -12, 3, zb + 1, -2, 3, zb + 1, b(Blocks.WHITE_CONCRETE));
+        // cyan light strips along the walls, low and high
+        for (int x = x0 + 1; x < x1; x++) { set(l, c.offset(x, 1, zb + 1), b(Blocks.LIGHT_BLUE_CONCRETE)); set(l, c.offset(x, h, zb + 1), b(Blocks.LIGHT_BLUE_CONCRETE)); }
+        for (int z = zb + 2; z < zf; z++) for (int s2 : new int[]{x0 + 1, x1 - 1}) set(l, c.offset(s2, 1, z), b(Blocks.LIGHT_BLUE_CONCRETE));
         // the desk, test tubes, the microscope, the chair, the computer stand
         fill(l, c, -12, 1, -8, -3, 1, -7, white);
         fill(l, c, -12, 2, -8, -3, 2, -8, slab(Blocks.SMOOTH_QUARTZ_SLAB, false));
+        for (int x = -11; x <= -4; x++) set(l, c.offset(x, 1, -7), b(x % 2 == 0 ? Blocks.LIGHT_BLUE_CONCRETE : Blocks.WHITE_CONCRETE));   // (the desk's glowing front edge)
+        for (int x = -11; x <= -9; x++) set(l, c.offset(x, 3, -8), Blocks.CYAN_STAINED_GLASS_PANE.defaultBlockState());   // (the rack of test tubes)
+        set(l, c.offset(-6, 1, -5), stair(Blocks.QUARTZ_STAIRS, Direction.NORTH, false));                                       // (the chair, turned to the room)
         set(l, c.offset(-8, 2, -7), b(Blocks.BREWING_STAND)); set(l, c.offset(-5, 2, -7), b(Blocks.END_ROD));
-        set(l, c.offset(-6, 1, -5), stair(Blocks.QUARTZ_STAIRS, Direction.SOUTH, false));
+
         fill(l, c, -16, 1, zb + 2, -15, 2, zb + 2, white); set(l, c.offset(-16, 3, zb + 2), b(Blocks.CYAN_STAINED_GLASS));
         // the cold store and the sample drawers
         fill(l, c, 0, 1, zb + 1, 1, 5, zb + 1, white);
