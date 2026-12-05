@@ -47,6 +47,10 @@ public final class ModItems {
     public static final RegistryObject<Item> KARMA_CORE = ITEMS.register("karma_core", () -> new KarmaCoreItem(new Item.Properties()));
     /** Holds the gun mod's rounds (AmmoBeltItem): worn as pants or carried. */
     public static final RegistryObject<Item> AMMO_BELT = ITEMS.register("ammo_belt", () -> new AmmoBeltItem(new Item.Properties()));
+    /** The Ammo Belt's tiers (BeltUpgradeRecipe): 100,000 rounds; 500,000 with real armor; 9,000,000 with armor better than diamond. */
+    public static final RegistryObject<Item> HEAVY_AMMO_BELT = ITEMS.register("heavy_ammo_belt", () -> new AmmoBeltItem(AmmoBeltItem.Tier.HEAVY, new Item.Properties()));
+    public static final RegistryObject<Item> ARMORED_AMMO_BELT = ITEMS.register("armored_ammo_belt", () -> new AmmoBeltItem(AmmoBeltItem.Tier.ARMORED, new Item.Properties()));
+    public static final RegistryObject<Item> SKY_AMMO_BELT = ITEMS.register("sky_ammo_belt", () -> new AmmoBeltItem(AmmoBeltItem.Tier.SKY, new Item.Properties()));
     /** A character's armor for your own characters (bond gifts - you.CharacterGear). */
     public static final RegistryObject<Item> CHAR_HELMET = ITEMS.register("character_helmet",
             () -> new com.xenowarriors.you.CharacterGear.CharacterArmorItem(net.minecraft.world.item.ArmorItem.Type.HELMET, new Item.Properties()));

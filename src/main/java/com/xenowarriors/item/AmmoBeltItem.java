@@ -40,21 +40,56 @@ import java.util.List;
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class AmmoBeltItem extends ArmorItem {
+    /** The first belt's capacity (each tier holds more - see {@link Tier}). */
     public static final int CAPACITY = 10000;
 
-    /** Leather-like protection; no durability at all (never damaged, never breaks). */
-    public static final ArmorMaterial BELT = new ArmorMaterial() {
-        @Override public int getDurabilityForType(Type type) { return 0; }
-        @Override public int getDefenseForType(Type type) { return 2; }
-        @Override public int getEnchantmentValue() { return 10; }
-        @Override public SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_LEATHER; }
-        @Override public Ingredient getRepairIngredient() { return Ingredient.EMPTY; }
-        @Override public String getName() { return "xenowarriors:ammo_belt"; }
-        @Override public float getToughness() { return 0F; }
-        @Override public float getKnockbackResistance() { return 0F; }
-    };
+    /**
+     * The belts, each upgraded from the one before (BeltUpgradeRecipe - the rounds inside come along):
+     * Ammo Belt 10,000 rounds; Heavy 100,000; Armored 500,000 with real armor; the Sky Ammo Belt 9,000,000 with armor
+     * as good as diamond pants and more.
+     */
+    public enum Tier {
+        BASIC("ammo_belt", "Ammo Belt", 10_000, 2, 0F, 0F, net.minecraft.world.item.Rarity.COMMON),
+        HEAVY("heavy_ammo_belt", "Heavy Ammo Belt", 100_000, 4, 0F, 0F, net.minecraft.world.item.Rarity.UNCOMMON),
+        ARMORED("armored_ammo_belt", "Armored Ammo Belt", 500_000, 7, 2F, 0.05F, net.minecraft.world.item.Rarity.RARE),
+        SKY("sky_ammo_belt", "Sky Ammo Belt", 9_000_000, 8, 3F, 0.1F, net.minecraft.world.item.Rarity.EPIC);
+        public final String id, title;
+        public final int capacity, defense;
+        public final float toughness, knockback;
+        public final net.minecraft.world.item.Rarity rarity;
+        public final ArmorMaterial material;
+        Tier(String id, String title, int capacity, int defense, float toughness, float knockback, net.minecraft.world.item.Rarity rarity) {
+            this.id = id; this.title = title; this.capacity = capacity; this.defense = defense; this.toughness = toughness; this.knockback = knockback; this.rarity = rarity;
+            this.material = new ArmorMaterial() {                              // (no durability at all: never damaged, never breaks)
+                @Override public int getDurabilityForType(Type type) { return 0; }
+                @Override public int getDefenseForType(Type type) { return defense; }
+                @Override public int getEnchantmentValue() { return 10; }
+                @Override public SoundEvent getEquipSound() { return defense >= 7 ? SoundEvents.ARMOR_EQUIP_NETHERITE : defense >= 4 ? SoundEvents.ARMOR_EQUIP_IRON : SoundEvents.ARMOR_EQUIP_LEATHER; }
+                @Override public Ingredient getRepairIngredient() { return Ingredient.EMPTY; }
+                @Override public String getName() { return "xenowarriors:" + id; }
+                @Override public float getToughness() { return toughness; }
+                @Override public float getKnockbackResistance() { return knockback; }
+            };
+        }
+        public Tier next() { return ordinal() + 1 < values().length ? values()[ordinal() + 1] : null; }
+    }
 
-    public AmmoBeltItem(Properties props) { super(BELT, Type.LEGGINGS, props.stacksTo(1).fireResistant()); }
+    /** (Old name) the first belt's material. */
+    public static final ArmorMaterial BELT = Tier.BASIC.material;
+
+    private final Tier tier;
+
+    public AmmoBeltItem(Properties props) { this(Tier.BASIC, props); }
+
+    public AmmoBeltItem(Tier tier, Properties props) {
+        super(tier.material, Type.LEGGINGS, props.stacksTo(1).fireResistant().rarity(tier.rarity));
+        this.tier = tier;
+    }
+
+    public Tier tier() { return tier; }
+
+    /** How many rounds this belt holds. */
+    public static int capacity(ItemStack belt) { return belt.getItem() instanceof AmmoBeltItem a ? a.tier.capacity : CAPACITY; }
 
     @Override public boolean isDamageable(ItemStack stack) { return false; }
     @Override public <T extends net.minecraft.world.entity.LivingEntity> int damageItem(ItemStack stack, int amount, T entity, java.util.function.Consumer<T> onBroken) { return 0; }
@@ -112,7 +147,7 @@ public class AmmoBeltItem extends ArmorItem {
     /** Puts up to all of {@code s} in (shrinks it by what went in); returns how many went in. */
     public static int insert(ItemStack belt, ItemStack s) {
         if (!isAmmo(s)) return 0;
-        int room = CAPACITY - total(belt), n = Math.min(room, s.getCount());
+        int room = capacity(belt) - total(belt), n = Math.min(room, s.getCount());
         if (n <= 0) return 0;
         ListTag l = list(belt);
         CompoundTag found = null;
@@ -256,9 +291,9 @@ public class AmmoBeltItem extends ArmorItem {
             for (ItemStack s : p.getInventory().items) if (isAmmo(s)) in += insert(belt, s);
             for (ItemStack s : p.getInventory().offhand) if (isAmmo(s)) in += insert(belt, s);
             if (in > 0) {
-                p.displayClientMessage(Component.literal("Ammo Belt: +" + in + " rounds (" + total(belt) + "/" + CAPACITY + ")").withStyle(ChatFormatting.GOLD), true);
+                p.displayClientMessage(Component.literal(tier.title + ": +" + in + " rounds (" + String.format("%,d", total(belt)) + "/" + String.format("%,d", capacity(belt)) + ")").withStyle(ChatFormatting.GOLD), true);
                 level.playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN, SoundSource.PLAYERS, 0.6F, 1.3F);
-            } else p.displayClientMessage(Component.literal(total(belt) >= CAPACITY ? "The Ammo Belt is full" : "No loose rounds to put in").withStyle(ChatFormatting.GRAY), true);
+            } else p.displayClientMessage(Component.literal(total(belt) >= capacity(belt) ? "The " + tier.title + " is full" : "No loose rounds to put in").withStyle(ChatFormatting.GRAY), true);
             return InteractionResultHolder.consume(belt);
         }
         // sneak: take a stack out (each time the next kind)
@@ -278,11 +313,11 @@ public class AmmoBeltItem extends ArmorItem {
         return InteractionResultHolder.consume(belt);
     }
 
-    @Override public boolean isFoil(ItemStack stack) { return false; }
+    @Override public boolean isFoil(ItemStack stack) { return tier == Tier.SKY; }
 
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tip, TooltipFlag flag) {
-        tip.add(Component.literal("Rounds: " + total(stack) + " / " + CAPACITY).withStyle(ChatFormatting.GOLD));
+        tip.add(Component.literal("Rounds: " + String.format("%,d", total(stack)) + " / " + String.format("%,d", capacity(stack))).withStyle(ChatFormatting.GOLD));
         var c = contents(stack);
         int shown = 0;
         for (var en : c) {
@@ -293,5 +328,8 @@ public class AmmoBeltItem extends ArmorItem {
         tip.add(Component.literal("Holding a gun keeps a magazine of its rounds in your bag").withStyle(ChatFormatting.DARK_AQUA));
         tip.add(Component.literal("Right-click: put rounds in - Sneak + right-click: take some out").withStyle(ChatFormatting.DARK_GRAY));
         tip.add(Component.literal("Never breaks").withStyle(ChatFormatting.DARK_GRAY));
+        Tier nx = tier.next();
+        if (nx != null) tip.add(Component.literal("Upgrade to the " + nx.title + " (" + String.format("%,d", nx.capacity) + " rounds): this belt in the middle of a crafting table, "
+                + BeltUpgradeRecipe.needs(nx) + " - the rounds come along").withStyle(ChatFormatting.DARK_PURPLE));
     }
 }

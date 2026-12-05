@@ -33,6 +33,7 @@ final class PackDownTests {
         tamagami(mc, l);
         karmaCore(mc, l);
         sitPose(mc, l);
+        beltTiers(mc, l);
     }
 
     static void buildMain(Minecraft mc, List<Step> l) {
@@ -1265,5 +1266,35 @@ final class PackDownTests {
         l.add(new Step("down_sit", () -> PackTests.check("story: people can sit (posed sitting)", sb[0] != null && mc.level != null && mc.level.getEntity(sb[0].getId()) instanceof net.minecraft.world.entity.LivingEntity ce
                 && com.xenowarriors.client.EntityPoses.state(ce, com.xenowarriors.anim.Poses.SIT, 0F) != null, ""), 2));
         l.add(new Step(null, () -> PackTests.server(p -> { if (sb[0] != null) sb[0].discard(); }), 5));
+    }
+
+    /** Ammo Belt tiers: upgraded in a crafting grid (the rounds come along), more rounds and better armor each time. */
+    static void beltTiers(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var b = new ItemStack(com.xenowarriors.item.ModItems.AMMO_BELT.get());
+            b.getOrCreateTag().putString("xw_test_mark", "kept");
+            var grid = new net.minecraft.world.inventory.TransientCraftingContainer(new net.minecraft.world.inventory.AbstractContainerMenu(null, -1) {
+                @Override public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player pl, int i) { return ItemStack.EMPTY; }
+                @Override public boolean stillValid(net.minecraft.world.entity.player.Player pl) { return true; }
+            }, 3, 3);
+            java.util.function.BiConsumer<net.minecraft.world.item.Item, net.minecraft.world.item.Item> fill = (side, corner) -> {
+                for (int i : new int[]{1, 3, 5, 7}) grid.setItem(i, new ItemStack(side));
+                for (int i : new int[]{0, 2, 6, 8}) grid.setItem(i, new ItemStack(corner));
+            };
+            var r = new com.xenowarriors.item.BeltUpgradeRecipe(new net.minecraft.resources.ResourceLocation("xenowarriors", "t"), net.minecraft.world.item.crafting.CraftingBookCategory.EQUIPMENT);
+            grid.setItem(4, b); fill.accept(net.minecraft.world.item.Items.IRON_INGOT, net.minecraft.world.item.Items.LEATHER);
+            ItemStack heavy = r.matches(grid, p.level()) ? r.assemble(grid, p.level().registryAccess()) : ItemStack.EMPTY;
+            grid.setItem(4, heavy); fill.accept(net.minecraft.world.item.Items.DIAMOND, net.minecraft.world.item.Items.IRON_BLOCK);
+            ItemStack armored = r.matches(grid, p.level()) ? r.assemble(grid, p.level().registryAccess()) : ItemStack.EMPTY;
+            grid.setItem(4, armored); fill.accept(net.minecraft.world.item.Items.NETHERITE_INGOT, com.xenowarriors.item.ModItems.SKY_CRYSTAL.get());
+            ItemStack sky = r.matches(grid, p.level()) ? r.assemble(grid, p.level().registryAccess()) : ItemStack.EMPTY;
+            grid.setItem(4, sky);
+            boolean noMore = !r.matches(grid, p.level());
+            int c0 = com.xenowarriors.item.AmmoBeltItem.capacity(b), c1 = com.xenowarriors.item.AmmoBeltItem.capacity(heavy), c2 = com.xenowarriors.item.AmmoBeltItem.capacity(armored), c3 = com.xenowarriors.item.AmmoBeltItem.capacity(sky);
+            int d2 = armored.getItem() instanceof net.minecraft.world.item.ArmorItem a2 ? a2.getDefense() : 0, d3 = sky.getItem() instanceof net.minecraft.world.item.ArmorItem a3 ? a3.getDefense() : 0;
+            PackTests.check("ammo belt tiers: upgraded in a crafting grid (contents kept), 10k/100k/500k/9M rounds, armored ones protect more", sky.is(com.xenowarriors.item.ModItems.SKY_AMMO_BELT.get())
+                    && "kept".equals(sky.getOrCreateTag().getString("xw_test_mark")) && noMore && c0 == 10000 && c1 == 100000 && c2 == 500000 && c3 == 9000000 && d2 >= 7 && d3 >= 8,
+                    "caps " + c0 + "/" + c1 + "/" + c2 + "/" + c3 + " armor " + d2 + "/" + d3 + " sky " + sky + " noMore " + noMore);
+        }), 5));
     }
 }
