@@ -8,7 +8,8 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Soulslike Universe (slu): its knights (Knight, Dark / Elite / Hollow / Noble / Mad... Knight) came in crowds
+ * Soulslike Universe (slu): every mob of it now (it was just the knights - the user: "all the mobs in that mod", still way
+ * too many - make them rare). Its knights (Knight, Dark / Elite / Hollow / Noble / Mad... Knight) came in crowds
  * (the user's report). It adds them to every biome of every dimension, so where few other mobs spawn (the Nether, the
  * End, other mods' dimensions, the Recarnet) they filled the place. Natural and chunk-generation spawns of them are
  * cut to about one in fifty in the Overworld, one in a hundred in other dimensions and one in a hundred and fifty
@@ -16,17 +17,19 @@ import net.minecraftforge.registries.ForgeRegistries;
  * commands and their own structures' summons are left alone.
  * In the dark (low light, or under a roof / an overhang - like the shade under Kami's Lookout, where they kept
  * gathering) only a tenth of that is kept, and just one near another.
+ * Now (0.314): all its mobs, a quarter of the old share (1 in 200 in the Overworld, 1 in 350 elsewhere, 1 in 500 in the
+ * Recarnet), and only one of them within 64 blocks.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SluSpawns {
     /** The share of their natural spawns that still happen: the Overworld (was 1 in 8, then 1 in 25: the user - still a lot). */
-    public static final float KEEP = 0.02F;
+    public static final float KEEP = 0.005F;
     /** Other dimensions (the Nether, the End, other mods'): they had little else spawning there. */
-    public static final float KEEP_OTHER = 0.01F;
+    public static final float KEEP_OTHER = 0.003F;
     /** In the Recarnet (few other mobs there, so they filled it). */
-    public static final float KEEP_RECARNET = 0.007F;
+    public static final float KEEP_RECARNET = 0.002F;
     /** No more than this many near each other (48 blocks); one in other dimensions and the Recarnet. */
-    public static final int NEAR = 2, RECARNET_NEAR = 1;
+    public static final int NEAR = 1, RECARNET_NEAR = 1;
 
     /** In the dark (light 7 or less, or no sky above): this share of the above is kept. */
     public static final float DARK = 0.1F;
@@ -38,9 +41,10 @@ public final class SluSpawns {
         return l.getMaxLocalRawBrightness(pos) <= 7 || !l.canSeeSky(pos);
     }
 
-    public static boolean knight(net.minecraft.world.entity.EntityType<?> t) {
+    /** Any of the mod's mobs (knights, bosses, the rest). */
+    public static boolean slu(net.minecraft.world.entity.EntityType<?> t) {
         var id = ForgeRegistries.ENTITY_TYPES.getKey(t);
-        return id != null && id.getNamespace().equals("slu") && id.getPath().contains("knight") && !id.getPath().startsWith("boss_");
+        return id != null && id.getNamespace().equals("slu");
     }
 
     /** (Tests) the share kept in this dimension. */
@@ -53,13 +57,13 @@ public final class SluSpawns {
     public static void onSpawn(MobSpawnEvent.FinalizeSpawn event) {
         MobSpawnType why = event.getSpawnType();
         if (why != MobSpawnType.NATURAL && why != MobSpawnType.CHUNK_GENERATION) return;
-        if (!knight(event.getEntity().getType())) return;
+        if (!slu(event.getEntity().getType())) return;
         var e = event.getEntity();
         var dim = e.level().dimension();
         boolean dark = dark(event.getLevel(), e.blockPosition());
         if (e.getRandom().nextFloat() >= keep(dim) * (dark ? DARK : 1F)) { event.setSpawnCancelled(true); return; }
         int near = dim == net.minecraft.world.level.Level.OVERWORLD && !dark ? NEAR : RECARNET_NEAR;
-        if (event.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, e.getBoundingBox().inflate(48), m -> knight(m.getType())).size() >= near)
+        if (event.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, e.getBoundingBox().inflate(64), m -> slu(m.getType())).size() >= near)
             event.setSpawnCancelled(true);
     }
 }
