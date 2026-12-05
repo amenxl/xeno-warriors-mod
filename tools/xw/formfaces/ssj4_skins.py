@@ -53,6 +53,6 @@ def make(who, wrap, look=None):
 # their normal look and every outfit (the outfit keys in CharacterType)
 for look in (None, 'origins1', 'origins2', 's3'):
     make('rhalix', False, look)
-for look in (None, 'origins1', 'origins2', 's3', 's3b'):
+for look in (None, 'origins1', 'origins2', 's3', 's3b', 'school'):
     make('mikiko', False, look)
 print('ok')

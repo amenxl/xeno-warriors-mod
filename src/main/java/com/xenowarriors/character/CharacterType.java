@@ -87,7 +87,7 @@ public enum CharacterType {
     /** Outfits: display names and texture/model suffixes ("" = the normal look). */
     public String[] outfitNames() {
         return switch (this) {
-            case MIKIKO -> new String[]{"Recarnet 1", "Origins 1", "Origins 2", "Recarnet Season 3", "Recarnet Season 3 (Variant 2)"};
+            case MIKIKO -> new String[]{"Recarnet 1", "Origins 1", "Origins 2", "Recarnet Season 3", "Recarnet Season 3 (Variant 2)", "School Uniform"};
             case RHALIX -> new String[]{"Recarnet 1", "Origins 1", "Origins 2", "Recarnet Season 3"};
             case YURI -> new String[]{"Default", "C1 PJs"};
             case ULTIMA -> new String[]{"Default", "Aniri (Flashback)"};
@@ -97,6 +97,7 @@ public enum CharacterType {
             case AVA, PERSEPHONE -> new String[]{"Sky Rebellion", "Casual"};
             case CHASE -> new String[]{"Keeper", "Navy Cap"};
             case FOX_GIRL -> new String[]{"Kitsune", "Sakura"};
+            case ZANE -> new String[]{"Default", "School Uniform"};
             default -> new String[]{"Default"};
         };
     }
@@ -113,7 +114,7 @@ public enum CharacterType {
 
     public String[] outfitKeys() {
         return switch (this) {
-            case MIKIKO -> new String[]{"", "origins1", "origins2", "s3", "s3b"};
+            case MIKIKO -> new String[]{"", "origins1", "origins2", "s3", "s3b", "school"};   // (school: the Elementalist School)
             case RHALIX -> new String[]{"", "origins1", "origins2", "s3"};
             case YURI -> new String[]{"", "c1pjs"};
             case ULTIMA -> new String[]{"", "aniri"};                            // (Aniri Tenjo, before the Government made him Ultima: the flashbacks)
@@ -122,7 +123,8 @@ public enum CharacterType {
             case MAX, SAM -> new String[]{"", "royal", "s3"};
             case AVA, PERSEPHONE -> new String[]{"", "casual", "demon"};
             case CHASE -> new String[]{"", "cap"};
-            case FOX_GIRL -> new String[]{"", "sakura"};                    // ("demon": Demon Form's look - not picked as an outfit, see formOutfit)
+            case FOX_GIRL -> new String[]{"", "sakura"};
+            case ZANE -> new String[]{"", "school"};                    // ("demon": Demon Form's look - not picked as an outfit, see formOutfit)
             default -> new String[]{""};
         };
     }

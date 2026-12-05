@@ -16,7 +16,7 @@ def grow(path, paste=None):
     if paste is not None: big.paste(paste.crop((0, 256, 512, 512)), (0, 256))
     big.save(path)
 
-for name in ['mikiko_foxking', 'mikiko_origins1_foxking', 'mikiko_origins2_foxking', 'mikiko_s3_foxking', 'mikiko_s3b_foxking']:
+for name in ['mikiko_foxking', 'mikiko_origins1_foxking', 'mikiko_origins2_foxking', 'mikiko_s3_foxking', 'mikiko_s3b_foxking', 'mikiko_school_foxking']:
     jp = RES + f'models/detail/{name}.json'
     src = json.load(open(jp))
     if src['texture_size'] == 512: print('already', name); continue

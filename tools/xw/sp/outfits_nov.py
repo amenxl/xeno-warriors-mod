@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import sp_chars as S
 RES = '/home/claude/xeno-warriors-mod/src/main/resources/assets/xenowarriors/'
 CH = RES + 'textures/entity/character/'
-KEYS = ['chase_cap', 'ava_casual', 'persephone_casual']
+KEYS = sys.argv[1:2] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else ['chase_cap', 'ava_casual', 'persephone_casual']
 for key in KEYS:
     mj, fit, atlas, skin = S.export(key, RES + f'models/detail/{key}.json')
     skin.save(CH + f'{key}.png'); atlas.save(CH + f'{key}_details.png')

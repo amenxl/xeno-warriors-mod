@@ -875,13 +875,13 @@ public final class StoryRun {
             Map.entry("examiner", "Examiner 3062"), Map.entry("council", "Royal Council"), Map.entry("koixea", "Queen Koixea"), Map.entry("sainea", "Queen Sainea"),
             Map.entry("barry", "Barry"), Map.entry("seedling", "Seedling King"), Map.entry("tree_demon", "Tree Demon"), Map.entry("old_fox_king", "The Old Fox King"),
             Map.entry("maddie", "Maddie"), Map.entry("skylander_guy", "Skylander"), Map.entry("xylan", "Xylan the Warlord"),
-            Map.entry("dark_mikiko", "Corrupted Mikiko"));
+            Map.entry("dark_mikiko", "Corrupted Mikiko"), Map.entry("teacher", "Teacher"));
     /** Their looks (one of NpcLooks's, or their own from the user's pictures - tools/xw/npcs/npcs.py and story_people.py). */
     static final Map<String, String> PEOPLE_LOOK = Map.ofEntries(Map.entry("hannah", "soldier"), Map.entry("mimicry", "mimicry"), Map.entry("minta", "minta"),
             Map.entry("gracie", "redhair"), Map.entry("euphoria", "girl"), Map.entry("examiner", "briefcase"), Map.entry("council", "briefcase"),
             Map.entry("koixea", "woman"), Map.entry("sainea", "sainea"), Map.entry("barry", "spiky"), Map.entry("seedling", "seedling"), Map.entry("tree_demon", "spiky"),
             Map.entry("old_fox_king", "old_fox_king"), Map.entry("maddie", "maddie"), Map.entry("skylander_guy", "messy"),
-            Map.entry("xylan", "xylan"), Map.entry("dark_mikiko", "dark_mikiko"));
+            Map.entry("xylan", "xylan"), Map.entry("dark_mikiko", "dark_mikiko"), Map.entry("teacher", "teacher"));
 
     static String bodyOf(String token) { int i = token.indexOf(':'); return i < 0 ? token : token.substring(0, i); }
     static String soulOf(String token) { int i = token.indexOf(':'); return i < 0 ? token : token.substring(i + 1); }
@@ -903,6 +903,10 @@ public final class StoryRun {
 
     /** In the flashbacks, people as they were then (Ultima as Aniri). */
     private static void pastLook(PartyBotEntity b, Run r, String token) {
+        if ("school".equals(r.place) && (bodyOf(token).equals("mikiko") || bodyOf(token).equals("zane"))) {   // (at the Elementalist School: their school uniforms)
+            int k = java.util.Arrays.asList(CharacterType.byId(bodyOf(token)).outfitKeys()).indexOf("school");
+            if (k > 0) b.setOutfit(k);
+        }
         if (!"past".equals(r.path) || r.mission == null) return;
         if (bodyOf(token).equals("ultima") && ANIRI_MISSIONS.contains(r.mission.id())) {
             int k = java.util.Arrays.asList(CharacterType.ULTIMA.outfitKeys()).indexOf("aniri");
@@ -971,6 +975,7 @@ public final class StoryRun {
                 h.setYRot(0F); h.setYHeadRot(0F); h.yBodyRot = 0F;
                 h.setNoAi(true); h.setInvulnerable(true); h.setPersistenceRequired();
                 h.addTag(NPC_TAG);
+                if (key.equals("teacher")) h.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK));   // (his book)
                 if (key.equals("sainea")) h.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.SAINEA_PARASOL.get()));   // (her parasol: her weapon, in her hand)
                 h.getPersistentData().putString("xw_story_char", c);
                 h.getPersistentData().putString("xw_story_run", r.host.toString());

@@ -322,11 +322,80 @@ def s3_fit(tied):
         f.add('body', [-1.6, 6.8, -3.15], [-0.15, 10.6, -2.65], P['BL'], allf(cuff), group=('coat_front_l', [-0.9, 10.6, -2.9]))
     return f
 
+# ======================================================================= SCHOOL (the Elementalist School: the user's picture)
+# a black short-sleeve top with a red stand-up collar and red layered short sleeves, a black wrap panel across the front with
+# a red triangle and a red sash running down from his left shoulder, a red belt; black rolled capris with red cuff bands,
+# bare calves; red shoes with black criss-cross laces and black soles
+SC = dict(BL='#1a1a1d', BLL='#2a2a2e', BLD='#101012', RD='#d8141a', RDD='#a01016', RDL='#ee3030')
+
+def school_skin(part, face_, x, y, W, H, outer):
+    P = SC
+    if part == 'body':
+        if face_ == 'top': return SK if 3 <= x <= 4 and y >= 1 else P['RD']
+        if face_ == 'bottom': return P['BL']
+        if y == 10: return P['RD']                                          # the belt
+        if y == 11: return P['BLD']
+        if face_ == 'front':
+            if y == 0 and 3 <= x <= 4: return P['RD']                       # the collar
+            if x in (0, 7) and y <= 2: return P['RD']                       # red shoulders
+            if (x + y) in (6, 7) and 1 <= y <= 9: return P['RD']            # the sash, down to his right hip
+            return P['BL'] if x < 4 else P['BLL']
+        if face_ in ('right', 'left'): return P['RD'] if y <= 1 else P['BL']
+        if face_ == 'back': return P['RD'] if y <= 1 and x in (0, 1, 6, 7) else P['BL']
+        return P['BL']
+    if part in ('rarm', 'larm'):
+        if face_ == 'top': return P['RD']
+        if face_ == 'bottom': return SK
+        if y <= 2: return P['RD']
+        if y == 3: return P['RDD']
+        if y == 4: return P['RD']
+        return SK
+    if part in ('rleg', 'lleg'):
+        if face_ == 'top': return P['BL']
+        if face_ == 'bottom': return P['BLD']
+        if y <= 5: return P['BL'] if not (face_ == 'front' and x == (3 if outer == 'right' else 0)) else P['BLL']
+        if y == 6: return P['RDD']
+        if y == 7: return P['RD']
+        if y <= 9: return SK
+        if face_ == 'front' and y == 10 and x in (1, 2): return P['BL']
+        return P['RD']
+    return None
+
+def school_fit():
+    f = Fit(); P = SC
+    # the top: black, a red stand-up collar, a black wrap panel with the red triangle and sash
+    f.add('body', [-4.28, 11.6, -2.28], [4.28, 24.28, 2.28], P['BL'], {'top': P['RD'], 'front': lambda x, y: P['BLL'] if x > .5 else P['BL']})
+    f.add('body', [-2.4, 23.6, -2.6], [2.4, 25.4, 2.4], P['RD'], {'top': P['RDD']})                 # stand-up collar
+    f.add('body', [-1.4, 23.6, -2.75], [1.4, 25.0, -2.55], P['RDD'])
+    # the wrap panel: a slanted black flap across his chest (darker edge), the red triangle on it
+    f.add('body', [-3.4, 15.5, -2.62], [3.0, 22.0, -2.32], P['BLD'], {'front': lambda x, y: P['BLD'] if y > x * 0.9 - .05 else P['BL']})
+    f.add('body', [-1.6, 18.4, -2.78], [0.2, 20.2, -2.6], P['RD'], rot=[0, 0, 45], origin=[-0.7, 19.3, -2.7])   # the triangle (a turned square, half hidden)
+    f.add('body', [-1.0, 18.0, -2.82], [0.6, 19.4, -2.62], P['BLD'])
+    # the red sash: from his left shoulder down across to his right hip
+    f.add('body', [-0.65, 12.0, -2.92], [0.65, 24.4, -2.72], P['RD'], {'front': lambda x, y: P['RDL'] if x < .25 else P['RD']}, rot=[0, 0, -32], origin=[0, 18, -2.8])
+    # the belt
+    f.add('body', [-4.42, 11.4, -2.42], [4.42, 12.6, 2.42], P['RD'], {'front': lambda x, y: P['RDD'] if y > .7 else P['RD']})
+    # layered red short sleeves: a red sleeve, a dark band, a red cuff
+    f.both('right_arm', [3.62, 19.8, -2.42], [8.38, 24.42, 2.42], P['RD'], {'top': P['RD']})
+    f.both('right_arm', [3.55, 19.4, -2.48], [8.45, 20.2, 2.48], P['RDD'])
+    f.both('right_arm', [3.5, 18.6, -2.52], [8.5, 19.5, 2.52], P['RD'])
+    # the black capris, rolled, with red cuff bands
+    f.both('right_leg', [-0.4, 5.4, -2.4], [4.4, 12.3, 2.4], P['BL'], {'right': lambda x, y: P['BLL'] if y > .8 else P['BL']})
+    f.both('right_leg', [-0.55, 4.6, -2.55], [4.55, 5.6, 2.55], P['RDD'])
+    f.both('right_leg', [-0.58, 5.6, -2.58], [4.58, 6.1, 2.58], P['RD'])
+    # red shoes, black criss-cross laces, black soles
+    lace = lambda x, y: P['BL'] if abs((x - .5) * 2) < .7 and (abs((x - .5) - (y - .5)) < .12 or abs((x - .5) + (y - .5)) < .12) else P['RD']
+    f.both('right_leg', [-0.36, 0.0, -2.75], [4.36, 2.4, 2.4], P['RD'], {'top': P['RD'], 'front': lace})
+    f.both('right_leg', [0.15, 0.0, -3.35], [3.85, 1.5, -2.75], P['RD'], {'top': lace})
+    f.both('right_leg', [-0.46, -0.32, -3.45], [4.46, 0.5, 2.5], P['BLD'])
+    return f
+
 OUTFITS = {
     'origins1': (o1_skin, o1_fit, {'frame': '#d2902c', 'lens': '#3a0e12', 'glint': '#a05050', 'bridge': '#d2902c'}),
     'origins2': (o2_skin, o2_fit, {'frame': '#c8282a', 'lens': '#4a7c9a', 'glint': '#9cc4dc', 'bridge': '#c8282a'}),
     's3': (s3_skin(False), lambda: s3_fit(False), {}),
     's3b': (s3_skin(True), lambda: s3_fit(True), {}),
+    'school': (school_skin, school_fit, {}),
 }
 
 if __name__ == '__main__':

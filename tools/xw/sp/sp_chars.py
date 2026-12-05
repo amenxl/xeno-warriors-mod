@@ -905,6 +905,37 @@ ZANE = dict(skin=Z_SKIN, eyes=Z_EYE, hair=[ZH1, ZH2], paint=zane_paint,
             eye=['..kkkkkk.', 'kkkkkkkkk', '.wOOooOw.', '.wWOpoOw.', '.wOoopOw.', '..wOOOw..', '..kkkkk..'],
             mouth=['k....k', '.kkkk.'], mouth_x=13, mouth_y=25, wing=None, fit=zane)
 
+# ---------------------------------------------------------------------- Zane's school outfit (the Elementalist School: the user's picture)
+# purple shirt with rolled sleeves and a black collar, a black wrap panel across the front with a purple triangle and a
+# black strap down the middle, black shorts with white hems and a navy-and-white band on his left leg, black/white shoes
+ZS_P, ZS_P2, ZS_PL = '#7a1ea0', '#5e1680', '#9a3ac0'
+def zane_school_paint(part, face, x, y, W, H, outer):
+    if part == 'body':
+        if y >= 10: return Z_BLK
+        if face == 'front' and y == 0 and 3 <= x <= 4: return Z_BLK
+        if face == 'front' and x + y in (8, 9) and y >= 2: return Z_BLK
+        return ZS_P
+    if part in ('rarm', 'larm'):
+        if y < 5: return ZS_P if y != 4 else ZS_P2
+        return None
+    return zane_paint(part, face, x, y, W, H, outer)
+
+def zane_school(f):
+    zane(f)
+    f.cubes[:] = [c for c in f.cubes if c['bone'].lower() in ('head', 'right_leg', 'left_leg')]   # his hair, glasses, shorts and shoes stay; the top is swapped
+    shell(f, 'body', [-4, 12.0, -2], [4, 24, 2], 0.26, ZS_P, {'front': lambda x, y: ZS_P2 if y > .93 else (ZS_PL if x > .55 else ZS_P)})
+    f.add('body', [-2.2, 23.5, -2.55], [2.2, 24.9, 2.2], Z_BLK, {'top': '#22222a'})                      # black collar
+    f.add('body', [-3.4, 15.0, -2.6], [3.2, 22.6, -2.32], Z_BLK, {'front': lambda x, y: Z_BLK if y > x - .1 else '#22222a'})   # the black wrap panel
+    f.add('body', [-1.5, 18.6, -2.74], [0.1, 20.2, -2.58], ZS_P, rot=[0, 0, 45], origin=[-0.7, 19.4, -2.66])   # purple triangle
+    f.add('body', [-0.9, 18.0, -2.78], [0.5, 19.4, -2.62], Z_BLK)
+    f.add('body', [0.3, 12.2, -2.72], [1.0, 18.0, -2.5], Z_BLK)                                      # the strap down the middle
+    f.both('right_arm', [3.62, 18.6, -2.38], [8.38, 24.38, 2.38], ZS_P)
+    f.both('right_arm', [3.5, 18.0, -2.5], [8.5, 19.2, 2.5], ZS_P2, {'front': lambda x, y: ZS_PL if y > .6 else ZS_P2})   # rolled cuffs
+    shell(f, 'body', [-4, 10.6, -2], [4, 12.6, 2], 0.32, Z_BLK)
+    f.add('left_leg', [-4.58, 8.8, -2.58], [0.58, 9.7, 2.58], '#1c2050', {'front': lambda x, y: '#e8eef0' if .3 < y < .7 else '#1c2050'})   # navy and white band
+
+ZANE_SCHOOL = dict(ZANE, paint=zane_school_paint, fit=zane_school)
+
 # ====================================================================== SR members as playables (Logan, Kill, Keita): their boss looks
 sys.path.insert(0, '/home/claude/xeno-warriors-mod/tools/xw/sr')
 import sr_named as SRN
@@ -1071,7 +1102,7 @@ FOX_GIRL, FOX_GIRL_SAKURA = _new('fox_girl'), _new('fox_girl_sakura')           
 AVA_CASUAL = dict(AVA, fit=lambda f: SRN.ava(f, casual=True), paint=SRN.bare(0, '#55555c', '#141216', '#f0607a', 0, 6))
 PERSEPHONE_CASUAL = dict(PERSEPHONE, fit=lambda f: SRN.persephone(f, casual=True), paint=SRN.bare(0, '#7a3ab8', '#2a1236', '#f0c8d8', 4, 12))
 
-CHARS = {'max_s3': MAX_S3, 'sam_s3': SAM_S3, 'logan': LOGAN, 'kill': KILL, 'keita': KEITA, 'max_royal': MAX_ROYAL, 'sam_royal': SAM_ROYAL, 'zane': ZANE, 'yuri': YURI, 'yuri_c1pjs': YURI_PJS, 'kyrie': KYRIE, 'kyrie_s2': KYRIE_S2, 'lexy': LEXY, 'lexy_s2': LEXY_S2, 'max': MAX, 'sam': SAM, 'aioni': AIONI, 'technica': TECHNICA, 'stevie': STEVIE, 'garry': GARRY,
+CHARS = {'zane_school': ZANE_SCHOOL, 'max_s3': MAX_S3, 'sam_s3': SAM_S3, 'logan': LOGAN, 'kill': KILL, 'keita': KEITA, 'max_royal': MAX_ROYAL, 'sam_royal': SAM_ROYAL, 'zane': ZANE, 'yuri': YURI, 'yuri_c1pjs': YURI_PJS, 'kyrie': KYRIE, 'kyrie_s2': KYRIE_S2, 'lexy': LEXY, 'lexy_s2': LEXY_S2, 'max': MAX, 'sam': SAM, 'aioni': AIONI, 'technica': TECHNICA, 'stevie': STEVIE, 'garry': GARRY,
          'senju': SENJU, 'ava': AVA, 'ava_demon': AVA_DEMON, 'persephone': PERSEPHONE, 'persephone_demon': PERSEPHONE_DEMON,
          'kyle': KYLE, 'zack': ZACK, 'kaitlyn': KAITLYN, 'chase': CHASE,
          'chase_cap': CHASE_CAP, 'fox_girl': FOX_GIRL, 'fox_girl_sakura': FOX_GIRL_SAKURA, 'athrea': ATHREA, 'ranrea': RANREA, 'ava_casual': AVA_CASUAL, 'persephone_casual': PERSEPHONE_CASUAL}

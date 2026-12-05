@@ -3,7 +3,7 @@ reds kept as dark-red edges, and a face of glowing red eyes (black pupils) and a
 Writes <skin>_csoul.png next to each of his skins, mikiko_csoul_face.png, and the story's dark_mikiko NPC look's face."""
 from PIL import Image
 CH = '/home/claude/xeno-warriors-mod/src/main/resources/assets/xenowarriors/textures/entity/character/'
-SKINS = ['mikiko', 'mikiko_s3', 'mikiko_s3b', 'mikiko_origins1', 'mikiko_origins2', 'mikiko_shiyoken']
+SKINS = ['mikiko', 'mikiko_s3', 'mikiko_s3b', 'mikiko_origins1', 'mikiko_origins2', 'mikiko_shiyoken', 'mikiko_school']
 
 def dark(c):
     r, g, b, a = c

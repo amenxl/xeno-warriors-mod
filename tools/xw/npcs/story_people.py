@@ -339,7 +339,45 @@ def sn_fit(f):
         f.add('right_arm' if s > 0 else 'left_arm', [s * 6 - 1.8, 12.4, -1.8], [s * 6 + 1.8, 13.6, 1.8], '#6a100c')
 SPECS['sainea']['fit'] = sn_fit
 
-ORDER = ['old_fox_king', 'mimicry', 'seedling', 'xylan', 'sainea']
+# ================================================================== The Teacher (the Elementalist School, the user's manga panels)
+# fair, messy black hair, round glasses pushed up on top of his head; a white lab coat (open, long sleeves) over a black
+# shirt with a white tie, grey trousers, brown shoes (he carries a book)
+TE_W, TE_W2, TE_K, TE_G = '#eeeef0', '#d4d4da', '#16161a', '#8a8a90'
+def te_paint(part, face, x, y, W, H, o):
+    if part == 'body':
+        if face == 'front' and 3 <= x <= 4: return '#f4f4f6' if y < 9 else TE_K     # the white tie on the black shirt
+        if face == 'front' and 2 <= x <= 5: return TE_K                              # the shirt between the coat
+        return TE_W
+    if part in ('rarm', 'larm'):
+        return TE_W if y < 11 else None                                                # long coat sleeves
+    if part in ('rleg', 'lleg'):
+        if y >= 10: return '#5a3a22'                                                   # brown shoes
+        return TE_G
+    return None
+SPECS['teacher'] = dict(name='Teacher', skin='#eccab0', eyes='#2a2018', hair=['#121214', '#26262c'], paint=te_paint,
+    brow=['.kkkkk...', '.........'], eye=['..kkkkk..', '.kkkkkkk.', '.kWoppk..', '.kooook..', '..kkkk...', '', ''],
+    mouth=['.kkkk.'], mouth_x=13, mouth_y=24)
+def te_fit(f):
+    hair(f, '#121214', '#26262c', back_len=26.5, side_len=28.5,
+         locks=fringe_locks(6, 31.6, 6, 3.6, 1.6, 0.3) + [([s * 4.4, 31, z], [s * 0.45, -0.6, 0], 3.5, 1.8) for s in (1, -1) for z in (-2, 1.5)])
+    for s in (1, -1):                                                                  # round glasses pushed up on his head
+        cx = s * 1.9
+        for (x0, y0, x1, y1) in ((cx - 1.5, 33.0, cx + 1.5, 33.4), (cx - 1.5, 35.6, cx + 1.5, 36.0), (cx - 1.7, 33.2, cx - 1.3, 35.8), (cx + 1.3, 33.2, cx + 1.7, 35.8)):
+            f.add('head', [x0, y0, -3.6], [x1, y1, -3.2], '#2a2a30', rot=[-35, 0, 0], origin=[0, 32.5, -2.5])
+        f.add('head', [cx - 1.3, 33.4, -3.45], [cx + 1.3, 35.6, -3.35], '#cfe6f2', rot=[-35, 0, 0], origin=[0, 32.5, -2.5])
+        f.add('head', [s * 4.1, 32.2, -2.8], [s * 4.5, 32.6, 1.5], '#2a2a30')                # the arms over his ears
+    f.add('head', [-0.4, 34.0, -3.6], [0.4, 34.4, -3.2], '#2a2a30', rot=[-35, 0, 0], origin=[0, 32.5, -2.5])   # the bridge
+    # the open white coat: long, lapels, over the black shirt and white tie
+    shell(f, 'body', [-4, 6.5, -2], [4, 24, 2], 0.3, TE_W, {'front': lambda x, y: TE_K if .3 < x < .7 and y > .3 else (TE_W2 if .25 < x < .3 or .7 < x < .75 else TE_W)})
+    f.add('body', [-0.5, 14.5, -2.45], [0.5, 23.2, -2.3], '#f4f4f6')                     # the tie
+    f.add('body', [-1.4, 22.6, -2.5], [1.4, 24.0, -2.3], TE_K)                           # the shirt collar
+    for s in (1, -1):
+        f.add('body', [s * 1.2 - (0.9 if s > 0 else -0.9) * 0 - 0.4, 18.0, -2.5], [s * 1.2 + 0.4, 23.6, -2.32], TE_W2)   # lapels
+    pants(f, TE_G, 0.0, TE_G, baggy=0.15)
+    shoes(f, '#5a3a22', '#3a2412', 3.0)
+SPECS['teacher']['fit'] = te_fit
+
+ORDER = ['old_fox_king', 'mimicry', 'seedling', 'xylan', 'sainea', 'teacher']
 
 def build(key):
     spec = SPECS[key]
