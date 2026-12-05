@@ -35,6 +35,8 @@ final class PackDownTests {
         sitPose(mc, l);
         beltTiers(mc, l);
         empathyRebringers(mc, l);
+        pirateRaid(mc, l);
+        farmAnimals(mc, l);
     }
 
     static void buildMain(Minecraft mc, List<Step> l) {
@@ -1317,5 +1319,84 @@ final class PackDownTests {
             com.xenowarriors.client.UiTest.character(CharacterType.MIKIKO);
             if (d != null) d.youSlots[5] = new com.xenowarriors.you.YouSlot();
         }), 30));
+    }
+
+    /** Pirate raids: on the water, a pirate ship comes - crew aboard, it fires, comes alongside and they board; beat them for treasure (no ship item). */
+    static void pirateRaid(Minecraft mc, List<Step> l) {
+        final BlockPos[] c = new BlockPos[1];
+        final com.xenowarriors.vehicle.VehicleEntity[] ship = new com.xenowarriors.vehicle.VehicleEntity[1];
+        final int[] before = new int[2];
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            var lv = p.serverLevel();
+            c[0] = p.blockPosition().offset(0, -4, 120);                          // (a walled pool of open water, away from the arena)
+            for (int x = -36; x <= 36; x++) for (int z = -36; z <= 36; z++) {
+                boolean wall = Math.abs(x) == 36 || Math.abs(z) == 36;
+                lv.setBlock(c[0].offset(x, -3, z), Blocks.STONE.defaultBlockState(), 2);
+                for (int y = -2; y <= 0; y++) lv.setBlock(c[0].offset(x, y, z), wall ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(), 2);
+                for (int y = 1; y <= 8; y++) lv.setBlock(c[0].offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+            }
+            p.teleportTo(c[0].getX() + 0.5, c[0].getY() + 1, c[0].getZ() + 0.5);
+            var boat = net.minecraft.world.entity.EntityType.BOAT.create(lv);
+            if (boat != null) { boat.moveTo(c[0].getX() + 0.5, c[0].getY() + 0.6, c[0].getZ() + 0.5, 0F, 0F); lv.addFreshEntity(boat); p.startRiding(boat, true); }
+        }); }, 30));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            before[0] = com.xenowarriors.vehicle.PirateRaids.boarded;
+            before[1] = com.xenowarriors.vehicle.PirateRaids.beaten;
+            boolean water = com.xenowarriors.vehicle.PirateRaids.onWater(p.serverLevel(), p);
+            ship[0] = com.xenowarriors.vehicle.PirateRaids.place(p.serverLevel(), c[0].getX() + 0.5, c[0].getY() + 0.9 - com.xenowarriors.vehicle.VehicleEntity.DRAFT, c[0].getZ() + 24.5, p);
+            int crew = ship[0] == null ? 0 : ship[0].getPassengers().size();
+            PackTests.check("pirate raid: on the water in a boat, a dark pirate ship comes with its crew", water && ship[0] != null && crew >= 4 && ship[0].variant() == 1
+                    && ship[0].driver() != null && ship[0].driver().getTags().contains(com.xenowarriors.vehicle.PirateRaids.PIRATE),
+                    "onWater " + water + " ship " + ship[0] + " crew " + crew);
+            p.setYRot(0); p.setXRot(10);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }), 200));
+        l.add(new Step("down_pirate_raid", () -> {}, 2));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            double d = ship[0] == null ? -1 : Math.sqrt(ship[0].distanceToSqr(p));
+            int boarded = com.xenowarriors.vehicle.PirateRaids.boarded - before[0];
+            PackTests.check("pirate raid: it sails alongside and its pirates board", ship[0] != null && ship[0].isAlive() && boarded > 0,
+                    "distance " + String.format("%.1f", d) + " boarded " + boarded + " fired " + com.xenowarriors.vehicle.PirateRaids.fired);
+            // beat the crew
+            for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(80), x -> x.getTags().contains(com.xenowarriors.vehicle.PirateRaids.PIRATE))) e.kill();
+        }), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            boolean gone = ship[0] == null || !ship[0].isAlive();
+            boolean chest = false, item = false;
+            BlockPos at = ship[0] == null ? c[0] : ship[0].blockPosition();
+            for (BlockPos b : BlockPos.betweenClosed(at.offset(-4, -4, -4), at.offset(4, 4, 4))) if (p.level().getBlockState(b).is(Blocks.CHEST)) { chest = true; p.level().setBlock(b, Blocks.AIR.defaultBlockState(), 2); }
+            for (var it : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(80))) if (it.getItem().getItem() instanceof com.xenowarriors.vehicle.VehicleItem) { item = true; it.discard(); }
+            PackTests.check("pirate raid: crew beaten - their ship goes down, a treasure chest floats, and no ship item for you",
+                    gone && chest && !item && com.xenowarriors.vehicle.PirateRaids.beaten == before[1] + 1, "gone " + gone + " chest " + chest + " shipItem " + item);
+            p.stopRiding();
+            for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.vehicle.Boat.class, p.getBoundingBox().inflate(40))) e.discard();
+            var lv = p.serverLevel();
+            for (int x = -36; x <= 36; x++) for (int z = -36; z <= 36; z++) for (int y = -3; y <= 8; y++) lv.setBlock(c[0].offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+            PackTests.arena(p);
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        }), 20));
+    }
+
+    /** Mikiko's first farm job: DragonMineZ's sabertooths and dinosaurs among the wild animals (when it's installed). */
+    static void farmAnimals(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            boolean dmz = net.minecraftforge.fml.ModList.get().isLoaded("dragonminez");
+            java.util.Set<String> foes = new java.util.HashSet<>();
+            var path = com.xenowarriors.story.StoryDefs.PATHS.get("mikiko");
+            var m = path == null || path.indexOf("m1") < 0 ? null : path.missions().get(path.indexOf("m1"));
+            if (m != null) for (var st : m.steps()) for (var w : st.waves()) for (var sp : w) foes.add(sp.e());
+            boolean listed = foes.contains("dragonminez:sabertooth") && foes.contains("dragonminez:dino1") && foes.contains("dragonminez:dinokid");
+            boolean made = true;
+            StringBuilder hp = new StringBuilder();
+            for (String id : new String[]{"dragonminez:sabertooth", "dragonminez:dino1", "dragonminez:dinokid"}) {
+                var t = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation(id));
+                var e = t == null ? null : t.create(p.level());
+                if (!(e instanceof net.minecraft.world.entity.Mob mob)) { made = false; hp.append(id).append(" none "); continue; }
+                hp.append(id).append(' ').append(mob.getMaxHealth()).append(' ');
+                e.discard();
+            }
+            PackTests.check("mikiko's farm: DragonMineZ sabertooths and dinosaurs join the wild animals", listed && (made || !dmz), "dmz " + dmz + " listed " + listed + " " + hp);
+        }), 5));
     }
 }

@@ -246,6 +246,10 @@ public class VehicleEntity extends Mob implements GeoEntity {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
         if (kind.technica() && TechnicaBike.install(this, p, p.getMainHandItem())) return InteractionResult.CONSUME;   // (an attachment for Technica's bike)
+        if (PirateRaids.is(this)) {                                        // the pirates' ship: not yours to board or take
+            p.displayClientMessage(Component.literal("The pirates' ship - beat its crew or sink it!").withStyle(ChatFormatting.GOLD), true);
+            return InteractionResult.CONSUME;
+        }
         if (kind.corrupt()) {                                              // the Corrupted Souls' ship: nobody boards it, nobody packs it up
             p.displayClientMessage(Component.literal("The ghost ship's timbers are cold with corruption - sink it!").withStyle(ChatFormatting.DARK_PURPLE), true);
             return InteractionResult.CONSUME;
@@ -525,6 +529,7 @@ public class VehicleEntity extends Mob implements GeoEntity {
             VehicleFx.tick(this);
         } else {
             if (kind.corrupt()) CorruptShips.tick(this);
+            else if (PirateRaids.is(this)) PirateRaids.tick(this);
             else if (kind.ship()) Ships.tick(this);
             if (kind.ship()) { /* (no engine noise) */ }
             else if (driven() && tickCount % (kind.heli() ? 5 : 9) == 0) {
@@ -575,6 +580,7 @@ public class VehicleEntity extends Mob implements GeoEntity {
         if (src.getEntity() != null && hasPassenger(src.getEntity())) return false;          // (no shooting your own ride)
         if (kind.corrupt() && (src.getEntity() instanceof com.xenowarriors.corrupted.CorruptedSoulEntity || CorruptShips.ownShot(this, src))) return false;   // (nor its crew its own ship)
         if (com.xenowarriors.raid.FactionRaids.sameRaid(this, src.getEntity())) return false;   // (nor your own raid's)
+        if (PirateRaids.is(this) && src.getEntity() != null && src.getEntity().getTags().contains(PirateRaids.PIRATE)) return false;   // (nor pirates their own)
         lastHurtBy = src.getMsgId() + " by " + (src.getEntity() == null ? "-" : src.getEntity().getType().toShortString()) + " direct " + (src.getDirectEntity() == null ? "-" : src.getDirectEntity().getType().toShortString());
         float hp = getHealth() - amount * (src.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? 1.5F : kind.corrupt() ? 1.0F : 0.6F) * (has(TechnicaBike.PLATING) ? 0.7F : 1F);
         if (hp > 0) { setHealth(hp); level().playSound(null, blockPosition(), SoundEvents.IRON_GOLEM_HURT, SoundSource.NEUTRAL, 0.5F, 1.4F); return true; }
@@ -584,6 +590,7 @@ public class VehicleEntity extends Mob implements GeoEntity {
         ((ServerLevel) level()).sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 1, getZ(), 3, 0.5, 0.3, 0.5, 0);
         level().playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.NEUTRAL, 0.8F, 1.2F);
         if (kind.corrupt()) CorruptShips.sunk(this, src);                // (the ghost ship: its loot, no item)
+        else if (PirateRaids.is(this) && level() instanceof ServerLevel psl) { PirateRaids.sink(this, psl, false); return true; }   // (the pirates': their loot, no ship for you)
         else if (kind.technica()) { /* (Technica's bike: nothing drops - her key calls it back) */ }
         else if (owner != null || (kind.base() != VehicleKind.GOV_TRUCK && !com.xenowarriors.raid.FactionRaids.isRaider(this))) spawnAtLocation(VehicleItem.make(kind, variant()));
         else spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 6));

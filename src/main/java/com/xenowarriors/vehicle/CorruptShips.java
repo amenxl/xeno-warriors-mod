@@ -75,7 +75,7 @@ public final class CorruptShips {
     }
 
     /** The top of this column is water at least `depth` deep (open water: nothing standing out of it). */
-    private static boolean open(ServerLevel l, int x, int z, int depth) {
+    static boolean open(ServerLevel l, int x, int z, int depth) {
         int top = l.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
         for (int k = 0; k < depth; k++) if (!l.getFluidState(new BlockPos(x, top - k, z)).is(FluidTags.WATER)) return false;
         return true;
@@ -177,7 +177,7 @@ public final class CorruptShips {
     /** One cannonball from the side facing them, lobbed at them (a little off). */
     static void fire(VehicleEntity v, ServerLevel l, Entity t) {
         Entity gunner = null;
-        for (Entity e : v.getPassengers()) if (e instanceof CorruptedSoulEntity) { gunner = e; break; }
+        for (Entity e : v.getPassengers()) if (e instanceof CorruptedSoulEntity || e.getTags().contains(PirateRaids.PIRATE)) { gunner = e; break; }
         float yaw = v.getYRot() * Mth.DEG_TO_RAD;
         Vec3 right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw)), fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         Vec3 to = t.position().subtract(v.position());
@@ -202,7 +202,10 @@ public final class CorruptShips {
     public static void onImpact(ProjectileImpactEvent e) {
         Entity ball = e.getProjectile();
         if (!ball.getTags().contains(BALL) || !(ball.level() instanceof ServerLevel l)) return;
-        if (e.getRayTraceResult() instanceof EntityHitResult eh && (eh.getEntity().getTags().contains(CREW) || eh.getEntity() instanceof VehicleEntity v && v.kind.corrupt())) {
+        boolean pirate = ((Snowball) ball).getOwner() != null && ((Snowball) ball).getOwner().getTags().contains(PirateRaids.PIRATE);
+        if (e.getRayTraceResult() instanceof EntityHitResult eh && (pirate
+                ? eh.getEntity().getTags().contains(PirateRaids.PIRATE) || eh.getEntity() instanceof VehicleEntity pv && PirateRaids.is(pv)   // (pirates' balls fly past pirates)
+                : eh.getEntity().getTags().contains(CREW) || eh.getEntity() instanceof VehicleEntity v && v.kind.corrupt())) {
             e.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
             return;
         }

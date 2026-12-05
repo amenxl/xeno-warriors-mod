@@ -28,9 +28,9 @@
           {"s": "fox_girl", "n": "Kitsune", "t": "First job: clear the freeloaders off my land. Call it training."}
         ]},
         {"type": "fight", "place": "farm", "obj": "Clear the gangs and wild animals off the farmland", "allies": ["mikiko", "zane"], "waves": [
-          [{"e": "wolf", "n": 4}],
+          [{"e": "wolf", "n": 4}, {"e": "dragonminez:sabertooth", "n": 2}],
           [{"e": "gang", "n": 4}],
-          [{"e": "bear", "n": 2}]
+          [{"e": "bear", "n": 2}, {"e": "dragonminez:dinokid", "n": 1}, {"e": "dragonminez:dino1", "n": 1}]
         ]}
       ],
       "reward": {"money": 150, "bond": {"mikiko": 10, "zane": 10}}

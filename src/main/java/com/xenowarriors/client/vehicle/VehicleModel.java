@@ -19,13 +19,14 @@ public class VehicleModel extends GeoModel<VehicleEntity> {
     public static boolean insideFirstPerson(VehicleEntity e) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         return mc.player != null && mc.player.getVehicle() == e && mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson()
-                && e.seatOf(mc.player).type() == VehicleKind.SeatType.SIT;
+                && (e.kind.ship() || e.seatOf(mc.player).type() == VehicleKind.SeatType.SIT);   // (a ship: its sails go from your own view, wherever you stand on deck)
     }
 
     @Override
     public void setCustomAnimations(VehicleEntity e, long id, AnimationState<VehicleEntity> state) {
         float pt = state.getPartialTick();
-        // seated inside it in first person: the roof, pillars, window frames and headrests go (they'd fill the view);
+        // seated inside it in first person: the roof, pillars, window frames and headrests go (they'd fill the view) - on a
+        // ship, its big sails (you see the sea ahead, the masts and rigging stay);
         // everyone else - and you in third person - sees the whole cabin
         CoreGeoBone fp = getAnimationProcessor().getBone("fp");
         if (fp != null) fp.setHidden(insideFirstPerson(e));
