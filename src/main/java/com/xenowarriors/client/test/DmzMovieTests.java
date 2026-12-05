@@ -341,7 +341,7 @@ public final class DmzMovieTests {
                 var sagas = (Map<?, ?>) Class.forName("com.dragonminez.common.quest.QuestRegistry").getMethod("getAllSagas").invoke(null);
                 for (var en : sagas.entrySet()) for (Object q : (List<?>) call(en.getValue(), "getQuests")) {
                     String t = String.valueOf(call(q, "getTitle")).toLowerCase(java.util.Locale.ROOT);
-                    if (SW[0] == null && t.contains("sacred") && t.contains("water"))
+                    if (SW[0] == null && (t.contains("classic19") || t.contains("sacred") && t.contains("water")))
                         SW[0] = String.valueOf(stat("com.dragonminez.common.quest.PlayerQuestData", "sagaQuestKey", new Class<?>[]{String.class, int.class}, en.getKey(), call(q, "getId")));
                 }
             } catch (Throwable t) { log("sacred water: couldn't read the sagas " + t + " FAIL"); }

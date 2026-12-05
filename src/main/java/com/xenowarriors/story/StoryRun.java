@@ -1430,7 +1430,9 @@ public final class StoryRun {
         for (ServerPlayer p : ps) for (PartyBotEntity b : com.xenowarriors.bot.PartyBots.bots(p)) if (b.isAlive() && !b.downed()) bots.add(b);
         int inB = 0, inA = 0;
         for (ServerPlayer p : ps) if (r.roomB.contains(p.getUUID())) inB++; else inA++;
-        for (PartyBotEntity b : bots) { if (inB <= inA) { r.roomB.add(b.getUUID()); inB++; } else inA++; }
+        boolean alone = inB == 0;   // (just you on your side: every other bot stays with you, the first goes over)
+        int nb = 0;
+        for (PartyBotEntity b : bots) { if (alone ? nb++ % 2 == 0 : inB <= inA) { r.roomB.add(b.getUUID()); inB++; } else inA++; }
         for (UUID a : r.allies) { if (inB <= inA) { r.roomB.add(a); inB++; } else inA++; }   // (the story's allies: to the smaller side)
         boolean anyA = false;
         for (ServerPlayer p : ps) if (!r.roomB.contains(p.getUUID())) anyA = true;

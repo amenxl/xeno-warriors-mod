@@ -1526,10 +1526,9 @@ final class PackDownTests {
         }), 20));
         l.add(new Step("down_lexy_fusion", () -> {
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            boolean[] on = {false};
-            PackTests.server(p -> on[0] = com.xenowarriors.skill.sp.SpState.fusion(p));
             int o = com.xenowarriors.client.ClientCharacterData.outfit(mc.player), want = CharacterType.LEXY.formOutfit();
-            PackTests.check("lexy: Persephone Fusion is a transformation that puts on her fused look", on[0] && want > 0 && o == want, "on " + on[0] + " outfit " + o + " fused " + want);
+            PackTests.server(p -> { boolean on = com.xenowarriors.skill.sp.SpState.fusion(p);
+                PackTests.check("lexy: Persephone Fusion is a transformation that puts on her fused look", on && want > 0 && o == want, "on " + on + " outfit " + o + " fused " + want); });
         }, 10));
         l.add(new Step(null, () -> PackTests.server(p -> {
             com.xenowarriors.toggle.Toggles.use(p, com.xenowarriors.toggle.Toggles.Entry.FUSION);

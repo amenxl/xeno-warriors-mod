@@ -61,7 +61,7 @@ public class YouCreatorScreen extends JourneyScreen {
         g.fill(112, 36, 232, 50, 0xF0141C26); box(g, 112, 36, 232, 50, 0xFF000000 | (name.isEmpty() ? 0x3A4450 : col));
         boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
         sc(g, (name.isEmpty() ? "" : name) + (blink ? "_" : ""), 116, 40, 0.8F, name.isEmpty() ? 0x6A7480 : 0xFFFFFF);
-        if (name.isEmpty()) sc(g, "type a name", 118, 41, 0.65F, 0x4A5460);
+        if (name.isEmpty()) sc(g, "type a name", 123, 41, 0.65F, 0x4A5460);
         // race
         sc(g, "RACE", 112, 54, 0.65F, 0x9AA8B8);
         int rx = 112, ry = 62;
