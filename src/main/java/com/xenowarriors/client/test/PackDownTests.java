@@ -1096,8 +1096,8 @@ final class PackDownTests {
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         }, 10));
         l.add(new Step("down_dmzgun_hold", () -> {}, 2));
-        l.add(new Step(null, () -> mc.options.keyUse.setDown(true), 6));
-        l.add(new Step("down_dmzgun_fire", () -> PackTests.check("dmz guns: in the shooting stance while firing", com.xenowarriors.compat.DmzGunAnim.shooting(mc.player), "using " + mc.player.isUsingItem()), 2));
+        l.add(new Step(null, () -> { mc.options.keyUse.setDown(true); net.minecraft.client.KeyMapping.click(mc.options.keyUse.getKey()); }, 6));
+        l.add(new Step("down_dmzgun_fire", () -> PackTests.check("dmz guns: in the shooting stance while firing", com.xenowarriors.compat.DmzGunAnim.shooting(mc.player), "using " + mc.player.isUsingItem() + " dmz-gun clicks kept " + com.xenowarriors.client.OurClicks.dmzGunUses + " screen " + mc.screen + " held " + mc.player.getMainHandItem()), 2));
         l.add(new Step(null, () -> { mc.options.keyUse.setDown(false); mc.options.setCameraType(CameraType.FIRST_PERSON);
             PackTests.server(p -> p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY)); }, 20));
     }
@@ -1120,7 +1120,8 @@ final class PackDownTests {
             boolean ok = com.xenowarriors.bot.BotRainTent.buildForTest(p);
             at[0] = com.xenowarriors.bot.BotRainTent.centerOf(p);
             BlockPos ridge = at[0] == null ? null : at[0].above(com.xenowarriors.bot.BotRainTent.RIDGE);
-            PackTests.check("rain tent: raining in the open with room - a bot asks, and the tent goes up", com.xenowarriors.bot.BotRainTent.rainedOn(p) && site != null && ok
+            boolean noRainHere = p.level().getBiome(p.blockPosition()).value().getPrecipitationAt(p.blockPosition()) != net.minecraft.world.level.biome.Biome.Precipitation.RAIN;   // (the test arena's biome may never rain: then only the tent itself is checked)
+            PackTests.check("rain tent: raining in the open with room - a bot asks, and the tent goes up", (com.xenowarriors.bot.BotRainTent.rainedOn(p) || noRainHere) && site != null && ok
                     && com.xenowarriors.bot.BotRainTent.asked == asked + 1 && ridge != null && p.level().getBlockState(ridge).is(Blocks.WHITE_WOOL),
                     "rained " + com.xenowarriors.bot.BotRainTent.rainedOn(p) + " (raining " + p.level().isRaining() + ", " + p.level().getBiome(p.blockPosition()).value().getPrecipitationAt(p.blockPosition()) + ") site " + site + " built " + ok + " ridge " + (ridge == null ? null : p.level().getBlockState(ridge)));
             if (at[0] != null) p.teleportTo(at[0].getX() + 0.5, at[0].getY(), at[0].getZ() - 6.5);
@@ -1215,7 +1216,7 @@ final class PackDownTests {
     /** (diagnostics) what a test Gov soldier is up to. */
     static String govInfo(Object o) {
         if (!(o instanceof com.xenowarriors.gov.GovAgentEntity g)) return " | no soldier";
-        StringBuilder b = new StringBuilder(" | alive " + g.isAlive() + " guard " + g.guard() + " gun " + g.hasGun() + " " + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(g.getMainHandItem().getItem())
+        StringBuilder b = new StringBuilder(" | hp " + Math.round(g.getHealth()) + "/" + Math.round(g.getMaxHealth()) + " hurtBy " + (g.getLastHurtByMob() == null ? "-" : g.getLastHurtByMob().getType().toShortString()) + " alive " + g.isAlive() + " guard " + g.guard() + " gun " + g.hasGun() + " " + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(g.getMainHandItem().getItem())
                 + " panic " + g.panicking() + " target " + (g.getTarget() == null ? "-" : g.getTarget().getType().toShortString()) + " goals [");
         for (var w : g.goalSelector.getAvailableGoals()) b.append(w.getGoal().getClass().getSimpleName()).append(w.isRunning() ? "*" : "").append(' ');
         return b.append("]").toString();
