@@ -67,6 +67,7 @@ public class XenoWarriors {
         ModItems.ITEMS.register(modBus);
         com.xenowarriors.forms.FormItems.ITEMS.register(modBus);
         ModItems.TABS.register(modBus);
+        com.xenowarriors.item.BeltUpgradeRecipe.init();                          // (its serializer joins the register before it fires - not when a tooltip first loads the class)
         com.xenowarriors.item.SkyRoundRecipe.SERIALIZERS.register(modBus);
         com.xenowarriors.statboost.StatBoosts.register(modBus);
         com.xenowarriors.world.AddDiscLootModifier.SERIALIZERS.register(modBus);

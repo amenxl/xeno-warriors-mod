@@ -26,6 +26,9 @@ public class BeltUpgradeRecipe extends CustomRecipe {
     public static final RegistryObject<RecipeSerializer<BeltUpgradeRecipe>> SERIALIZER =
             SkyRoundRecipe.SERIALIZERS.register("ammo_belt_upgrade", () -> new SimpleCraftingRecipeSerializer<>(BeltUpgradeRecipe::new));
 
+    /** Called from the mod constructor: loads the class so SERIALIZER is registered in time. */
+    public static void init() {}
+
     public BeltUpgradeRecipe(ResourceLocation id, CraftingBookCategory cat) { super(id, cat); }
 
     /** What goes on the four sides and in the four corners for this tier. */
