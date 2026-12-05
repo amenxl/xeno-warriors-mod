@@ -881,7 +881,7 @@ public final class StoryRun {
     /** Their looks (one of NpcLooks's, or their own from the user's pictures - tools/xw/npcs/npcs.py and story_people.py). */
     static final Map<String, String> PEOPLE_LOOK = Map.ofEntries(Map.entry("hannah", "hannah"), Map.entry("mimicry", "mimicry"), Map.entry("minta", "minta"),
             Map.entry("gracie", "redhair"), Map.entry("euphoria", "girl"), Map.entry("examiner", "briefcase"), Map.entry("council", "briefcase"),
-            Map.entry("koixea", "woman"), Map.entry("sainea", "sainea"), Map.entry("barry", "barry"), Map.entry("seedling", "seedling"), Map.entry("tree_demon", "tree_demon"),
+            Map.entry("koixea", "koixea"), Map.entry("sainea", "sainea"), Map.entry("barry", "barry"), Map.entry("seedling", "seedling"), Map.entry("tree_demon", "tree_demon"),
             Map.entry("old_fox_king", "old_fox_king"), Map.entry("maddie", "maddie"), Map.entry("skylander_guy", "messy"),
             Map.entry("xylan", "xylan"), Map.entry("dark_mikiko", "dark_mikiko"), Map.entry("teacher", "teacher"), Map.entry("lovery", "lovery"), Map.entry("moon_goddess", "moon_goddess"));
 
