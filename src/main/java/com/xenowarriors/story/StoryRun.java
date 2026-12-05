@@ -160,7 +160,7 @@ public final class StoryRun {
             Set<String> out = new HashSet<>();
             java.util.function.Consumer<String> add = tok -> {
                 if (tok == null) return;
-                String t = tok.startsWith("npc:") ? null : tok;
+                String t = tok.startsWith("npc:") ? null : tok.endsWith(SIT_MARK) ? tok.substring(0, tok.length() - SIT_MARK.length()) : tok;
                 if (t == null) return;
                 for (String id : new String[]{bodyOf(t), soulOf(t)}) if (CharacterType.byId(id) != CharacterType.NONE) out.add(id);
             };
