@@ -32,6 +32,7 @@ final class PackDownTests {
         everfull(mc, l);
         tamagami(mc, l);
         karmaCore(mc, l);
+        sitPose(mc, l);
     }
 
     static void buildMain(Minecraft mc, List<Step> l) {
@@ -1242,5 +1243,27 @@ final class PackDownTests {
             com.xenowarriors.item.KarmaCoreItem.setForTest(p, 0);
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         }), 5));
+    }
+
+    /** Story people can sit (a scene's "name+sit"): on a chair, legs out in front. */
+    static void sitPose(Minecraft mc, List<Step> l) {
+        final com.xenowarriors.bot.PartyBotEntity[] sb = new com.xenowarriors.bot.PartyBotEntity[1];
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            BlockPos chair = p.blockPosition().offset(0, 0, 3);
+            p.serverLevel().setBlockAndUpdate(chair, net.minecraft.world.level.block.Blocks.QUARTZ_STAIRS.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.SOUTH));
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.MAX, new net.minecraft.nbt.CompoundTag());
+            if (b == null) return;
+            b.setNoAi(true); b.setNoGravity(true);
+            b.moveTo(chair.getX() + 0.5, chair.getY() + 0.5, chair.getZ() + 0.5, 0F, 0F);   // (facing north, toward you)
+            b.setYRot(180F); b.setYHeadRot(180F); b.yBodyRot = 180F;
+            sb[0] = b;
+            p.setYRot(0F); p.setXRot(10F);
+        }); mc.options.setCameraType(CameraType.FIRST_PERSON); }, 20));
+        l.add(new Step(null, () -> PackTests.server(p -> { if (sb[0] != null) com.xenowarriors.anim.Poses.play(sb[0], com.xenowarriors.anim.Poses.SIT, 400); }), 20));
+        l.add(new Step("down_sit", () -> PackTests.check("story: people can sit (posed sitting)", sb[0] != null && mc.level != null && mc.level.getEntity(sb[0].getId()) instanceof net.minecraft.world.entity.LivingEntity ce
+                && com.xenowarriors.client.EntityPoses.state(ce, com.xenowarriors.anim.Poses.SIT, 0F) != null, ""), 2));
+        l.add(new Step(null, () -> PackTests.server(p -> { if (sb[0] != null) sb[0].discard(); }), 5));
     }
 }

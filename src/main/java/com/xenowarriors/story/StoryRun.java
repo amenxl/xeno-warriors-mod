@@ -463,9 +463,15 @@ public final class StoryRun {
             default -> {
                 r.phase = SCENE;
                 List<String> who = new ArrayList<>();
-                for (String c : st.npcs()) if (c.startsWith("npc:") || CharacterType.byId(bodyOf(c)) != CharacterType.NONE) who.add(c);
+                Set<String> sitters = new HashSet<>();
+                for (String c0 : st.npcs()) {
+                    String c = c0;
+                    if (c.endsWith(SIT_MARK)) { c = c.substring(0, c.length() - SIT_MARK.length()); sitters.add(c); }   // ("max+sit": sits for the scene)
+                    if (c.startsWith("npc:") || CharacterType.byId(bodyOf(c)) != CharacterType.NONE) who.add(c);
+                }
                 clearNpcs(s, r);                            // (this scene's people only)
                 spawnNpcs(s, r, who);
+                if (!sitters.isEmpty()) seat(s, r, sitters);
                 List<StoryDefs.Line> lines = new ArrayList<>();
                 if (!r.greeted && r.size() > 1) { r.greeted = true; lines.add(partyLine(r)); }   // (a party: who's here, by name, at the mission's first scene)
                 lines.addAll(st.lines());
@@ -988,6 +994,47 @@ public final class StoryRun {
             b.getPersistentData().putString("xw_story_run", r.host.toString());
             l.addFreshEntity(b);
             r.npcs.add(b.getUUID());
+        }
+    }
+
+    /** A scene's "name+sit": that person sits for the scene. */
+    public static final String SIT_MARK = "+sit";
+    /** (Tests) people seated, and how many of them on a chair. */
+    public static int seated, seatedOnChairs;
+
+    /** Sits these people down: on the nearest chair (a stair a few blocks away, facing out of it), or where they stand. */
+    private static void seat(MinecraftServer s, Run r, Set<String> who) {
+        ServerLevel l = world(s);
+        if (l == null) return;
+        Set<BlockPos> used = new HashSet<>();
+        for (UUID id : r.npcs) {
+            if (!(l.getEntity(id) instanceof LivingEntity e)) continue;
+            String key = e instanceof PartyBotEntity b ? b.charKey() : e.getPersistentData().getString("xw_story_char");
+            if (!who.contains(key) && !(e instanceof PartyBotEntity b2 && who.contains(b2.character().getId()))) continue;
+            BlockPos chair = null; double best = 81;
+            BlockPos at = e.blockPosition();
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-8, -1, -8), at.offset(8, 1, 8))) {
+                var stt = l.getBlockState(p);
+                if (!(stt.getBlock() instanceof net.minecraft.world.level.block.StairBlock) || stt.getValue(net.minecraft.world.level.block.StairBlock.HALF) != net.minecraft.world.level.block.state.properties.Half.BOTTOM) continue;
+                if (!l.getBlockState(p.above()).isAir() || !l.getBlockState(p.above(2)).isAir() || used.contains(p)) continue;
+                double d = p.distSqr(at);
+                if (d < best) { best = d; chair = p.immutable(); }
+            }
+            float yaw = e.getYRot();
+            if (chair != null) {
+                used.add(chair);
+                net.minecraft.core.Direction f = l.getBlockState(chair).getValue(net.minecraft.world.level.block.StairBlock.FACING);
+                yaw = f.getOpposite().toYRot();                                    // (back to the chair's back)
+                e.setNoGravity(true);
+                e.moveTo(chair.getX() + 0.5 + f.getStepX() * 0.12, chair.getY() + 0.5, chair.getZ() + 0.5 + f.getStepZ() * 0.12, yaw, 0F);
+                seatedOnChairs++;
+            }
+            e.setYRot(yaw); e.setYHeadRot(yaw); e.yBodyRot = yaw;
+            seated++;
+            final LivingEntity who0 = e;
+            for (int delay : new int[]{5, 30, 100, 300}) com.xenowarriors.skill.ServerScheduler.later(delay, () -> {
+                if (who0.isAlive() && !who0.isRemoved()) com.xenowarriors.anim.Poses.play(who0, com.xenowarriors.anim.Poses.SIT, 20 * 60 * 10);
+            });
         }
     }
 

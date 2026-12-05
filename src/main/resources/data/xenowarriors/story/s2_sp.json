@@ -55,7 +55,7 @@
           "place": "kyle_office",
           "npcs": [
             "kyle",
-            "max",
+            "max+sit",
             "sam",
             "npc:hannah"
           ],

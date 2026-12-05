@@ -127,6 +127,14 @@ public final class EntityPoses {
                 pose(m.leftLeg, w, -0.3F * flail, 0F, -0.25F);
                 m.body.zRot = flail * 0.15F * w;
             }
+            case Poses.SIT -> {             // sitting: hips down at the feet's level (a seat, or the floor), legs out in front, hands on the knees
+                float d = 12F * w;
+                for (ModelPart p : new ModelPart[]{m.head, m.hat, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) p.y += d;
+                pose(m.rightLeg, w, -1.45F, 0.12F, 0.05F);
+                pose(m.leftLeg, w, -1.45F, -0.12F, -0.05F);
+                if (Math.abs(m.rightArm.xRot) < 0.3F) pose(m.rightArm, w, -0.55F, -0.1F, 0.05F);   // (unless a gesture has the arm already)
+                if (Math.abs(m.leftArm.xRot) < 0.3F) pose(m.leftArm, w, -0.55F, 0.1F, -0.05F);
+            }
             default -> {}
         }
     }
