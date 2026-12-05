@@ -1338,6 +1338,8 @@ final class StoryPlaces2 {
             boolean edge = x == 8 || x == 10 || z == zb + 1 || z == zb + 3;
             set(l, c.offset(x, y, z), y == 1 || y == 6 ? white : edge ? b(Blocks.LIGHT_BLUE_STAINED_GLASS) : glow);
         }
+        set(l, c.offset(9, 7, zb + 1), b(Blocks.CYAN_CONCRETE)); set(l, c.offset(9, 7, zb + 2), b(Blocks.LIGHT_BLUE_STAINED_GLASS));   // (the tube's temperature readout: 80°C)
+        for (int y = 2; y <= 4; y++) set(l, c.offset(9, y, zb + 2), b(y == 4 ? Blocks.BLACK_CONCRETE : Blocks.GRAY_CONCRETE));         // (someone floating in the blue)
         for (int y = 1; y <= 4; y++) for (int z = -10; z <= -6; z++) {
             double d = Math.sqrt((y - 2.5) * (y - 2.5) + (z + 8) * (z + 8));
             if (d <= 2.3) set(l, c.offset(15, y, z), d > 1.4 ? white : b(Blocks.CYAN_STAINED_GLASS));

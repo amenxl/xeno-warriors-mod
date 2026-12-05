@@ -287,19 +287,72 @@
           "lines": [
             {
               "s": "kyle",
-              "t": "Hang on, Ultima. I can't have you killing my Sintrie just yet."
+              "t": "Hang on, Ultima. I can't have you killing my Sintrie just yet.",
+              "anim": "point",
+              "shot": "wide"
             },
             {
               "s": "ultima",
-              "t": "Kyle. I've been looking for you."
+              "t": "Kyle. I've been looking for you.",
+              "anim": "cross",
+              "shot": "over"
             },
             {
               "s": "kyle",
-              "t": "You want the data from the old facility. Fine - as partners."
+              "t": "You want the data from the old facility. Fine - as partners.",
+              "anim": "talk"
             },
             {
               "s": "max",
-              "t": "(whisper) What are you doing, Kyle..."
+              "t": "(whisper) What are you doing, Kyle...",
+              "anim": "think",
+              "shot": "low"
+            }
+          ],
+          "cine": true
+        },
+        {
+          "type": "scene",
+          "cine": true,
+          "place": "kyle_office",
+          "npcs": [
+            "kyle",
+            "ultima"
+          ],
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "Later. Kyle's lab, deep in the facility. A cryo tube hums at 80 degrees, something floating in the blue.",
+              "shot": "wide"
+            },
+            {
+              "s": "ultima",
+              "t": "So this is where you keep your little projects.",
+              "anim": "cross",
+              "shot": "over"
+            },
+            {
+              "s": "kyle",
+              "t": "Projects, partners... same thing, really.",
+              "anim": "think"
+            },
+            {
+              "s": "kyle",
+              "t": "You get your data. I get a front-row seat when the Sky Patrol finds out what's in that tube.",
+              "anim": "laugh",
+              "shot": "low"
+            },
+            {
+              "s": "ultima",
+              "t": "Heh. You're sick, Kyle. I like that.",
+              "anim": "cross",
+              "shot": "over"
+            },
+            {
+              "s": "kyle",
+              "t": "Welcome to the team, partner.",
+              "anim": "point",
+              "shot": "wide"
             }
           ]
         }
