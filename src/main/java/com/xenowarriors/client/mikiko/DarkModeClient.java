@@ -20,6 +20,7 @@ import java.util.Map;
  * Mikiko's Dark mode on screen (mikiko/DarkMode): his skin swapped for its near-black version (each outfit's
  * "_csoul" skin), his 3D details drawn dark red-black, the C-soul face (glowing red eyes, a white grin). While he
  * transforms (2 s): orange strands spiral up round him, red swirls, and the picture glitches between him and the dark.
+ * While he's in it: electricity crackles round him (red and white arcs jumping over his body).
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class DarkModeClient {
@@ -78,6 +79,7 @@ public final class DarkModeClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.isPaused() || STATE.isEmpty()) return;
         for (var en : STATE.int2IntEntrySet()) {
+            if (en.getIntValue() == 2) { sparks(mc, en.getIntKey()); continue; }
             if (en.getIntValue() != 1) continue;
             Entity p = mc.level.getEntity(en.getIntKey());
             if (p == null) continue;
@@ -93,6 +95,30 @@ public final class DarkModeClient {
                     mc.level.addParticle(RED, p.getX() + Math.cos(a + k * 2.1) * r, p.getY() + 1 + Math.sin(t * 0.2 + k) * 0.6, p.getZ() + Math.sin(a + k * 2.1) * r, 0, 0, 0);
             }
         }
+    }
+
+    /** (Tests) electric arcs drawn round someone in Dark mode. */
+    public static int arcs;
+    private static final DustParticleOptions BOLT_RED = new DustParticleOptions(new Vector3f(1F, 0.15F, 0.2F), 0.6F);
+
+    /** In Dark mode: electricity crackling round him - short jagged arcs jumping over his body, now and then a snap. */
+    private static void sparks(Minecraft mc, int id) {
+        Entity p = mc.level.getEntity(id);
+        if (p == null || p.isInvisible()) return;
+        var r = mc.level.random;
+        if (r.nextInt(3) != 0) return;
+        arcs++;
+        double a = r.nextDouble() * Math.PI * 2, y = 0.2 + r.nextDouble() * 1.7, rad = 0.45 + r.nextDouble() * 0.25;
+        double x0 = p.getX() + Math.cos(a) * rad, z0 = p.getZ() + Math.sin(a) * rad, y0 = p.getY() + y;
+        double a2 = a + (r.nextDouble() - 0.5) * 1.6, y2 = y + (r.nextDouble() - 0.5) * 0.9;
+        double x1 = p.getX() + Math.cos(a2) * rad, z1 = p.getZ() + Math.sin(a2) * rad, y1 = p.getY() + y2;
+        int n = 6;
+        for (int k = 0; k <= n; k++) {                                                // a zig-zag between two points on his body
+            double t = k / (double) n, j = k == 0 || k == n ? 0 : 0.12;
+            double x = x0 + (x1 - x0) * t + (r.nextDouble() - 0.5) * j, yy = y0 + (y1 - y0) * t + (r.nextDouble() - 0.5) * j, z = z0 + (z1 - z0) * t + (r.nextDouble() - 0.5) * j;
+            mc.level.addParticle(k % 2 == 0 ? net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK : BOLT_RED, x, yy, z, 0, 0, 0);
+        }
+        if (r.nextInt(12) == 0) mc.level.playLocalSound(p.getX(), p.getY() + 1, p.getZ(), net.minecraft.sounds.SoundEvents.REDSTONE_TORCH_BURNOUT, net.minecraft.sounds.SoundSource.PLAYERS, 0.25F, 1.8F + r.nextFloat() * 0.2F, false);
     }
 
     /** (Tests) */

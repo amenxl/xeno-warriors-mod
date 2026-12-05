@@ -281,7 +281,14 @@ public final class SkillPool {
         if (e == null) return false;
         var ok = com.xenowarriors.toggle.Toggles.rlChoices(t);
         String id = e.skill().getId();
-        return ok.contains(id) || ok.contains(id + "_click");
+        return ok.contains(id) || ok.contains(id + "_click") || TRANSFORM_ONLY.contains(id);
+    }
+
+    /** Skills that are a transformation now (Character Customization > Transformations / the wheel), never in a slot. */
+    public static final java.util.Set<String> TRANSFORM_ONLY = java.util.Set.of("dark_mode");
+
+    public static boolean transformOnly(Entry e) {
+        return e != null && TRANSFORM_ONLY.contains(e.skill().getId());
     }
 
     /** Pool indices the skill menu shows for this character (everything but the right+left click skills). */

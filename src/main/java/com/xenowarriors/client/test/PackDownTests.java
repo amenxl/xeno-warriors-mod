@@ -742,6 +742,9 @@ final class PackDownTests {
             PackTests.check("dark mode: drawn dark - black skin, the C-soul face", mc.player != null && com.xenowarriors.client.mikiko.DarkModeClient.activeForTest(mc.player.getId())
                     && com.xenowarriors.client.render.CharacterDetailLayer.faceFrame(mc.player, new com.xenowarriors.client.render.CharacterDetailLayer.FaceFrame()).face == com.xenowarriors.client.mikiko.DarkModeClient.FACE
                     && mc.player.getSkinTextureLocation().getPath().endsWith("_csoul.png"), mc.player == null ? "" : mc.player.getSkinTextureLocation().toString());
+            PackTests.check("dark mode: electricity crackles round him", com.xenowarriors.client.mikiko.DarkModeClient.arcs > 0, "arcs " + com.xenowarriors.client.mikiko.DarkModeClient.arcs);
+            PackTests.check("dark mode: a transformation now (on the wheel), not a slot skill", com.xenowarriors.toggle.Toggles.of(CharacterType.MIKIKO).contains(com.xenowarriors.toggle.Toggles.Entry.DARK_MODE)
+                    && com.xenowarriors.skill.SkillPool.TRANSFORM_ONLY.contains("dark_mode"), "");
             PackTests.server(p -> {
                 PackTests.check("dark mode: stronger and faster while dark", com.xenowarriors.mikiko.DarkMode.dark(p) && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > 0.1, "bpm " + com.xenowarriors.mikiko.DarkMode.bpm(p));
                 com.xenowarriors.mikiko.DarkMode.bpmForTest(p, 199.5F);

@@ -48,6 +48,8 @@ public final class Toggles {
 
     public enum Entry {
         FOX_KING("fox_king", "Fox King", Kind.TRANSFORM, 0xFFB347),
+        // Mikiko's C-soul form (Season 2): from the wheel - the transform key stays Fox King
+        DARK_MODE("dark_mode", "Dark Mode", Kind.TRANSFORM, 0x9A1A28),
         DEMONS_REMNANTS("demons_remnants", "Demon's Remnants", Kind.TRANSFORM, 0xC0303A),
         DEVIL_UNLEASHED("devil_unleashed", "Devil Unleashed", Kind.TRANSFORM, 0x8A1A2A),
         PERSEPHONE("persephone", "Persephone", Kind.TRANSFORM, 0xE04A8A),
@@ -161,7 +163,7 @@ public final class Toggles {
     /** A character's entries (its bot gets the same ones). */
     public static List<Entry> of(CharacterType t) {
         return switch (t) {
-            case MIKIKO -> List.of(Entry.FOX_KING, Entry.NETSU, Entry.TRUE_EMPATHY);
+            case MIKIKO -> List.of(Entry.FOX_KING, Entry.DARK_MODE, Entry.NETSU, Entry.TRUE_EMPATHY);
             case RHALIX -> List.of(Entry.DEMONS_REMNANTS);
             case ULTIMA -> List.of(Entry.LIVING_WEAPON, Entry.ATTACK_PREDICTION);
             case MAX -> List.of(Entry.LUNAR_MIND);
@@ -250,7 +252,7 @@ public final class Toggles {
 
     /** The skill behind a buff / passive (null for a transformation). */
     static Skill skill(Player p, Entry e) {
-        String id = e.kind == Kind.TRANSFORM && e != Entry.LIVING_WEAPON ? null : e.id;
+        String id = e.kind == Kind.TRANSFORM && e != Entry.LIVING_WEAPON && e != Entry.DARK_MODE ? null : e.id;
         if (id == null) return null;
         for (SkillPool.Entry en : SkillPool.of(p)) if (en.skill().getId().equals(id)) return en.skill();
         if (e == Entry.TRUE_EMPATHY) return EMPATHY;                                 // (Kaeru and Rebringers: the passive, not a slot skill)
@@ -270,6 +272,7 @@ public final class Toggles {
     public static boolean active(ServerPlayer p, Entry e) {
         return switch (e) {
             case FOX_KING -> com.xenowarriors.mikiko.FoxKing.active(p);
+            case DARK_MODE -> com.xenowarriors.mikiko.DarkMode.on(p);
             case DEMONS_REMNANTS -> com.xenowarriors.rhalix.DemonsRemnants.active(p);
             case DEVIL_UNLEASHED, PERSEPHONE, DEMON_FORM, HEAVENLY_DEMON -> com.xenowarriors.skill.UltForms.activeNow(p);
             case MODIFICATION_SURGE -> com.xenowarriors.skill.nc.NcSkills.surge(p);
@@ -305,7 +308,7 @@ public final class Toggles {
 
     /** The transformation this character's transform key uses (null: none of these). */
     public static Entry transformOf(Player p) {
-        for (Entry e : of(p)) if (e.kind == Kind.TRANSFORM) return e;
+        for (Entry e : of(p)) if (e.kind == Kind.TRANSFORM && e != Entry.DARK_MODE) return e;
         return null;
     }
 
@@ -322,6 +325,13 @@ public final class Toggles {
         if (!of(p).contains(e)) return;
         switch (e.kind) {
             case TRANSFORM -> {
+                if (e == Entry.DARK_MODE) {                                          // (its own: not the transform key's Fox King)
+                    if (!enabled(p, e)) { p.displayClientMessage(Component.literal(e.title + " is turned off (Character Customization > Passives)").withStyle(ChatFormatting.GRAY), true); return; }
+                    String why = unavailable(p, e);
+                    if (why != null) { p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.RED), true); return; }
+                    com.xenowarriors.mikiko.DarkMode.toggle(p);
+                    break;
+                }
                 if (!enabled(p, e)) { transformAllowed(p); return; }
                 com.xenowarriors.network.FoxKingTogglePacket.press(p);              // (same as tapping the transform key)
             }
