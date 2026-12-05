@@ -1234,6 +1234,8 @@ final class PackDownTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             float now = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).map(d -> d.karmaMax).orElse(-1F);
             int left = p.getMainHandItem().getCount();
+            PackTests.check("max karma: +5 every 1,000 character levels", com.xenowarriors.karma.Karma.levelBonus(999) == 0F && com.xenowarriors.karma.Karma.levelBonus(1000) == 5F
+                    && com.xenowarriors.karma.Karma.levelBonus(12500) == 60F, "");
             PackTests.check("karma cores: +50 Max Karma each, forever, up to 5 (the rest can't be used)", com.xenowarriors.item.KarmaCoreItem.used(p) == 5 && Math.abs(now - k[0] - 250F) < 0.01F && left == 2,
                     "max " + k[0] + " -> " + now + " used " + com.xenowarriors.item.KarmaCoreItem.used(p) + " left " + left);
             com.xenowarriors.item.KarmaCoreItem.setForTest(p, 0);

@@ -29,6 +29,10 @@ public final class Karma {
 
     private Karma() {}
 
+    /** Max Karma from the character's level: +{@link #PER_THOUSAND} for every 1,000 levels. */
+    public static final float PER_THOUSAND = 5F;
+    public static float levelBonus(int characterLevel) { return (characterLevel / 1000) * PER_THOUSAND; }
+
     public static float get(ServerPlayer player) {
         return player.getCapability(ModCapabilities.PLAYER_CHARACTER).map(PlayerCharacter::getKarma).orElse(0F);
     }
@@ -98,7 +102,8 @@ public final class Karma {
             float max = (com.xenowarriors.mikiko.FoxKing.active(player) ? MAX * (1 + com.xenowarriors.mikiko.FoxKing.KARMA_MAX_BONUS) : MAX)
                     + (com.xenowarriors.sky.SkyArmorItem.wearing(player, net.minecraft.world.entity.EquipmentSlot.HEAD) ? 100F : 0F)
                     + (com.xenowarriors.sky.CorruptedArmorItem.wearing(player, net.minecraft.world.entity.EquipmentSlot.HEAD) ? 50F : 0F)
-                    + com.xenowarriors.item.KarmaCoreItem.bonus(player);                    // (Karma Cores used: for good)
+                    + com.xenowarriors.item.KarmaCoreItem.bonus(player)                     // (Karma Cores used: for good)
+                    + levelBonus(com.xenowarriors.stats.Stats.characterLevel(player));        // (+5 every 1,000 character levels)
             if (data.karmaMax != max) {
                 data.karmaMax = max;
                 if (data.getKarma() > max) data.setKarma(max);
