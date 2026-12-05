@@ -151,6 +151,7 @@ public final class Toggles {
             if (s.demon()) l.add(Entry.DEVIL_UNLEASHED);
             if (s.devil) l.add(Entry.KARMA_MASK);
             if (s.element2 != null) l.add(Entry.SWAP_ELEMENT);
+            if (s.race == com.xenowarriors.character.Race.REBRINGER) l.add(Entry.TRUE_EMPATHY);   // (Rebringers: Xeno's echo - like Mikiko and Kaeru)
             if (s.path == com.xenowarriors.you.YouSlot.PATH_MODIFIED) { l.add(Entry.MOD_SPEED); l.add(Entry.MOD_JUMP); l.add(Entry.MOD_SCANNER); l.add(Entry.MOD_PLATING); }
             return l;
         }
@@ -165,7 +166,7 @@ public final class Toggles {
             case ULTIMA -> List.of(Entry.LIVING_WEAPON, Entry.ATTACK_PREDICTION);
             case MAX -> List.of(Entry.LUNAR_MIND);
             case TECHNICA -> List.of(Entry.GRAVITY_BOOTS, Entry.VISOR_SCAN, Entry.RESCUE_PLATFORM);
-            case KAERU -> List.of(Entry.SCENT_TRACK);
+            case KAERU -> List.of(Entry.SCENT_TRACK, Entry.TRUE_EMPATHY);
             case KILL -> List.of(Entry.DEVIL_UNLEASHED);
             case LEXY -> List.of(Entry.PERSEPHONE);
             case ZACK, KAITLYN, AVA, PERSEPHONE -> List.of(Entry.DEMON_FORM);
@@ -238,6 +239,8 @@ public final class Toggles {
         if (modAt > 0 && !p.isCreative() && com.xenowarriors.stats.Stats.characterLevel(p) < modAt) return "Unlocks at Character Level " + modAt;
         Skill s = skill(p, e);
         if (s == null) return null;
+        if (e == Entry.TRUE_EMPATHY && !inPool(p, e.id) && !p.isCreative() && com.xenowarriors.stats.Stats.characterLevel(p) < EMPATHY_LEVEL)
+            return "Unlocks at Character Level " + EMPATHY_LEVEL;
         for (SkillPool.Entry en : SkillPool.of(p)) if (en.skill().getId().equals(s.getId())) {
             if (com.xenowarriors.character.Seasons.highest(p.server) < en.season()) return "Season " + en.season() + " content";
             if (!SkillPool.unlocked(en, com.xenowarriors.stats.Stats.characterLevel(p), p.isCreative())) return "Unlocks at Character Level " + en.unlockLevel();
@@ -250,7 +253,18 @@ public final class Toggles {
         String id = e.kind == Kind.TRANSFORM && e != Entry.LIVING_WEAPON ? null : e.id;
         if (id == null) return null;
         for (SkillPool.Entry en : SkillPool.of(p)) if (en.skill().getId().equals(id)) return en.skill();
+        if (e == Entry.TRUE_EMPATHY) return EMPATHY;                                 // (Kaeru and Rebringers: the passive, not a slot skill)
         return null;
+    }
+
+    /** True Empathy for those who have it only as a passive (Kaeru, Rebringers), from {@link #EMPATHY_LEVEL} like Mikiko. */
+    public static final Skill EMPATHY = new com.xenowarriors.skill.mikiko.TrueEmpathySkill();
+    public static final int EMPATHY_LEVEL = 75;
+
+    /** In someone's skill pool (Mikiko's: its own unlock level), or theirs only as a passive. */
+    private static boolean inPool(Player p, String id) {
+        for (SkillPool.Entry en : SkillPool.of(p)) if (en.skill().getId().equals(id)) return true;
+        return false;
     }
 
     public static boolean active(ServerPlayer p, Entry e) {
@@ -391,7 +405,7 @@ public final class Toggles {
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent ev) {
         if (ev.phase != TickEvent.Phase.END || !(ev.player instanceof ServerPlayer p) || p instanceof FakePlayer || p.tickCount % 10 != 5) return;
-        if (ModCapabilities.getType(p) != CharacterType.MIKIKO || !enabled(p, Entry.TRUE_EMPATHY)) return;
+        if (!base(p).contains(Entry.TRUE_EMPATHY) || !enabled(p, Entry.TRUE_EMPATHY)) return;   // (Mikiko, Kaeru, Rebringers)
         if (unavailable(p, Entry.TRUE_EMPATHY) != null) { mine(p).putBoolean(Entry.TRUE_EMPATHY.id, false); return; }
         if (!p.isAlive() || com.xenowarriors.party.Duels.cantAct(p)) return;
         long now = p.level().getGameTime();

@@ -34,6 +34,7 @@ final class PackDownTests {
         karmaCore(mc, l);
         sitPose(mc, l);
         beltTiers(mc, l);
+        empathyRebringers(mc, l);
     }
 
     static void buildMain(Minecraft mc, List<Step> l) {
@@ -1296,5 +1297,22 @@ final class PackDownTests {
                     && "kept".equals(sky.getOrCreateTag().getString("xw_test_mark")) && noMore && c0 == 10000 && c1 == 100000 && c2 == 500000 && c3 == 9000000 && d2 >= 7 && d3 >= 8,
                     "caps " + c0 + "/" + c1 + "/" + c2 + "/" + c3 + " armor " + d2 + "/" + d3 + " sky " + sky + " noMore " + noMore);
         }), 5));
+    }
+
+    /** True Empathy: Kaeru and Rebringers have it as a passive (from Character Level 75), like Mikiko. */
+    static void empathyRebringers(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            boolean kaeru = com.xenowarriors.toggle.Toggles.of(CharacterType.KAERU).contains(com.xenowarriors.toggle.Toggles.Entry.TRUE_EMPATHY);
+            var d = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).orElse(null);
+            var ys = new com.xenowarriors.you.YouSlot(); ys.name = "Echo"; ys.race = com.xenowarriors.character.Race.REBRINGER; ys.element = com.xenowarriors.ka.Element.FIRE;
+            if (d != null) d.youSlots[5] = ys;
+            boolean played = com.xenowarriors.character.CharacterManager.setYou(p, 5);
+            boolean mine = com.xenowarriors.toggle.Toggles.of(p).contains(com.xenowarriors.toggle.Toggles.Entry.TRUE_EMPATHY);
+            String why = com.xenowarriors.toggle.Toggles.unavailable(p, com.xenowarriors.toggle.Toggles.Entry.TRUE_EMPATHY);
+            PackTests.check("true empathy: Kaeru and Rebringers have it as a passive (from Lv 75)", kaeru && played && mine && (p.isCreative() || why != null),
+                    "kaeru " + kaeru + " played " + played + " rebringer " + mine + " gate " + why);
+            com.xenowarriors.client.UiTest.character(CharacterType.MIKIKO);
+            if (d != null) d.youSlots[5] = new com.xenowarriors.you.YouSlot();
+        }), 30));
     }
 }

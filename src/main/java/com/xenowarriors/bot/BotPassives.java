@@ -74,6 +74,7 @@ public final class BotPassives {
     static Skill skill(PartyBotEntity b, String id) {
         List<SkillPool.Entry> pool = SkillPool.of(b.character());
         for (int i = 0; i < pool.size(); i++) if (pool.get(i).skill().getId().equals(id)) return PartyBots.botMay(b, i) ? pool.get(i).skill() : null;
+        if (id.equals(Toggles.Entry.TRUE_EMPATHY.id) && Toggles.of(b.character()).contains(Toggles.Entry.TRUE_EMPATHY) && b.botLevel() >= Toggles.EMPATHY_LEVEL) return Toggles.EMPATHY;   // (Kaeru: a passive only)
         return null;
     }
 
@@ -111,7 +112,7 @@ public final class BotPassives {
                     case ULTIMA -> { read(b, o, Toggles.Entry.ATTACK_PREDICTION, 8, 25, PREDICT_S, 160, 2); livingWeapon(b, o); }
                     case MAX -> lunarMind(b);
                     case TECHNICA -> { visor(b, o); rescue(b, o); }
-                    case KAERU -> scent(b, o);
+                    case KAERU -> { scent(b, o); read(b, o, Toggles.Entry.TRUE_EMPATHY, 6, 30, EMPATHY_S, 60, 1); }
                     default -> {}
                 }
             } catch (Throwable t) { XenoWarriors.LOGGER.warn("A bot's passives", t); }
