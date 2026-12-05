@@ -67,6 +67,7 @@ public final class DmzTalkNpcs {
             if (DmzPerCharacter.viewing(p) == null) {
                 Object sd = DmzPerCharacter.live(p);
                 if (sd != null) needsOf(DmzBotQuests.m(sd, "getPlayerQuestData"), null, p, out);
+                if (sd != null) for (String[] g : DmzBotQuests.givers(p)) out.add(new Need("take|" + g[0], g[0], g[1], null));   // (the next missions: who gives them comes to you)
             }
             for (PartyBotEntity b : PartyBots.bots(p)) {
                 if (b.journey()) continue;
@@ -128,7 +129,8 @@ public final class DmzTalkNpcs {
             temps.put(n.id, new Temp(e, n.npc, now));
             poof(e);
             Component who = e.getDisplayName();
-            DmzNews.self(p, "Mission", Component.empty().append(who).append(" came to see you - talk to them to finish ")
+            boolean take = n.id.startsWith("take|");
+            DmzNews.self(p, "Mission", Component.empty().append(who).append(take ? " came to see you - talk to them to start " : " came to see you - talk to them to finish ")
                     .append(n.bot == null ? Component.literal("") : Component.literal(n.bot + "'s "))
                     .append(DmzBotQuests.title(n.quest)).append(".").withStyle(ChatFormatting.GOLD));
             note("brought " + n.npc + " (" + ForgeRegistries.ENTITY_TYPES.getKey(e.getType()) + ") to " + p.getGameProfile().getName() + " for " + n.id

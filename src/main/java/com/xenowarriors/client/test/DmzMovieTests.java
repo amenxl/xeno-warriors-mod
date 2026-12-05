@@ -334,6 +334,31 @@ public final class DmzMovieTests {
                     + (pr.contains("objective0=1") && e != null ? " OK" : " FAIL"));
         }); }, 20);
         step("dmzmovie_roshi_came", () -> mc.setScreen(null), 5);
+        // The Sacred Water (and every mission): its place step counts anywhere, and Korin comes to you
+        final String[] SW = new String[1];
+        step(null, () -> { Dmz6Tests.noDmzScreen(mc); server(p -> {
+            try {
+                var sagas = (Map<?, ?>) Class.forName("com.dragonminez.common.quest.QuestRegistry").getMethod("getAllSagas").invoke(null);
+                for (var en : sagas.entrySet()) for (Object q : (List<?>) call(en.getValue(), "getQuests")) {
+                    String t = String.valueOf(call(q, "getTitle")).toLowerCase(java.util.Locale.ROOT);
+                    if (SW[0] == null && t.contains("sacred") && t.contains("water"))
+                        SW[0] = String.valueOf(stat("com.dragonminez.common.quest.PlayerQuestData", "sagaQuestKey", new Class<?>[]{String.class, int.class}, en.getKey(), call(q, "getId")));
+                }
+            } catch (Throwable t) { log("sacred water: couldn't read the sagas " + t + " FAIL"); }
+            if (SW[0] == null) { log("sacred water: not found FAIL"); return; }
+            DmzQuests.accept(p, SW[0]);
+            DmzPerCharacter.syncAll(p);
+            log("sacred water: accepted " + SW[0] + " -> " + DmzQuests.progress(p, SW[0], 0));
+        }); }, 80);
+        step(null, () -> { Dmz6Tests.noDmzScreen(mc); server(p -> {
+            if (SW[0] == null) return;
+            DmzTalkNpcs.update(p);
+            String pr = DmzQuests.progress(p, SW[0], 0);
+            Entity e = DmzTalkNpcs.tempFor(p, SW[0]);
+            log("sacred water: away from the Lookout " + pr + " | came: " + (e == null ? "nobody" : e.getDisplayName().getString() + String.format(" %.1f blocks away", Math.sqrt(e.distanceToSqr(p))))
+                    + " starts waived " + DmzMovieMissions.waivedStarts + (pr.contains("objective0=1") && e != null ? " OK" : " FAIL"));
+        }); }, 20);
+        step("dmzmovie_sacred_water", () -> mc.setScreen(null), 5);
         step(null, () -> server(p -> { dump(); log("done"); }), 20);
     }
 }

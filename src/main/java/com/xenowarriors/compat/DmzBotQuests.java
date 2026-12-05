@@ -927,6 +927,34 @@ public final class DmzBotQuests {
         return null;
     }
 
+    /**
+     * The missions the player can take next from someone ({mission key, the giver's id}): each saga's next step that's
+     * open to them (DragonMineZ's own checks, except where they are) and has someone to take it from - at most two.
+     * Those people come to you (DmzTalkNpcs), so you never have to go and find them to start a mission.
+     */
+    @SuppressWarnings("unchecked")
+    static List<String[]> givers(ServerPlayer p) {
+        List<String[]> out = new ArrayList<>();
+        try {
+            Object sd = DmzPerCharacter.live(p);
+            if (sd == null) return out;
+            Data d = new Data(null, p, "you", true, sd, m(sd, "getPlayerQuestData"), null);
+            for (Object s : ((Map<String, Object>) registry.getMethod("getAllSagas").invoke(null)).values()) {
+                for (Object sq : (List<Object>) m(s, "getQuests")) {
+                    String k = (String) pqdClass.getMethod("sagaQuestKey", String.class, int.class).invoke(null, m(s, "getId"), m(sq, "getId"));
+                    if ((Boolean) m(d.pqd, "isQuestCompleted", k)) continue;           // (done: the next one)
+                    if (!"ACCEPTED".equals(String.valueOf(m(d.pqd, "getQuestStatus", k))) && eligible(d, k)) {
+                        String giver = (String) m(sq, "getQuestGiver");
+                        if (giver != null && !giver.isBlank()) out.add(new String[]{k, giver});
+                    }
+                    break;                                                             // (only that saga's next step)
+                }
+                if (out.size() >= 2) break;
+            }
+        } catch (Throwable t) { XenoWarriors.LOGGER.debug("Couldn't read the next DragonMineZ missions", t); }
+        return out;
+    }
+
     /** Could the bot start this one now (DragonMineZ's own checks on its data, except where it is - it's with you)? */
     static String why;
 

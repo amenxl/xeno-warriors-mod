@@ -178,11 +178,22 @@ public final class DmzMovieMissions {
      */
     public static final Set<String> ANYWHERE = Set.of("dragonminez:piccolo_house", "dragonminez:roshi_house");
     /** (For the tests) how often one of those was counted as reached. */
-    public static int waivedAnywhere;
+    public static int waivedAnywhere, waivedStarts;
+
+    /**
+     * Every mission (the user, Dec 4 2026: "make sure the player doesn't need to be in the location"): a "go to this place"
+     * step - a structure (Kami's Lookout for The Sacred Water, Korin's Tower, Kame House...), a biome or a spot on the map -
+     * counts as reached wherever you are, and whoever you then talk to comes to you (DmzTalkNpcs). Going to another
+     * world (Namek, the Otherworld...) still means going there.
+     */
+    public static final Set<String> PLACE_STEPS = Set.of("StructureObjective", "BiomeObjective", "CoordsObjective");
 
     private static boolean anywhere(Object objective) {
         try {
-            return objective != null && objective.getClass().getSimpleName().equals("StructureObjective") && ANYWHERE.contains(String.valueOf(call(objective, "getStructureId")));
+            if (objective == null) return false;
+            String k = objective.getClass().getSimpleName();
+            if (PLACE_STEPS.contains(k)) return true;
+            return k.equals("StructureObjective") && ANYWHERE.contains(String.valueOf(call(objective, "getStructureId")));
         } catch (Throwable t) { return false; }
     }
 
@@ -190,7 +201,11 @@ public final class DmzMovieMissions {
     public static boolean waiveCondition(Object condition, Object context) {
         if (condition == null) return false;
         try {
-            if ("STRUCTURE".equals(String.valueOf(call(condition, "getType"))) && ANYWHERE.contains(String.valueOf(call(condition, "getStructureId")))) return true;
+            String type = String.valueOf(call(condition, "getType"));
+            if ("STRUCTURE".equals(type) || "BIOME".equals(type)) {                   // (any mission: no need to be somewhere to start it)
+                if (waivedStarts++ < 3 || waivedStarts % 500 == 0) note("a 'be at this place' start requirement counted as met (" + waivedStarts + " so far)");
+                return true;
+            }
         } catch (Throwable ignored) {}
         if (!on() || context == null) return false;
         try {
