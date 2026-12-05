@@ -44,6 +44,7 @@ public final class ModItems {
     /** Queen Sainea's parasol (the user's picture): her weapon - a sword-strong parasol (iron-sword damage). */
     public static final RegistryObject<Item> SAINEA_PARASOL = ITEMS.register("sainea_parasol", () -> new SaineaParasolItem(new Item.Properties()));
     public static final RegistryObject<Item> EVERFULL_FRUIT = ITEMS.register("everfull_fruit", () -> new EverfullFruitItem(new Item.Properties()));
+    public static final RegistryObject<Item> KARMA_CORE = ITEMS.register("karma_core", () -> new KarmaCoreItem(new Item.Properties()));
     /** Holds the gun mod's rounds (AmmoBeltItem): worn as pants or carried. */
     public static final RegistryObject<Item> AMMO_BELT = ITEMS.register("ammo_belt", () -> new AmmoBeltItem(new Item.Properties()));
     /** A character's armor for your own characters (bond gifts - you.CharacterGear). */

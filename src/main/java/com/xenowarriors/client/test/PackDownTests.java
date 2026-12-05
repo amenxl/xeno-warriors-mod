@@ -31,6 +31,7 @@ final class PackDownTests {
         sideGround(mc, l);
         everfull(mc, l);
         tamagami(mc, l);
+        karmaCore(mc, l);
     }
 
     static void buildMain(Minecraft mc, List<Step> l) {
@@ -1218,5 +1219,25 @@ final class PackDownTests {
                 + " panic " + g.panicking() + " target " + (g.getTarget() == null ? "-" : g.getTarget().getType().toShortString()) + " goals [");
         for (var w : g.goalSelector.getAvailableGoals()) b.append(w.getGoal().getClass().getSimpleName()).append(w.isRunning() ? "*" : "").append(' ');
         return b.append("]").toString();
+    }
+
+    /** Karma Cores: each one used is +50 Max Karma forever, up to 5. */
+    static void karmaCore(Minecraft mc, List<Step> l) {
+        final float[] k = new float[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.item.KarmaCoreItem.setForTest(p, 0);
+            k[0] = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).map(d -> d.karmaMax).orElse(-1F);
+            var core = new ItemStack(com.xenowarriors.item.ModItems.KARMA_CORE.get(), 7);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, core);
+            for (int i = 0; i < 7; i++) core.use(p.level(), p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }), 10));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            float now = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).map(d -> d.karmaMax).orElse(-1F);
+            int left = p.getMainHandItem().getCount();
+            PackTests.check("karma cores: +50 Max Karma each, forever, up to 5 (the rest can't be used)", com.xenowarriors.item.KarmaCoreItem.used(p) == 5 && Math.abs(now - k[0] - 250F) < 0.01F && left == 2,
+                    "max " + k[0] + " -> " + now + " used " + com.xenowarriors.item.KarmaCoreItem.used(p) + " left " + left);
+            com.xenowarriors.item.KarmaCoreItem.setForTest(p, 0);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }), 5));
     }
 }

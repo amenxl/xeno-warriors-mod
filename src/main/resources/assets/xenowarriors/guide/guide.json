@@ -515,6 +515,10 @@
           "text": "A golden, glowing fruit - super rare. A few percent of the best treasure chests have one (ancient cities, end cities, bastions, woodland mansions) and a sliver of dungeons and temples.\n- Eat it once and your hunger goes down 4x slower for good: every character you play, forever.\n- One is all you'll ever need - a second can't be eaten (give it to a friend)."
         },
         {
+          "title": "Karma Cores",
+          "text": "A glowing blue crystal - super rare. A few percent of the best treasure chests have one (ancient cities, end cities, bastions, woodland mansions) and a sliver of dungeons and temples.\n- Use one and your Max Karma goes up by 50 for good: every character you play, forever.\n- Up to 5 can be used (+250 Max Karma); after that they can't be used (give them to a friend)."
+        },
+        {
           "title": "Building",
           "text": "The more blocks you place, the more your Building levels up (per character; it doesn't change your Character Level).\n- Every 10 levels: +1 block of reach for placing, breaking and using blocks (not for attacks). Up to +8 blocks at level 80.\n- Every 20 levels: +0.1% chance a block you place isn't used up (survival only). Up to 50% at level 10,000.\n- A normal block gives 1 XP, one that breaks instantly (torches, flowers, seeds) a quarter. Placing on a spot you already placed on in the last minute gives nothing, so placing and breaking one block doesn't level it.\n- Bots level their character's Building too, from the torches and Dragon Balls they place.\n- Hover Building in the stats screen to see your reach and keep chance."
         },

@@ -1,0 +1,11 @@
+{
+  "type": "xenowarriors:add_item",
+  "conditions": [
+    {
+      "condition": "forge:loot_table_id",
+      "loot_table_id": "minecraft:chests/jungle_temple"
+    }
+  ],
+  "item": "xenowarriors:karma_core",
+  "chance": 0.004
+}
