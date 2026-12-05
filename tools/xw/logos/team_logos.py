@@ -178,6 +178,23 @@ def xeno_warriors():
     save(glow(im, (240, 120, 40)), 'logo_xeno_warriors')
 
 
+# ---------------------------------------------------------------- Royal Skylanders: a gold crown between two white wings
+def royal_skylanders():
+    im, d = new()
+    cx, cy = 128, 46
+    for sgn in (-1, 1):                                                   # the wings
+        for k in range(5):
+            L = 46 - k * 6
+            y0 = cy - 14 + k * 7
+            outlined_poly(d, [(cx + sgn * 26, y0), (cx + sgn * (26 + L), y0 - 10 + k * 2), (cx + sgn * (26 + L - 6), y0 + 6), (cx + sgn * 26, y0 + 8)], (236, 240, 250, 255), 1)
+    crown = [(cx - 28, cy + 20), (cx - 30, cy - 14), (cx - 15, cy + 2), (cx, cy - 24), (cx + 15, cy + 2), (cx + 30, cy - 14), (cx + 28, cy + 20)]
+    outlined_poly(d, crown, (240, 196, 60, 255), 3)
+    for x, y, col in ((cx - 30, cy - 14, (200, 30, 40)), (cx, cy - 24, (60, 110, 230)), (cx + 30, cy - 14, (200, 30, 40))):
+        d.ellipse(P([(x - 4, y - 4), (x + 4, y + 4)]), fill=col + (255,), outline=INK, width=1 * S)
+    d.rectangle(P([(cx - 28, cy + 12), (cx + 28, cy + 20)]), fill=(210, 160, 40, 255), outline=INK, width=2 * S)
+    word(im, 'ROYAL SKYLANDERS', 128, 104, 20, (255, 236, 160), (210, 150, 40))
+    save(glow(im, (240, 196, 60)), 'logo_royal_skylanders')
+
 if __name__ == '__main__':
     sky_rebellion(); disco_dojo(); demons(); wanderers(); xeno_warriors()
     print('ok')

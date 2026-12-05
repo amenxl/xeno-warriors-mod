@@ -28,6 +28,7 @@ public final class StoryClient {
 
     /** Locked by story mode (not met yet, or not enough bond)? */
     public static boolean locked(CharacterType t) {
+        if (t == CharacterType.DEMON_BARRY && !state.getBoolean("barry")) return true;   // (beat the story on Hard first)
         if (!active() || t == CharacterType.YOU || t == CharacterType.NONE) return false;
         CompoundTag c = ch(t);
         return c.contains("id") && !c.getBoolean("play");
@@ -35,6 +36,7 @@ public final class StoryClient {
 
     /** Why, for the select screen. */
     public static String lockText(CharacterType t) {
+        if (t == CharacterType.DEMON_BARRY && !state.getBoolean("barry")) return "Beat the story on Hard (or harder) to unlock Demon Barry";
         CompoundTag c = ch(t);
         if (!c.getBoolean("met")) return "Story mode: not met yet";
         return "Story mode: bond " + c.getInt("bond") + "/" + c.getInt("need") + (com.xenowarriors.story.Story.BIG.contains(t) ? " (or finish their storyline)" : "");

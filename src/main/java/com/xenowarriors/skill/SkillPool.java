@@ -178,6 +178,15 @@ public final class SkillPool {
         POOL.put(CharacterType.RANREA, List.of(                                  // (¡Ada! is her middle click: not in her slots)
                 new Entry(new com.xenowarriors.skill.nc.NcSkills.Siesta(), 0, 2), new Entry(new com.xenowarriors.skill.nc.NcSkills.ComerDormir(), 0, 2), new Entry(new com.xenowarriors.skill.nc.NcSkills.DreamKick(), 0, 2), new Entry(new com.xenowarriors.skill.nc.NcSkills.Ada(), 0, 2)));
         ULTIMATE.put(CharacterType.RANREA, new com.xenowarriors.skill.nc.NcSkills.SuenoReal());
+        POOL.put(CharacterType.SAINEA, List.of(                                  // (Curtsy Step is her middle click: not in her slots)
+                new Entry(new com.xenowarriors.skill.nc.RoyalSkills.ParasolThrust(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.PetalWaltz(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.CommonersBegone(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.ElegantGuard(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.CurtsyStep(), 0, 2)));
+        ULTIMATE.put(CharacterType.SAINEA, new com.xenowarriors.skill.nc.RoyalSkills.MajestyOfElegance());
+        POOL.put(CharacterType.KOIXEA, List.of(                                  // (Queen's Roar is her middle click)
+                new Entry(new com.xenowarriors.skill.nc.RoyalSkills.RoyalHaymaker(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.QuakeSlam(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.Fuerza(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.IronEmbrace(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.QueensRoar(), 0, 2)));
+        ULTIMATE.put(CharacterType.KOIXEA, new com.xenowarriors.skill.nc.RoyalSkills.MajestyOfStrength());
+        POOL.put(CharacterType.DEMON_BARRY, List.of(                             // (Dagger Throw is his middle click)
+                new Entry(new com.xenowarriors.skill.nc.RoyalSkills.TwinFlurry(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.ShadowPounce(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.HornCharge(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.BloodFrenzy(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.DaggerThrow(), 0, 2)));
+        ULTIMATE.put(CharacterType.DEMON_BARRY, new com.xenowarriors.skill.nc.RoyalSkills.DemonUnbound());
         POOL.put(CharacterType.SENJU, List.of(
                 new Entry(new com.xenowarriors.skill.nc.NcSkills.FathersBlade(), 0, 3), new Entry(new com.xenowarriors.skill.nc.NcSkills.WingGust(), 0, 3), new Entry(new com.xenowarriors.skill.nc.NcSkills.DemonGrant(), 0, 3), new Entry(new com.xenowarriors.you.YouDevil.SelfSplit(), 0, 3),
                 new Entry(new com.xenowarriors.skill.nc.NcSkills.Click(new com.xenowarriors.skill.nc.NcSkills.FathersBlade()), 0, 3), new Entry(new com.xenowarriors.skill.nc.NcSkills.DemonGlare(), 0, 3)));

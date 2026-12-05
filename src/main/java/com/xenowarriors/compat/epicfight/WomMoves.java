@@ -86,7 +86,7 @@ public final class WomMoves {
         // are; Kyle, Chase, Senju and Persephone with quick, clean strikes
         FISTS.put(CharacterType.AVA, STREET);
         FISTS.put(CharacterType.FOX_GIRL, SWIFT);
-        FISTS.put(CharacterType.ATHREA, SWIFT); FISTS.put(CharacterType.RANREA, SWIFT);                      // (fox martial arts: quick, clean strikes)
+        FISTS.put(CharacterType.ATHREA, SWIFT); FISTS.put(CharacterType.RANREA, SWIFT); FISTS.put(CharacterType.SAINEA, SWIFT); FISTS.put(CharacterType.KOIXEA, STREET); FISTS.put(CharacterType.DEMON_BARRY, BEAST);                      // (fox martial arts: quick, clean strikes)
         for (CharacterType t : new CharacterType[]{CharacterType.KAITLYN, CharacterType.ZACK}) FISTS.put(t, BEAST);
         for (CharacterType t : new CharacterType[]{CharacterType.KYLE, CharacterType.CHASE, CharacterType.SENJU, CharacterType.PERSEPHONE}) FISTS.put(t, SWIFT);
         FISTS.put(CharacterType.MIKIKO, GLOVES);

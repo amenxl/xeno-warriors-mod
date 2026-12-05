@@ -1592,7 +1592,90 @@ BARRY = dict(skin='#8a5a40', eyes='#2a8a3a', hair=['#3e3238', '#56464c'], paint=
              brow=['.........', 'kkkkkkk..', '.......k.'], eye=['..kkkkkk.', 'kkkkkkkkk', '.wOOooOw.', '.wWOpoOw.', '.wOoopOw.', '..wOOOw..', '..kkkkk..'],
              mouth=['..kk..', '.k..k.'], mouth_x=13, mouth_y=25, wing=None, fit=barry)
 
-CHARS = {'barry': BARRY, 'technica_gov': TECH_GOV, 'hannah': HANNAH, 'tree_demon': TREE_DEMON, 'lovery': LOVERY, 'moon_goddess': MOON_GODDESS, 'kyle_clone': KYLE_CLONE, 'lexy_s3': LEXY_S3, 'lexy_s3fused': LEXY_S3FUSED, 'stevie_s3': STEVIE_S3, 'garry_s3': GARRY_S3, 'max_gov': MAX_GOV, 'kyle_gov': KYLE_GOV, 'zane_s3': ZANE_S3, 'technica_s2kyle': TECH_CONTROLLED, 'zane_school': ZANE_SCHOOL, 'max_s3': MAX_S3, 'sam_s3': SAM_S3, 'logan': LOGAN, 'kill': KILL, 'keita': KEITA, 'max_royal': MAX_ROYAL, 'sam_royal': SAM_ROYAL, 'zane': ZANE, 'yuri': YURI, 'yuri_c1pjs': YURI_PJS, 'kyrie': KYRIE, 'kyrie_s2': KYRIE_S2, 'lexy': LEXY, 'lexy_s2': LEXY_S2, 'max': MAX, 'sam': SAM, 'aioni': AIONI, 'technica': TECHNICA, 'stevie': STEVIE, 'garry': GARRY,
+
+# ====================================================================== the Royal Skylanders (playable, Dec 2026)
+sys.path.insert(0, '/home/claude/xeno-warriors-mod/tools/xw/npcs')
+import story_people as SPP
+# ---- Queen Sainea ("Majesty of Elegance"): her story look (story_people.py), with her Skylander wings (dark red)
+SAINEA = dict(SPP.SPECS['sainea']); SAINEA.pop('name', None); SAINEA['wing'] = ('falcon_small', ('#5a0e0c', '#8a1812'))
+
+# ---- Queen Koixea ("Majesty of Strength", Ranrea's mother; the user's picture): long hair black at the top running to
+# royal blue, two long braids, a black spiked crown set with blue gems, a little white star clip, blue eyes, fangs; a royal-
+# blue long coat over a black dress, black shorts with a blue frilled garter, black laced boots with blue laces; blue wings
+# with coral-red tips
+KX_B1, KX_B2, KX_B3, KX_K = '#1e2a8a', '#2e4ad8', '#5a78f0', '#121218'
+def koixea(f):
+    hair(f, KX_K, KX_B1, back_len=17, side_len=19,
+         locks=fringe_locks(6, 31.6, 7.6, 4.6, 1.9, 0.3) + [([2.2, 31.6, -4.8], [0.3, -1, -0.2], 6.0, 2.4)]
+         + [([s * 4.6, 30.4, z], [s * 0.2, -1, 0.1], 10.0, 2.2) for s in (1, -1) for z in (-1.6, 1.4)]
+         + [([x, 30.6, 4.7], [x * 0.05, -1, 0.15], 14.0, 2.4) for x in (-2.8, 0.0, 2.8)])
+    for sx in (1, -1):                                                                       # the two long braids
+        for k in range(7):
+            y = 28.0 - k * 2.0
+            f.add('head', [sx * 4.8 - 1.0, y - 1.0, -2.6], [sx * 4.8 + 1.0, y + 1.0, -0.6], KX_B2 if k % 2 else KX_B1, rot=[0, 0, 45 * (1 if k % 2 else 0)], origin=[sx * 4.8, y, -1.6])
+        f.add('head', [sx * 4.8 - 0.7, 13.0, -2.3], [sx * 4.8 + 0.7, 14.4, -0.9], KX_K)
+    # the black crown, spiked, with blue gems on the points
+    f.add('head', [-4.0, 32.6, -3.6], [4.0, 33.8, 2.0], KX_K)
+    for k, x in enumerate((-3.2, -1.6, 0.0, 1.6, 3.2)):
+        h = 2.6 if k == 2 else 1.8
+        f.add('head', [x - 0.45, 33.6, -3.4], [x + 0.45, 33.6 + h, -2.6], KX_K)
+        f.add('head', [x - 0.4, 33.6 + h, -3.2], [x + 0.4, 34.4 + h, -2.8], KX_B3, rot=[0, 0, 45], origin=[x, 34.0 + h, -3.0])
+    f.add('head', [3.3, 30.0, -4.95], [4.1, 30.8, -4.8], '#f4f4fa')                          # star clip
+    shell(f, 'body', [-4, 12.0, -2], [4, 24, 2], 0.28, KX_K, {'front': lambda x, y: '#f2d0c0' if y > .85 and .3 < x < .7 else KX_K})
+    for sx in (1, -1):                                                                       # the long blue coat (open), its back flaps swing with the legs
+        x0, x1 = (1.8, 4.55) if sx > 0 else (-4.55, -1.8)
+        f.add('body', [x0, 12.0, -2.6], [x1, 24.4, -2.35], KX_B2, {'front': lambda x, y: KX_B1 if (x < .15 if sx > 0 else x > .85) else KX_B2})
+        f.add('body', [sx * 2.6 - 1.9, 3.6, -2.6], [sx * 2.6 + 1.9, 12.2, 2.75], KX_B2,
+              {k: (lambda x, y: KX_B1 if y > .88 else KX_B2) for k in ('front', 'back', 'right', 'left')}, group=('coat_side_r' if sx > 0 else 'coat_side_l', [sx * 2.6, 12.2, 0]))
+    shell(f, 'body', [-4, 12.0, -2], [4, 24.2, 2], 0.45, KX_B2, {'front': lambda x, y: None})
+    f.add('body', [-4.45, 12.4, -2.55], [4.45, 13.4, 2.55], KX_K)                            # sash
+    f.both('right_arm', [3.45, 12.4, -2.55], [8.55, 24.4, 2.55], KX_B2, {'bottom': KX_B1})
+    f.both('right_arm', [3.4, 12.4, -2.6], [8.6, 13.6, 2.6], KX_B3)                           # cuffs
+    f.both('right_leg', [-0.4, 9.6, -2.4], [4.4, 12.3, 2.4], KX_K)                            # black shorts
+    f.add('left_leg', [-4.55, 8.6, -2.55], [0.55, 9.6, 2.55], KX_B3)                          # blue frilled garter
+    f.both('right_leg', [-0.42, 0.0, -2.7], [4.42, 4.6, 2.45], KX_K, {'top': KX_K})           # laced boots
+    for yy in (0.9, 1.9, 2.9, 3.9): f.both('right_leg', [1.1, yy, -2.82], [2.9, yy + 0.35, -2.68], KX_B3)
+    f.both('right_leg', [0.1, 0.0, -3.2], [3.9, 1.2, -2.7], KX_K)
+    f.both('right_leg', [-0.5, 0.0, -3.3], [4.5, 0.35, 2.55], '#2a2a30')
+def koixea_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return KX_K
+    if part in ('rarm', 'larm'): return KX_B2 if y < 11 else None
+    if part in ('rleg', 'lleg'): return KX_K if y < 3 or y >= 7 else None
+    return None
+def koixea_blush(px, cm, dark):
+    for x in (5, 6, 25, 26): px[x, 21] = (232, 130, 140, 255)
+KOIXEA = dict(skin='#d8a08a', eyes='#2e6ad8', hair=[KX_K, KX_B1], paint=koixea_paint,
+              brow=['.........', '..kkkkkk.', 'kk.......'],
+              eye=['..kkkkkk.', 'kkkkkkkkk', '.wOOooOw.', '.wWOpoOw.', '.wOoopOw.', '..wOOOw..', '..kkkkk..'],
+              mouth=['kkkkkk', 'kW..Wk', '.krrk.'], mouth_x=13, mouth_y=24, face_extra=[koixea_blush],
+              wing=('falcon_small', ('#2e4ad8', '#e0605a')), fit=koixea)
+
+# ---- Demon Barry (the user's picture): Barry turned demon - red horns, a black band slanting over one eye, red eyes; a black
+# high-collared zip top with a green zip line and green trim, green wristbands, the black sash, dark baggy capris, black
+# leg wraps, sandals with white straps; small dark demon wings (his twin daggers are his skills)
+def demon_barry(f):
+    barry(f)
+    f.cubes[:] = [c for c in f.cubes if c['bone'].lower() == 'head' or c['bone'].lower() in ('right_leg', 'left_leg')]
+    for sx in (1, -1):                                                                       # red horns
+        lock(f, [sx * 2.2, 32.6, -1.6], [sx * 0.2, 1, 0.1], 5.4, 1.7, ('#c81a20', '#e8282e', '#8a1014'), thick=1.5, taper=(0.75, 0.15))
+    f.add('head', [-4.9, 26.4, -4.95], [4.9, 28.2, -4.7], '#0e0e16', rot=[0, 0, -28], origin=[0, 28.0, -4.8])   # the band over his eye
+    f.add('head', [-4.75, 30.2, -4.75], [4.75, 31.0, 4.75], '#0e0e16')
+    BK, GN = '#16161a', '#2a8a3a'
+    shell(f, 'body', [-4, 11.6, -2], [4, 24, 2], 0.28, BK, {'front': lambda x, y: GN if abs(x - .5) < .05 else BK})
+    f.add('body', [-2.0, 23.0, -2.55], [2.0, 25.4, 2.2], BK, {'front': lambda x, y: GN if abs(x - .5) < .08 else BK})   # high collar
+    f.add('body', [-4.45, 13.0, -2.55], [4.45, 13.6, 2.55], GN)                              # green trim at the hem
+    f.add('body', [-4.45, 10.8, -2.55], [4.45, 13.0, 2.55], '#0e0e12')                        # the sash
+    f.add('body', [-1.0, 10.6, -3.0], [1.0, 12.8, -2.55], '#1a1a20')
+    for sx in (1, -1):
+        f.add('body', [sx * 0.9 - 0.6, 6.0, -3.0], [sx * 0.9 + 0.6, 11.0, -2.75], '#0e0e12', rot=[0, 0, sx * 12], origin=[sx * 0.9, 11, -2.9])
+    f.both('right_arm', [3.62, 18.8, -2.42], [8.42, 24.42, 2.42], '#2a2630')                 # dark sheer sleeves
+    f.both('right_arm', [3.45, 14.6, -2.55], [8.55, 16.0, 2.55], GN)                          # green wristbands
+    f.both('right_arm', [3.5, 12.0, -2.5], [8.5, 14.6, 2.5], BK, {'bottom': '#8a5a40'})        # fingerless gloves
+    f.both('right_leg', [-0.34, 1.0, -2.34], [4.34, 4.8, 2.34], '#0e0e12')                    # leg wraps
+DEMON_BARRY = dict(BARRY, eyes='#d81e26', paint=lambda part, face, x, y, W, H, o: ('#16161a' if part == 'body' else barry_paint(part, face, x, y, W, H, o)),
+                   brow=['.........', 'kkkkkkk..', '.......k.'], wing=('bat_small', '#2a2228'), fit=demon_barry)
+
+CHARS = {'sainea': SAINEA, 'koixea': KOIXEA, 'demon_barry': DEMON_BARRY, 'barry': BARRY, 'technica_gov': TECH_GOV, 'hannah': HANNAH, 'tree_demon': TREE_DEMON, 'lovery': LOVERY, 'moon_goddess': MOON_GODDESS, 'kyle_clone': KYLE_CLONE, 'lexy_s3': LEXY_S3, 'lexy_s3fused': LEXY_S3FUSED, 'stevie_s3': STEVIE_S3, 'garry_s3': GARRY_S3, 'max_gov': MAX_GOV, 'kyle_gov': KYLE_GOV, 'zane_s3': ZANE_S3, 'technica_s2kyle': TECH_CONTROLLED, 'zane_school': ZANE_SCHOOL, 'max_s3': MAX_S3, 'sam_s3': SAM_S3, 'logan': LOGAN, 'kill': KILL, 'keita': KEITA, 'max_royal': MAX_ROYAL, 'sam_royal': SAM_ROYAL, 'zane': ZANE, 'yuri': YURI, 'yuri_c1pjs': YURI_PJS, 'kyrie': KYRIE, 'kyrie_s2': KYRIE_S2, 'lexy': LEXY, 'lexy_s2': LEXY_S2, 'max': MAX, 'sam': SAM, 'aioni': AIONI, 'technica': TECHNICA, 'stevie': STEVIE, 'garry': GARRY,
          'senju': SENJU, 'ava': AVA, 'ava_demon': AVA_DEMON, 'persephone': PERSEPHONE, 'persephone_demon': PERSEPHONE_DEMON,
          'kyle': KYLE, 'zack': ZACK, 'kaitlyn': KAITLYN, 'chase': CHASE,
          'chase_cap': CHASE_CAP, 'fox_girl': FOX_GIRL, 'fox_girl_sakura': FOX_GIRL_SAKURA, 'athrea': ATHREA, 'ranrea': RANREA, 'ava_casual': AVA_CASUAL, 'persephone_casual': PERSEPHONE_CASUAL}

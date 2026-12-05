@@ -53,14 +53,19 @@ public enum CharacterType {
     /** The Royal Capital's princesses (Season 2): Athrea (fashion, Athrea Mall, wants to be Queen) and Ranrea (sleepy,
      *  speaks Spanish, in Queen training). Skylanders. After Fox Girl so nobody's ordinals move. */
     ATHREA("athrea", 0xFF8A1A14),
-    RANREA("ranrea", 0xFF2A4AD0);
+    RANREA("ranrea", 0xFF2A4AD0),
+    /** The Royal Skylanders (Dec 2026): Queen Sainea ("Majesty of Elegance", Athrea's mother) and Queen Koixea ("Majesty of
+     *  Strength", Ranrea's mother), Season 2; and Demon Barry - playable only once the story's been beaten on Hard. */
+    SAINEA("sainea", 0xFF7A1410),
+    KOIXEA("koixea", 0xFF2E4AD8),
+    DEMON_BARRY("demon_barry", 0xFF2A8A3A);
 
     /** The characters shown on the selection screen, in order. */
-    public static final CharacterType[] PLAYABLE = {MIKIKO, RHALIX, ULTIMA, KAERU, KYRIE, LEXY, MAX, SAM, TECHNICA, STEVIE, GARRY, AIONI, YURI, ZANE, LOGAN, KILL, KEITA, AVA, PERSEPHONE, SENJU, KYLE, ZACK, KAITLYN, CHASE, FOX_GIRL, ATHREA, RANREA};
+    public static final CharacterType[] PLAYABLE = {MIKIKO, RHALIX, ULTIMA, KAERU, KYRIE, LEXY, MAX, SAM, TECHNICA, STEVIE, GARRY, AIONI, YURI, ZANE, LOGAN, KILL, KEITA, AVA, PERSEPHONE, SENJU, KYLE, ZACK, KAITLYN, CHASE, FOX_GIRL, ATHREA, RANREA, SAINEA, KOIXEA, DEMON_BARRY};
 
     /** The story season a character comes from (2/3 stay locked until unlocked). */
     /** Skylanders: they have wings and can fly (H puts the wings away). */
-    public boolean skylander() { return this == RHALIX || this == KYRIE || this == LEXY || this == MAX || this == SAM || this == AIONI || this == LOGAN || this == KILL || this == KEITA || this == SENJU || this == ATHREA || this == RANREA; }   // (Technica gets her artificial wings later in the show)   // (Ai-oni flies on her demon wings)
+    public boolean skylander() { return this == RHALIX || this == KYRIE || this == LEXY || this == MAX || this == SAM || this == AIONI || this == LOGAN || this == KILL || this == KEITA || this == SENJU || this == ATHREA || this == RANREA || this == SAINEA || this == KOIXEA || this == DEMON_BARRY; }   // (Technica gets her artificial wings later in the show)   // (Ai-oni flies on her demon wings)
 
     /** The Sky Patrol members (for team synergy). */
     public boolean skyPatrol() { return this == LEXY || this == MAX || this == SAM || this == TECHNICA; }
@@ -68,7 +73,7 @@ public enum CharacterType {
     /** Their race (see Race). */
     public Race race() { return Race.of(this); }
 
-    public int season() { return this == FOX_GIRL ? 5 : this == AIONI || this == ZANE || this == CHASE || this == SENJU ? 3 : this == ULTIMA || this == KAERU || this == YURI || this == KYLE || this == ZACK || this == KAITLYN || this == ATHREA || this == RANREA ? 2 : 1; }
+    public int season() { return this == FOX_GIRL ? 5 : this == AIONI || this == ZANE || this == CHASE || this == SENJU ? 3 : this == ULTIMA || this == KAERU || this == YURI || this == KYLE || this == ZACK || this == KAITLYN || this == ATHREA || this == RANREA || this == SAINEA || this == KOIXEA || this == DEMON_BARRY ? 2 : 1; }
 
     private final String id;
     private final int color;

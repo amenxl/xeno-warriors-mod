@@ -253,7 +253,14 @@ public final class Story {
                     p.sendSystemMessage(Component.literal(DIFFS[d + 1].toUpperCase(java.util.Locale.ROOT) + " MODE UNLOCKED - pick it in the Story menu to play the story again, harder"
                             + (d + 1 == DIFFS.length - 1 ? " (much harder)." : ".")).withStyle(d + 1 == DIFFS.length - 1 ? ChatFormatting.DARK_PURPLE : ChatFormatting.AQUA, ChatFormatting.BOLD));
                 } else if (d == DIFFS.length - 1) p.sendSystemMessage(Component.literal("You beat Xeno mode. There's nothing harder.").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
-            } else if ("s2_finale".equals(path)) {
+            }
+            if (("all".equals(pd.unlock()) || "s2_finale".equals(path)) && difficulty(p) >= 2 && !root(p).getBoolean("barry")) {   // beaten on Hard or harder: Demon Barry
+                root(p).putBoolean("barry", true);
+                p.sendSystemMessage(Component.literal("Beaten on " + DIFFS[difficulty(p)] + " - DEMON BARRY is now playable!").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
+            }
+            if ("all".equals(pd.unlock())) { /* (Season 1's finale: above) */ }
+            else if ("s2_finale".equals(path)) {
+                root(p).putBoolean("s2beat", true);                              // (kept through replays: Kyrie and Rhalix join the Royal Skylanders)
                 p.sendSystemMessage(Component.literal("SEASON 2 STORY COMPLETE - Ultima's free, Kyrie's a Queen, and the Sky Patrol has two years.").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
             } else if (pd.unlock() != null) {
                 add(p, "unlocked", pd.unlock());
@@ -280,6 +287,7 @@ public final class Story {
 
     /** Can this player pick this character right now (story mode only; seasons are checked on their own)? */
     public static boolean playable(Player p, CharacterType t) {
+        if (t == CharacterType.DEMON_BARRY && !barry(p)) return false;
         if (!active(p) || finished(p) || t == CharacterType.YOU || t == CharacterType.NONE) return true;
         if (unlocked(p).contains(t.getId())) return true;
         return met(p, t.getId()) && bond(p, t) >= need(t);
@@ -291,7 +299,12 @@ public final class Story {
     }
 
     /** Why this character can't be picked (null: they can). */
+    /** Demon Barry: unlocked by beating the story (Season 1 or 2) on Hard or harder. */
+    public static boolean barry(Player p) { return root(p).getBoolean("barry"); }
+    public static void barryForTest(Player p, boolean on) { root(p).putBoolean("barry", on); }
+
     public static String lockReason(Player p, CharacterType t) {
+        if (t == CharacterType.DEMON_BARRY && !barry(p)) return "Beat the story on Hard (or harder) to unlock Demon Barry";
         String mission = StoryRun.notInMission(p, t);
         if (mission != null) return "Story mode: " + mission + " - pick your own character or someone who is";
         if (playable(p, t)) return null;
@@ -302,6 +315,7 @@ public final class Story {
     /** Can they come along as a bot? (story: only once you've met them) */
     public static boolean botAllowed(Player p, CharacterType t) {
         if (StoryRun.notInMission(p, t) != null) return false;
+        if (t == CharacterType.DEMON_BARRY && !barry(p)) return false;
         if (!active(p) || finished(p) || t == CharacterType.YOU) return true;
         return met(p, t.getId()) || unlocked(p).contains(t.getId());
     }
@@ -317,6 +331,8 @@ public final class Story {
         CompoundTag t = new CompoundTag();
         t.putBoolean("active", active(p));
         t.putBoolean("all", finished(p));
+        t.putBoolean("barry", barry(p));
+        t.putBoolean("s2done", root(p).getBoolean("s2beat") || done(p).contains("s2_finale"));
         t.putInt("diff", difficulty(p));
         t.putInt("diffMax", unlockedDifficulty(p));
         String cur = current(p);

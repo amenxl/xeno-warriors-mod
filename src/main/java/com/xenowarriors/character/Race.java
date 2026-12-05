@@ -92,7 +92,9 @@ public enum Race {
             case KYLE -> MODIFIED_HUMAN;
             case ZACK, KAITLYN, AVA, PERSEPHONE -> ARTIFICIAL_DEMON;   // (made by the Government, not born demons - from the user)
             case SENJU -> SKYLANDER;
-            case FOX_GIRL -> HUMAN;                       // (she gave her fox blood to Kaeru in the story - from the user)
+            case FOX_GIRL -> HUMAN;
+            case SAINEA, KOIXEA -> SKYLANDER;
+            case DEMON_BARRY -> DEMON;                       // (she gave her fox blood to Kaeru in the story - from the user)
             case RHALIX, KYRIE, MAX, SAM, LOGAN, KEITA, ATHREA, RANREA -> SKYLANDER;
             default -> HUMAN;                            // Stevie, Garry, Yuri, Zane
         };

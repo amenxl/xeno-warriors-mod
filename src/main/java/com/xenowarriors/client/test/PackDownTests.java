@@ -37,6 +37,7 @@ final class PackDownTests {
         empathyRebringers(mc, l);
         pirateRaid(mc, l);
         farmAnimals(mc, l);
+        royals(mc, l);
     }
 
     static void buildMain(Minecraft mc, List<Step> l) {
@@ -1398,5 +1399,58 @@ final class PackDownTests {
             }
             PackTests.check("mikiko's farm: DragonMineZ sabertooths and dinosaurs join the wild animals", listed && (made || !dmz), "dmz " + dmz + " listed " + listed + " " + hp);
         }), 5));
+    }
+
+    /** The Royal Skylanders: Queen Sainea, Queen Koixea and Demon Barry playable (kits, looks); Barry locked until the story's beaten on Hard; Kyrie and Rhalix join the page once Season 2's beaten. */
+    static void royals(Minecraft mc, List<Step> l) {
+        final com.xenowarriors.bot.PartyBotEntity[] bots = new com.xenowarriors.bot.PartyBotEntity[3];
+        final CharacterType[] who = {CharacterType.SAINEA, CharacterType.KOIXEA, CharacterType.DEMON_BARRY};
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            for (int k = 0; k < 3; k++) {
+                var b = com.xenowarriors.bot.PartyBots.spawn(p, who[k], new net.minecraft.nbt.CompoundTag());
+                if (b == null) continue;
+                b.setNoAi(true);
+                b.moveTo(p.getX() - 2.5 + k * 2.5, p.getY(), p.getZ() + 4, 180F, 0F);
+                b.setYRot(180F); b.setYHeadRot(180F); b.yBodyRot = 180F;
+                bots[k] = b;
+            }
+            p.setYRot(0F); p.setXRot(10F);
+        }); mc.options.setCameraType(CameraType.FIRST_PERSON); }, 40));
+        l.add(new Step("down_royals", () -> {}, 2));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            StringBuilder kits = new StringBuilder(); boolean ok = true;
+            for (CharacterType t : who) {
+                int n = com.xenowarriors.skill.SkillPool.of(t).size();
+                boolean ult = com.xenowarriors.skill.SkillPool.ultimate(t) != null;
+                kits.append(t.getId()).append(' ').append(n).append(ult ? "+U " : " ");
+                ok &= n >= 5 && ult && java.util.Arrays.asList(CharacterType.PLAYABLE).contains(t);
+            }
+            boolean made = bots[0] != null && bots[1] != null && bots[2] != null;
+            PackTests.check("royal skylanders: Queen Sainea, Queen Koixea and Demon Barry are playable with their kits", ok && made, kits + " bots " + made);
+            com.xenowarriors.story.Story.barryForTest(p, false);
+            String locked = com.xenowarriors.story.Story.lockReason(p, CharacterType.DEMON_BARRY);
+            com.xenowarriors.story.Story.barryForTest(p, true);
+            String open = com.xenowarriors.story.Story.lockReason(p, CharacterType.DEMON_BARRY);
+            com.xenowarriors.story.Story.barryForTest(p, false);
+            com.xenowarriors.story.Story.sync(p);
+            PackTests.check("demon barry: locked until the story's beaten on Hard", locked != null && locked.contains("Hard") && (open == null || !open.contains("Hard")), "locked " + locked + " | open " + open);
+            for (var b : bots) if (b != null) b.discard();
+        }), 10));
+        l.add(new Step(null, () -> {
+            com.xenowarriors.client.story.StoryClient.state.putBoolean("s2done", true);
+            com.xenowarriors.client.screen.CharacterSelectScreen.groupForTest(com.xenowarriors.client.screen.CharacterSelectScreen.Group.ROYAL);
+            mc.setScreen(new com.xenowarriors.client.screen.CharacterSelectScreen());
+        }, 20));
+        l.add(new Step("down_royal_page", () -> {
+            var g = com.xenowarriors.client.screen.CharacterSelectScreen.Group.ROYAL;
+            com.xenowarriors.client.story.StoryClient.state.putBoolean("s2done", false);
+            int before = g.shown().length;
+            com.xenowarriors.client.story.StoryClient.state.putBoolean("s2done", true);
+            int after = g.shown().length;
+            PackTests.check("royal skylanders page: the queens, and Kyrie and Rhalix once Season 2's beaten", before == 2 && after == 4 && g.has(CharacterType.KYRIE), "before " + before + " after " + after);
+            com.xenowarriors.client.story.StoryClient.state.putBoolean("s2done", false);
+        }, 2));
+        l.add(new Step(null, () -> mc.setScreen(null), 5));
     }
 }

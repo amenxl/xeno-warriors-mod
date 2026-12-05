@@ -127,7 +127,10 @@ public final class Toggles {
             case PERSEPHONE -> List.of("shadow_voice_click");
             case FOX_GIRL -> List.of("fox_palm");
             case ATHREA -> List.of("fashion_police");
-            case RANREA -> List.of("ada");                      // (its own move: Kitsune Attack stays in her slots)
+            case RANREA -> List.of("ada");
+            case SAINEA -> List.of("curtsy_step");
+            case KOIXEA -> List.of("queens_roar");
+            case DEMON_BARRY -> List.of("dagger_throw");                      // (its own move: Kitsune Attack stays in her slots)
             case YOU -> List.of("you_strike", "karma_blast", "you_bolt");      // (custom characters: Karma Strike, Karma Blast, their element's Bolt - Firebolt for fire)
             default -> List.of();
         };

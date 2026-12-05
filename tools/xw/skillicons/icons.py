@@ -2,7 +2,7 @@
 32x32 pixel art, one per skill id -> assets/xenowarriors/textures/gui/skill/<id>.png.
 Run: python3 tools/xw/skillicons/icons.py   (re-run after adding a skill; add it to SPECS below)
 """
-import math, os
+import math, os, sys
 from PIL import Image, ImageDraw
 
 N = 32
@@ -14,7 +14,7 @@ CH = {  # owner colours (CharacterType)
     'technica': (236, 90, 160), 'stevie': (74, 42, 154), 'garry': (42, 168, 42), 'yuri': (58, 208, 74),
     'zane': (150, 70, 200), 'logan': (230, 190, 40), 'kill': (130, 40, 160), 'keita': (60, 70, 200), 'dojo': (110, 70, 200),
     'kyle': (138, 90, 224), 'zack': (122, 30, 46), 'kaitlyn': (216, 176, 64), 'chase': (200, 40, 46), 'senju': (184, 154, 80),
-    'ava': (224, 64, 42), 'persephone': (138, 58, 200), 'fox_girl': (216, 36, 126), 'athrea': (138, 26, 20), 'ranrea': (42, 74, 208),
+    'ava': (224, 64, 42), 'persephone': (138, 58, 200), 'fox_girl': (216, 36, 126), 'athrea': (138, 26, 20), 'ranrea': (42, 74, 208), 'sainea': (122, 20, 16), 'koixea': (46, 74, 216), 'demon_barry': (42, 138, 58),
 }
 FIRE, FIRE2 = (255, 140, 30), (255, 220, 80)
 GRAV, GRAV2 = (170, 70, 240), (230, 170, 255)
@@ -1324,8 +1324,120 @@ def _(i):
         i.circle(16 + math.cos(a) * 11, 15 + math.sin(a) * 11, 1.8, fill=BLUEC if k % 2 else PINKC)
     i.arc(16, 15, 6, 0, 360, (200, 210, 255), 0.8)
 
+# ------------------------------------------------------------------ the Royal Skylanders (Dec 2026)
+CRIM, PETALC, QBLUE, CORALC, DGREEN, BLOODC = (140, 14, 16), (220, 40, 50), (50, 80, 230), (230, 100, 90), (42, 140, 58), (180, 10, 16)
+
+@spec('parasol_thrust', 'sainea')
+def _(i):
+    i.figure(8, Y, THRUST, ghost=True)
+    i.figure(16, Y, THRUST)
+    i.line((19, 15), (30, 15), CRIM, 1.6)
+    i.poly([(19, 12), (23, 15), (19, 18)], CRIM)
+
+@spec('petal_waltz', 'sainea')
+def _(i):
+    i.figure(16, Y, BOTH_UP)
+    for k in range(10):
+        a = math.radians(k * 36)
+        i.circle(16 + math.cos(a) * 11, 16 + math.sin(a) * 9, 1.4, fill=PETALC if k % 2 else CRIM)
+
+@spec('commoners_begone', 'sainea')
+def _(i):
+    i.figure(8, Y, POINT)
+    i.arcs(17, 16, 10, CRIM, 3, -35, 35)
+    i.dummy(27, Y, 0.55)
+
+@spec('elegant_guard', 'sainea')
+def _(i):
+    i.figure(12, Y, GUARD)
+    i.arc(20, 16, 9, 270, 450, CRIM, 2.4)
+    i.line((20, 7), (20, 26), (40, 30, 30), 0.8)
+
+@spec('curtsy_step', 'sainea')
+def _(i):
+    i.figure(20, Y, HIP, ghost=True)
+    i.figure(11, Y, HIP)
+    i.speed(22, 16, 3, PETALC, 5)
+
+@spec('majesty_of_elegance', 'sainea')
+def _(i):
+    i.figure(16, Y, RAISE)
+    for k in range(16):
+        a = math.radians(k * 22.5)
+        i.circle(16 + math.cos(a) * (6 + k % 3 * 3), 14 + math.sin(a) * (5 + k % 3 * 3), 1.2, fill=PETALC if k % 2 else CRIM)
+
+@spec('royal_haymaker', 'koixea')
+def _(i):
+    i.figure(10, Y, PUNCH)
+    i.burst(22, 15, 6, QBLUE)
+    i.dummy(28, Y, 0.5)
+
+@spec('quake_slam', 'koixea')
+def _(i):
+    i.figure(16, Y, STOMP)
+    for r in (6, 10, 14): i.ring(16, 28, r, r * 0.3, QBLUE, 1.2)
+
+@spec('fuerza', 'koixea')
+def _(i):
+    i.figure(16, Y, CHEER)
+    i.up(6, 14, QBLUE); i.up(26, 14, QBLUE)
+
+@spec('iron_embrace', 'koixea')
+def _(i):
+    i.figure(14, Y, BOTH_UP)
+    i.dummy(16, 6, 0.45)
+    i.arc(16, 12, 10, 200, 340, CORALC, 1.4)
+
+@spec('queens_roar', 'koixea')
+def _(i):
+    i.figure(9, Y, PUNCH)
+    i.arcs(18, 14, 10, QBLUE, 3, -35, 35)
+    i.poly([(5, 8), (7, 12), (9, 8)], (255, 255, 255))
+
+@spec('majesty_of_strength', 'koixea')
+def _(i):
+    i.figure(16, 12, STOMP)
+    i.burst(16, 27, 10, QBLUE, n=10)
+    i.down(16, 4, (255, 255, 255))
+
+@spec('twin_flurry', 'demon_barry')
+def _(i):
+    i.figure(10, Y, SLASH)
+    for k in range(4): i.line((18 + k * 2, 8 + k), (26 + k, 22 - k), BLOODC if k % 2 else (220, 220, 230), 0.9)
+
+@spec('shadow_pounce', 'demon_barry')
+def _(i):
+    i.figure(8, Y, DASH, ghost=True)
+    i.speed(18, 14, 3, DGREEN, 8)
+    i.figure(25, Y, DASH)
+
+@spec('horn_charge', 'demon_barry')
+def _(i):
+    i.figure(12, Y, DASH)
+    i.poly([(18, 8), (21, 3), (20, 9)], BLOODC); i.poly([(14, 8), (12, 3), (15, 9)], BLOODC)
+    i.dummy(26, 10, 0.5)
+
+@spec('blood_frenzy', 'demon_barry')
+def _(i):
+    i.figure(16, Y, CHEER)
+    i.flames(16, 22, 16, 12, BLOODC, (255, 80, 60))
+
+@spec('dagger_throw', 'demon_barry')
+def _(i):
+    i.figure(8, Y, POINT)
+    i.line((14, 15), (28, 15), (220, 220, 230), 1.4)
+    i.poly([(26, 13), (30, 15), (26, 17)], (240, 240, 245))
+
+@spec('demon_unbound', 'demon_barry')
+def _(i):
+    i.figure(16, Y, BOTH_UP)
+    i.ring(16, 16, 13, 10, BLOODC, 1.4)
+    i.ring(16, 16, 10, 7, DGREEN, 1.0)
+
 if __name__ == '__main__':
+    only = set(sys.argv[1:])
     for sid, owner, f in SPECS:
+        if only and owner not in only and sid not in only: continue
         ic = Icon(owner)
         f(ic)
         ic.save(sid)

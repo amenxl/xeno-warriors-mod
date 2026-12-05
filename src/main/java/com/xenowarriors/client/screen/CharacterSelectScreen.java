@@ -27,7 +27,8 @@ public class CharacterSelectScreen extends Screen {
                 CharacterType.MAX, CharacterType.SAM, CharacterType.TECHNICA, CharacterType.ATHREA, CharacterType.RANREA}),
         ORENJI("Orenji Clan", "logo_orenji", 0xE8701C, new CharacterType[]{CharacterType.MIKIKO, CharacterType.KAERU}),
         GOVERNMENT("Government", "logo_government", 0x6A3AC8, new CharacterType[]{CharacterType.KYLE}),
-        DEMONS("Ai-oni's Demons", "logo_demons", 0xC41E30, new CharacterType[]{CharacterType.AIONI, CharacterType.ZACK, CharacterType.KAITLYN}),
+        DEMONS("Ai-oni's Demons", "logo_demons", 0xC41E30, new CharacterType[]{CharacterType.AIONI, CharacterType.ZACK, CharacterType.KAITLYN, CharacterType.DEMON_BARRY}),
+        ROYAL("Royal Skylanders", "logo_royal_skylanders", 0xF0C43C, new CharacterType[]{CharacterType.SAINEA, CharacterType.KOIXEA}),
         SKY_REBELLION("Sky Rebellion", "logo_sky_rebellion", 0x9A2A2A, new CharacterType[]{CharacterType.SENJU, CharacterType.LOGAN, CharacterType.KILL, CharacterType.KEITA, CharacterType.AVA, CharacterType.PERSEPHONE}),
         DISCO("Disco Dojo", "logo_disco_dojo", 0xA05AE0, new CharacterType[]{CharacterType.STEVIE, CharacterType.GARRY}),
         WANDERERS("Wanderers", "logo_wanderers", 0x6A8AD8, new CharacterType[]{CharacterType.CHASE});
@@ -45,8 +46,16 @@ public class CharacterSelectScreen extends Screen {
 
         /** Is this character on this team? (Some are on two: Kaeru is a Freedom Fighter and in the Orenji Clan.) */
         public boolean has(CharacterType t) {
-            for (CharacterType m : members) if (m == t) return true;
+            for (CharacterType m : shown()) if (m == t) return true;
             return false;
+        }
+
+        /** Who's shown on this page: the Royal Skylanders gain Kyrie (a Queen) and Rhalix (a King) once Season 2's story is beaten. */
+        public CharacterType[] shown() {
+            if (this != ROYAL || !com.xenowarriors.client.story.StoryClient.state.getBoolean("s2done")) return members;
+            CharacterType[] out = java.util.Arrays.copyOf(members, members.length + 2);
+            out[members.length] = CharacterType.KYRIE; out[members.length + 1] = CharacterType.RHALIX;
+            return out;
         }
 
         public static Group of(CharacterType t) {
@@ -100,7 +109,7 @@ public class CharacterSelectScreen extends Screen {
     }
     private static boolean pickable(CharacterType t) { return t != null && !locked(t) && !taken(t) && !com.xenowarriors.client.story.StoryClient.locked(t); }
     /** Story mode: not met yet (shown as a silhouette, like a locked season). */
-    private static boolean unmet(CharacterType t) { return com.xenowarriors.client.story.StoryClient.locked(t) && !com.xenowarriors.client.story.StoryClient.ch(t).getBoolean("met"); }
+    private static boolean unmet(CharacterType t) { return com.xenowarriors.client.story.StoryClient.locked(t) && !com.xenowarriors.client.story.StoryClient.ch(t).getBoolean("met") && t != CharacterType.DEMON_BARRY; }
 
     private int tabH() { return height < 300 ? 18 : 26; }
 
@@ -114,7 +123,7 @@ public class CharacterSelectScreen extends Screen {
         // the grid: slanted rows of portrait cards on the right
         cards.clear();
         List<Object[]> entries = new ArrayList<>();
-        for (CharacterType t : group.members) entries.add(new Object[]{t, null});
+        for (CharacterType t : group.shown()) entries.add(new Object[]{t, null});
         for (String u : group.upcoming) entries.add(new Object[]{null, u});
         int gridX = width * 46 / 100, gridTop = th + 16, gridH = height - gridTop - 40;
         int cols = 3, rows = Math.max(2, (entries.size() + cols - 1) / cols);
@@ -127,7 +136,7 @@ public class CharacterSelectScreen extends Screen {
         }
         if (testFocus != null) focus = testFocus;
         // (on this tab? - not "is this tab their first team": Kaeru on the Orenji Clan tab kept flipping back to Mikiko)
-        if (focus == null || !group.has(focus)) focus = group.members.length > 0 ? group.members[0] : null;
+        if (focus == null || !group.has(focus)) focus = group.shown().length > 0 ? group.shown()[0] : null;
         sel = addRenderableWidget(Button.builder(Component.literal(selectLabel()), b -> { if (pickable(focus)) choose(focus); })
                 .bounds(width - 76, height - 30, 68, 22).build());
         sel.active = pickable(focus);

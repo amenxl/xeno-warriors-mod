@@ -84,6 +84,8 @@ public class PlayerCharacter {
 
     /** Fox Girl's Speed, Attack and Defense the first time she's played (the user's pick: far above everyone's start). */
     public static final int FOX_GIRL_START = 5000;
+    /** Demon Barry's the first time (a big boost - the user: he's unlocked by beating the story on Hard). */
+    public static final int DEMON_BARRY_START = 3000;
 
     /** The same, by save key (You slots have one key each). */
     public void switchStats(String from, String to) {
@@ -97,6 +99,7 @@ public class PlayerCharacter {
         CompoundTag t = charStats.getCompound(to);
         int[] lv = t.getIntArray("lv");
         if (lv.length == 0 && to.equals(CharacterType.FOX_GIRL.getId())) lv = new int[]{FOX_GIRL_START, FOX_GIRL_START, FOX_GIRL_START};   // (her first time: very high stats)
+        if (lv.length == 0 && to.equals(CharacterType.DEMON_BARRY.getId())) lv = new int[]{DEMON_BARRY_START, DEMON_BARRY_START, DEMON_BARRY_START};
         for (int i = 0; i < 3; i++) { statLevel[i] = i < lv.length ? lv[i] : 0; statXp[i] = t.getFloat("x" + i); }
     }
     /** A KA given for testing (/xeno ka self); their real KAs aren't revealed yet. */
