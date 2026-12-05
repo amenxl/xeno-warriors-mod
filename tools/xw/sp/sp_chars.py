@@ -1102,7 +1102,497 @@ FOX_GIRL, FOX_GIRL_SAKURA = _new('fox_girl'), _new('fox_girl_sakura')           
 AVA_CASUAL = dict(AVA, fit=lambda f: SRN.ava(f, casual=True), paint=SRN.bare(0, '#55555c', '#141216', '#f0607a', 0, 6))
 PERSEPHONE_CASUAL = dict(PERSEPHONE, fit=lambda f: SRN.persephone(f, casual=True), paint=SRN.bare(0, '#7a3ab8', '#2a1236', '#f0c8d8', 4, 12))
 
-CHARS = {'zane_school': ZANE_SCHOOL, 'max_s3': MAX_S3, 'sam_s3': SAM_S3, 'logan': LOGAN, 'kill': KILL, 'keita': KEITA, 'max_royal': MAX_ROYAL, 'sam_royal': SAM_ROYAL, 'zane': ZANE, 'yuri': YURI, 'yuri_c1pjs': YURI_PJS, 'kyrie': KYRIE, 'kyrie_s2': KYRIE_S2, 'lexy': LEXY, 'lexy_s2': LEXY_S2, 'max': MAX, 'sam': SAM, 'aioni': AIONI, 'technica': TECHNICA, 'stevie': STEVIE, 'garry': GARRY,
+
+# ====================================================================== more outfits from the user's pictures (Dec 2026)
+def _keep_head(f, build):
+    """Build a character's normal look, then keep only its head (hair, glasses...) - the clothes get swapped."""
+    build(f)
+    f.cubes[:] = [c for c in f.cubes if c['bone'].lower() == 'head']
+
+def _legs_skin(base_paint, top=None, arm=None, leg=None):
+    def fn(part, face, x, y, W, H, outer):
+        if part == 'body' and top: return top(face, x, y)
+        if part in ('rarm', 'larm') and arm: return arm(part, face, x, y)
+        if part in ('rleg', 'lleg') and leg: return leg(face, x, y)
+        return base_paint(part, face, x, y, W, H, outer)
+    return fn
+
+# ---- Max working for the Government: an open white zip jacket (torn cuffs, grey bands), a cream shirt with the lavender
+# Gov star, a grey zip collar; black shorts with white-and-grey hems, black socks with grey bands, black boots (white soles)
+MG_W, MG_WD, MG_G, MG_CR, MG_K = '#f2f2f4', '#d2d4d8', '#9a9ca2', '#f8f0cc', '#141416'
+STAR4 = ['...k...', '..kkk..', '.k.k.k.', 'kkk.kkk', '.k.k.k.', '..kkk..', '...k...']
+def max_gov(f):
+    max_hair(f)
+    shell(f, 'body', [-4, 11.6, -2], [4, 24, 2], 0.26, MG_CR)
+    plate(f, 'body', STAR4, 0.0, 21.0, -2.36, 0.42, '#b8b0e8')
+    f.add('body', [-1.6, 23.2, -2.5], [1.6, 25.0, 2.0], MG_G, {'front': lambda x, y: '#6a6c72' if abs(x - .5) < .08 else MG_G})   # grey zip collar
+    for sx in (1, -1):                                                                   # the open jacket
+        x0, x1 = (1.8, 4.55) if sx > 0 else (-4.55, -1.8)
+        f.add('body', [x0, 10.6, -2.6], [x1, 24.4, -2.35], MG_W, {'front': lambda x, y: MG_WD if y > .9 else MG_W})
+    shell(f, 'body', [-4, 10.6, -2], [4, 24.2, 2], 0.45, MG_W, {'front': lambda x, y: None})
+    torn = lambda x, y: None if y > .82 and int(x * 9) % 3 == 0 else (MG_WD if y > .7 else MG_W)
+    f.both('right_arm', [3.45, 13.4, -2.55], [8.55, 24.4, 2.55], MG_W, {k: torn for k in ('front', 'back', 'right', 'left')})
+    f.both('right_arm', [3.4, 21.0, -2.6], [8.6, 22.0, 2.6], MG_G)                      # grey bands
+    f.both('right_leg', [-0.45, 6.0, -2.45], [4.45, 12.3, 2.45], MG_K)                   # black shorts
+    f.both('right_leg', [-0.55, 5.4, -2.55], [4.55, 6.2, 2.55], '#f4f4f6')
+    f.both('right_leg', [-0.52, 6.2, -2.52], [4.52, 6.8, 2.52], MG_G)
+    f.both('right_leg', [-0.34, 2.4, -2.34], [4.34, 4.6, 2.34], MG_K)                   # socks with grey bands
+    f.both('right_leg', [-0.38, 3.6, -2.38], [4.38, 4.1, 2.38], MG_G)
+    f.both('right_leg', [-0.45, 0.0, -2.7], [4.45, 2.8, 2.5], '#1a1a1e', {'top': MG_K})
+    f.both('right_leg', [0.1, 0.0, -3.2], [3.9, 1.3, -2.7], '#1a1a1e')
+    f.both('right_leg', [-0.55, 0.0, -3.3], [4.55, 0.35, 2.55], '#f0f0f2')
+def max_gov_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return MG_CR
+    if part in ('rarm', 'larm'): return MG_W if y < 9 else None
+    if part in ('rleg', 'lleg'):
+        if y <= 5: return MG_K
+        if y in (6, 7, 9): return None
+        return MG_K
+    return None
+MAX_GOV = dict(MAX, paint=max_gov_paint, fit=max_gov)
+
+# ---- Kyle in Government armor (hunting Yuri and the Tenjo family): black shirt with white short sleeves and black shoulder
+# pads, a grey harness with a white chest plate, grey high collar, a grey belt with a pouch on his hip, baggy black joggers
+# gathered at the ankle, black sneakers with white laces
+KG_K, KG_G, KG_GD, KG_W = '#18171c', '#8a8c94', '#5a5c64', '#f4f4f6'
+def kyle_gov(f):
+    _keep_head(f, NEW.kyle)
+    shell(f, 'body', [-4, 11.6, -2], [4, 24, 2], 0.26, KG_K)
+    f.add('body', [-1.8, 23.0, -2.55], [1.8, 25.4, 2.2], KG_G, {'top': KG_GD})                       # high collar
+    for sx in (1, -1):                                                                               # the harness
+        f.add('body', [sx * 2.6 - 0.7, 12.6, -2.62], [sx * 2.6 + 0.7, 24.4, -2.4], KG_GD)
+        f.add('body', [sx * 2.6 - 0.7, 24.1, -2.62], [sx * 2.6 + 0.7, 24.5, 2.62], KG_GD)
+        f.add('body', [sx * 2.6 - 0.7, 12.6, 2.4], [sx * 2.6 + 0.7, 24.4, 2.62], KG_GD)
+    f.add('body', [-2.2, 16.0, -2.95], [2.2, 22.4, -2.6], KG_W, {'front': lambda x, y: KG_G if y < .12 or x < .08 or x > .92 else KG_W})   # the chest plate
+    f.add('body', [-1.5, 22.2, -2.9], [1.5, 23.0, -2.62], KG_W)
+    f.add('body', [-4.45, 11.2, -2.55], [4.45, 12.8, 2.55], KG_GD)                                    # belt
+    f.add('body', [-0.9, 11.4, -2.7], [0.9, 12.6, -2.5], '#b8bac2')                                  # buckle
+    f.add('body', [4.3, 9.6, -1.4], [5.4, 12.2, 1.2], KG_G, {'top': KG_GD})                          # the pouch on his hip
+    f.both('right_arm', [3.62, 19.2, -2.42], [8.42, 24.42, 2.42], KG_W)                             # white short sleeves
+    f.both('right_arm', [3.3, 21.6, -2.75], [8.7, 25.0, 2.75], KG_K, {'top': '#2a2a30'})            # shoulder pads
+    f.both('right_leg', [-0.65, 2.2, -2.65], [4.65, 12.3, 2.65], KG_K)                              # baggy joggers
+    f.both('right_leg', [-0.4, 1.4, -2.4], [4.4, 2.6, 2.4], '#101014')                              # gathered at the ankle
+    npcs.shoes(f, KG_K, '#f0f0f2', 1.6, lace=KG_W)
+def kyle_gov_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return KG_K
+    if part in ('rarm', 'larm'): return KG_W if y < 5 else None
+    if part in ('rleg', 'lleg'): return KG_K
+    return None
+KYLE_GOV = dict(KYLE, paint=kyle_gov_paint, fit=kyle_gov)
+
+# ---- Zane in Season 3: an open purple short-sleeve hoodie with magenta trim over a black tee with the lavender hamsa, a
+# magenta belt with a Z buckle and a strap slung across, a purple pouch on his hip, one black fingerless glove (his left),
+# black shorts (white hems, the navy band), white wraps round his shins, black shoes with magenta soles
+ZT_P, ZT_PD, ZT_M = '#5a2a9a', '#3e1c72', '#b03ab0'
+ZBUCKLE = ['kkkk', '..k.', '.k..', 'kkkk']
+def zane_s3(f):
+    _keep_head(f, zane)
+    shell(f, 'body', [-4, 12.0, -2], [4, 24, 2], 0.26, Z_BLK)
+    plate(f, 'body', HAMSA, 0.0, 21.4, -2.38, 0.38, Z_HAMSA)
+    for sx in (1, -1):                                                                               # the open hoodie
+        x0, x1 = (2.0, 4.55) if sx > 0 else (-4.55, -2.0)
+        f.add('body', [x0, 12.2, -2.6], [x1, 24.4, -2.35], ZT_P, {'front': lambda x, y: ZT_M if (x < .2 if sx > 0 else x > .8) else ZT_P})
+    shell(f, 'body', [-4, 12.2, -2], [4, 24.2, 2], 0.45, ZT_P, {'front': lambda x, y: None})
+    f.add('body', [-3.8, 21.0, 2.3], [3.8, 24.6, 3.9], ZT_P, {'back': lambda x, y: ZT_PD if y > .7 else ZT_P})   # the hood, down
+    f.add('body', [-4.5, 12.0, -2.6], [4.5, 13.2, 2.6], ZT_M)                                        # belt
+    plate(f, 'body', ZBUCKLE, 0.0, 13.6, -2.78, 0.42, ZT_PD)
+    f.add('body', [-0.5, 10.0, -2.85], [0.5, 22.0, -2.65], ZT_M, rot=[0, 0, 55], origin=[0, 13, -2.75])   # the strap slung across
+    f.add('body', [-5.6, 8.6, -1.6], [-4.3, 11.6, 1.4], ZT_P, {'top': ZT_PD, 'left': lambda x, y: ZT_PD if y < .3 else ZT_P})   # the pouch
+    f.both('right_arm', [3.62, 19.6, -2.42], [8.42, 24.42, 2.42], ZT_P, {'front': lambda x, y: ZT_PD if x > .5 else ZT_P})
+    f.both('right_arm', [3.55, 19.2, -2.48], [8.45, 19.9, 2.48], ZT_M)
+    f.add('left_arm', [-8.5, 12.0, -2.5], [-3.5, 14.6, 2.5], Z_BLK, {'bottom': Z_SKIN})              # fingerless glove (his left)
+    shell(f, 'body', [-4, 10.6, -2], [4, 12.2, 2], 0.32, Z_BLK)
+    f.both('right_leg', [-0.5, 6.0, -2.5], [4.5, 12.3, 2.5], Z_BLK)
+    f.both('right_leg', [-0.55, 5.6, -2.55], [4.55, 6.3, 2.55], '#e8eef0')
+    f.add('left_leg', [-4.58, 8.8, -2.58], [0.58, 9.7, 2.58], '#1c2050', {'front': lambda x, y: '#e8eef0' if .3 < y < .7 else '#1c2050'})
+    f.both('right_leg', [-0.36, 1.6, -2.36], [4.36, 5.6, 2.36], '#e8e8ec',                         # the shin wraps
+           {k: (lambda x, y: '#b8b8c0' if abs((y * 4 + x * 0.8) % 1 - .5) < .08 else '#e8e8ec') for k in ('front', 'back', 'right', 'left')})
+    f.both('right_leg', [-0.4, 0.0, -2.7], [4.4, 1.8, 2.45], Z_BLK)
+    f.both('right_leg', [0.1, 0.0, -3.2], [3.9, 1.0, -2.7], Z_BLK)
+    f.both('right_leg', [-0.5, 0.0, -3.3], [4.5, 0.4, 2.55], ZT_M)
+def zane_s3_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return Z_BLK
+    if part in ('rarm', 'larm'): return ZT_P if y < 5 else None
+    if part in ('rleg', 'lleg'):
+        if y >= 6: return '#e8e8ec' if y < 11 else Z_BLK
+        return Z_BLK
+    return None
+ZANE_S3 = dict(ZANE, paint=zane_s3_paint, fit=zane_s3)
+
+# ---- Technica under Kyle's control, a Skylander now: her look, but rectangular glasses down over her eyes instead of the
+# goggles, blood running down from her right eye, and pale mint Skylander wings
+def tech_controlled(f):
+    technica(f)
+    goggle_cols = {'#2a2430', '#f07ab8', '#ffc2e2', '#3a3440'}
+    f.cubes[:] = [c for c in f.cubes if not (c['bone'].lower() == 'head' and c['col'] in goggle_cols)]
+    GF = '#3a0c26'
+    for sx in (1, -1):                                                                   # rectangular glasses, over her eyes
+        x0, x1 = (0.5, 3.8) if sx > 0 else (-3.8, -0.5)
+        for lo, hi in (([x0, 28.6], [x1, 28.95]), ([x0, 26.4], [x1, 26.75]), ([x0, 26.4], [x0 + 0.32, 28.95]), ([x1 - 0.32, 26.4], [x1, 28.95])):
+            f.add('head', [lo[0], lo[1], -4.9], [hi[0], hi[1], -4.7], GF, shade=False)
+        f.add('head', [x0 + 0.3, 28.4, -4.86], [x1 - 0.3, 28.55, -4.74], '#ffc2e2', shade=False)
+        xa, xb = (3.8, 4.15) if sx > 0 else (-4.15, -3.8)
+        f.add('head', [xa, 28.5, -4.8], [xb, 28.85, -1.0], GF, shade=False)
+    f.add('head', [-0.5, 28.2, -4.9], [0.5, 28.55, -4.7], GF, shade=False)
+    BL, BL2 = '#6a0a0e', '#8a1014'                                                       # blood from her right eye, down her cheek
+    for (x0, y0, x1, y1, c) in ((1.0, 24.0, 3.6, 28.4, BL), (1.4, 22.4, 2.4, 24.2, BL2), (3.0, 23.0, 3.6, 24.2, BL2), (2.2, 25.0, 4.0, 27.0, BL2)):
+        f.add('head', [x0, y0, -4.2], [x1, y1, -4.1], c, shade=False)
+TECH_CONTROLLED = dict(TECHNICA, fit=tech_controlled, wing=('falcon_small', '#d6f4ee'))
+
+
+# ---- Stevie in Season 3: a black cap tipped back with a purple band round his head, a dark purple puffer jacket (short
+# sleeves, a hood collar, a zip), black fingerless gloves with purple trim, baggy black trousers, dark purple shoes
+ST_P, ST_PD, ST_K = '#2a1e46', '#1c1430', '#0e0c12'
+def stevie_s3(f):
+    _keep_head(f, stevie)
+    f.add('head', [-4.9, 30.6, -5.0], [4.9, 33.6, 4.2], ST_K, {'top': '#18161c'}, rot=[-14, 0, 8], origin=[0, 32, 0])   # the cap, tipped
+    f.add('head', [-5.6, 30.4, -7.4], [2.4, 31.2, -4.6], ST_K, rot=[-14, 0, 8], origin=[0, 32, 0])                    # its brim
+    f.add('head', [-4.75, 29.8, -4.75], [4.75, 30.4, 4.75], '#5a3aa8')                                              # purple band
+    puff = lambda x, y: ST_PD if int(y * 7) % 2 == 0 and (y * 7) % 1 < .18 else ST_P
+    shell(f, 'body', [-4, 11.6, -2], [4, 24, 2], 0.45, ST_P, {k: puff for k in ('front', 'back', 'right', 'left')})
+    f.add('body', [-0.2, 12.0, -2.6], [0.2, 24.2, -2.4], ST_K)                                                      # zip
+    f.add('body', [-3.4, 23.2, -2.0], [3.4, 25.4, 3.4], ST_P, {'top': ST_PD})                                       # hood collar
+    f.add('body', [-0.8, 23.0, -2.7], [0.8, 24.0, -2.5], '#5a3aa8')                                                 # the pull
+    f.both('right_arm', [3.5, 19.2, -2.55], [8.5, 24.55, 2.55], ST_P, {k: puff for k in ('front', 'back', 'right', 'left')})
+    f.both('right_arm', [3.5, 12.0, -2.5], [8.5, 14.6, 2.5], ST_K, {'bottom': D_SKIN})
+    f.both('right_arm', [3.45, 14.2, -2.55], [8.55, 14.7, 2.55], '#5a3aa8')
+    f.both('right_leg', [-0.7, 1.4, -2.7], [4.7, 12.3, 2.7], ST_K)
+    f.both('right_leg', [-0.45, 0.0, -2.8], [4.45, 1.8, 2.45], ST_PD)
+    f.both('right_leg', [0.1, 0.0, -3.25], [3.9, 1.1, -2.8], ST_PD)
+    f.both('right_leg', [-0.55, 0.0, -3.35], [4.55, 0.35, 2.55], ST_K)
+def stevie_s3_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return ST_P
+    if part in ('rarm', 'larm'):
+        if y < 5: return ST_P
+        if y >= 10: return ST_K
+        return None
+    if part in ('rleg', 'lleg'): return ST_K if y < 10 else ST_PD
+    return None
+STEVIE_S3 = dict(STEVIE, paint=stevie_s3_paint, fit=stevie_s3)
+
+# ---- Garry in Season 3: his backwards cap; a green checked tee with dark green sleeves (black cuffs), a dark green sash
+# slung across and knotted at his hip, black fingerless gloves, baggy dark green shorts, bare shins, black boots
+GS_G, GS_GD, GS_GL, GS_K = '#2a8a2a', '#153a15', '#46c03a', '#121412'
+def garry_s3(f):
+    _keep_head(f, garry)
+    check = lambda x, y: GS_GD if int(x * 6) % 2 == 0 and (x * 6) % 1 < .2 or (y * 7) % 1 < .18 else GS_G
+    shell(f, 'body', [-4, 11.8, -2], [4, 24, 2], 0.28, GS_G, {k: check for k in ('front', 'back', 'right', 'left')})
+    f.add('body', [-4.4, 11.6, -2.45], [4.4, 12.8, 2.45], GS_GD)                                                    # waistband
+    f.add('body', [-0.55, 11.0, -2.85], [0.55, 25.0, -2.62], GS_GD, rot=[0, 0, -25], origin=[0, 18, -2.75])         # the sash, across
+    f.add('body', [-0.55, 11.0, 2.62], [0.55, 25.0, 2.85], GS_GD, rot=[0, 0, 25], origin=[0, 18, 2.75])
+    f.add('body', [-3.0, 10.6, -3.1], [-1.4, 12.8, -2.55], GS_GD)                                                   # the knot
+    f.add('body', [-2.6, 6.0, -3.0], [-1.8, 10.8, -2.7], GS_GD)                                                     # and its tail
+    f.add('body', [-0.6, 19.0, -3.0], [0.6, 20.2, -2.8], GS_GL, rot=[0, 0, 45], origin=[0, 19.6, -2.9])            # the diamond clasp
+    f.both('right_arm', [3.62, 19.8, -2.42], [8.42, 24.42, 2.42], GS_GD)
+    f.both('right_arm', [3.55, 19.4, -2.48], [8.45, 20.0, 2.48], GS_K)
+    f.both('right_arm', [3.5, 12.0, -2.5], [8.5, 14.6, 2.5], GS_K, {'bottom': D_SKIN})
+    f.both('right_leg', [-0.7, 5.0, -2.7], [4.7, 12.3, 2.7], GS_GD, {'front': lambda x, y: '#0e2a0e' if y > .85 else GS_GD})
+    f.both('right_leg', [-0.4, 0.0, -2.7], [4.4, 2.8, 2.45], GS_K, {'top': '#2a2a2e'})
+    f.both('right_leg', [0.1, 0.0, -3.2], [3.9, 1.2, -2.7], GS_K)
+    f.both('right_leg', [-0.5, 0.0, -3.3], [4.5, 0.4, 2.55], '#2a2a2e')
+def garry_s3_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return GS_G
+    if part in ('rarm', 'larm'):
+        if y < 4: return GS_GD
+        if y >= 10: return GS_K
+        return None
+    if part in ('rleg', 'lleg'):
+        if y >= 9: return GS_K
+        if y >= 6: return None
+        return GS_GD
+    return None
+GARRY_S3 = dict(GARRY, paint=garry_s3_paint, fit=garry_s3)
+
+
+# ---- Lexy in Season 3 (no more mask): a lavender sweatshirt with a white-and-black band across the chest and a white
+# shield with a cross on it, a ribbed hem and cuffs; black clawed gloves with lavender claw tips; black trousers tied with
+# white wraps under the knee; black boots with mint toes
+LX_L, LX_LD, LX_K = '#7a72dc', '#5e56c0', '#121216'
+SHIELDX = ['kkkkk', 'kk.kk', 'k...k', 'kk.kk', '.kkk.', '..k..']
+def lexy_s3(f, fused=False):
+    _keep_head(f, lexy)
+    mask = {L_BLK, '#222228', '#eceef8', '#d8d8e0'}
+    f.cubes[:] = [c for c in f.cubes if c['col'] not in mask]
+    body = LX_L
+    if fused:                                         # fused with Persephone: her hair black to purple, a white bow, lavender horns, a purple top
+        hc = {LH1: '#1a0e26', LH2: '#3a1658', LH3: '#6a2a98', '#f2ead2': '#f6f6fa', '#e2d8b8': '#dcdce4'}
+        for c in f.cubes:
+            if isinstance(c['col'], str) and c['col'] in hc: c['col'] = hc[c['col']]
+        for sx in (1, -1):
+            lock(f, [sx * 1.9, 32.6, -1.6], [sx * 0.25, 1, 0.15], 3.2, 1.6, ('#c8a0e8', '#a878d8', '#e8d0f8'), thick=1.4, taper=(0.7, 0.2))
+        body = '#7a1ea8'
+    LX_Lb = body
+    shell(f, 'body', [-4, 11.0, -2], [4, 24, 2], 0.4, LX_Lb, {'front': lambda x, y: LX_LD if y > .92 and int(x * 16) % 2 == 0 else LX_Lb,
+                                                            'back': lambda x, y: LX_LD if y > .92 and int(x * 16) % 2 == 0 else LX_Lb})
+    f.add('body', [-4.5, 20.6, -2.55], [4.5, 22.4, -2.42], LX_K)                                                   # the black band
+    f.add('body', [-4.5, 22.2, -2.55], [4.5, 23.4, -2.42], '#f2f2f6')                                              # the white band
+    plate(f, 'body', SHIELDX, 0.0, 22.2, -2.62, 0.5, '#f4f4f8')
+    f.add('body', [-3.4, 23.2, -2.3], [3.4, 25.0, 2.6], LX_L, {'top': LX_LD})                                      # the hood, round her neck
+    f.both('right_arm', [3.5, 13.0, -2.5], [8.5, 24.5, 2.5], '#8a80e0' if fused else LX_L)
+    f.both('right_arm', [3.45, 12.8, -2.55], [8.55, 13.8, 2.55], LX_LD)                                            # ribbed cuffs
+    f.both('right_arm', [3.55, 12.0, -2.45], [8.45, 13.0, 2.45], LX_K, {'bottom': LX_K})                          # black gloves
+    for k in range(3):                                                                                              # claws, lavender tips
+        x = 4.3 + k * 1.6
+        f.both('right_arm', [x, 9.6, -2.3], [x + 0.6, 12.0, -1.7], LX_K)
+        f.both('right_arm', [x, 8.6, -2.3], [x + 0.6, 9.6, -1.7], '#9a90f0')
+    f.both('right_leg', [-0.45, 3.0, -2.45], [4.45, 12.3, 2.45], LX_K)
+    f.both('right_leg', [-0.6, 4.6, -2.6], [4.6, 6.0, 2.6], '#f2f2f6')                                            # the white wraps
+    f.both('right_leg', [4.4, 4.2, -2.9], [4.9, 5.8, -1.8], '#d8d8e0')                                             # the tied end
+    f.both('right_leg', [-0.4, 0.0, -2.7], [4.4, 4.6, 2.45], '#1a1a1e', {'top': LX_K})
+    f.both('right_leg', [0.1, 0.0, -3.2], [3.9, 1.0, -2.7], '#c8f4ec')
+    f.both('right_leg', [-0.5, 0.0, -3.3], [4.5, 0.35, 2.55], '#c8f4ec')
+def lexy_s3_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return LX_L
+    if part in ('rarm', 'larm'): return LX_L if y < 10 else LX_K
+    if part in ('rleg', 'lleg'): return LX_K
+    return None
+LEXY_S3 = dict(LEXY, paint=lexy_s3_paint, fit=lexy_s3, wing=('angel_small', '#2a4ad0'))
+def lexy_s3fused_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return '#7a1ea8'
+    if part in ('rarm', 'larm'): return '#8a80e0' if y < 10 else LX_K
+    return lexy_s3_paint(part, face, x, y, W, H, outer)
+LEXY_S3FUSED = dict(LEXY, hair=['#1a0e26', '#3a1658'], eyes='#c82828', paint=lexy_s3fused_paint, fit=lambda f: lexy_s3(f, True), wing=('angel_small', '#5a3ac8'))
+
+
+# ---- Kyle's clones (the user's picture): him, a little darker; a white jacket (black bands round the arms and cuffs) over a
+# black top with the white star emblem, grey zip collar; black shorts, black fingerless gloves, black socks with a grey
+# band, black shoes with white soles
+KC_SKIN = '#dcae96'
+def kyle_clone(f):
+    _keep_head(f, NEW.kyle)
+    shell(f, 'body', [-4, 11.6, -2], [4, 24, 2], 0.26, '#141317')
+    plate(f, 'body', STAR4, 0.0, 20.8, -2.36, 0.42, '#eeeef2')
+    f.add('body', [-1.3, 23.4, -2.5], [1.3, 25.2, 2.0], '#a0a2aa', {'front': lambda x, y: '#5a5c64' if abs(x - .5) < .08 else '#a0a2aa'})
+    for sx in (1, -1):
+        x0, x1 = (1.9, 4.55) if sx > 0 else (-4.55, -1.9)
+        f.add('body', [x0, 11.4, -2.6], [x1, 24.4, -2.35], '#eeeef0', {'front': lambda x, y: '#d4d4da' if y < .08 else '#eeeef0'})
+    shell(f, 'body', [-4, 11.4, -2], [4, 24.2, 2], 0.45, '#eeeef0', {'front': lambda x, y: None})
+    f.both('right_arm', [3.45, 14.0, -2.55], [8.55, 24.4, 2.55], '#eeeef0')
+    f.both('right_arm', [3.4, 20.2, -2.6], [8.6, 21.6, 2.6], '#141317')                     # black bands
+    f.both('right_arm', [3.4, 14.0, -2.6], [8.6, 15.6, 2.6], '#141317')
+    f.both('right_arm', [3.5, 12.0, -2.5], [8.5, 14.0, 2.5], '#1a1a1e', {'bottom': KC_SKIN})   # fingerless gloves
+    f.both('right_leg', [-0.45, 6.4, -2.45], [4.45, 12.3, 2.45], '#121215')                 # shorts
+    f.both('right_leg', [-0.34, 1.6, -2.34], [4.34, 5.0, 2.34], '#141417')                  # socks
+    f.both('right_leg', [-0.38, 4.0, -2.38], [4.38, 4.6, 2.38], '#8a8c94')
+    f.both('right_leg', [-0.42, 0.0, -2.7], [4.42, 1.8, 2.45], '#141417')
+    f.both('right_leg', [0.1, 0.0, -3.2], [3.9, 1.0, -2.7], '#141417')
+    f.both('right_leg', [-0.5, 0.0, -3.3], [4.5, 0.35, 2.55], '#f2f2f4')
+def kyle_clone_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return '#141317'
+    if part in ('rarm', 'larm'): return '#eeeef0' if y < 8 else ('#1a1a1e' if y >= 10 else None)
+    if part in ('rleg', 'lleg'): return '#121215' if y <= 5 else (None if y < 7 else '#141417')
+    return None
+KYLE_CLONE = dict(KYLE, skin=KC_SKIN, paint=kyle_clone_paint, fit=kyle_clone)
+
+
+# ====================================================================== story people from the user's pictures (Dec 2026)
+# ---- the Tree Demon (one of Duo's Keepers): spiky black hair with green through it, green eyes; a black jacket with red
+# stars on the shoulders and red bands round the sleeves, a green shirt with a dark emblem, a black belt with a red G
+# buckle, a black pouch with a red tassel; baggy black trousers, white socks, grey shoes
+def tree_demon(f):
+    TK, TG, TG2 = '#141416', '#1e8a2a', '#2ac83a'
+    hair(f, TK, '#1e1e22', back_len=25.0, side_len=25.5,
+         locks=fringe_locks(6, 31.8, 7.6, 4.6, 1.8, 0.35) + [([s * 4.5, 30.6, z], [s * 0.6, -0.8, 0.1], 5.0, 1.8) for s in (1, -1) for z in (-2.4, 0.4, 3.0)]
+         + [([x, 30.6, 4.7], [x * 0.2, -0.8, 0.6], 5.0, 2.0) for x in (-2.4, 0.0, 2.4)],
+         spikes=[([0.6, 33.0, -1.2], [0.6, 1, -0.3], 6.0, 1.6), ([-1.2, 33.0, 0.6], [-0.5, 1, 0.2], 4.4, 1.5), ([2.4, 32.8, 1.2], [0.9, 0.8, 0.2], 4.0, 1.3),
+                 ([-2.6, 32.6, -1.6], [-0.9, 0.7, -0.3], 3.6, 1.3)])
+    for (x, z, d) in ((0.4, -4.6, [0.1, -1, -0.3]), (-3.4, -3.0, [-0.3, -1, -0.1]), (3.8, -2.6, [0.4, -1, 0]), (0.6, 32.6, None)):
+        if d: lock(f, [x, 31.8, z], d, 4.6, 1.8, (TG, TG2, TG), thick=0.9)
+    lock(f, [0.6, 33.0, -1.4], [0.5, 1, -0.4], 4.4, 1.2, (TG, TG2, TG), thick=1.0)
+    shell(f, 'body', [-4, 11.6, -2], [4, 24, 2], 0.26, TG2, {'front': lambda x, y: '#0e3a14' if abs(x - .5) < .12 and abs(y - .62) < .14 else TG2})
+    for sx in (1, -1):
+        x0, x1 = (1.9, 4.55) if sx > 0 else (-4.55, -1.9)
+        f.add('body', [x0, 11.4, -2.6], [x1, 24.4, -2.35], TK)
+        f.add('body', [sx * 3.4 - 0.9, 22.4, -2.7], [sx * 3.4 + 0.9, 24.2, -2.55], '#d81e26', rot=[0, 0, 45], origin=[sx * 3.4, 23.3, -2.6])   # red stars
+    shell(f, 'body', [-4, 11.4, -2], [4, 24.2, 2], 0.45, TK, {'front': lambda x, y: None})
+    f.add('body', [-1.8, 23.2, -2.55], [1.8, 25.0, 2.2], TK, {'front': lambda x, y: '#d81e26' if x < .25 or x > .75 else TK})       # collar, red inside
+    f.add('body', [-4.5, 11.0, -2.6], [4.5, 12.4, 2.6], TK)
+    f.add('body', [-0.9, 11.1, -2.78], [0.9, 12.3, -2.58], '#d81e26')                            # the red buckle
+    f.add('body', [-4.4, 7.6, -3.0], [-1.6, 11.0, -2.5], TK, {'top': '#2a2a30'})                 # the pouch
+    f.add('body', [-3.2, 5.0, -3.1], [-2.8, 7.8, -2.9], '#d81e26')                               # its red tassel
+    f.both('right_arm', [3.45, 12.0, -2.55], [8.55, 24.4, 2.55], TK)
+    for yy in (14.6, 15.8): f.both('right_arm', [3.4, yy, -2.6], [8.6, yy + 0.6, 2.6], '#d81e26')
+    f.both('right_leg', [-0.65, 3.4, -2.65], [4.65, 12.3, 2.65], TK)
+    f.both('right_leg', [-0.4, 1.6, -2.4], [4.4, 3.6, 2.4], '#f2f2f4')                           # white socks
+    f.both('right_leg', [-0.42, 0.0, -2.7], [4.42, 1.8, 2.45], '#8a8c94')
+    f.both('right_leg', [0.1, 0.0, -3.2], [3.9, 1.0, -2.7], '#8a8c94')
+    f.both('right_leg', [-0.5, 0.0, -3.3], [4.5, 0.35, 2.55], '#4a4a52')
+def tree_demon_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return '#2ac83a' if face == 'front' and 2 <= x <= 5 else '#141416'
+    if part in ('rarm', 'larm'): return '#141416' if y < 11 else None
+    if part in ('rleg', 'lleg'): return '#141416' if y < 8 else ('#f2f2f4' if y < 10 else '#8a8c94')
+    return None
+TREE_DEMON = dict(skin='#f0d4c8', eyes='#1e8a2a', hair=['#141416', '#1e8a2a'], paint=tree_demon_paint,
+                  brow=['.........', 'kkkkkkk..', '.......kk'], eye=['..kkkkkk.', 'kkkkkkkkk', '.wOOooOw.', '.wWOpoOw.', '..wOOOw..', '..kkkkk..', '.........'],
+                  mouth=['kkkkkk', 'kWWWWk', 'kkkkkk'], mouth_x=13, mouth_y=24, wing=None, fit=tree_demon)
+
+# ---- Queen Lovery (Kyrie's mother): dark skin, long dark-purple hair with blue flowers, violet eyes; a white off-the-
+# shoulder blouse with a frilled neckline and long sleeves, a black corset tied with a white ribbon, a long open white
+# overskirt edged in dark green lace, black frilled shorts, black shoes with white laces; dark purple wings
+def lovery(f):
+    PH1, PH2, PH3 = '#2a0e3a', '#4a1a62', '#6a2a8a'
+    hair(f, PH1, PH2, back_len=18, side_len=20,
+         locks=fringe_locks(6, 31.6, 7.8, 4.6, 1.9, 0.3) + [([-2.2, 31.6, -4.8], [-0.2, -1, -0.2], 7.0, 2.6)]
+         + [([s * 4.6, 30, z], [s * 0.25, -1, 0.1], 11.0, 2.2) for s in (1, -1) for z in (-2.6, 0.0, 2.6)]
+         + [([x, 30.5, 4.7], [x * 0.05, -1, 0.15], 13.0, 2.4) for x in (-2.8, 0.0, 2.8)])
+    for (x, y, z) in ((-4.7, 30.6, -0.8), (4.7, 31.2, -1.2), (-4.6, 28.6, 0.8)):                 # blue flowers
+        f.add('head', [x - 0.8, y - 0.8, z - 0.8], [x + 0.8, y + 0.8, z + 0.8], '#3a8ae8', rot=[0, 45, 45], origin=[x, y, z])
+        f.add('head', [x - 0.3, y - 0.3, z - 0.9], [x + 0.3, y + 0.3, z + 0.9], '#bfe0ff')
+    W1, W2 = '#eeeaf6', '#d4cfe2'
+    shell(f, 'body', [-4, 12.0, -2], [4, 24, 2], 0.28, W1, {'front': lambda x, y: W1 if y > .25 else W2})
+    f.add('body', [-4.4, 21.8, -2.5], [4.4, 22.8, 2.5], '#f8f8fc', {'front': lambda x, y: W2 if int(x * 16) % 2 else '#f8f8fc'})   # the frilled neckline
+    f.add('body', [-4.35, 13.6, -2.55], [4.35, 18.4, 2.55], '#1a1a22')                          # the corset
+    f.add('body', [-0.5, 16.0, -2.7], [0.5, 18.0, -2.55], '#f4f4f8')                           # ribbon
+    for sx in (1, -1):                                                                          # the long open overskirt (back panels swing with the legs)
+        f.add('body', [sx * 2.6 - 1.8, 4.0, -2.6], [sx * 2.6 + 1.8, 13.8, 2.7], W1,
+              {k: (lambda x, y: '#2a4a3a' if y > .9 else W1) for k in ('front', 'back', 'right', 'left')}, group=('coat_side_r' if sx > 0 else 'coat_side_l', [sx * 2.6, 13.8, 0]))
+    f.both('right_arm', [3.45, 12.0, -2.55], [8.55, 22.0, 2.55], W1, {'bottom': W2})
+    f.both('right_arm', [3.4, 12.0, -2.6], [8.6, 12.8, 2.6], '#f8f8fc')
+    f.both('right_leg', [-0.45, 8.4, -2.45], [4.45, 12.3, 2.45], '#1a1a22')                     # black shorts
+    f.both('right_leg', [-0.6, 7.8, -2.6], [4.6, 8.6, 2.6], '#f4f4f8')                          # frill
+    f.both('right_leg', [-0.42, 0.0, -2.7], [4.42, 1.8, 2.45], '#16161a', {'front': lambda x, y: '#f4f4f8' if .3 < x < .7 and y > .4 else '#16161a'})
+    f.both('right_leg', [0.1, 0.0, -3.2], [3.9, 1.0, -2.7], '#16161a')
+    f.both('right_leg', [-0.5, 0.0, -3.3], [4.5, 0.35, 2.55], '#f4f4f8')
+def lovery_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return '#eeeaf6'
+    if part in ('rarm', 'larm'): return '#eeeaf6' if y < 10 else None
+    if part in ('rleg', 'lleg'): return '#1a1a22' if y < 3 else (None if y < 10 else '#16161a')
+    return None
+LOVERY = dict(skin='#8a5644', eyes='#8a4ae8', hair=['#2a0e3a', '#4a1a62'], paint=lovery_paint,
+              brow=['.........', '..kkkkk..', '.........'], eye=['..kkkkkk.', 'kkkkkkkkk', '.wOOooOw.', '.wWOpoOw.', '.wOoopOw.', '..wOOOw..', '..kkkkk..'],
+              mouth=['.kkkk.'], mouth_x=13, mouth_y=25, wing=('falcon_small', '#4a2a6a'), fit=lovery)
+
+# ---- the Moon Goddess: silver hair going dark at the top, an ahoge, a black crescent-and-star clip, black glasses; a dark
+# grey blouse with a black ribbon, a big dark-grey gown with a white band and crystal studs; two great crescent moons
+# behind her with silver stars hanging from them
+def moon_goddess(f):
+    MG1, MG2, MG3 = '#4a4a52', '#9a9aa2', '#d4d4da'
+    hair(f, MG1, MG2, back_len=24, side_len=24.5,
+         locks=[([x, 31.9, -4.75], [0, -1, -0.12], 3.0, 1.9) for x in (-3.4, -1.7, 0.0, 1.7, 3.4)]
+         + [([s * 4.55, 31.0, z], [s * 0.5, -1, 0.1], 6.4, 2.0) for s in (1, -1) for z in (-2.6, 0.4, 3.0)]
+         + [([x, 31.0, 4.65], [x * 0.1, -1, 0.1], 7.0, 2.2) for x in (-2.8, 0.0, 2.8)])
+    for s_ in (1, -1):
+        lock(f, [s_ * 4.0, 30.0, 1.0], [s_ * 1.0, -0.4, 0.0], 3.6, 2.2, (MG2, MG3, MG2), thick=1.4)         # the side bunches
+    lock(f, [0.0, 33.0, -0.4], [0, 1, 0.3], 3.0, 0.8, (MG1, MG1, MG1), thick=0.4, taper=(1.0, 1.0))         # ahoge
+    f.add('head', [-5.0, 29.6, -2.2], [-4.6, 31.8, 0.0], '#121214')                                       # the crescent clip
+    f.add('head', [-5.1, 30.4, -1.6], [-4.9, 31.0, -1.0], '#f4f4f8')
+    for sx in (1, -1):                                                                                     # black rectangular glasses
+        x0, x1 = (0.5, 3.8) if sx > 0 else (-3.8, -0.5)
+        for lo, hi in (([x0, 28.6], [x1, 28.95]), ([x0, 26.4], [x1, 26.75]), ([x0, 26.4], [x0 + 0.32, 28.95]), ([x1 - 0.32, 26.4], [x1, 28.95])):
+            f.add('head', [lo[0], lo[1], -4.9], [hi[0], hi[1], -4.7], '#121214', shade=False)
+        xa, xb = (3.8, 4.15) if sx > 0 else (-4.15, -3.8)
+        f.add('head', [xa, 28.5, -4.8], [xb, 28.85, -1.0], '#121214', shade=False)
+    f.add('head', [-0.5, 28.2, -4.9], [0.5, 28.55, -4.7], '#121214', shade=False)
+    G1, G2 = '#4a4a50', '#2e2e34'
+    shell(f, 'body', [-4, 12.0, -2], [4, 24, 2], 0.28, G2)
+    f.add('body', [-0.9, 21.4, -2.6], [0.9, 23.4, -2.4], '#121214')                                       # the ribbon
+    f.both('right_arm', [3.45, 12.0, -2.55], [8.55, 24.4, 2.55], G2, {'bottom': G1})
+    f.both('right_arm', [3.3, 12.0, -2.7], [8.7, 13.4, 2.7], G1)                                           # wide cuffs
+    gown = lambda x, y: '#f2f2f6' if abs(y - .45) < .04 else (G1 if int(x * 8) % 2 else '#56565e')
+    f.add('body', [-6.0, 0.0, -4.2], [6.0, 12.6, 4.2], G1, {k: gown for k in ('front', 'back', 'right', 'left')}, group=('coat_back', [0, 12.6, 0]))   # the gown
+    for x in (-4.0, 0.0, 4.0):
+        f.add('body', [x - 0.5, 7.0, -4.5], [x + 0.5, 9.0, -4.2], '#c8c8d0', rot=[0, 0, 45], origin=[x, 8.0, -4.35])            # crystal studs
+    f.add('body', [-6.2, 0.0, -4.4], [6.2, 0.8, 4.4], '#1e1e22')                                          # the dark frill at the hem
+    for sx in (1, -1):                                                                                     # the crescent moons and their stars
+        for k in range(9):
+            a = math.radians(-70 + k * 17.5)
+            cx, cy = sx * (4.0 + 7.0 * math.cos(a)), 16.0 + 9.0 * math.sin(a)
+            w = 1.6 - abs(k - 4) * 0.25
+            f.add('body', [cx - w / 2, cy - 1.2, 3.0], [cx + w / 2, cy + 1.2, 3.6], '#2a2a30', rot=[0, 0, sx * math.degrees(a)], origin=[cx, cy, 3.3])
+        for (dx, dy) in ((10.0, 22.0), (12.0, 15.0), (9.0, 8.0)):
+            f.add('body', [sx * dx - 0.8, dy - 0.8, 3.1], [sx * dx + 0.8, dy + 0.8, 3.5], '#d8d8e0', rot=[0, 0, 45], origin=[sx * dx, dy, 3.3])
+            f.add('body', [sx * dx - 0.1, dy + 0.8, 3.2], [sx * dx + 0.1, dy + 2.6, 3.4], '#8a8a92')
+def moon_goddess_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return '#2e2e34'
+    if part in ('rarm', 'larm'): return '#2e2e34' if y < 10 else None
+    if part in ('rleg', 'lleg'): return '#4a4a50'
+    return None
+MOON_GODDESS = dict(skin='#f0d2c8', eyes='#4a4a52', hair=['#4a4a52', '#9a9aa2'], paint=moon_goddess_paint,
+                    brow=['.........', '..kkkkk..', '.........'], eye=['..kkkkkk.', 'kkkkkkkkk', '.wOOooOw.', '.wWOpoOw.', '.wOoopOw.', '..wOOOw..', '..kkkkk..'],
+                    mouth=['..kk..', '.k..k.'], mouth_x=13, mouth_y=25, wing=None, fit=moon_goddess)
+
+
+# ---- Technica working with Kyle (hunting the Tenjo family): her hair and goggles; Kyle's Government armor - a black top,
+# white short sleeves and black shoulder pads, the grey harness and white chest plate, a grey belt; black joggers, black
+# sneakers with white laces
+def tech_gov(f):
+    _keep_head(f, technica)
+    for c in kyle_gov_body():
+        f.cubes.append(c)
+def kyle_gov_body():
+    g = Fit(); kyle_gov(g)
+    return [c for c in g.cubes if c['bone'].lower() != 'head']
+def tech_gov_paint(part, face, x, y, W, H, outer):
+    if part in ('rarm', 'larm'): return '#f4f4f6' if y < 5 else None
+    return kyle_gov_paint(part, face, x, y, W, H, outer)
+TECH_GOV = dict(TECHNICA, paint=tech_gov_paint, fit=tech_gov)
+
+# ---- Hannah ("Gov girl", 3523): a white helmet with a black night-vision mount and a headset (mic at her mouth), long messy
+# black hair, gold eyes; a black sleeveless top with yellow stripes at the collar and the yellow Gov emblem, yellow trim at
+# the hem; black cargo trousers with yellow pockets, black shoes with yellow; her sword
+def hannah(f):
+    HK, HY, HW = '#121214', '#e8c418', '#f4f4f6'
+    hair(f, HK, '#1c1c20', back_len=20, side_len=22,
+         locks=fringe_locks(7, 31.4, 7.8, 5.0, 1.7, 0.4) + [([s * 4.6, 29.6, z], [s * 0.7, -1, 0.1], 7.0, 2.0) for s in (1, -1) for z in (-2.6, 0.0, 2.6)]
+         + [([x, 30.0, 4.7], [x * 0.2, -1, 0.3], 10.0, 2.4) for x in (-2.8, 0.0, 2.8)])
+    f.add('head', [-4.9, 30.8, -4.9], [4.9, 34.0, 4.9], HW, {'top': '#e8e8ec', 'front': lambda x, y: '#c8c8d0' if y > .8 else HW})   # helmet
+    f.add('head', [-5.2, 30.6, -5.2], [5.2, 31.2, 5.2], '#d8d8de')                               # its rim
+    for sx in (1, -1):
+        f.add('head', [sx * 1.6 - 0.8, 32.0, -6.2], [sx * 1.6 + 0.8, 35.0, -4.8], HK)              # the night-vision mount, up
+        f.add('head', [sx * 5.0 - 0.6, 26.4, -1.4], [sx * 5.0 + 0.6, 29.6, 1.4], HW)               # headset
+    f.add('head', [-0.6, 32.2, -6.0], [0.6, 33.0, -5.0], '#3a3a40')
+    f.add('head', [-4.6, 25.4, -4.9], [-0.6, 25.7, -4.7], '#3a3a40', shade=False)               # mic boom
+    f.add('head', [-0.9, 25.2, -5.0], [0.1, 25.9, -4.7], HK)
+    shell(f, 'body', [-4, 11.6, -2], [4, 24, 2], 0.26, '#1e1e22', {'front': lambda x, y: HY if (abs(x - .5) < .14 and y > .82) or y < .05 else '#1e1e22'})
+    plate(f, 'body', STAR4, 0.6, 20.0, -2.36, 0.36, HY)
+    f.add('body', [-4.4, 11.2, -2.5], [4.4, 12.4, 2.5], '#3a3a40')                               # belt
+    f.add('body', [-4.6, 10.4, -2.7], [-1.6, 11.6, -2.45], HY)                                   # yellow hem flap
+    f.both('right_leg', [-0.55, 1.4, -2.55], [4.55, 12.3, 2.55], HK)
+    f.both('right_leg', [-0.7, 6.2, -2.0], [-0.4, 9.0, 1.0], HY)                                 # yellow pockets
+    f.add('right_leg', [0.6, 5.0, -2.7], [3.4, 7.4, -2.5], HY)
+    f.both('right_leg', [-0.42, 0.0, -2.7], [4.42, 1.8, 2.45], HK, {'front': lambda x, y: HY if .3 < y < .6 else HK})
+    f.both('right_leg', [-0.5, 0.0, -3.3], [4.5, 0.35, 2.55], HY)
+    f.add('body', [3.8, 4.0, -3.0], [4.4, 16.0, -2.6], '#6a6c74', rot=[0, 0, -25], origin=[4.1, 12, -2.8])   # her sword, at her side
+    f.add('body', [3.2, 14.8, -3.1], [5.0, 15.4, -2.5], HK, rot=[0, 0, -25], origin=[4.1, 12, -2.8])
+def hannah_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return '#1e1e22'
+    if part in ('rarm', 'larm'): return None
+    if part in ('rleg', 'lleg'): return '#121214'
+    return None
+HANNAH = dict(skin='#f0d4c8', eyes='#c8a818', hair=['#121214', '#1c1c20'], paint=hannah_paint,
+              brow=['.........', '..kkkkk..', '.........'], eye=['..kkkkkk.', 'kkkkkkkkk', '.wOOooOw.', '.wWOpoOw.', '.wOoopOw.', '..wOOOw..', '..kkkkk..'],
+              mouth=['k.kk.k', '.k..k.'], mouth_x=13, mouth_y=25, wing=None, fit=hannah)
+
+
+# ---- Barry, when he was human: messy dark-brown hair, green eyes, dark skin; a grey tank top over dark sleeves, black
+# wristbands, a black sash tied in a knot at his waist, black rolled capris, black sandals with white straps
+def barry(f):
+    BH1, BH2 = '#3e3238', '#56464c'
+    hair(f, BH2, BH1, back_len=25.5, side_len=26.0,
+         locks=fringe_locks(6, 31.6, 7.8, 5.0, 1.9, 0.5) + [([-1.0, 31.8, -4.8], [-0.3, -1, -0.3], 5.2, 2.2)]
+         + [([s * 4.5, 30.6, z], [s * 0.9, -0.6, 0.1], 5.4, 1.9) for s in (1, -1) for z in (-2.4, 0.4, 3.0)]
+         + [([x, 30.6, 4.7], [x * 0.25, -0.7, 0.6], 5.4, 2.0) for x in (-2.6, 0.0, 2.6)])
+    shell(f, 'body', [-4, 11.6, -2], [4, 24, 2], 0.26, '#6a6c74', {'front': lambda x, y: '#26242a' if y > .9 and abs(x - .5) < .2 else '#6a6c74'})
+    f.both('right_arm', [3.62, 19.2, -2.42], [8.42, 24.42, 2.42], '#2e2a30')                    # dark sleeves
+    f.both('right_arm', [3.45, 13.4, -2.55], [8.55, 14.8, 2.55], '#141416')                     # wristbands
+    f.add('body', [-4.45, 10.8, -2.55], [4.45, 13.0, 2.55], '#141416')                          # the sash
+    f.add('body', [-1.0, 10.6, -3.0], [1.0, 12.8, -2.55], '#1e1e22')                            # its knot
+    for sx in (1, -1):
+        f.add('body', [sx * 0.9 - 0.6, 6.0, -3.0], [sx * 0.9 + 0.6, 11.0, -2.75], '#141416', rot=[0, 0, sx * 12], origin=[sx * 0.9, 11, -2.9])   # the ends
+    f.both('right_leg', [-0.6, 4.6, -2.6], [4.6, 12.3, 2.6], '#1a1a1e')
+    f.both('right_leg', [-0.7, 4.2, -2.7], [4.7, 5.2, 2.7], '#121214')
+    f.both('right_leg', [-0.3, 0.0, -2.6], [4.3, 0.9, 2.35], '#121214')                          # sandals
+    for yy in (0.8, 1.6): f.both('right_leg', [-0.36, yy, -2.5], [4.36, yy + 0.35, 2.36], '#f0f0f2')
+def barry_paint(part, face, x, y, W, H, outer):
+    if part == 'body': return '#6a6c74'
+    if part in ('rarm', 'larm'): return '#2e2a30' if y < 5 else None
+    if part in ('rleg', 'lleg'): return '#1a1a1e' if y < 7 else None
+    return None
+BARRY = dict(skin='#8a5a40', eyes='#2a8a3a', hair=['#3e3238', '#56464c'], paint=barry_paint,
+             brow=['.........', 'kkkkkkk..', '.......k.'], eye=['..kkkkkk.', 'kkkkkkkkk', '.wOOooOw.', '.wWOpoOw.', '.wOoopOw.', '..wOOOw..', '..kkkkk..'],
+             mouth=['..kk..', '.k..k.'], mouth_x=13, mouth_y=25, wing=None, fit=barry)
+
+CHARS = {'barry': BARRY, 'technica_gov': TECH_GOV, 'hannah': HANNAH, 'tree_demon': TREE_DEMON, 'lovery': LOVERY, 'moon_goddess': MOON_GODDESS, 'kyle_clone': KYLE_CLONE, 'lexy_s3': LEXY_S3, 'lexy_s3fused': LEXY_S3FUSED, 'stevie_s3': STEVIE_S3, 'garry_s3': GARRY_S3, 'max_gov': MAX_GOV, 'kyle_gov': KYLE_GOV, 'zane_s3': ZANE_S3, 'technica_s2kyle': TECH_CONTROLLED, 'zane_school': ZANE_SCHOOL, 'max_s3': MAX_S3, 'sam_s3': SAM_S3, 'logan': LOGAN, 'kill': KILL, 'keita': KEITA, 'max_royal': MAX_ROYAL, 'sam_royal': SAM_ROYAL, 'zane': ZANE, 'yuri': YURI, 'yuri_c1pjs': YURI_PJS, 'kyrie': KYRIE, 'kyrie_s2': KYRIE_S2, 'lexy': LEXY, 'lexy_s2': LEXY_S2, 'max': MAX, 'sam': SAM, 'aioni': AIONI, 'technica': TECHNICA, 'stevie': STEVIE, 'garry': GARRY,
          'senju': SENJU, 'ava': AVA, 'ava_demon': AVA_DEMON, 'persephone': PERSEPHONE, 'persephone_demon': PERSEPHONE_DEMON,
          'kyle': KYLE, 'zack': ZACK, 'kaitlyn': KAITLYN, 'chase': CHASE,
          'chase_cap': CHASE_CAP, 'fox_girl': FOX_GIRL, 'fox_girl_sakura': FOX_GIRL_SAKURA, 'athrea': ATHREA, 'ranrea': RANREA, 'ava_casual': AVA_CASUAL, 'persephone_casual': PERSEPHONE_CASUAL}

@@ -259,6 +259,8 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
             f.face = face(type.getId() + "_possessed", expr);
         else if (!dr && type == CharacterType.LEXY && ClientCharacterData.outfit(p) == 1 && fusion == null)   // her Season 2 (SR) outfit: Persephone's red eyes
             f.face = face("lexy_possessed", expr);
+        else if (!dr && type == CharacterType.LEXY && fusion == null && ClientCharacterData.outfit(p) >= 2 && ClientCharacterData.outfit(p) < type.outfitKeys().length)   // Season 3: no more mask (fused: Persephone's red eyes)
+            f.face = face("lexy_" + type.outfitKeys()[ClientCharacterData.outfit(p)], expr);
         if (!dr) f.face = com.xenowarriors.client.race.RaceLook.tint(f.face, p, type);   // another DragonMineZ race: their skin colour
         int damage = damageLevel(p);
         if (damage > 0 && !ClientCharacterData.isPreviewing())

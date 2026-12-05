@@ -143,8 +143,8 @@ def frame(ch, look, skin, det, model, suffix='', off=(), goggles_down=False, hai
 def has(model, part):
     mj = json.load(open(MD + model + '.json')); return find(mj['bones']['head'], part) is not None
 
-OUTFITS = {'mikiko': ['origins1', 'origins2', 's3', 's3b', 'school'], 'zane': ['school'], 'rhalix': ['origins1', 'origins2', 's3'], 'yuri': ['c1pjs'],
-           'max': ['royal', 's3'], 'sam': ['royal', 's3'], 'ava': ['casual', 'demon'], 'persephone': ['casual', 'demon'], 'chase': ['cap'], 'fox_girl': ['sakura'], 'ultima': ['aniri']}
+OUTFITS = {'mikiko': ['origins1', 'origins2', 's3', 's3b', 'school'], 'zane': ['school', 's3'], 'kyle': ['gov'], 'technica': ['gov', 's2kyle'], 'stevie': ['s3'], 'garry': ['s3'], 'lexy': ['s2', 's3', 's3fused'], 'rhalix': ['origins1', 'origins2', 's3'], 'yuri': ['c1pjs'],
+           'max': ['royal', 's3', 'gov'], 'sam': ['royal', 's3'], 'ava': ['casual', 'demon'], 'persephone': ['casual', 'demon'], 'chase': ['cap'], 'fox_girl': ['sakura'], 'ultima': ['aniri']}
 TYPES = ['mikiko', 'rhalix', 'ultima', 'kaeru', 'keita', 'kill', 'kyrie', 'lexy', 'logan', 'max', 'sam', 'stevie', 'technica',
          'yuri', 'zane', 'aioni', 'garry', 'kyle', 'zack', 'kaitlyn', 'chase', 'senju', 'ava', 'persephone', 'fox_girl', 'athrea', 'ranrea']
 

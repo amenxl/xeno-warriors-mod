@@ -62,7 +62,7 @@
       "id": "q3", "title": "Meanwhile, at the Keepers' Palace", "karma": 29000, "lvl": 11, "extra": true,
       "desc": "Duo's Keepers - Chase, Mimicry, the Seedling King, the Tree Demon and the old Fox King. And a visitor with a sleeping giant.",
       "steps": [
-        {"type": "scene", "place": "keepers_palace", "npcs": ["chase", "npc:mimicry", "npc:seedling", "npc:old_fox_king"], "lines": [
+        {"type": "scene", "place": "keepers_palace", "npcs": ["chase", "npc:mimicry", "npc:seedling", "npc:old_fox_king", "npc:tree_demon"], "lines": [
           {"s": "chase", "t": "Duo needs a month to break out of that church. He'll need our help."},
           {"s": "seedling", "n": "Seedling King", "t": "Duo knows I can take the Xeno Warriors myself. Haha!"},
           {"s": "old_fox_king", "n": "The Old Fox King", "t": "Is that so? I don't need my crown to take you down."},

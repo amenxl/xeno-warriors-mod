@@ -92,12 +92,16 @@ public enum CharacterType {
             case YURI -> new String[]{"Default", "C1 PJs"};
             case ULTIMA -> new String[]{"Default", "Aniri (Flashback)"};
             case KYRIE -> new String[]{"Default", "Season 2"};
-            case LEXY -> new String[]{"Default", "Season 2 (SR)"};
-            case MAX, SAM -> new String[]{"Default", "Royal Capital", "Season 3"};
+            case LEXY -> new String[]{"Default", "Season 2 (SR)", "Season 3", "Season 3 (Fused with Persephone)"};
+            case MAX -> new String[]{"Default", "Royal Capital", "Season 3", "Government"};
+            case SAM -> new String[]{"Default", "Royal Capital", "Season 3"};
             case AVA, PERSEPHONE -> new String[]{"Sky Rebellion", "Casual"};
             case CHASE -> new String[]{"Keeper", "Navy Cap"};
             case FOX_GIRL -> new String[]{"Kitsune", "Sakura"};
-            case ZANE -> new String[]{"Default", "School Uniform"};
+            case ZANE -> new String[]{"Default", "School Uniform", "Season 3"};
+            case KYLE -> new String[]{"Head of C2", "Government Armor"};
+            case TECHNICA -> new String[]{"Default", "Government", "Kyle's Control (Skylander)"};
+            case STEVIE, GARRY -> new String[]{"Default", "Season 3"};
             default -> new String[]{"Default"};
         };
     }
@@ -108,7 +112,7 @@ public enum CharacterType {
         if (outfit <= 0 || outfit >= keys.length) return 1;
         String k = keys[outfit];
         if (k.startsWith("s3")) return 3;                          // (the Royal Capital disguises are Season 1: Max and Sam's first trip there with Kyrie)
-        if (k.equals("c1pjs") || k.startsWith("s2")) return 2;
+        if (k.equals("c1pjs") || k.startsWith("s2") || k.equals("gov")) return 2;   // (the Government outfits: Season 2)
         return 1;
     }
 
@@ -119,12 +123,16 @@ public enum CharacterType {
             case YURI -> new String[]{"", "c1pjs"};
             case ULTIMA -> new String[]{"", "aniri"};                            // (Aniri Tenjo, before the Government made him Ultima: the flashbacks)
             case KYRIE -> new String[]{"", "s2"};
-            case LEXY -> new String[]{"", "s2"};                              // (with the Sky Rebellion: the hood, the scarf-mask, red eyes)
-            case MAX, SAM -> new String[]{"", "royal", "s3"};
+            case LEXY -> new String[]{"", "s2", "s3", "s3fused"};                              // (with the Sky Rebellion: the hood, the scarf-mask, red eyes)
+            case MAX -> new String[]{"", "royal", "s3", "gov"};                  // (gov: working for the Government)
+            case SAM -> new String[]{"", "royal", "s3"};
             case AVA, PERSEPHONE -> new String[]{"", "casual", "demon"};
             case CHASE -> new String[]{"", "cap"};
             case FOX_GIRL -> new String[]{"", "sakura"};
-            case ZANE -> new String[]{"", "school"};                    // ("demon": Demon Form's look - not picked as an outfit, see formOutfit)
+            case ZANE -> new String[]{"", "school", "s3"};
+            case KYLE -> new String[]{"", "gov"};                             // (hunting Yuri and the Tenjo family)
+            case TECHNICA -> new String[]{"", "gov", "s2kyle"};              // (gov: with Kyle hunting the Tenjo family; s2kyle: under his control, a Skylander)
+            case STEVIE, GARRY -> new String[]{"", "s3"};                    // ("demon": Demon Form's look - not picked as an outfit, see formOutfit)
             default -> new String[]{""};
         };
     }
