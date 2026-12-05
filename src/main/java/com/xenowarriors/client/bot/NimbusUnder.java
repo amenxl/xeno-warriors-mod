@@ -23,7 +23,7 @@ public final class NimbusUnder {
     public static final double DROP = 1.0;
 
     /** Riding the cloud right now (flying on its nimbus - not when it's back on the ground). */
-    public static boolean riding(PartyBotEntity b) { return b.nimbus() && b.isNoGravity() && !b.isPassenger() && !b.onGround(); }
+    public static boolean riding(PartyBotEntity b) { return b.nimbus() && b.isNoGravity() && !b.isPassenger(); }   // (no gravity: only while it flies - the client's onGround can lag)
 
     public static void render(PartyBotEntity b, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light) {
         if (broken || !riding(b)) return;
