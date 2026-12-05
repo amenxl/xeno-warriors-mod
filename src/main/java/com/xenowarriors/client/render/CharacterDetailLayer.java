@@ -174,6 +174,11 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
     private static final java.util.Map<String, java.util.Map<String, net.minecraft.resources.ResourceLocation>> FACES = new java.util.concurrent.ConcurrentHashMap<>();
     /** A close expression for sets that don't have one (the drawn faces, Rhalix's Demon/Lunar faces lack a few). */
     private static final java.util.Map<String, String> FACE_FALLBACK = java.util.Map.ofEntries(java.util.Map.entry("wince", "strained"), java.util.Map.entry("hurt_heavy", "panic"),
+            // the Dec 2026 extras and alternates (tools/xw/faces/face_extras.py): back to the face they're made from
+            java.util.Map.entry("sweat", "calm"), java.util.Map.entry("nervous", "surprised"), java.util.Map.entry("teary", "sad"), java.util.Map.entry("irritated", "annoyed"),
+            java.util.Map.entry("flustered", "blush"), java.util.Map.entry("happy_b", "happy"), java.util.Map.entry("grin_b", "grin"), java.util.Map.entry("excited_b", "excited"),
+            java.util.Map.entry("fierce_b", "fierce"), java.util.Map.entry("shout_b", "shout"), java.util.Map.entry("focused_b", "focused"), java.util.Map.entry("concentrate_b", "concentrate"),
+            java.util.Map.entry("determined_b", "determined"), java.util.Map.entry("hurt_b", "hurt"), java.util.Map.entry("sad_b", "sad"),
             java.util.Map.entry("shocked", "hurt"), java.util.Map.entry("determined", "focused"),
             java.util.Map.entry("smirk", "smug"), java.util.Map.entry("laugh", "grin"), java.util.Map.entry("pout", "annoyed"), java.util.Map.entry("blush", "happy"),
             java.util.Map.entry("love", "happy"), java.util.Map.entry("starving", "exhausted"), java.util.Map.entry("starving2", "starving"),
@@ -336,7 +341,34 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
     /** (Tests) every character shows this expression (null = off). */
     public static String testExpr;
 
+    /**
+     * The face now, then now and then its alternate (the same expression with a little extra: a blush, a sparkle, an anger
+     * vein, a sweat drop, tears - tools/xw/faces/face_extras.py), so the same moment doesn't always look the same.
+     */
     private static String expression(AbstractClientPlayer p, CharacterType type) {
+        String e = expression0(p, type);
+        if (e == null || testExpr != null || !ALTS.contains(e)) return e;
+        long seg = (p.tickCount + p.getId() * 31L) / 40;
+        return Math.floorMod((seg * 2654435761L) >>> 7, 3) == 0 ? e + "_b" : e;
+    }
+
+    private static final java.util.Set<String> ALTS = java.util.Set.of("happy", "grin", "excited", "fierce", "shout", "focused", "concentrate", "determined", "hurt", "sad");
+    /** per player: {tick checked, boss near (1/0), someone right next to them (1/0)} - looked up once a second, not every frame */
+    private static final java.util.Map<Integer, int[]> NEAR = com.xenowarriors.client.ClientReset.track(new java.util.HashMap<>());
+
+    private static int[] near(AbstractClientPlayer p) {
+        int[] n = NEAR.computeIfAbsent(p.getId(), k -> new int[]{-100, 0, 0});
+        if (Math.abs(p.tickCount - n[0]) >= 20) {
+            n[0] = p.tickCount;
+            n[1] = p.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(24),
+                    e -> e != p && e.isAlive() && e instanceof net.minecraft.world.entity.monster.Enemy && e.getMaxHealth() >= 150F).isEmpty() ? 0 : 1;   // (a boss-sized foe)
+            n[2] = p.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(0.9),
+                    e -> e != p && e.isAlive() && (e instanceof net.minecraft.world.entity.player.Player || e instanceof com.xenowarriors.bot.PartyBotEntity)).isEmpty() ? 0 : 1;   // (someone right up close)
+        }
+        return n;
+    }
+
+    private static String expression0(AbstractClientPlayer p, CharacterType type) {
         if (testExpr != null) return testExpr;
         if (previewExpr != null && ClientCharacterData.isPreviewing()) return previewExpr;
         String dmz = com.xenowarriors.client.race.DmzFaces.face(p);       // DragonMineZ moments: powering up, Ki attacks, minigames, transforming...
@@ -385,8 +417,11 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
             // worn out: droopy eyes, sweat, panting
             return (p.tickCount / 7) % 2 == 0 ? "exhausted" : "exhausted2";
         }
-        if (p.getHealth() <= p.getMaxHealth() * 0.3F && p.isAlive())
-            return com.xenowarriors.client.Surroundings.of(p) == com.xenowarriors.client.Surroundings.ENEMIES ? "determined" : "strained";   // not giving up
+        if (p.getHealth() <= p.getMaxHealth() * 0.3F && p.isAlive()) {
+            if (com.xenowarriors.client.Surroundings.of(p) == com.xenowarriors.client.Surroundings.ENEMIES) return "determined";   // not giving up
+            // badly hurt with nobody to fight: strained, and close to tears when it's really bad
+            return p.getHealth() <= p.getMaxHealth() * 0.2F && Math.floorMod((p.tickCount + p.getId() * 19) / 60, 2) == 0 ? "teary" : "strained";
+        }
         if (ClientSkillState.hungerEffect(p)) {
             // the Hunger effect: queasy and starving - drooling, the odd green-faced wince
             int ht = Math.floorMod(p.tickCount + p.getId() * 17, 120);
@@ -400,6 +435,13 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
         String stance = com.xenowarriors.client.AttackHooks.externalStanceFace.apply(p);
         if (stance != null) return stance;
         int around = com.xenowarriors.client.Surroundings.of(p);
+        int[] nb = near(p);
+        if (nb[1] == 1) {
+            // a boss close by: nervous (a sweat drop, wide eyes), then steeling themselves
+            int rt = Math.floorMod(p.tickCount + p.getId() * 29, 180);
+            if (rt < 3) return "blink";
+            return rt < 70 ? "nervous" : "focused";
+        }
         if (around == com.xenowarriors.client.Surroundings.ENEMIES) {
             // enemies close by: eyes narrowed, ready to fight
             int rt = Math.floorMod(p.tickCount + p.getId() * 29, 160);
@@ -410,6 +452,8 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
         var pos = p.blockPosition();
         boolean snowing = p.level().isRaining() && p.level().canSeeSky(pos) && p.level().getBiome(pos).value().coldEnoughToSnow(pos);
         if (p.getTicksFrozen() > 0 || snowing) return "freezing";
+        boolean hot = p.isOnFire() || p.isInLava() || (p.level().getBiome(pos).value().getBaseTemperature() > 1.5F && p.level().isDay() && p.level().canSeeSky(pos));
+        if (hot) { int ht = Math.floorMod(p.tickCount + p.getId() * 23, 97); return ht < 3 ? "blink" : "sweat"; }   // hot (on fire, lava, a desert or the Nether): sweating
         if (p.level().isRainingAt(pos.above()) && !p.isUnderWater() && !com.xenowarriors.client.mikiko.HoodClient.wearingHoodie(p) && !com.xenowarriors.forms.Umbrella.covers(p)) {
             // caught in the rain: soaked, drops running down the face (two frames so they drip)
             int bt = p.tickCount + p.getId() * 37;
@@ -458,6 +502,9 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
                     : type == CharacterType.MAX ? CharacterType.TECHNICA : type == CharacterType.TECHNICA ? CharacterType.MAX : null, 6) ? (type == CharacterType.YURI ? "blush" : "love") : null;
             if (heart != null && Math.floorMod(p.tickCount + p.getId() * 13, 240) < 70) mood = heart;
         }
+        if (mood == null && nb[2] == 1 && Math.floorMod((p.tickCount + p.getId() * 43) / 50, 4) == 0) mood = "flustered";   // someone right up close: a bit flustered
+        if (mood == null && p == net.minecraft.client.Minecraft.getInstance().player && p.getFoodData().getFoodLevel() <= 6
+                && Math.floorMod((p.tickCount + p.getId() * 47) / 60, 3) == 0) mood = "irritated";             // hungry (not starving yet): grumpy, an anger vein
         int bt = p.tickCount + p.getId() * 37;
         boolean blink = bt % 97 < 3 || (bt % 233 >= 8 && bt % 233 < 11);
         if (mood != null) {

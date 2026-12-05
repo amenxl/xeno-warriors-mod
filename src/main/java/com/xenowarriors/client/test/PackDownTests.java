@@ -43,6 +43,7 @@ final class PackDownTests {
         wheelPicks(mc, l);
         lexyFusion(mc, l);
         moonGoddess(mc, l);
+        faceExtras(mc, l);
     }
 
     static void buildMain(Minecraft mc, List<Step> l) {
@@ -1551,5 +1552,23 @@ final class PackDownTests {
             p.setYRot(0F); p.setXRot(5F);
         }), 60));
         l.add(new Step("down_moon_goddess", () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.quit(p, null)), 10));
+    }
+
+    /** The extra expressions and alternates: in every character's face set, and shown in game. */
+    static void faceExtras(Minecraft mc, List<Step> l) {
+        String[] ex = {"sweat", "nervous", "teary", "irritated", "flustered", "happy_b", "fierce_b"};
+        l.add(new Step(null, () -> {
+            var rm = mc.getResourceManager();
+            StringBuilder miss = new StringBuilder();
+            for (CharacterType t : CharacterType.PLAYABLE) for (String e : ex)
+                if (rm.getResource(com.xenowarriors.XenoWarriors.id("textures/entity/character/" + t.getId() + "_face_" + e + ".png")).isEmpty()) miss.append(t.getId()).append(':').append(e).append(' ');
+            PackTests.check("faces: the extra expressions and alternates for every character", miss.length() == 0, miss.toString());
+            UiTest.character(CharacterType.KYRIE);
+        }, 40));
+        for (String e : new String[]{"nervous", "irritated", "fierce_b"}) {
+            l.add(new Step(null, () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); com.xenowarriors.client.render.CharacterDetailLayer.testExpr = e; }, 10));
+            l.add(new Step("down_face_" + e, () -> {}, 2));
+        }
+        l.add(new Step(null, () -> { com.xenowarriors.client.render.CharacterDetailLayer.testExpr = null; mc.options.setCameraType(CameraType.FIRST_PERSON); }, 5));
     }
 }
