@@ -147,9 +147,16 @@ public class GovAgentEntity extends PathfinderMob {
 
     public boolean vanishing() { return vanishAt >= 0; }
 
+    /** (Tests) log where a guard's target is dropped, this many more times. */
+    public static int traceTargets;
+
     /** A panicking guard takes no new target (the Tower and Journey arenas re-aim every enemy at you every few ticks). */
     @Override
     public void setTarget(LivingEntity t) {
+        if (t == null && getTarget() != null && traceTargets > 0 && !level().isClientSide) {   // (tests: who keeps dropping a guard's target)
+            traceTargets--;
+            com.xenowarriors.XenoWarriors.LOGGER.info("XW-TEST gov target dropped (" + getTarget().getType().toShortString() + ")", new Throwable());
+        }
         if (t != null && panicking()) return;
         super.setTarget(t);
     }

@@ -531,6 +531,7 @@ final class PackDownTests {
             if (!com.xenowarriors.compat.TaczGuns.available()) { PackTests.check("gov guns: TACZ here", true, "no TACZ (skipped)"); return; }
             PackTests.arena(p); PackTests.clear(p);
             g0.clear(); g0.putAll(com.xenowarriors.compat.TaczGuns.RESULTS);
+            com.xenowarriors.gov.GovAgentEntity.traceTargets = 4;
             var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
             z.moveTo(p.getX() + 12, p.getY(), p.getZ(), 0, 0); z.setNoAi(true);
             z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(2000); z.setHealth(2000);
@@ -713,7 +714,10 @@ final class PackDownTests {
         }), 1));
         l.add(new Step("bot_nimbus_low", () -> PackTests.check("nimbus: drawn standing on the cloud (riding, cloud a block under its feet)",
                 nb[0] == null || !nb[0].nimbus() || mc.level == null || !(mc.level.getEntity(nb[0].getId()) instanceof com.xenowarriors.bot.PartyBotEntity cb)
-                        || com.xenowarriors.client.bot.NimbusUnder.riding(cb) && com.xenowarriors.client.bot.NimbusUnder.DROP >= 0.95, ""), 1));
+                        || com.xenowarriors.client.bot.NimbusUnder.riding(cb) && com.xenowarriors.client.bot.NimbusUnder.DROP >= 0.95,
+                nb[0] == null || mc.level == null || !(mc.level.getEntity(nb[0].getId()) instanceof com.xenowarriors.bot.PartyBotEntity c2) ? "no client bot"
+                        : "client nimbus " + c2.nimbus() + " noGravity " + c2.isNoGravity() + " passenger " + c2.isPassenger() + " broken " + com.xenowarriors.client.bot.NimbusUnder.broken()
+                        + " | server noGravity " + nb[0].isNoGravity()), 1));
         l.add(new Step(null, () -> PackTests.server(p -> {
             var b = nb[0];
             if (b == null || !b.nimbus()) return;

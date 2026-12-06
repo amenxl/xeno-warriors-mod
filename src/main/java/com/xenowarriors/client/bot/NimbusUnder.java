@@ -15,6 +15,8 @@ public final class NimbusUnder {
 
     private static Entity cloud;
     private static boolean broken;
+    /** (Tests) drawing it failed once (and stopped). */
+    public static boolean broken() { return broken; }
 
     /**
      * How far under its feet the cloud is drawn: DragonMineZ's cloud is about 1.1-1.25 blocks tall (its fluffy top), so

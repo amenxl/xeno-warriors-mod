@@ -104,11 +104,12 @@ final class PackRaceTests2 {
         l.add(new Step("race_sky_done", () -> {}, 5));
 
         // a zip line: climb the tower, grab the line, ride it over three obstacles; and Rhalix flies now and then
-        final int[] zr = new int[2];
+        final int[] zr = new int[4];
         l.add(new Step(null, () -> PackTests.server(p -> {
             StoryRaces.testRacerSpeed = Double.NaN;
             StoryRaces.setBeatenForTest(p, "rhalix", 0);
             zr[0] = com.xenowarriors.story.ParkourCourse.zipRides; zr[1] = StoryRaces.racerFlights;
+            zr[2] = com.xenowarriors.story.ParkourCourse.caught; zr[3] = com.xenowarriors.story.ParkourCourse.unstuck;
             StoryRaces.race(p, "rhalix", List.of(p), "rhalix");
         }), 80));
         l.add(new Step(null, () -> PackTests.server(p -> {
@@ -123,6 +124,11 @@ final class PackRaceTests2 {
             var c = StoryRaces.courseForTest(p);
             PackTests.check("zip lines: carried well on down the course, then let go", c != null && !com.xenowarriors.story.ParkourCourse.zipping(p) && p.getZ() > c.origin().getZ() + c.zips().get(0) + 20 && !p.isNoGravity(),
                     c == null ? "" : "z " + PackTests.f(p.getZ() - c.origin().getZ()) + " zipping " + com.xenowarriors.story.ParkourCourse.zipping(p));
+            // (the user got stuck in the floor at the end of one: the ride never catches, and you land on the floor, not in it)
+            boolean free = p.level().noCollision(p, p.getBoundingBox());
+            PackTests.check("zip lines: rode the whole line without catching on it, and landed standing on the floor (not inside it)",
+                    c != null && free && com.xenowarriors.story.ParkourCourse.caught == zr[2] && com.xenowarriors.story.ParkourCourse.unstuck == zr[3],
+                    "free " + free + " caught " + (com.xenowarriors.story.ParkourCourse.caught - zr[2]) + " lifted out " + (com.xenowarriors.story.ParkourCourse.unstuck - zr[3]) + " y " + (c == null ? "" : PackTests.f(p.getY() - c.origin().getY())));
         }), 120));
         l.add(new Step("race_rhalix_flies", () -> PackTests.server(p -> {
             PackTests.check("races: Rhalix flies now and then for a burst of speed", StoryRaces.racerFlights > zr[1], "flights " + (StoryRaces.racerFlights - zr[1]));

@@ -253,19 +253,27 @@ public final class ParkourCourse {
         l.setBlock(o.offset(ZIP_X + 1, ZIP_TOP + 1, zs), b(Blocks.LANTERN), 2);
         BlockState chain = b(Blocks.CHAIN).setValue(net.minecraft.world.level.block.ChainBlock.AXIS, net.minecraft.core.Direction.Axis.Z);
         for (int dz = 1; dz <= ZIP_LEN + 1; dz++) {
-            int y = (int) Math.round(zipY(dz));
+            int y = (int) Math.floor(zipY(dz) + 0.75);                         // (a little above the ride line: never low enough to catch a rider's head)
             l.setBlock(o.offset(ZIP_X, y, zs + dz), chain, 2);
         }
         for (int y = 1; y <= 4; y++) l.setBlock(o.offset(ZIP_X + 1, y, zs + ZIP_LEN + 2), tall, 2);   // (the post at the bottom end)
         l.setBlock(o.offset(ZIP_X, 4, zs + ZIP_LEN + 2), b(Blocks.CHAIN), 2);
     }
 
-    /** The line's height (above the floor) this far along it: level across the top, then down to the lane at the end. */
+    /**
+     * The line's height (above the floor) this far along it: level across the top, then down to the lane at the end.
+     * (It used to drop 6 blocks in the last 3 - steep enough that the rider's head caught on the chain below the line,
+     * the ride fell behind and snapped them on ahead, low enough to land inside the floor: the user got stuck in it.
+     * Now riders hang lower under it (HANG), its chain sits just above the ride line, and it stops at 4 up. It still comes
+     * down over its last 3 blocks only, so riders clear a tunnel's roof under it.)
+     */
     static double zipY(double dz) {
-        double flat = ZIP_LEN - 3;
+        double flat = ZIP_LEN - DESCENT;
         if (dz <= flat) return ZIP_Y;
-        return ZIP_Y - (dz - flat) / 3.0 * (ZIP_Y - 4);
+        return Math.max(4, ZIP_Y - (dz - flat) / DESCENT * (ZIP_Y - 4));
     }
+    /** How long the line takes to come down at its end (blocks), and how far under it a rider's feet hang. */
+    static final double DESCENT = 3, HANG = 3.4;
 
     private static final class Ride { Course c; int zs; double at; }
     private static final java.util.Map<java.util.UUID, Ride> RIDING = new java.util.HashMap<>();
@@ -297,11 +305,15 @@ public final class ParkourCourse {
         }
         if (r.c != c || p.isShiftKeyDown() && r.at > 3) { letGo(p); return; }         // (sneak to drop off)
         r.at += ZIP_SPEED;
-        if (r.at >= ZIP_LEN + 1) { letGo(p); return; }
+        if (r.at >= ZIP_LEN) { letGo(p); return; }
         BlockPos o = c.origin();
-        Vec3 want = new Vec3(o.getX() + ZIP_X + 0.5, o.getY() + zipY(r.at) - 2.1, o.getZ() + r.zs + 0.5 + r.at);
+        // (never below the lane's floor: the feet stay at least a little over it)
+        Vec3 want = new Vec3(o.getX() + ZIP_X + 0.5, Math.max(o.getY() + 1.05, o.getY() + zipY(r.at) - HANG), o.getZ() + r.zs + 0.5 + r.at);
         Vec3 v = want.subtract(p.position());
-        if (v.length() > 3) { p.connection.teleport(want.x, want.y, want.z, p.getYRot(), p.getXRot()); v = Vec3.ZERO; }
+        if (v.length() > 3) {                                                      // (fallen behind - caught on something)
+            if (!p.level().noCollision(p, p.getBoundingBox().move(v))) { caught++; letGo(p); return; }   // (only snapped on ahead into open air, never into blocks)
+            p.connection.teleport(want.x, want.y, want.z, p.getYRot(), p.getXRot()); v = Vec3.ZERO;
+        }
         p.setDeltaMovement(v.x, v.y, Math.max(v.z, ZIP_SPEED * 0.8));
         p.hurtMarked = true;
         p.fallDistance = 0;
@@ -313,8 +325,25 @@ public final class ParkourCourse {
         if (RIDING.remove(p.getUUID()) == null) return;
         p.setNoGravity(false);
         p.fallDistance = 0;
+        unstick(p);
         com.xenowarriors.anim.Poses.clearState(p);
     }
+
+    /** Inside a block (the floor, a post)? Lifted up out of it - up to 4 blocks - so nobody's left stuck. */
+    public static boolean unstick(net.minecraft.server.level.ServerPlayer p) {
+        if (p.level().noCollision(p, p.getBoundingBox())) return false;
+        for (double up = 0.25; up <= 4; up += 0.25)
+            if (p.level().noCollision(p, p.getBoundingBox().move(0, up, 0))) {
+                p.connection.teleport(p.getX(), p.getY() + up, p.getZ(), p.getYRot(), p.getXRot());
+                unstuck++;
+                return true;
+            }
+        return false;
+    }
+    /** (Tests) riders lifted out of a block when they let go. */
+    public static int unstuck;
+    /** (Tests) rides cut short: the rider caught on something and couldn't be carried on into open air. */
+    public static int caught;
 
     private static boolean solid(ServerLevel l, BlockPos p) {
         BlockState s = l.getBlockState(p);
