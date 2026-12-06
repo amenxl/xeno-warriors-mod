@@ -672,7 +672,7 @@ final class PackDownTests {
             float was = com.xenowarriors.gov.GovAgentEntity.SKY_DROP;
             com.xenowarriors.gov.GovAgentEntity.SKY_DROP = 1F;
             int sd0 = com.xenowarriors.gov.GovAgentEntity.skyDropped;
-            g.hurt(p.damageSources().playerAttack(p), 100000F);
+            for (int tries = 0; tries < 6 && g.isAlive(); tries++) { g.invulnerableTime = 0; g.hurt(p.damageSources().playerAttack(p), 100000F); }   // (a Phase-modified soldier can slip a hit)
             com.xenowarriors.gov.GovAgentEntity.SKY_DROP = was;
             PackTests.check("sky rounds: Gov soldiers who carry them sometimes drop a few", com.xenowarriors.gov.GovAgentEntity.skyDropped > sd0, "dropped " + (com.xenowarriors.gov.GovAgentEntity.skyDropped - sd0) + " dead " + !g.isAlive());
             for (var ie : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(10))) ie.discard();

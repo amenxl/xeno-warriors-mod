@@ -25,7 +25,9 @@ public final class NimbusUnder {
     public static final double DROP = 1.0;
 
     /** Riding the cloud right now (flying on its nimbus - not when it's back on the ground). */
-    public static boolean riding(PartyBotEntity b) { return b.nimbus() && b.isNoGravity() && !b.isPassenger(); }   // (no gravity: only while it flies - the client's onGround can lag)
+    public static boolean riding(PartyBotEntity b) { return b.nimbus() && !b.isPassenger() && (b.isNoGravity() || !b.onGround()); }
+    // (no gravity: while it flies; or off the ground - the server can switch gravity back on for a tick between hops of a
+    //  flight, and the client then got "false" and dropped the cloud from under its feet mid-air)
 
     public static void render(PartyBotEntity b, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light) {
         if (broken || !riding(b)) return;
