@@ -74,7 +74,7 @@ final class PackDownTests {
                     && !com.xenowarriors.compat.SluSpawns.blockedInRecarnet(net.minecraft.world.level.Level.OVERWORLD, slu, net.minecraft.world.entity.MobSpawnType.NATURAL)
                     && !com.xenowarriors.compat.SluSpawns.blockedInRecarnet(R, net.minecraft.world.entity.EntityType.ZOMBIE, net.minecraft.world.entity.MobSpawnType.NATURAL);
             PackTests.check("spawns: Soulslike Universe mobs kept out of the Recarnet", out, String.valueOf(net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(slu)));
-        })));
+        }), 10));
     }
 
     /** Some missions are played as their protagonist: the host becomes them for it, and is themselves again after. */
