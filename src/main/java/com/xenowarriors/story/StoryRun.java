@@ -361,6 +361,27 @@ public final class StoryRun {
         if (e.getEntity() instanceof ServerPlayer p) com.xenowarriors.skill.ServerScheduler.later(40, () -> { if (!p.hasDisconnected() && !inRun(p) && !StorySides.forcedAs(p)) restoreAs(p); });
     }
 
+    private static void rhythmStep(MinecraftServer s, Run r, String opp, int level, String mode) {
+        List<ServerPlayer> ps = players(s, r);
+        if (ps.isEmpty()) return;
+        String name = CharacterType.byId(opp).getDisplayName().getString();
+        long seed = s.overworld().getRandom().nextLong();
+        int[] left = {0}; boolean[] anyWon = {false};
+        for (ServerPlayer p : ps) {
+            if (com.xenowarriors.game.Rhythm.start(p, mode, level, name, opp, seed, res -> {
+                if (res.won()) anyWon[0] = true;
+                if (--left[0] > 0 || RUNS.get(r.host) != r) return;
+                if (anyWon[0]) { rhythmWins++; next(s, r); return; }
+                for (ServerPlayer q : players(s, r)) q.displayClientMessage(Component.literal(name + " won that one. Again!").withStyle(ChatFormatting.YELLOW), true);
+                com.xenowarriors.skill.ServerScheduler.later(60, () -> { if (RUNS.get(r.host) == r && r.cur() != null && "rhythm".equals(r.cur().type())) rhythmStep(s, r, opp, level, mode); });
+            })) left[0]++;
+        }
+        if (left[0] == 0) next(s, r);                                            // (nobody could play it: on with the story)
+    }
+
+    /** (Tests) story rhythm steps won. */
+    public static int rhythmWins;
+
     private static void raceStep(MinecraftServer s, Run r, ServerLevel l, ParkourCourse.Course c, String racer, int tier) {
         StoryRaces.storyRace(r, players(s, r), c, l, racer, tier, won -> {
             if (RUNS.get(r.host) != r) return;
@@ -535,6 +556,12 @@ public final class StoryRun {
                 if (l == null || !VehicleTrack.is(st.place())) { next(s, r); return; }
                 r.place = null;                                                     // (off the places: the next step takes everyone back to one)
                 StoryVehicles.start(r, players(s, r), l, st, won -> { if (RUNS.get(r.host) == r && won) next(s, r); });
+            }
+            case "rhythm" -> {                                                       // a rap battle / dance-off (the rhythm game): everyone plays; anyone winning wins it, else again
+                r.phase = RUN;
+                String opp = st.npcs() == null || st.npcs().isEmpty() ? null : st.npcs().get(0);
+                if (opp == null) { next(s, r); return; }
+                rhythmStep(s, r, opp, Math.max(1, Math.min(5, st.seconds() <= 0 ? 2 : st.seconds())), st.obj() != null && st.obj().toLowerCase(java.util.Locale.ROOT).contains("dance") ? "dance" : "rap");
             }
             case "race" -> {                                                         // a race against someone on the step's course: lose and it's raced again
                 clearNpcs(s, r);
@@ -1255,6 +1282,7 @@ public final class StoryRun {
         for (UUID id : r.members) MEMBER.remove(id);
         RUNS.remove(r.host);
         StoryRaces.cancel(r.host);
+        for (ServerPlayer p : players(s, r)) if (com.xenowarriors.game.Rhythm.busy(p)) com.xenowarriors.game.Rhythm.cancel(p);
         StoryVehicles.cancel(r.host);
         StoryAwards.drop(r.host);
         for (ServerPlayer p : players(s, r)) Story.sync(p);

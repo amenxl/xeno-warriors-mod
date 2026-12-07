@@ -596,6 +596,16 @@ public final class ModNetwork {
                 .encoder(ShopPacket::encode).decoder(ShopPacket::decode).consumerMainThread(ShopPacket::handle).add();
         CHANNEL.messageBuilder(ShopActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(ShopActionPacket::encode).decoder(ShopActionPacket::decode).consumerMainThread(ShopActionPacket::handle).add();
+        CHANNEL.messageBuilder(RhythmStartPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RhythmStartPacket::encode).decoder(RhythmStartPacket::decode).consumerMainThread(RhythmStartPacket::handle).add();
+        CHANNEL.messageBuilder(RhythmResultPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(RhythmResultPacket::encode).decoder(RhythmResultPacket::decode).consumerMainThread(RhythmResultPacket::handle).add();
+        CHANNEL.messageBuilder(PvpMenuPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PvpMenuPacket::encode).decoder(PvpMenuPacket::decode).consumerMainThread(PvpMenuPacket::handle).add();
+        CHANNEL.messageBuilder(PvpChoicePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(PvpChoicePacket::encode).decoder(PvpChoicePacket::decode).consumerMainThread(PvpChoicePacket::handle).add();
+        CHANNEL.messageBuilder(PvpArmPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PvpArmPacket::encode).decoder(PvpArmPacket::decode).consumerMainThread(PvpArmPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

@@ -66,7 +66,7 @@ public final class BotRps {
         if (bots.isEmpty()) { g.next = now + 20 * 10; return; }
         Collections.shuffle(bots, new Random(o.getRandom().nextLong()));
         boolean you = forcePlayer != null ? forcePlayer : bots.size() < 2 || o.getRandom().nextFloat() < PLAYER_CHANCE;
-        if (you && BotPartyGames.busyWithYou(o)) {                               // (you're mid arm wrestle / Memory: it used to close that game's screen)
+        if (you && (BotPartyGames.busyWithYou(o) || com.xenowarriors.game.PvpGames.inGame(o))) {                               // (you're mid arm wrestle / Memory: it used to close that game's screen)
             if (bots.size() < 2) { g.next = now + 20 * 10; return; }
             you = false;
         }

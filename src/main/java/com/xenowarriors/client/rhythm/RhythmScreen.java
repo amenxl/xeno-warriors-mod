@@ -1,0 +1,367 @@
+package com.xenowarriors.client.rhythm;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.xenowarriors.XenoWarriors;
+import com.xenowarriors.network.ModNetwork;
+import com.xenowarriors.network.RhythmResultPacket;
+import com.xenowarriors.network.RhythmStartPacket;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * The rhythm game's screen (game.Rhythm): Friday Night Funkin' / Quaver style. First the setup - pick the four keys
+ * (click a lane, press a key; remembered in config/xenowarriors_rhythm.json), then a count-in, then the song: arrows
+ * scroll up to the receptors at the top - press that lane's key as one gets there. The opponent's turns play on the
+ * left by themselves; yours are on the right. Sick / Good / Bad hits fill your health, misses drain it; run out and you
+ * lose. While the screen is up every other key and button does nothing (Escape included) until the game's over.
+ */
+public class RhythmScreen extends Screen {
+    static final String[] LANE = {"Left", "Down", "Up", "Right"};
+    static final int[] LANE_COLOR = {0xFFC24B99, 0xFF00E6F0, 0xFF12E005, 0xFFF9393F};
+    static final int[] DEFAULT_KEYS = {InputConstants.KEY_LEFT, InputConstants.KEY_DOWN, InputConstants.KEY_UP, InputConstants.KEY_RIGHT};
+    /** Hit windows (ms): Sick, Good, Bad. */
+    static final int SICK = 45, GOOD = 90, BAD = 140;
+    static final int SETUP = 0, COUNT = 1, PLAY = 2, DONE = 3;
+
+    final RhythmStartPacket m;
+    int phase = SETUP, assigning = -1;
+    final int[] keys = load();
+    final boolean[] down = new boolean[4];
+    final long[] litUntil = new long[8];                       // (0-3 opponent, 4-7 you)
+    final List<Note> notes = new ArrayList<>();
+    long start, end;
+    int bpm;
+    float health = 50F;
+    int score, combo, maxCombo, sick, good, bad, miss, hitsJudged;
+    String judge = ""; long judgeAt;
+    boolean failed, sent, won;
+    int nextBeat;
+    /** (Tests) the last game shown, and its result. */
+    public static RhythmScreen last;
+    public static int lastScore = -1;
+
+    static final class Note {
+        final long t; final int lane; final boolean you;
+        boolean hit, missed, played;
+        Note(long t, int lane, boolean you) { this.t = t; this.lane = lane; this.you = you; }
+    }
+
+    public RhythmScreen(RhythmStartPacket m) {
+        super(Component.literal(m.mode().equals("dance") ? "Dance-off" : "Rap battle"));
+        this.m = m;
+        last = this;
+    }
+
+    public static void received(RhythmStartPacket m) {
+        Minecraft mc = Minecraft.getInstance();
+        if (m.id() < 0) { if (mc.screen instanceof RhythmScreen s && s.m.id() == -m.id()) { s.sent = true; mc.setScreen(null); } return; }
+        mc.setScreen(new RhythmScreen(m));
+    }
+
+    // ------------------------------------------------------------------ keys (remembered)
+
+    static Path file() { return Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve("xenowarriors_rhythm.json"); }
+
+    static int[] load() {
+        int[] k = DEFAULT_KEYS.clone();
+        try {
+            Path f = file();
+            if (Files.exists(f)) {
+                JsonArray a = JsonParser.parseString(Files.readString(f)).getAsJsonObject().getAsJsonArray("keys");
+                for (int i = 0; i < 4 && i < a.size(); i++) k[i] = a.get(i).getAsInt();
+            }
+        } catch (Exception x) { XenoWarriors.LOGGER.warn("Rhythm keys: couldn't read them, using the arrow keys", x); }
+        return k;
+    }
+
+    static void save(int[] k) {
+        try {
+            JsonObject o = new JsonObject(); JsonArray a = new JsonArray();
+            for (int v : k) a.add(v);
+            o.add("keys", a);
+            Files.createDirectories(file().getParent());
+            Files.writeString(file(), o.toString());
+        } catch (Exception x) { XenoWarriors.LOGGER.warn("Rhythm keys: couldn't save them", x); }
+    }
+
+    static String keyName(int code) { return InputConstants.Type.KEYSYM.getOrCreate(code).getDisplayName().getString(); }
+
+    // ------------------------------------------------------------------ the song
+
+    void chart() {
+        int lv = m.level();
+        bpm = 96 + lv * 12;
+        double beat = 60000.0 / bpm;
+        long songMs = RhythmStartPacket.songSeconds(lv) * 1000L;
+        Random r = new Random(m.seed());
+        int beats = (int) (songMs / beat);
+        int section = 16;                                       // (four bars each: them, then you)
+        int sections = Math.max(2, beats / section);
+        if (sections % 2 == 1) sections--;                      // (always ends on your turn)
+        double p = 0.24 + 0.09 * lv;
+        int lastLane = -1;
+        for (int s = 0; s < sections; s++) {
+            boolean you = s % 2 == 1;
+            Random rs = new Random(m.seed() * 31 + s / 2);       // (their bars and yours share a pattern: answer them)
+            for (int i = 0; i < section * 2; i++) {             // eighth notes
+                if (i >= section * 2 - 2) continue;             // (a breath at the end of each turn)
+                boolean onBeat = i % 2 == 0;
+                if (!onBeat && lv < 2) continue;
+                double chance = onBeat ? p + 0.15 : p - 0.1;
+                if (rs.nextDouble() > chance) continue;
+                int lane = rs.nextInt(4);
+                if (lane == lastLane && lv < 3 && rs.nextBoolean()) lane = (lane + 1 + rs.nextInt(3)) % 4;
+                lastLane = lane;
+                long t = (long) ((2 + s * section) * beat + i * beat / 2);
+                notes.add(new Note(t, lane, you));
+                if (lv >= 4 && onBeat && rs.nextDouble() < 0.12) notes.add(new Note(t, (lane + 2) % 4, you));   // (a chord)
+            }
+        }
+        long lastT = notes.isEmpty() ? 4000 : notes.get(notes.size() - 1).t;
+        end = lastT + 1500;
+        r.nextInt();
+    }
+
+    long now() { return Util.getMillis() - start; }
+
+    @Override protected void init() {
+        clearWidgets();
+        if (phase != SETUP) return;
+        int cx = width / 2, y = height / 2 - 10;
+        for (int i = 0; i < 4; i++) {
+            int lane = i;
+            addRenderableWidget(Button.builder(Component.literal(LANE[i] + ": " + (assigning == i ? "press a key..." : keyName(keys[i]))), b -> { assigning = lane; init(); })
+                    .bounds(cx - 160 + i * 80, y, 76, 20).build());
+        }
+        addRenderableWidget(Button.builder(Component.literal("Arrow keys"), b -> { System.arraycopy(DEFAULT_KEYS, 0, keys, 0, 4); assigning = -1; init(); }).bounds(cx - 160, y + 26, 100, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("D F J K"), b -> { keys[0] = InputConstants.KEY_D; keys[1] = InputConstants.KEY_F; keys[2] = InputConstants.KEY_J; keys[3] = InputConstants.KEY_K; assigning = -1; init(); }).bounds(cx - 56, y + 26, 100, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("START"), b -> begin()).bounds(cx + 48, y + 26, 112, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Give up"), b -> finish(true)).bounds(cx - 40, y + 60, 80, 16).build());
+    }
+
+    void begin() {
+        save(keys);
+        assigning = -1;
+        chart();
+        phase = COUNT;
+        start = Util.getMillis() + 2400;                        // (a count-in of 3)
+        nextBeat = -4;
+        init();
+    }
+
+    @Override public boolean isPauseScreen() { return false; }
+    @Override public boolean shouldCloseOnEsc() { return false; }    // (nothing gets you out mid-song: Give up is on the setup screen)
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (phase == SETUP) {
+            if (assigning >= 0 && key != InputConstants.KEY_ESCAPE) {
+                for (int i = 0; i < 4; i++) if (i != assigning && keys[i] == key) keys[i] = keys[assigning];   // (swap rather than doubling up)
+                keys[assigning] = key; assigning = -1; init();
+                return true;
+            }
+            return super.keyPressed(key, scan, mods) || true;
+        }
+        if (phase == PLAY) for (int i = 0; i < 4; i++) if (keys[i] == key && !down[i]) { down[i] = true; press(i); }
+        return true;                                            // (every other key: nothing)
+    }
+
+    @Override
+    public boolean keyReleased(int key, int scan, int mods) {
+        for (int i = 0; i < 4; i++) if (keys[i] == key) down[i] = false;
+        return true;
+    }
+
+    @Override public boolean mouseClicked(double x, double y, int b) { return phase == SETUP ? super.mouseClicked(x, y, b) : true; }
+    @Override public boolean mouseScrolled(double x, double y, double d) { return true; }
+    @Override public boolean charTyped(char c, int mods) { return true; }
+
+    void press(int lane) {
+        long t = now();
+        litUntil[4 + lane] = t + 120;
+        Note best = null;
+        for (Note n : notes) {
+            if (!n.you || n.lane != lane || n.hit || n.missed) continue;
+            long dt = Math.abs(n.t - t);
+            if (dt <= BAD && (best == null || dt < Math.abs(best.t - t))) best = n;
+        }
+        if (best == null) return;                               // (ghost tapping: no penalty)
+        best.hit = true;
+        long dt = Math.abs(best.t - t);
+        if (dt <= SICK) { sick++; score += 350; health = Math.min(100, health + 2.5F); judge = "SICK!!"; }
+        else if (dt <= GOOD) { good++; score += 200; health = Math.min(100, health + 1.5F); judge = "Good"; }
+        else { bad++; score += 50; health = Math.min(100, health + 0.3F); judge = "Bad"; }
+        hitsJudged++; combo++; maxCombo = Math.max(maxCombo, combo); judgeAt = t;
+        sound(true, lane);
+    }
+
+    void sound(boolean you, int lane) {
+        if (minecraft == null) return;
+        boolean rap = !m.mode().equals("dance");
+        SoundEvent s = you ? (rap ? SoundEvents.NOTE_BLOCK_BIT.get() : SoundEvents.NOTE_BLOCK_FLUTE.get()) : (rap ? SoundEvents.NOTE_BLOCK_BASS.get() : SoundEvents.NOTE_BLOCK_CHIME.get());
+        float[] pitch = {0.7F, 0.84F, 1.06F, 1.26F};
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(s, pitch[lane], 0.6F));
+    }
+
+    @Override
+    public void tick() {
+        if (phase == COUNT && Util.getMillis() >= start) phase = PLAY;
+        if (phase == DONE && closeIn > 0 && --closeIn == 0) onClose();
+    }
+    int closeIn = -1;
+
+    void update() {
+        if (phase != PLAY && phase != COUNT) return;
+        long t = now();
+        double beat = 60000.0 / bpm;
+        while (t >= (nextBeat + 2) * beat) {                    // the beat: a hat every beat, a kick on 1 and 3
+            if (minecraft != null && nextBeat >= -2) {
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(nextBeat % 2 == 0 ? SoundEvents.NOTE_BLOCK_BASEDRUM.get() : SoundEvents.NOTE_BLOCK_HAT.get(), 1F, 0.45F));
+            }
+            nextBeat++;
+        }
+        if (phase != PLAY) return;
+        for (Note n : notes) {
+            if (!n.you) {
+                if (!n.played && t >= n.t) { n.played = true; litUntil[n.lane] = t + 120; sound(false, n.lane); }
+                continue;
+            }
+            if (!n.hit && !n.missed && t > n.t + BAD) {
+                n.missed = true; miss++; combo = 0; hitsJudged++;
+                health -= 4F + m.level() * 0.8F; judge = "Miss"; judgeAt = t;
+                if (health <= 0) { health = 0; failed = true; finish(false); return; }
+            }
+        }
+        if (t > end) finish(false);
+    }
+
+    int accuracy() {
+        int n = sick + good + bad + miss;
+        return n == 0 ? 0 : Math.round(1000F * (sick + good * 0.66F + bad * 0.33F) / n);
+    }
+
+    /** Over: the result goes to the server, the results show for a few seconds, then the screen closes. */
+    void finish(boolean quit) {
+        if (sent) return;
+        sent = true;
+        int acc = accuracy();
+        won = !quit && !failed && acc >= 550 + m.level() * 30;
+        phase = DONE; closeIn = 80;
+        lastScore = score;
+        ModNetwork.sendToServer(new RhythmResultPacket(m.id(), won, score, acc, quit));
+        init();
+        if (quit) onClose();
+    }
+
+    @Override
+    public void removed() {
+        if (!sent) { sent = true; ModNetwork.sendToServer(new RhythmResultPacket(m.id(), false, score, accuracy(), true)); }   // (closed some other way: a loss)
+        super.removed();
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    static final String[] ARROW = {"...k...", "..kk...", ".kkkkkk", "kkkkkkk", ".kkkkkk", "..kk...", "...k..."};   // (pointing left)
+
+    /** An arrow (lane 0 left, 1 down, 2 up, 3 right), centred on x, y. */
+    static void arrow(GuiGraphics g, int lane, int cx, int cy, int s, int col, int edge) {
+        for (int pass = 0; pass < 2; pass++) {
+            for (int r = 0; r < 7; r++) for (int c = 0; c < 7; c++) {
+                if (ARROW[r].charAt(c) != 'k') continue;
+                int x = c - 3, y = r - 3, X, Y;
+                switch (lane) { case 0 -> { X = x; Y = y; } case 3 -> { X = -x; Y = y; } case 1 -> { X = y; Y = -x; } default -> { X = y; Y = x; } }
+                int px = cx + X * s - s / 2, py = cy + Y * s - s / 2;
+                if (pass == 0) g.fill(px - 1, py - 1, px + s + 1, py + s + 1, edge);
+                else g.fill(px, py, px + s, py + s, col);
+            }
+        }
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        update();
+        g.fill(0, 0, width, height, 0xE0101018);
+        int s = Math.max(3, Math.min(5, height / 90)), gap = s * 10;
+        int recY = 36;
+        if (phase == SETUP) {
+            g.drawCenteredString(font, (m.mode().equals("dance") ? "DANCE-OFF" : "RAP BATTLE") + " vs " + m.opponent(), width / 2, height / 2 - 70, 0xFFE070);
+            g.drawCenteredString(font, "Pick your four keys (click a lane, then press a key) - they're remembered for next time.", width / 2, height / 2 - 52, 0xC8C8D0);
+            g.drawCenteredString(font, "Hit each arrow as it reaches the top. " + m.opponent() + " raps first - then it's your turn.", width / 2, height / 2 - 40, 0x9AA0B0);
+            for (int i = 0; i < 4; i++) arrow(g, i, width / 2 - 122 + i * 80, height / 2 - 22, 2, LANE_COLOR[i], 0xFF000000);
+            super.render(g, mx, my, pt);
+            return;
+        }
+        long t = phase == COUNT ? Util.getMillis() - start : now();
+        double speed = 0.32 + 0.04 * m.level();                 // (pixels per millisecond)
+        int[] cx = {width / 4, width * 3 / 4};
+        for (int side = 0; side < 2; side++) {
+            for (int i = 0; i < 4; i++) {                       // the receptors
+                int x = cx[side] - gap * 3 / 2 + i * gap;
+                boolean lit = litUntil[side * 4 + i] > t || (side == 1 && down[i]);
+                arrow(g, i, x, recY, s, lit ? LANE_COLOR[i] : 0xFF55556A, 0xFF000000);
+            }
+        }
+        for (Note n : notes) {                                  // the notes, scrolling up
+            if (n.hit || (!n.you && n.played)) continue;
+            int y = (int) (recY + (n.t - t) * speed);
+            if (y < -20 || y > height + 20) continue;
+            int side = n.you ? 1 : 0;
+            int x = cx[side] - gap * 3 / 2 + n.lane * gap;
+            arrow(g, n.lane, x, y, s, n.missed ? 0xFF404048 : LANE_COLOR[n.lane], 0xFF000000);
+        }
+        // names, health, score
+        g.drawCenteredString(font, m.opponent(), cx[0], height - 30, 0xFFFFFF);
+        g.drawCenteredString(font, "You", cx[1], height - 30, 0xFFFFFF);
+        int bw = Math.min(300, width / 2), bx = width / 2 - bw / 2, by = height - 16;
+        g.fill(bx - 1, by - 1, bx + bw + 1, by + 7, 0xFF000000);
+        int split = bx + Math.round(bw * (1 - health / 100F));
+        g.fill(bx, by, split, by + 6, 0xFFE04040);
+        g.fill(split, by, bx + bw, by + 6, 0xFF40E060);
+        g.drawCenteredString(font, "Score " + score + "   Combo " + combo + "   Accuracy " + accuracy() / 10 + "." + accuracy() % 10 + "%   Misses " + miss, width / 2, height - 44, 0xE0E0E8);
+        if (phase == COUNT) {
+            long left = -t;
+            g.drawCenteredString(font, left > 1600 ? "3" : left > 800 ? "2" : "1", width / 2, height / 2, 0xFFE070);
+        } else if (phase == PLAY && t - judgeAt < 500 && !judge.isEmpty()) {
+            g.drawCenteredString(font, judge + (combo > 2 ? "  x" + combo : ""), cx[1], recY + gap + 20,
+                    judge.startsWith("S") ? 0x60FFFF : judge.equals("Good") ? 0x60FF60 : judge.equals("Bad") ? 0xFFC040 : 0xFF5050);
+        }
+        if (phase == PLAY) {                                    // whose turn
+            boolean yours = false;
+            for (Note n : notes) if (n.t > t - 200) { yours = n.you; break; }
+            g.drawCenteredString(font, yours ? "YOUR TURN!" : m.opponent() + "'s turn...", width / 2, recY + 4, yours ? 0x60FF60 : 0xA0A0B0);
+        }
+        if (phase == DONE) {
+            g.fill(width / 2 - 120, height / 2 - 34, width / 2 + 120, height / 2 + 34, 0xF0141420);
+            g.drawCenteredString(font, won ? "YOU WIN!" : failed ? "YOU LOST - out of health" : "YOU LOST", width / 2, height / 2 - 24, won ? 0x60FF60 : 0xFF6060);
+            g.drawCenteredString(font, "Score " + score + "  -  " + accuracy() / 10 + "." + accuracy() % 10 + "% accuracy", width / 2, height / 2 - 8, 0xFFFFFF);
+            g.drawCenteredString(font, "Sick " + sick + "  Good " + good + "  Bad " + bad + "  Miss " + miss + "  (best combo " + maxCombo + ")", width / 2, height / 2 + 8, 0xC0C0C8);
+        }
+    }
+
+    /** (Tests) plays the whole song perfectly - every one of your notes hit dead on. */
+    public void autoplayForTest() {
+        if (phase == SETUP) begin();
+        start = Util.getMillis() - 1;
+        phase = PLAY;
+        for (Note n : notes) if (n.you) { n.hit = true; sick++; score += 350; hitsJudged++; combo++; }
+        maxCombo = combo;
+        end = 0;
+    }
+    public int phaseForTest() { return phase; }
+}

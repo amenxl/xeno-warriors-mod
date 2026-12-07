@@ -54,6 +54,10 @@
             {"text": "\"I'm on the farm, I plant seeds, you're the weeds.\"", "set": "rap_good", "reply": [{"s": "zane", "t": "OH SNAP! Because it's a FARM!"}]},
             {"text": "\"...Yeah.\"", "set": "rap_bad", "reply": [{"s": "stevie", "t": "That's it? Hahaha!"}]}
           ]},
+          {"s": "stevie", "t": "Hold up - spit it ON the beat, new kid. Purple Stevie goes first!"}
+        ]},
+        {"type": "rhythm", "place": "farm", "npcs": ["stevie"], "seconds": 1, "obj": "Rap battle! Hit the arrows on the beat - answer Stevie's bars"},
+        {"type": "scene", "place": "farm", "npcs": ["mikiko", "zane", "garry", "stevie"], "lines": [
           {"s": "mikiko", "if": "rap_bad", "t": "I got this. I'm Mikiko, the Fox King, the one that brings fire - next time I see you, I'll hand you a job application!"},
           {"s": "garry", "t": "Nah, that was cold. Y'all won fair and square. We'll leave."},
           {"s": "stevie", "t": "Fun battle though, yo."}

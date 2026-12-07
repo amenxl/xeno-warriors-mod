@@ -21,6 +21,8 @@ public final class ServerReset {
         run(com.xenowarriors.bot.BotPartyTime::serverReset);
         run(com.xenowarriors.bot.BotRainTent::serverReset);
         run(com.xenowarriors.bot.BotPartyGames::serverReset);
+        run(com.xenowarriors.game.Rhythm::serverReset);
+        run(com.xenowarriors.game.PvpGames::serverReset);
         run(com.xenowarriors.bot.BotPicnic::serverReset);
         run(com.xenowarriors.bot.PartyCrowd::serverReset);
         run(com.xenowarriors.party.SenzuRevive::serverReset);

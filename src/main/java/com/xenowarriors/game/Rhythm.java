@@ -1,0 +1,99 @@
+package com.xenowarriors.game;
+
+import com.xenowarriors.XenoWarriors;
+import com.xenowarriors.network.ModNetwork;
+import com.xenowarriors.network.RhythmStartPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * The rhythm minigame (like Friday Night Funkin' / Quaver): arrows scroll up to four receptors and you hit each one's key
+ * as it gets there. A rap battle or a dance-off: the opponent sings their bars (their arrows play by themselves), then
+ * it's your turn - back and forth. Hit enough (and don't let your health run out) to win. The screen
+ * (client/rhythm/RhythmScreen) lets you pick the four keys first (remembered for next time), and while it's up every
+ * other key and button does nothing.
+ * Used by the story (rhythm steps: the Farmland Rap Battle), party games (a bot asks you to rap or dance) and player
+ * duels at parties (game.PvpGames).
+ */
+@Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID)
+public final class Rhythm {
+    private Rhythm() {}
+
+    /** What came back: did they win, their score and accuracy (0-1000). */
+    public record Result(boolean won, int score, int accuracy, boolean quit) {}
+
+    static final class Session {
+        final int id; final UUID player; final long until; final Consumer<Result> done;
+        Session(int id, UUID player, long until, Consumer<Result> done) { this.id = id; this.player = player; this.until = until; this.done = done; }
+    }
+
+    private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    private static int nextId = 1;
+    /** (Tests) games started, results back, won. */
+    public static int started, results, wins;
+
+    /** Playing one right now (other games and requests leave them alone). */
+    public static boolean busy(ServerPlayer p) { return SESSIONS.containsKey(p.getUUID()); }
+
+    /**
+     * Starts a game on this player's screen. mode "rap" or "dance"; level 1-5 (faster, busier charts); the opponent's name
+     * and character id (for their portrait; "" none); the same seed gives the same song (both players of a duel).
+     */
+    public static boolean start(ServerPlayer p, String mode, int level, String opponent, String opponentChar, long seed, Consumer<Result> done) {
+        if (busy(p)) return false;
+        int id = nextId++;
+        int lv = Math.max(1, Math.min(5, level));
+        long until = p.level().getGameTime() + 20L * (RhythmStartPacket.songSeconds(lv) + 150);   // (the setup screen, the song, and some)
+        SESSIONS.put(p.getUUID(), new Session(id, p.getUUID(), until, done));
+        ModNetwork.sendToPlayer(new RhythmStartPacket(id, mode, lv, opponent, opponentChar == null ? "" : opponentChar, seed), p);
+        started++;
+        return true;
+    }
+
+    /** The player's screen sent the result. */
+    public static void result(ServerPlayer p, int id, boolean won, int score, int accuracy, boolean quit) {
+        Session s = SESSIONS.get(p.getUUID());
+        if (s == null || s.id != id) return;
+        SESSIONS.remove(p.getUUID());
+        results++;
+        if (won) wins++;
+        try { s.done.accept(new Result(won, Math.max(0, score), Math.max(0, Math.min(1000, accuracy)), quit)); }
+        catch (Throwable x) { XenoWarriors.LOGGER.error("Rhythm game end", x); }
+    }
+
+    /** Ends it now (the story mission closed, the party broke up): a loss, and the screen closes. */
+    public static void cancel(ServerPlayer p) {
+        Session s = SESSIONS.remove(p.getUUID());
+        if (s == null) return;
+        ModNetwork.sendToPlayer(new RhythmStartPacket(-s.id, "", 0, "", "", 0), p);
+        try { s.done.accept(new Result(false, 0, 0, true)); } catch (Throwable x) { XenoWarriors.LOGGER.error("Rhythm game cancel", x); }
+    }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ServerTickEvent e) {
+        if (e.phase != TickEvent.Phase.END || SESSIONS.isEmpty() || e.getServer().getTickCount() % 20 != 0) return;
+        for (Session s : SESSIONS.values().toArray(new Session[0])) {
+            ServerPlayer p = e.getServer().getPlayerList().getPlayer(s.player);
+            if (p == null) { SESSIONS.remove(s.player); continue; }
+            if (p.level().getGameTime() > s.until) cancel(p);                       // (never came back: a loss)
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) {
+            Session s = SESSIONS.remove(p.getUUID());
+            if (s != null) try { s.done.accept(new Result(false, 0, 0, true)); } catch (Throwable ignored) {}
+        }
+    }
+
+    public static void serverReset() { SESSIONS.clear(); }
+}

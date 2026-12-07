@@ -58,6 +58,39 @@ final class PackDownTests {
         newWeapons(mc, l);
         sideAs(mc, l);
         skyPatrolRecarnet(mc, l);
+        rhythmGame(mc, l);
+    }
+
+    /** The rhythm game: its screen (keys picked, then the song), a win reaching the server, the story's rap battle step. */
+    static void rhythmGame(Minecraft mc, List<Step> l) {
+        int[] w0 = {0, 0};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.story.StoryRun.quit(p, null);
+            w0[0] = com.xenowarriors.game.Rhythm.wins;
+            com.xenowarriors.game.Rhythm.start(p, "rap", 2, "Purple Stevie", "stevie", 1234L, r -> {});
+        }), 30));
+        l.add(new Step("down_rhythm_setup", () -> {
+            var sc = mc.screen instanceof com.xenowarriors.client.rhythm.RhythmScreen r ? r : null;
+            PackTests.check("rhythm: the game's screen opens on its key setup", sc != null && sc.phaseForTest() == 0, "" + mc.screen);
+            PackTests.server(p -> PackTests.check("rhythm: you're in a game - nobody asks you for another", com.xenowarriors.game.PvpGames.inGame(p), ""));
+            if (sc != null) sc.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE, 0, 0);       // (no lane picked: ignored)
+        }, 10));
+        l.add(new Step(null, () -> { var b = mc.screen instanceof com.xenowarriors.client.rhythm.RhythmScreen r ? r : null; if (b != null) { b.autoplayForTest(); } }, 20));
+        l.add(new Step("down_rhythm_play", () -> {}, 60));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("rhythm: a perfect song wins, and the win reaches the server", com.xenowarriors.game.Rhythm.wins > w0[0] && !com.xenowarriors.game.Rhythm.busy(p), "wins " + (com.xenowarriors.game.Rhythm.wins - w0[0]));
+            w0[1] = com.xenowarriors.story.StoryRun.rhythmWins;
+            com.xenowarriors.story.StoryRun.testStep(p, "mikiko", "m2", 1);                  // (the Farmland Rap Battle's rhythm step)
+        }), 60));
+        l.add(new Step("down_rhythm_story", () -> {
+            var b = mc.screen instanceof com.xenowarriors.client.rhythm.RhythmScreen r ? r : null;
+            PackTests.check("rhythm: the Farmland Rap Battle is a rap battle against Stevie", b != null, "" + mc.screen);
+            if (b != null) b.autoplayForTest();
+        }, 30));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("rhythm: winning the rap battle moves the mission on", com.xenowarriors.story.StoryRun.rhythmWins > w0[1], "");
+            com.xenowarriors.story.StoryRun.quit(p, null);
+        }), 120));
     }
 
     /** Sky Patrol Recarnet (after the finale) and the extra Season 2 episodes: loaded, people's looks, a race step, a look foe, the desert. */

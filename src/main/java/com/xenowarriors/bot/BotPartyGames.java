@@ -48,14 +48,14 @@ public final class BotPartyGames {
     private static final class Games { long next; int kind; UUID bot; long asked, started; boolean playing; }
     private static final Map<UUID, Games> GAMES = new HashMap<>();
     /** (Tests) */
-    public static int botArms, armAsks, armPlayed, armWins, memAsks, memPlayed, memWins, fishAsks, fishPlayed, fishWins;
+    public static int botArms, armAsks, armPlayed, armWins, memAsks, memPlayed, memWins, fishAsks, fishPlayed, fishWins, rhythmAsks, rhythmPlayed, rhythmWins;
     /** Go Fish: how many characters in the deck (four cards each), and the bond a game is worth. */
     public static final int FISH_RANKS = 10;
     public static final float FISH_BOND = 12F;
     public static Integer forceKind;    // 0 arm (bots), 1 arm (you), 2 memory (you), 3 Go Fish (you)
 
     /** A challenge waiting for you or a game on with you (rock, paper, scissors waits till it's over). */
-    static boolean busyWithYou(ServerPlayer o) { Games g = GAMES.get(o.getUUID()); return g != null && g.bot != null; }
+    public static boolean busyWithYou(ServerPlayer o) { Games g = GAMES.get(o.getUUID()); return g != null && g.bot != null; }
 
     static void partyStarted(ServerPlayer o, long now) {
         Games g = new Games();
@@ -65,6 +65,7 @@ public final class BotPartyGames {
 
     static void partyEnded(ServerPlayer o) {
         Games g = GAMES.remove(o.getUUID());
+        if (g != null && g.bot != null && g.playing && g.kind >= 4) { com.xenowarriors.game.Rhythm.cancel(o); return; }   // (a song on: it stops)
         if (g != null && g.bot != null) {
             com.xenowarriors.network.RequestPopupPacket.dismiss(o, "/xenopartygame yes " + g.kind);
             ModNetwork.sendToPlayer(new com.xenowarriors.network.PartyGamePacket(-1, -1, "", 0F, ""), o);   // (its screen closes)
@@ -75,20 +76,22 @@ public final class BotPartyGames {
         Games g = GAMES.get(o.getUUID());
         if (g == null) return;
         if (g.bot != null) {                                                     // a challenge waiting for you, or a game on
-            long limit = g.playing ? g.started + 20 * (g.kind == 3 ? 300 : 90) : g.asked + ASK_TICKS;
+            long limit = g.playing ? g.started + 20 * (g.kind == 3 ? 300 : g.kind >= 4 ? 240 : 90) : g.asked + ASK_TICKS;
             if (now > limit) {
-                if (!g.playing) o.displayClientMessage(Component.literal("The " + (g.kind == 2 ? "Memory" : g.kind == 3 ? "Go Fish" : "arm wrestling") + " challenge passed you by.").withStyle(ChatFormatting.GRAY), false);
+                if (!g.playing) o.displayClientMessage(Component.literal("The " + (g.kind == 2 ? "Memory" : g.kind == 3 ? "Go Fish" : g.kind == 4 ? "rap battle" : g.kind == 5 ? "dance-off" : "arm wrestling") + " challenge passed you by.").withStyle(ChatFormatting.GRAY), false);
+                if (g.playing && g.kind >= 4) com.xenowarriors.game.Rhythm.cancel(o);
                 com.xenowarriors.network.RequestPopupPacket.dismiss(o, "/xenopartygame yes " + g.kind);
                 g.bot = null; g.playing = false; g.next = now + 20 * 30;
             }
             return;
         }
         if (now < g.next || BotRps.waitingForTest(o)) return;
+        if (com.xenowarriors.game.PvpGames.inGame(o)) { g.next = now + 20 * 10; return; }   // (in a game already - another player's, a rhythm game: not now)
         List<PartyBotEntity> bots = new ArrayList<>();
         for (LivingEntity e : guests) if (e instanceof PartyBotEntity b && !b.downed() && b.getTarget() == null) bots.add(b);
         if (bots.isEmpty()) { g.next = now + 20 * 10; return; }
         Collections.shuffle(bots, new Random(o.getRandom().nextLong()));
-        int kind = forceKind != null ? forceKind : bots.size() >= 2 && o.getRandom().nextFloat() > PLAYER_CHANCE ? 0 : 1 + o.getRandom().nextInt(3);   // (1 arm wrestling, 2 Memory, 3 Go Fish)
+        int kind = forceKind != null ? forceKind : bots.size() >= 2 && o.getRandom().nextFloat() > PLAYER_CHANCE ? 0 : 1 + o.getRandom().nextInt(5);   // (1 arm wrestling, 2 Memory, 3 Go Fish, 4 rap battle, 5 dance-off)
         forceKind = null;
         g.next = now + 20 * (50 + o.getRandom().nextInt(40));
         if (kind == 0 && bots.size() >= 2) { botArm(o, bots.get(0), bots.get(1)); return; }
@@ -101,6 +104,12 @@ public final class BotPartyGames {
             say(o, b, "Arm wrestle me! Bet you can't beat me.");
             BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(n + " wants to arm wrestle!", "Mash left click to push their arm down - win for XP and TP.",
                     "/xenopartygame yes 1", "/xenopartygame no 1", ASK_TICKS, 0xFFFFB040));
+        } else if (kind == 4 || kind == 5) {
+            rhythmAsks++;
+            boolean rap = kind == 4;
+            say(o, b, rap ? "Rap battle! You and me - let's hear your bars!" : "Dance-off! Show me your moves!");
+            BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(n + (rap ? " wants a rap battle!" : " wants a dance-off!"), "Hit the arrows to the beat (you pick the keys) - beat their score to win.",
+                    "/xenopartygame yes " + kind, "/xenopartygame no " + kind, ASK_TICKS, 0xFFE060E0));
         } else if (kind == 3) {
             fishAsks++;
             say(o, b, "Go Fish? I'll deal!");
@@ -163,6 +172,14 @@ public final class BotPartyGames {
         b.getNavigation().stop();
         b.getLookControl().setLookAt(o);
         String n = b.character().getDisplayName().getString();
+        if (g.kind == 4 || g.kind == 5) {
+            rhythmPlayed++;
+            int lv = Mth.clamp(1 + b.botLevel() / 60, 1, 5);
+            int botId = b.getId();
+            com.xenowarriors.game.Rhythm.start(o, g.kind == 4 ? "rap" : "dance", lv, n, b.character().getId(), o.getRandom().nextLong(),
+                    r -> result(o, botId, r.won() ? 1 : 0, r.won() ? 0 : 1));
+            return;
+        }
         if (g.kind == 3) {
             fishPlayed++;
             List<String> faces = new ArrayList<>(Arrays.asList(FACES));
@@ -197,9 +214,21 @@ public final class BotPartyGames {
         g.bot = null; g.playing = false; g.next = o.level().getGameTime() + 20 * 45;
         if (took < 20) return;                                                   // (too quick to be real)
         String n = b.character().getDisplayName().getString();
-        com.xenowarriors.party.Bonds.addXp(o, b.charKey(), kind == 1 ? ARM_BOND : kind == 3 ? FISH_BOND : MEM_BOND);
+        com.xenowarriors.party.Bonds.addXp(o, b.charKey(), kind == 1 ? ARM_BOND : kind == 3 ? FISH_BOND : kind >= 4 ? FISH_BOND : MEM_BOND);
         b.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         boolean won = mine > theirs;
+        if (kind == 4 || kind == 5) {
+            String what = kind == 4 ? "rap battle" : "dance-off";
+            if (won) {
+                rhythmWins++;
+                o.displayClientMessage(Component.literal("You win the " + what + " against " + n + "!").withStyle(ChatFormatting.GOLD), false);
+                reward(o, new Stat[]{Stat.SPEED, Stat.DEFENSE}, 0.25F, 0.6F, what);
+            } else {
+                o.displayClientMessage(Component.literal(n + " wins the " + what + "!").withStyle(ChatFormatting.YELLOW), false);
+                botReward(b); cheer(b);
+            }
+            return;
+        }
         if (kind == 1) {
             if (won) {
                 armWins++;
@@ -260,8 +289,8 @@ public final class BotPartyGames {
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("xenopartygame")
-                .then(Commands.literal("yes").then(Commands.argument("kind", IntegerArgumentType.integer(1, 3)).executes(c -> answer(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "kind"), true))))
-                .then(Commands.literal("no").then(Commands.argument("kind", IntegerArgumentType.integer(1, 3)).executes(c -> answer(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "kind"), false)))));
+                .then(Commands.literal("yes").then(Commands.argument("kind", IntegerArgumentType.integer(1, 5)).executes(c -> answer(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "kind"), true))))
+                .then(Commands.literal("no").then(Commands.argument("kind", IntegerArgumentType.integer(1, 5)).executes(c -> answer(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "kind"), false)))));
     }
 
     /** (Tests) a game now: 0 bots arm wrestle, 1 a bot challenges you to arm wrestle, 2 to Memory. */

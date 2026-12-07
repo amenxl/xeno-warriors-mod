@@ -103,7 +103,7 @@ public final class BotSpar {
         if (o.tickCount % 200 != 113) return;
         long now = o.level().getGameTime(), last = o.getPersistentData().getLong(LAST);
         if (last > 0 && now >= last && now - last < GAP) return;
-        if (o.isSpectator() || o.getAbilities().flying || o.getVehicle() != null || !quiet(o) || MATCHES.containsKey(o.getUUID()) || event(o) != null) return;
+        if (o.isSpectator() || o.getAbilities().flying || o.getVehicle() != null || !quiet(o) || MATCHES.containsKey(o.getUUID()) || event(o) != null || com.xenowarriors.game.PvpGames.inGame(o)) return;
         if (o.getRandom().nextInt(3) != 0) return;
         List<PartyBotEntity> free = new ArrayList<>();
         for (PartyBotEntity b : PartyBots.bots(o)) if (free(b, o)) free.add(b);
