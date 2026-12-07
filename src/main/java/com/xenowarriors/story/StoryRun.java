@@ -298,13 +298,16 @@ public final class StoryRun {
     }
 
     /** (Tests) starts this storyline's mission at this step (0-based), straight into it. */
+    /** (Tests) testStep's difficulty (-1: the host's own). */
+    public static int testDiff = -1;
+
     public static boolean testStep(ServerPlayer host, String path, String missionId, int stepIndex) {
         StoryDefs.Path pd = StoryDefs.path(path);
         if (pd == null || pd.indexOf(missionId) < 0) return false;
         if (inRun(host)) quit(host, null);
         StoryDefs.Mission m = pd.missions().get(pd.indexOf(missionId));
         Run r = new Run(host.getUUID(), path, m, freeSlot(), false);
-        r.diff = Story.difficulty(host);
+        r.diff = testDiff >= 0 ? testDiff : Story.difficulty(host);
         enter(host, r);
         RUNS.put(r.host, r);
         StoryAwards.start(r.host);
@@ -436,7 +439,8 @@ public final class StoryRun {
         StoryDefs.Step st = r.cur();
         while (st != null && !ok(r, s, st.ifFlag())) { r.step++; st = r.cur(); }
         if (st == null) { complete(s, r); return; }
-        goTo(s, r, st.place());
+        boolean seg = st.type().equals("drive") || st.type().equals("flight");   // (a vehicle segment: its own track, not a place)
+        if (!seg) goTo(s, r, st.place());
         r.wave = 0; r.escaping = false;
         switch (st.type()) {
             case "fight", "survive" -> {
@@ -449,6 +453,14 @@ public final class StoryRun {
                 spawnWave(s, r);
                 for (ServerPlayer p : players(s, r)) p.displayClientMessage(Component.literal(r.objective()).withStyle(ChatFormatting.YELLOW), true);
                 if (st.dark()) for (ServerPlayer p : players(s, r)) com.xenowarriors.mikiko.DarkMode.story(p);   // (Mikiko goes dark for it)
+            }
+            case "drive", "flight" -> {                                               // a vehicle segment (StoryVehicles): drive away from the chasers / fly the rings
+                clearNpcs(s, r);
+                r.phase = RUN;
+                ServerLevel l = world(s);
+                if (l == null || !VehicleTrack.is(st.place())) { next(s, r); return; }
+                r.place = null;                                                     // (off the places: the next step takes everyone back to one)
+                StoryVehicles.start(r, players(s, r), l, st, won -> { if (RUNS.get(r.host) == r && won) next(s, r); });
             }
             case "run" -> {                                                          // a timed run: start line to the finish arch before the time's up
                 clearNpcs(s, r);
@@ -588,6 +600,7 @@ public final class StoryRun {
     /** The host finished reading (and picked a choice, if there was one). */
     public static void dialogueDone(ServerPlayer p, String ctx, int choice) {
         if (ctx.startsWith("side:")) { StorySides.dialogueDone(p, ctx, choice); return; }
+        if (ctx.startsWith("seg:")) { StoryVehicles.choice(p, choice); return; }   // (a flight segment: helicopter or run)
         Run r = runOf(p);
         if (r == null || !p.getUUID().equals(r.host) || !ctx.equals(r.ctx)) return;
         MinecraftServer s = p.server;
@@ -1098,6 +1111,7 @@ public final class StoryRun {
         for (UUID id : r.members) MEMBER.remove(id);
         RUNS.remove(r.host);
         StoryRaces.cancel(r.host);
+        StoryVehicles.cancel(r.host);
         StoryAwards.drop(r.host);
         for (ServerPlayer p : players(s, r)) Story.sync(p);
         for (UUID id : new ArrayList<>(r.members)) { ServerPlayer p = s.getPlayerList().getPlayer(id); if (p != null) Story.sync(p); }

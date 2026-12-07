@@ -66,6 +66,11 @@
         {"type": "fight", "if": "labs", "place": "kyle_office", "obj": "Slip out through Kyle's lab", "allies": ["mikiko", "rhalix"], "waves": [
           [{"e": "gov", "n": 3}]
         ]},
+        {"type": "scene", "place": "kyle_office", "npcs": ["mikiko"], "lines": [
+          {"s": "mikiko", "t": "There's a car in Kyle's garage. Keys are in it... That's just asking for it."},
+          {"s": "narrator", "t": "Alarms. Engines starting up behind you."}
+        ]},
+        {"type": "drive", "place": "drive_aurora", "vehicle": "car", "seconds": 80, "obj": "Get away from Kyle's men through Aurora"},
         {"type": "scene", "place": "sp_hideout", "npcs": ["sam", "max", "rhalix", "mikiko"], "lines": [
           {"s": "sam", "t": "Another Skyhater?! TIME TO BEAT SOME HEADS!"},
           {"s": "mikiko", "t": "...What was that about? My legs are falling asleep."},
@@ -142,6 +147,11 @@
         {"type": "fight", "place": "vr_room", "obj": "VR: fight in the air (Ultima at 0%)", "allies": ["mikiko", "rhalix"], "waves": [
           [{"e": "vr_ultima", "n": 2, "name": "VR Ultima (0%)"}]
         ]},
+        {"type": "scene", "place": "vr_room", "npcs": ["rhalix"], "lines": [
+          {"s": "rhalix", "t": "Not bad. Now the sky course - through every ring, all the way to the gold one."},
+          {"s": "rhalix", "t": "Can't fly yet? Grab a helicopter. Or run it - if your legs can keep up."}
+        ]},
+        {"type": "flight", "place": "fly_vr", "seconds": 90, "obj": "Rhalix's sky course: through the rings to the gold ring"},
         {"type": "scene", "cine": true, "place": "vr_room", "npcs": ["yuri", "mikiko", "rhalix"], "lines": [
           {"s": "mikiko", "fx": "power", "shot": "low", "t": "XENO..."},
           {"s": "rhalix", "t": "Bruh I said ATTACK, not a—"},

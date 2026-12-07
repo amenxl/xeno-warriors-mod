@@ -49,6 +49,11 @@
           [{"e": "gov", "n": 5}],
           [{"e": "gov", "n": 4}, {"e": "gov_elite", "n": 1}]
         ]},
+        {"type": "scene", "place": "gov_facility", "npcs": ["technica", "max"], "lines": [
+          {"s": "max", "t": "Their trucks are rolling - they know the patients got out! Get the last ones in the truck and GO!"},
+          {"s": "technica", "t": "Drive! I'll keep the gate open as long as I can!"}
+        ]},
+        {"type": "drive", "place": "drive_facility", "vehicle": "gov_truck", "seconds": 85, "obj": "Drive the patients' truck out - Gov cars are giving chase"},
         {"type": "scene", "place": "gov_facility", "npcs": ["technica", "max"], "meet": ["zack", "kaitlyn"], "lines": [
           {"s": "technica", "t": "Five stayed. Ava, Barry, Kaitlyn, Persephone, Zack. Why would anyone stay?"},
           {"s": "max", "n": "Sintrie", "t": "Maybe they've got nothing left out there. You can't help everyone, Tech."},

@@ -43,6 +43,7 @@ public class VehicleEntity extends Mob implements GeoEntity {
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<java.util.Optional<UUID>> HELM = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.OPTIONAL_UUID);   // (a ship: who has the helm)
     private static final EntityDataAccessor<Integer> ATTACH = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);   // (Technica's bike: its attachments, TechnicaBike bits)
+    private static final EntityDataAccessor<Float> BOOST = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.FLOAT);   // (a story segment's vehicle: its top speed times this - the difficulty)
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     public final VehicleKind kind;
     private UUID owner;
@@ -67,7 +68,7 @@ public class VehicleEntity extends Mob implements GeoEntity {
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0).add(Attributes.ARMOR, k.base() == VehicleKind.GOV_TRUCK ? 14 : k.ship() ? 10 : 6);
     }
 
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(VARIANT, 0); entityData.define(ATTACH, 0); entityData.define(HELM, java.util.Optional.empty()); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(VARIANT, 0); entityData.define(ATTACH, 0); entityData.define(BOOST, 1F); entityData.define(HELM, java.util.Optional.empty()); }
 
     /** Technica's bike: its attachments (TechnicaBike bits). */
     public int attachments() { return entityData.get(ATTACH); }
@@ -79,7 +80,12 @@ public class VehicleEntity extends Mob implements GeoEntity {
     }
     public UUID owner() { return owner; }
     /** Top speed (Technica's Nitro adds a third). */
-    public double topSpeed() { return kind.maxSpeed * (has(TechnicaBike.NITRO) ? 1.33 : 1.0); }
+    public double topSpeed() { return kind.maxSpeed * (has(TechnicaBike.NITRO) ? 1.33 : 1.0) * entityData.get(BOOST); }
+    /** A story segment's vehicle (StoryVehicles): faster on harder difficulties. */
+    public void setBoost(float b) { entityData.set(BOOST, b); }
+    /** Tagged on a story segment's vehicles (yours and the chasers): nothing drops, nobody packs them up or steals them. */
+    public static final String STORY_TAG = "xw_story_vehicle";
+    public boolean story() { return getTags().contains(STORY_TAG); }
     /** Flies like the Mk IIs (or Technica's bike with its Hover Thrusters). */
     public boolean canHover() { return kind.hovers() || has(TechnicaBike.THRUSTERS); }
 
@@ -252,6 +258,10 @@ public class VehicleEntity extends Mob implements GeoEntity {
         }
         if (kind.corrupt()) {                                              // the Corrupted Souls' ship: nobody boards it, nobody packs it up
             p.displayClientMessage(Component.literal("The ghost ship's timbers are cold with corruption - sink it!").withStyle(ChatFormatting.DARK_PURPLE), true);
+            return InteractionResult.CONSUME;
+        }
+        if (story() && (p.isSecondaryUseActive() || guardDriving() || !com.xenowarriors.story.StoryVehicles.mayBoard(p, this))) {   // (a story segment's: no packing it up, no stealing a chaser)
+            p.displayClientMessage(Component.literal(guardDriving() ? "Not now - get away from them!" : "That one's not yours.").withStyle(ChatFormatting.GOLD), true);
             return InteractionResult.CONSUME;
         }
         if (kind.ship() && p.getVehicle() == this) { Ships.helm(this, p); return InteractionResult.CONSUME; }   // (aboard: hand the helm to a bot, or take it back)
@@ -589,6 +599,7 @@ public class VehicleEntity extends Mob implements GeoEntity {
         ((ServerLevel) level()).sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1, getZ(), 30, 0.8, 0.6, 0.8, 0.02);
         ((ServerLevel) level()).sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 1, getZ(), 3, 0.5, 0.3, 0.5, 0);
         level().playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.NEUTRAL, 0.8F, 1.2F);
+        if (story()) { com.xenowarriors.story.StoryVehicles.wrecked(this); discard(); return true; }   // (a story segment's: nothing drops)
         if (kind.corrupt()) CorruptShips.sunk(this, src);                // (the ghost ship: its loot, no item)
         else if (PirateRaids.is(this) && level() instanceof ServerLevel psl) { PirateRaids.sink(this, psl, false); return true; }   // (the pirates': their loot, no ship for you)
         else if (kind.technica()) { /* (Technica's bike: nothing drops - her key calls it back) */ }

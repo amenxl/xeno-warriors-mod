@@ -205,6 +205,29 @@
       "steps": [
         {
           "type": "scene",
+          "place": "sp_hideout",
+          "npcs": [
+            "rhalix"
+          ],
+          "lines": [
+            {
+              "s": "rhalix",
+              "t": "The portal's past the clouds. I'll fly ahead - keep up!"
+            },
+            {
+              "s": "rhalix",
+              "t": "No wings? Take a helicopter, or run the ground path. Either way - hurry."
+            }
+          ]
+        },
+        {
+          "type": "flight",
+          "place": "fly_portal",
+          "seconds": 90,
+          "obj": "Follow Rhalix through the sky to the portal"
+        },
+        {
+          "type": "scene",
           "place": "sr_hideout",
           "npcs": [
             "rhalix"

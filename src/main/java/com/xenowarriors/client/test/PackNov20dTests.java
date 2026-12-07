@@ -786,7 +786,7 @@ final class PackNov20dTests {
             sp[0] = com.xenowarriors.story.StoryRun.splitBarsOpened;
             rtBefore[0] = com.xenowarriors.story.StoryRun.roomTargets;
             SR0[0] = com.xenowarriors.story.StoryRun.spawnedAll; SR0[1] = com.xenowarriors.story.StoryRun.spawnedReach;
-            com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 3);
+            com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 5);
         }), 80));
         l.add(new Step(null, () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.player.setXRot(5); }, 10));
         l.add(new Step("story_split", () -> PackTests.server(p -> {
@@ -915,7 +915,7 @@ final class PackNov20dTests {
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             com.xenowarriors.story.Story.unlockForTest(p, 0);
             com.xenowarriors.story.Story.setDifficulty(p, 0);
-            com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 1);
+            com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 3);
         }), 60));
         l.add(new Step(null, () -> PackTests.server(p -> {
             var f = com.xenowarriors.story.StoryRun.testFoes(p);
@@ -925,7 +925,7 @@ final class PackNov20dTests {
             com.xenowarriors.story.Story.unlockForTest(p, 4);
             boolean ok = com.xenowarriors.story.Story.setDifficulty(p, 4);
             PackTests.check("difficulty: Xeno mode is locked until unlocked, then it can be picked", locked && ok && com.xenowarriors.story.Story.difficulty(p) == 4 && com.xenowarriors.story.Story.done(p).isEmpty(), "locked " + locked + " ok " + ok);
-            com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 1);
+            com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 3);
         }), 60));
         l.add(new Step("story_xeno", () -> PackTests.server(p -> {
             var f = com.xenowarriors.story.StoryRun.testFoes(p);

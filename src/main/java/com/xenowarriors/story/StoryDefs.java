@@ -52,7 +52,9 @@ public final class StoryDefs {
                        /** a cutscene: the camera on whoever's talking, black bars (client/story/StoryCinematic) */
                        boolean cine,
                        /** Mikiko goes dark for this fight (Dark mode, mikiko/DarkMode): a player playing him, without its heart-stop */
-                       boolean dark) {}
+                       boolean dark,
+                       /** a "drive" step's vehicle (car, motorbike, gov_truck: StoryVehicles) */
+                       String vehicle) {}
 
     /** solo: only this character can play it (and no You character) - e.g. Rhalix alone with the Moon Goddess. */
     public record Mission(String id, String title, String desc, int karma, int lvl, boolean extra, List<Step> steps, int money, Map<String, Integer> bond, String solo) {}
@@ -122,7 +124,7 @@ public final class StoryDefs {
                 steps.add(new Step(str(s, "type"), str(s, "place"), str(s, "obj"), strs(s, "npcs"), strs(s, "meet"),
                         lines(s.has("lines") ? s.getAsJsonArray("lines") : null), waves, strs(s, "allies"),
                         lines(s.has("escape_lines") ? s.getAsJsonArray("escape_lines") : null), num(s, "seconds", 60), str(s, "if"), ints(s, "skyBond"),
-                        s.has("split") && s.get("split").getAsBoolean(), s.has("cine") && s.get("cine").getAsBoolean(), s.has("dark") && s.get("dark").getAsBoolean()));
+                        s.has("split") && s.get("split").getAsBoolean(), s.has("cine") && s.get("cine").getAsBoolean(), s.has("dark") && s.get("dark").getAsBoolean(), str(s, "vehicle")));
             }
             JsonObject r = m.has("reward") ? m.getAsJsonObject("reward") : new JsonObject();
             ms.add(new Mission(str(m, "id"), str(m, "title"), str(m, "desc"), num(m, "karma", 0), num(m, "lvl", 1),

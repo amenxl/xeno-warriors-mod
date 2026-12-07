@@ -64,8 +64,9 @@ public final class StoryRaces {
     /** The course is longer against a faster racer: 100 blocks, 160, then 220 for the fastest. */
     public static int lengthFor(String ch) { double v = speedOf(ch); return v < 5.0 ? 100 : v < 5.85 ? 160 : 220; }
     /** How much faster racers run (and how much less time a timed run gives) on each difficulty: Story, Normal, Hard, Very Hard, Xeno. */
-    public static final double[] DIFF_SPEED = {1.0, 1.07, 1.15, 1.25, 1.4};
-    public static final double[] DIFF_TIME = {1.0, 0.9, 0.8, 0.72, 0.62};
+    // (stronger since 0.316: was +7/+15/+25/+40% and 0.9/0.8/0.72/0.62 of the time - the user wanted harder difficulties faster)
+    public static final double[] DIFF_SPEED = {1.0, 1.1, 1.25, 1.45, 1.7};
+    public static final double[] DIFF_TIME = {1.0, 0.88, 0.76, 0.66, 0.58};
     public static final int COUNTDOWN = 60, RACE_LIMIT = 20 * 120, END_WAIT = 60;
 
     // ------------------------------------------------------------------ race levels

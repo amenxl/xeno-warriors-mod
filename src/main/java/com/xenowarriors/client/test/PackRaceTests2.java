@@ -141,5 +141,107 @@ final class PackRaceTests2 {
         l.add(new Step(null, () -> PackTests.server(p -> StoryRun.testPlace(p, "battlefield", List.of("rhalix"))), 60));
         l.add(new Step("parkour_battlefield", () -> PackTests.check("battle places: parkour spots built", com.xenowarriors.story.StoryScenes.parkourSpots > 0, "spots " + com.xenowarriors.story.StoryScenes.parkourSpots), 3));
         l.add(new Step(null, () -> { PackTests.server(p -> StoryRun.quit(p, null)); mc.options.setCameraType(CameraType.FIRST_PERSON); }, 30));
+        vehicles(mc, l);
+    }
+
+    /** The story's vehicle segments: a getaway drive with Gov cars chasing, and a flight (fly / helicopter / run). */
+    static void vehicles(Minecraft mc, List<Step> l) {
+        int[] c0 = new int[8];
+        // --- the drive: Escape Keys (gov g2), step 4
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            StoryRun.testDiff = 2;                                                  // (Hard: faster)
+            c0[0] = com.xenowarriors.story.StoryVehicles.started; c0[1] = com.xenowarriors.story.StoryVehicles.rams; c0[2] = com.xenowarriors.story.StoryVehicles.wrecks;
+            c0[3] = com.xenowarriors.story.StoryVehicles.won;
+            StoryRun.testStep(p, "gov", "g2", 4);
+        }), 10));
+        l.add(new Step("drive_countdown", () -> PackTests.server(p -> {
+            var t = com.xenowarriors.story.StoryVehicles.trackForTest(p);
+            boolean truck = p.getVehicle() instanceof com.xenowarriors.vehicle.VehicleEntity v && v.kind == com.xenowarriors.vehicle.VehicleKind.GOV_TRUCK && v.story();
+            long lim = com.xenowarriors.story.StoryVehicles.limitForTest(p);
+            PackTests.check("drive: a getaway in the patients' truck, on its own walled track", com.xenowarriors.story.StoryVehicles.started == c0[0] + 1 && t != null && !t.flight() && truck,
+                    "track " + (t == null ? "-" : t.id()) + " riding " + (p.getVehicle() == null ? "-" : p.getVehicle().getType().toShortString()));
+            PackTests.check("drive: harder difficulty - less time (Hard: 76% of 85s), a faster truck", lim == Math.round(85 * 20 * StoryRaces.DIFF_TIME[2])
+                    && p.getVehicle() instanceof com.xenowarriors.vehicle.VehicleEntity v2 && Math.abs(v2.topSpeed() - v2.kind.maxSpeed * StoryRaces.DIFF_SPEED[2]) < 1e-4, "limit " + lim);
+        }), 75));
+        l.add(new Step(null, () -> {}, 50));
+        l.add(new Step("drive_chasers", () -> PackTests.server(p -> {
+            var t = com.xenowarriors.story.StoryVehicles.trackForTest(p);
+            var cs = com.xenowarriors.story.StoryVehicles.chasersForTest(p);
+            boolean gateDown = t != null && p.level().getBlockState(t.origin().offset(0, 1, com.xenowarriors.story.VehicleTrack.GATE_Z)).isAir();
+            boolean driven = !cs.isEmpty() && cs.stream().allMatch(v -> v.getFirstPassenger() instanceof com.xenowarriors.gov.GovAgentEntity);
+            PackTests.check("drive: GO - the wall's down and Government cars come after you", gateDown && cs.size() >= 3 && driven, "gate " + gateDown + " chasers " + cs.size() + " driven " + driven);
+            // one right behind you: it rams
+            if (!cs.isEmpty() && p.getVehicle() != null) { var v = cs.get(0); v.teleportTo(p.getVehicle().getX(), p.getVehicle().getY(), p.getVehicle().getZ() - 4.5); }
+        }), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("drive: a chaser that catches you rams your vehicle", com.xenowarriors.story.StoryVehicles.rams > c0[1], "rams " + (com.xenowarriors.story.StoryVehicles.rams - c0[1]));
+            if (p.getVehicle() instanceof com.xenowarriors.vehicle.VehicleEntity v) v.hurt(p.level().damageSources().generic(), 10000F);   // (wrecked)
+        }), 60));
+        l.add(new Step("drive_wrecked", () -> PackTests.server(p -> {
+            var t = com.xenowarriors.story.StoryVehicles.trackForTest(p);
+            long drops = p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(40)).size();
+            PackTests.check("drive: wrecked - nothing drops, a fresh truck at your checkpoint", com.xenowarriors.story.StoryVehicles.wrecks > c0[2] && drops == 0
+                    && p.getVehicle() instanceof com.xenowarriors.vehicle.VehicleEntity v && v.story() && v.isAlive(), "wrecks " + (com.xenowarriors.story.StoryVehicles.wrecks - c0[2]) + " drops " + drops + " riding " + (p.getVehicle() != null));
+            if (t != null) { p.stopRiding(); p.connection.teleport(t.origin().getX() + 0.5, t.origin().getY() + 1, t.finishZ() + 1.5, 0F, 0F); }   // (straight to the finish)
+        }), 30));
+        l.add(new Step("drive_done", () -> PackTests.server(p -> {
+            int vs = p.level().getEntitiesOfClass(com.xenowarriors.vehicle.VehicleEntity.class, p.getBoundingBox().inflate(800), com.xenowarriors.vehicle.VehicleEntity::story).size();
+            PackTests.check("drive: got away - the mission moves on, the vehicles are gone", com.xenowarriors.story.StoryVehicles.won > c0[3] && !com.xenowarriors.story.StoryVehicles.busy(p) && vs == 0
+                    && StoryRun.stepForTest(p).startsWith("scene"), "won " + (com.xenowarriors.story.StoryVehicles.won - c0[3]) + " step " + StoryRun.stepForTest(p) + " vehicles left " + vs);
+            StoryRun.quit(p, null);
+        }), 10));
+        // --- the flight: Through the Portal (rhalix r2), step 1 - as Zane (no wings, no wind): a helicopter or run
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.ZANE);
+            c0[4] = com.xenowarriors.story.StoryVehicles.padsUsed; c0[5] = com.xenowarriors.story.StoryVehicles.chosenRun; c0[6] = com.xenowarriors.story.StoryVehicles.chosenHeli;
+            StoryRun.testStep(p, "rhalix", "r2", 1);
+        }), 20));
+        l.add(new Step("flight_ask", () -> PackTests.server(p -> {
+            var t = com.xenowarriors.story.StoryVehicles.trackForTest(p);
+            boolean fly = com.xenowarriors.story.StoryVehicles.canFly(p);
+            PackTests.check("flight: someone who can't fly gets asked - helicopter or run", t != null && t.flight() && !fly && com.xenowarriors.story.StoryVehicles.modeForTest(p) == null,
+                    "track " + (t == null ? "-" : t.id()) + " canFly " + fly + " mode " + com.xenowarriors.story.StoryVehicles.modeForTest(p));
+            com.xenowarriors.story.StoryVehicles.choice(p, 1);                     // run
+        }), 5));
+        l.add(new Step(null, () -> mc.setScreen(null), 70));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var t = com.xenowarriors.story.StoryVehicles.trackForTest(p);
+            if (t != null) p.connection.teleport(t.origin().getX() + 0.5, t.origin().getY() + 1, t.origin().getZ() + 21.5, 0F, 0F);   // (onto the first speed pad)
+        }), 10));
+        l.add(new Step("flight_pad", () -> PackTests.server(p -> {
+            var sp = p.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED);
+            PackTests.check("flight: running it - a speed pad gives a burst of speed (stronger on Hard)", "run".equals(com.xenowarriors.story.StoryVehicles.modeForTest(p)) && com.xenowarriors.story.StoryVehicles.padsUsed > c0[4]
+                    && sp != null && sp.getAmplifier() == 3, "mode " + com.xenowarriors.story.StoryVehicles.modeForTest(p) + " pads " + (com.xenowarriors.story.StoryVehicles.padsUsed - c0[4]) + " speed " + (sp == null ? "-" : sp.getAmplifier()));
+            com.xenowarriors.story.StoryVehicles.expireForTest(p);                // (out of time: it starts over - asked again? no: still running)
+        }), 5));
+        l.add(new Step(null, () -> {}, 10));
+        l.add(new Step("flight_retry", () -> PackTests.server(p -> {
+            var t = com.xenowarriors.story.StoryVehicles.trackForTest(p);
+            PackTests.check("flight: out of time - the segment starts over (the mission doesn't fail)", com.xenowarriors.story.StoryVehicles.busy(p) && StoryRun.inRun(p) && t != null && p.getZ() < t.origin().getZ() + 6,
+                    "busy " + com.xenowarriors.story.StoryVehicles.busy(p) + " z " + (t == null ? "" : PackTests.f(p.getZ() - t.origin().getZ())));
+            StoryRun.quit(p, null);
+            StoryRun.testStep(p, "rhalix", "r2", 1);
+            com.xenowarriors.story.StoryVehicles.choice(p, 0);                     // helicopter this time
+        }), 10));
+        l.add(new Step(null, () -> mc.setScreen(null), 5));
+        l.add(new Step("flight_heli", () -> PackTests.server(p -> {
+            boolean heli = p.getVehicle() instanceof com.xenowarriors.vehicle.VehicleEntity v && v.kind == com.xenowarriors.vehicle.VehicleKind.HELICOPTER && v.story();
+            PackTests.check("flight: or take a helicopter", heli && "heli".equals(com.xenowarriors.story.StoryVehicles.modeForTest(p)) && com.xenowarriors.story.StoryVehicles.chosenHeli > c0[6], "heli " + heli);
+            StoryRun.quit(p, null);
+            // and as Rhalix (wings): he flies it - flight lent for it, taken back after if it isn't his anyway
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.RHALIX);
+            StoryRun.testStep(p, "rhalix", "r2", 1);
+        }), 10));
+        l.add(new Step("flight_fly", () -> PackTests.server(p -> {
+            PackTests.check("flight: a winged character flies it (no question asked)", "fly".equals(com.xenowarriors.story.StoryVehicles.modeForTest(p)) && p.getAbilities().mayfly,
+                    "mode " + com.xenowarriors.story.StoryVehicles.modeForTest(p) + " mayfly " + p.getAbilities().mayfly);
+            var t = com.xenowarriors.story.StoryVehicles.trackForTest(p);
+            if (t != null) p.connection.teleport(t.origin().getX() + 0.5, t.origin().getY() + 22, t.finishZ() + 1.5, 0F, 0F);   // (through the gold ring)
+        }), 80));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("flight: through the gold ring - the mission moves on", !com.xenowarriors.story.StoryVehicles.busy(p) && StoryRun.stepForTest(p).startsWith("scene"), "step " + StoryRun.stepForTest(p));
+            StoryRun.quit(p, null);
+            StoryRun.testDiff = -1;
+        }), 20));
     }
 }

@@ -16,6 +16,13 @@
       "desc": "Sam and Max follow 3523 into the Government's hideout - and to Kyle.",
       "steps": [
         {
+          "type": "drive",
+          "place": "drive_gov",
+          "vehicle": "motorbike",
+          "seconds": 75,
+          "obj": "Keep up with 3523's truck to the Government's hideout - shake off the patrol cars"
+        },
+        {
           "type": "scene",
           "place": "gov_facility",
           "npcs": [

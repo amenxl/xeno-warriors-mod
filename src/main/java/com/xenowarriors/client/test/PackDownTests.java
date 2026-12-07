@@ -1472,7 +1472,7 @@ final class PackDownTests {
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             for (CharacterType t : new CharacterType[]{CharacterType.MAX, CharacterType.SAM, CharacterType.KYRIE}) com.xenowarriors.bot.PartyBots.spawn(p, t, new net.minecraft.nbt.CompoundTag());
             sp[0] = com.xenowarriors.story.StoryRun.splitBarsOpened;
-            com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 3);
+            com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 5);
         }); }, 80));
         l.add(new Step("down_split_help", () -> PackTests.server(p -> {
             int bots = 0, withYou = 0;
