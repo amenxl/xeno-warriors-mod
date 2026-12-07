@@ -865,6 +865,10 @@ final class PackNov20dTests {
             boolean ok = com.xenowarriors.faction.FactionBackup.call(p, com.xenowarriors.faction.Faction.GOV);
             boolean no = com.xenowarriors.faction.FactionBackup.why(p, com.xenowarriors.faction.Faction.SR) != null;
             PackTests.check("backup: Friendly with the Government - ten of them come; the Sky Rebellion won't", ok && no && com.xenowarriors.faction.FactionBackup.sent - fb2[0] >= 8, "sent " + (com.xenowarriors.faction.FactionBackup.sent - fb2[0]) + " sr refuses " + no);
+            var bk = p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(16), m -> com.xenowarriors.faction.FactionBackup.ownerOf(m) != null);
+            boolean marked = !bk.isEmpty() && bk.stream().allMatch(m -> m.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING) && m.isCustomNameVisible()
+                    && m.getTeam() != null && m.getTeam().getColor() == net.minecraft.ChatFormatting.GREEN);
+            PackTests.check("backup: easy to tell apart - a green outline and a name tag with a green cross", marked, "backup " + bk.size());
             var h = PackTests.husk(p, 0, 10);
             if (h instanceof net.minecraft.world.entity.Mob m) { m.addTag("xw_pack"); m.setTarget(p); }
             p.setLastHurtMob(h);

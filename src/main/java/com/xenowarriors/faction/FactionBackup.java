@@ -108,6 +108,7 @@ public final class FactionBackup {
                 pm.targetSelector.addGoal(0, new Help(pm));
                 pm.goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.MeleeAttackGoal(pm, 1.2, true));
             }
+            mark(l, m);
             l.addFreshEntity(m);
             l.sendParticles(ParticleTypes.CLOUD, m.getX(), m.getY() + 0.5, m.getZ(), 6, 0.3, 0.3, 0.3, 0.02);
             n++;
@@ -119,6 +120,39 @@ public final class FactionBackup {
                     : f.title + " sent " + n + " of their people to help you!").withStyle(ChatFormatting.GREEN));
         }
         return n;
+    }
+
+    /** The team that gives backup their green outline. */
+    static final String TEAM = "xw_backup";
+
+    /**
+     * Easy to tell apart from the enemy (Gov backup next to Gov soldiers...): a green outline you can see through walls,
+     * their name always showing with a green cross, and a ring of green sparkles when they arrive.
+     */
+    static void mark(ServerLevel l, Mob m) {
+        var sb = l.getScoreboard();
+        var t = sb.getPlayerTeam(TEAM);
+        if (t == null) { t = sb.addPlayerTeam(TEAM); t.setColor(ChatFormatting.GREEN); t.setAllowFriendlyFire(false); }
+        sb.addPlayerToTeam(m.getStringUUID(), t);
+        m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, -1, 0, false, false, false));
+        Component name = m.getCustomName() == null ? m.getName() : m.getCustomName();
+        m.setCustomName(Component.literal("\u271A ").withStyle(ChatFormatting.GREEN).append(name.copy()));
+        m.setCustomNameVisible(true);
+        marked++;
+    }
+
+    static void unmark(ServerLevel l, Mob m) {
+        var sb = l.getScoreboard();
+        var t = sb.getPlayersTeam(m.getStringUUID());
+        if (t != null && t.getName().equals(TEAM)) sb.removePlayerFromTeam(m.getStringUUID(), t);
+    }
+
+    /** (Tests) backup marked. */
+    public static int marked;
+
+    @SubscribeEvent
+    public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent e) {
+        if (e.getEntity() instanceof Mob m && m.level() instanceof ServerLevel l && ownerOf(m) != null) unmark(l, m);
     }
 
     private static Mob make(ServerLevel l, Faction f, BlockPos at, int i) {
@@ -217,6 +251,7 @@ public final class FactionBackup {
         BlockPos home = BlockPos.of(m.getPersistentData().getLong(HOME));
         if (p == null || p.level() != l || p.blockPosition().distSqr(home) > LEAVE * LEAVE) {
             l.sendParticles(ParticleTypes.CLOUD, m.getX(), m.getY() + 0.5, m.getZ(), 4, 0.3, 0.3, 0.3, 0.02);
+            unmark(l, m);
             m.discard();
             gone++;
             return;
