@@ -312,7 +312,8 @@ public final class VillageRebuild {
             }
             boolean town = com.xenowarriors.recarnet.Recarnet.inVillage(l, at) || com.xenowarriors.recarnet.Recarnet.inAurora(l, at);
             if (s == null && town) {
-                for (BlockPos bed : l.getPoiManager().findAll(h -> h.is(PoiTypes.HOME), q -> true, at, 40, PoiManager.Occupancy.ANY).toList()) {
+                int rad = com.xenowarriors.recarnet.Recarnet.inVillage(l, at) ? 96 : 40;   // (the Mountain Village: its cottages are spread out - find them from further)
+                for (BlockPos bed : l.getPoiManager().findAll(h -> h.is(PoiTypes.HOME), q -> true, at, rad, PoiManager.Occupancy.ANY).toList()) {
                     if (fresh(l, d, bed)) { s = VillageSnapshot.forTown(l, bed); break; }
                 }
             }

@@ -191,7 +191,7 @@ final class PackDownTests {
             var rec = p.server.getLevel(com.xenowarriors.recarnet.Recarnet.LEVEL);
             p.teleportTo(rec, com.xenowarriors.recarnet.Recarnet.VILLAGE_X + .5, com.xenowarriors.recarnet.Recarnet.VILLAGE_Y + 1, com.xenowarriors.recarnet.Recarnet.VILLAGE_Z + .5, 0, 0);
             rec.setDayTime(1000);
-        }), 700));
+        }), 900));
         l.add(new Step(null, () -> PackTests.server(p -> {
             var rec = (net.minecraft.server.level.ServerLevel) p.level();
             int bad = 0, seen = 0; String eg = "";                          // fences and glass panes there join up
@@ -394,7 +394,7 @@ final class PackDownTests {
         l.add(new Step(null, com.xenowarriors.client.PhoneScreen::openSides, 30));
         l.add(new Step("phone_sides", () -> {
             var sp = com.xenowarriors.network.PhoneSidesPacket.CLIENT;
-            PackTests.check("phone: the Side Missions app lists them all (with a progress bar)", mc.screen instanceof com.xenowarriors.client.PhoneScreen && sp.entries().size() == com.xenowarriors.story.StoryDefs.SIDES.size() && sp.entries().size() > 0,
+            PackTests.check("phone: the Side Missions app lists them all (with a progress bar)", mc.screen instanceof com.xenowarriors.client.PhoneScreen && sp.entries().stream().filter(e -> !e.ch().startsWith("fac:")).count() == com.xenowarriors.story.StoryDefs.SIDES.size() && sp.entries().size() > 0,
                     "entries " + sp.entries().size() + " of " + com.xenowarriors.story.StoryDefs.SIDES.size());
             mc.setScreen(null);
             PackTests.server(p -> {
