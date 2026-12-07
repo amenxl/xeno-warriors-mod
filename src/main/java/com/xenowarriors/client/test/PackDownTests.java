@@ -147,7 +147,7 @@ final class PackDownTests {
                 var saved = com.xenowarriors.character.CharacterInventories.saved(p, st.getId());
                 var inv = saved.getList("inv", 10);
                 java.util.function.Predicate<ItemStack> isPie = x -> x.is(net.minecraft.world.item.Items.PUMPKIN_PIE);
-                int before = com.xenowarriors.bot.OffDuty.countSaved(p, st, isPie);
+                int pies0 = com.xenowarriors.bot.OffDuty.countSaved(p, st, isPie);
                 boolean free = true;
                 for (int i = 0; i < inv.size(); i++) if ((inv.getCompound(i).getByte("Slot") & 255) == 35) free = false;
                 if (free) {
@@ -158,9 +158,9 @@ final class PackDownTests {
                     int c = com.xenowarriors.bot.OffDuty.countSaved(p, st, isPie);
                     int got = 0;
                     for (ItemStack x : com.xenowarriors.bot.OffDuty.takeSaved(p, st, isPie, 5)) got += x.getCount();
-                    int after = com.xenowarriors.bot.OffDuty.countSaved(p, st, isPie);
-                    PackTests.check("a character off the team: its saved things count and can be sent", c == before + 20 && got == 5 && after == c - 5, before + " " + c + " " + got + " " + after);
-                    com.xenowarriors.bot.OffDuty.takeSaved(p, st, isPie, after - before);
+                    int pies1 = com.xenowarriors.bot.OffDuty.countSaved(p, st, isPie);
+                    PackTests.check("a character off the team: its saved things count and can be sent", c == pies0 + 20 && got == 5 && pies1 == c - 5, pies0 + " " + c + " " + got + " " + pies1);
+                    com.xenowarriors.bot.OffDuty.takeSaved(p, st, isPie, pies1 - pies0);
                 }
             }
             PackTests.check("bots send only what you're short of, keeping a reserve", keep == 6 && all == 9 && milk == 1 && none == 0, keep + " " + all + " " + milk + " " + none);
