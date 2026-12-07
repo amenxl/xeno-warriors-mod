@@ -132,7 +132,7 @@ public final class BotItemRequests {
     }
 
     /** Plain stacks of it (not renamed or enchanted: your own special things are never taken) - an Element Crystal: of that element. */
-    private static boolean plain(ItemStack s, Item i, com.xenowarriors.ka.Element el) {
+    public static boolean plain(ItemStack s, Item i, com.xenowarriors.ka.Element el) {
         return s.is(i) && !s.hasCustomHoverName() && !s.isEnchanted() && (el == null || com.xenowarriors.you.YouItems.element(s) == el);
     }
 
@@ -142,7 +142,22 @@ public final class BotItemRequests {
         int c = 0;
         for (ItemStack s : p.getInventory().items) if (plain(s, i, el)) c += s.getCount();
         for (ItemStack s : p.getInventory().offhand) if (plain(s, i, el)) c += s.getCount();
-        return c;
+        return c + com.xenowarriors.compat.MissionBag.count(p, s -> plain(s, i, el));   // (the party's Mission Bag counts as yours)
+    }
+
+    /** What your open requests are still short of: {item, element (or null), how many more, who asked}. */
+    public static List<Object[]> shortfalls(ServerPlayer p) {
+        List<Object[]> out = new ArrayList<>();
+        CompoundTag r = root(p);
+        for (String k : r.getAllKeys()) {
+            CompoundTag q = r.getCompound(k);
+            if (!q.getBoolean("open")) continue;
+            Item i = item(q);
+            if (i == Items.AIR) continue;
+            int gap = q.getInt("n") - have(p, i, el(q));
+            if (gap > 0) out.add(new Object[]{i, el(q), gap, q.getString("name") + "'s request"});
+        }
+        return out;
     }
 
     /** Takes n of it out of the inventory (plain stacks only). */
@@ -155,6 +170,7 @@ public final class BotItemRequests {
                 int t = Math.min(left, s.getCount());
                 s.shrink(t); left -= t;
             }
+        if (left > 0) com.xenowarriors.compat.MissionBag.take(p, s -> plain(s, i, el), left);   // (the rest from the Mission Bag)
         p.getInventory().setChanged();
         p.containerMenu.broadcastChanges();
     }

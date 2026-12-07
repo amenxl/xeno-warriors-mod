@@ -423,6 +423,60 @@ public final class OffDuty {
         return !CharacterInventories.live(p).isEmpty() || CharacterInventories.has(p, t.getId());
     }
 
+    /** A character that isn't out (not played, not a bot teammate): its saved things can be read and changed. */
+    public static boolean resting(ServerPlayer p, CharacterType t) {
+        return t != CharacterType.NONE && t != CharacterType.YOU && CharacterInventories.has(p, t.getId()) && !t.getId().equals(CharacterInventories.live(p))
+                && PartyBots.bots(p).stream().noneMatch(b -> b.character() == t);
+    }
+
+    /** How many of what matches a resting character carries (its bag and extra tabs). */
+    public static int countSaved(ServerPlayer p, CharacterType t, java.util.function.Predicate<ItemStack> f) {
+        if (!resting(p, t)) return 0;
+        BotInventory inv = bag(p, t);
+        int n = 0;
+        for (int i = 0; i < BotInventory.SIZE; i++) { ItemStack s = inv.getItem(i); if (!s.isEmpty() && f.test(s)) n += s.getCount(); }
+        return n;
+    }
+
+    /** Takes up to {@code n} of what matches out of a resting character's things (main slots, then its extra tabs). */
+    public static List<ItemStack> takeSaved(ServerPlayer p, CharacterType t, java.util.function.Predicate<ItemStack> f, int n) {
+        List<ItemStack> out = new ArrayList<>();
+        if (!resting(p, t) || n <= 0) return out;
+        int left = n;
+        CompoundTag saved = CharacterInventories.saved(p, t.getId());
+        ListTag inv = saved.getList("inv", Tag.TAG_COMPOUND), keep = new ListTag();
+        boolean changed = false;
+        for (int i = 0; i < inv.size(); i++) {
+            CompoundTag it = inv.getCompound(i);
+            int slot = it.getByte("Slot") & 255;
+            ItemStack s = ItemStack.of(it);
+            if (left > 0 && slot < 36 && !s.isEmpty() && f.test(s)) {
+                int k = Math.min(left, s.getCount());
+                out.add(s.split(k));
+                left -= k;
+                changed = true;
+                if (s.isEmpty()) continue;
+                CompoundTag re = s.save(new CompoundTag());
+                re.putByte("Slot", (byte) slot);
+                keep.add(re);
+            } else keep.add(it);
+        }
+        if (changed) { saved.put("inv", keep); CharacterInventories.putSaved(p, t.getId(), saved); }
+        if (left > 0) {                                                              // (then its extra tabs)
+            BotInventory tabs = new BotInventory();
+            tabs.loadExtra(BotBags.take(p, t.getId()));
+            for (int i = BotInventory.BAG; i < BotInventory.SIZE && left > 0; i++) {
+                ItemStack s = tabs.getItem(i);
+                if (s.isEmpty() || !f.test(s)) continue;
+                int k = Math.min(left, s.getCount());
+                out.add(s.split(k));
+                left -= k;
+            }
+            BotBags.store(p, t.getId(), tabs.extraTag());
+        }
+        return out;
+    }
+
     /** Into its bag (main slots first, then the extra tabs). Returns how many went in. */
     static int find(ServerPlayer p, CharacterType t, CompoundTag c, ItemStack s) {
         if (s.isEmpty() || !safeToWrite(p, t)) return 0;

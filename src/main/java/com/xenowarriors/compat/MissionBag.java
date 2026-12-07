@@ -189,6 +189,31 @@ public final class MissionBag {
         return left;
     }
 
+    /** How many of what matches are in the party's bag (it counts as your things for missions and phone requests). */
+    public static int count(ServerPlayer p, java.util.function.Predicate<ItemStack> f) {
+        if (p == null || p instanceof FakePlayer) return 0;
+        Bag bag = of(p);
+        int n = 0;
+        for (int i = 0; i < bag.getContainerSize(); i++) { ItemStack s = bag.getItem(i); if (!s.isEmpty() && f.test(s)) n += s.getCount(); }
+        return n;
+    }
+
+    /** Takes up to {@code n} of what matches out of the bag (used up: handed over for a request); how many it took. */
+    public static int take(ServerPlayer p, java.util.function.Predicate<ItemStack> f, int n) {
+        if (p == null || p instanceof FakePlayer || n <= 0) return 0;
+        Bag bag = of(p);
+        int took = 0;
+        for (int i = 0; i < bag.getContainerSize() && took < n; i++) {
+            ItemStack s = bag.getItem(i);
+            if (s.isEmpty() || !f.test(s)) continue;
+            int k = Math.min(n - took, s.getCount());
+            s.shrink(k);
+            took += k;
+        }
+        if (took > 0) bag.setChanged();
+        return took;
+    }
+
     /** Is this item one your (or your bots') missions still need? (Checked once a second at most.) */
     public static boolean wanted(ServerPlayer p, ItemStack s) {
         if (!on() || s.isEmpty() || p instanceof FakePlayer) return false;
@@ -249,7 +274,6 @@ public final class MissionBag {
 
     /** Opens your mission bag. */
     public static void open(ServerPlayer p) {
-        if (!on()) { p.displayClientMessage(Component.literal("The Mission Bag is for DragonMineZ missions").withStyle(ChatFormatting.GRAY), true); return; }
         Bag bag = of(p);
         net.minecraftforge.network.NetworkHooks.openScreen(p, new SimpleMenuProvider(
                 (id, inv, pl) -> new MissionBagMenu(id, inv, bag), Component.literal("Mission Bag")));

@@ -90,8 +90,8 @@ public class PartyScreen extends Screen {
         int y = y0() + head() + visible * rowH, x = x0();
         addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Add bot teammates"), b -> { minecraft.player.connection.sendCommand("xeno bot"); })
                 .bounds(x + 8, y + 6, 110, 20).build());
-        if (net.minecraftforge.fml.ModList.get().isLoaded("dragonminez"))       // the party's DragonMineZ mission items
-            addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Mission Bag"), b -> minecraft.player.connection.sendCommand("xeno missionbag"))
+        addRenderableWidget(                                                     // the party's bag: DragonMineZ mission items, and what bots send for your requests
+            com.xenowarriors.client.menu.Flat.builder(Component.literal("Mission Bag"), b -> minecraft.player.connection.sendCommand("xeno missionbag"))
                     .bounds(x + 122, y + 6, 66, 20).build());
         addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Done"), b -> onClose()).bounds(x + w() - 68, y + 6, 60, 20).build());
     }

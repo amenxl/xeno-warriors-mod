@@ -105,7 +105,20 @@ public final class FactionRequests {
     static int have(ServerPlayer p, Item i) {
         int n = 0;
         for (ItemStack s : p.getInventory().items) if (s.is(i)) n += s.getCount();
-        return n;
+        return n + com.xenowarriors.compat.MissionBag.count(p, s -> s.is(i));   // (the party's Mission Bag counts as yours)
+    }
+
+    /** What the factions' open requests are still short of: {item, null, how many more, who asked}. */
+    public static List<Object[]> shortfalls(ServerPlayer p) {
+        List<Object[]> out = new ArrayList<>();
+        for (Faction f : Faction.values()) {
+            CompoundTag q = of(p, f);
+            if (!q.contains("item")) continue;
+            Item i = item(q);
+            int gap = q.getInt("n") - have(p, i);
+            if (i != Items.AIR && gap > 0) out.add(new Object[]{i, null, gap, "the " + f.title + "' request"});
+        }
+        return out;
     }
 
     // ---------------------------------------------------------------- the Requests app
@@ -138,6 +151,7 @@ public final class FactionRequests {
         }
         int left = n;
         for (ItemStack s : p.getInventory().items) if (left > 0 && s.is(i)) { int k = Math.min(left, s.getCount()); s.shrink(k); left -= k; }
+        if (left > 0) com.xenowarriors.compat.MissionBag.take(p, s -> s.is(i), left);   // (the rest from the Mission Bag)
         q.remove("item");
         q.putLong("until", now(p) + NEXT_REQUEST);
         Reputation.add(p, f, REP[tier]);

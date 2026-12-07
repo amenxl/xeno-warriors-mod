@@ -133,6 +133,37 @@ final class PackDownTests {
             int after = com.xenowarriors.compat.PartyMissionItems.carried(p, net.minecraft.world.item.Items.MILK_BUCKET);
             PackTests.check("party mission items: only what's needed (1 of 2 milk) goes into the Mission Bag", id > 0 && moved == 1 && inBag == 1 && after == before - 1, "moved " + moved + " bag " + inBag + " " + before + "->" + after);
             com.xenowarriors.compat.PartyMissionItems.answerForTest(p, id, 0);
+            // the Mission Bag counts as yours for phone requests too, and what's handed over can come out of it
+            int had = com.xenowarriors.bot.BotItemRequests.have(p, net.minecraft.world.item.Items.LAPIS_LAZULI);
+            com.xenowarriors.compat.MissionBag.add(p, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LAPIS_LAZULI, 7));
+            int with = com.xenowarriors.bot.BotItemRequests.have(p, net.minecraft.world.item.Items.LAPIS_LAZULI);
+            int took = com.xenowarriors.compat.MissionBag.take(p, s -> s.is(net.minecraft.world.item.Items.LAPIS_LAZULI), 7);
+            PackTests.check("mission bag: counts as yours for phone requests", with == had + 7 && took == 7, had + " -> " + with + ", took " + took);
+            int keep = com.xenowarriors.bot.BotSendItems.spare(10, 9, net.minecraft.world.item.Items.BREAD), all = com.xenowarriors.bot.BotSendItems.spare(64, 9, net.minecraft.world.item.Items.BREAD),
+                    milk = com.xenowarriors.bot.BotSendItems.spare(1, 1, net.minecraft.world.item.Items.MILK_BUCKET), none = com.xenowarriors.bot.BotSendItems.spare(3, 5, net.minecraft.world.item.Items.BREAD);
+            // a character not on the team: its saved things can be counted and sent from
+            var st = CharacterType.STEVIE;
+            if (com.xenowarriors.bot.OffDuty.resting(p, st)) {
+                var saved = com.xenowarriors.character.CharacterInventories.saved(p, st.getId());
+                var inv = saved.getList("inv", 10);
+                java.util.function.Predicate<ItemStack> isPie = x -> x.is(net.minecraft.world.item.Items.PUMPKIN_PIE);
+                int before = com.xenowarriors.bot.OffDuty.countSaved(p, st, isPie);
+                boolean free = true;
+                for (int i = 0; i < inv.size(); i++) if ((inv.getCompound(i).getByte("Slot") & 255) == 35) free = false;
+                if (free) {
+                    var tag = new ItemStack(net.minecraft.world.item.Items.PUMPKIN_PIE, 20).save(new net.minecraft.nbt.CompoundTag());
+                    tag.putByte("Slot", (byte) 35);
+                    inv.add(tag); saved.put("inv", inv);
+                    com.xenowarriors.character.CharacterInventories.putSaved(p, st.getId(), saved);
+                    int c = com.xenowarriors.bot.OffDuty.countSaved(p, st, isPie);
+                    int got = 0;
+                    for (ItemStack x : com.xenowarriors.bot.OffDuty.takeSaved(p, st, isPie, 5)) got += x.getCount();
+                    int after = com.xenowarriors.bot.OffDuty.countSaved(p, st, isPie);
+                    PackTests.check("a character off the team: its saved things count and can be sent", c == before + 20 && got == 5 && after == c - 5, before + " " + c + " " + got + " " + after);
+                    com.xenowarriors.bot.OffDuty.takeSaved(p, st, isPie, after - before);
+                }
+            }
+            PackTests.check("bots send only what you're short of, keeping a reserve", keep == 6 && all == 9 && milk == 1 && none == 0, keep + " " + all + " " + milk + " " + none);
             p.getInventory().clearOrCountMatchingItems(s -> s.is(net.minecraft.world.item.Items.MILK_BUCKET), -1, p.inventoryMenu.getCraftSlots());
         }), 20));
     }
