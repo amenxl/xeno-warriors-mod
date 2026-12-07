@@ -348,6 +348,21 @@ public final class DmzMovieTests {
             if (SW[0] == null) { log("sacred water: not found FAIL"); return; }
             DmzQuests.accept(p, SW[0]);
             DmzPerCharacter.syncAll(p);
+            // the item it needs (a water bucket for Korin): an enemy you beat has a chance to drop it
+            boolean needs = com.xenowarriors.compat.DmzQuestHelp.needs(p).containsKey(net.minecraft.world.item.Items.WATER_BUCKET);
+            float was = com.xenowarriors.compat.DmzQuestHelp.ITEM_CHANCE;
+            com.xenowarriors.compat.DmzQuestHelp.ITEM_CHANCE = 1F;
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
+            int dropped = 0;
+            if (z != null) {
+                z.moveTo(p.getX() + 2, p.getY(), p.getZ(), 0F, 0F);
+                p.serverLevel().addFreshEntity(z);
+                z.hurt(p.damageSources().playerAttack(p), 10000F);
+                for (var it : p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, z.getBoundingBox().inflate(3)))
+                    if (it.getItem().is(net.minecraft.world.item.Items.WATER_BUCKET)) { dropped++; it.discard(); }
+            }
+            com.xenowarriors.compat.DmzQuestHelp.ITEM_CHANCE = was;
+            log("sacred water: needs the water bucket " + needs + ", an enemy you beat dropped one " + dropped + (needs && dropped > 0 ? " OK" : " FAIL"));
             p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));   // (what he's handed: he comes once you carry it)
             log("sacred water: accepted " + SW[0] + " -> " + DmzQuests.progress(p, SW[0], 0));
         }); }, 80);

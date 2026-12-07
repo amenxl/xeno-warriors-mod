@@ -48,7 +48,7 @@ public final class DmzQuestHelp {
     private static final String SUMMONED = "xw_dmz_qsum";
     private static Boolean loaded;
     private static boolean broken;
-    private static Class<?> sagaEntity, killObj, itemObj;
+    private static Class<?> sagaEntity, killObj, itemObj, deliverObj;
     private static final Map<EntityType<?>, Boolean> STORY_ONLY = new HashMap<>();
 
     /** (For the tests) what happened, newest last. */
@@ -68,6 +68,7 @@ public final class DmzQuestHelp {
         try {
             sagaEntity = Class.forName("com.dragonminez.common.init.entities.sagas.DBSagasEntity");
             itemObj = Class.forName("com.dragonminez.common.quest.objectives.ItemObjective");
+            try { deliverObj = Class.forName("com.dragonminez.common.quest.objectives.DeliverObjective"); } catch (Throwable ignored) {}   // (hand someone an item: Korin's water bucket...)
             killObj = Class.forName("com.dragonminez.common.quest.objectives.KillObjective");
             return true;
         } catch (Throwable t) {
@@ -296,7 +297,7 @@ public final class DmzQuestHelp {
         Map<Item, Integer> out = new LinkedHashMap<>();
         for (Open o : open(p)) {
             try {
-                if (!itemObj.isInstance(o.objective)) continue;
+                if (!itemObj.isInstance(o.objective) && (deliverObj == null || !deliverObj.isInstance(o.objective))) continue;   // (items to get, or to hand over)
                 Item it = ForgeRegistries.ITEMS.getValue(new ResourceLocation(String.valueOf(m(o.objective, "getItemId"))));
                 if (it == null || it == net.minecraft.world.item.Items.AIR) continue;
                 int have = 0;
@@ -311,13 +312,17 @@ public final class DmzQuestHelp {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onKill(LivingDeathEvent e) {
         LivingEntity dead = e.getEntity();
-        if (e.isCanceled() || dead.level().isClientSide || !(dead instanceof Enemy) || dead instanceof Player || !ready()) return;
+        if (e.isCanceled() || dead.level().isClientSide || dead instanceof Player || dead instanceof PartyBotEntity || !ready()) return;
         ServerPlayer p = e.getSource().getEntity() instanceof ServerPlayer sp && !(sp instanceof FakePlayer) ? sp : null;
+        PartyBotEntity bot = null;
         if (p == null) {
-            PartyBotEntity b = DmzBots.killerBot(e.getSource().getEntity());
-            if (b != null) p = b.owner();
+            bot = DmzBots.killerBot(e.getSource().getEntity());
+            if (bot != null) p = bot.owner();
         }
         if (p == null) return;
+        // an enemy - or anything that was fighting you or your bot (a wolf, a sabertooth...), not a pet or a villager
+        boolean foe = dead instanceof Enemy || (dead instanceof net.minecraft.world.entity.Mob m && m.getTarget() != null && (m.getTarget() == p || m.getTarget() == bot || m.getTarget() instanceof PartyBotEntity tb && tb.owner() == p));
+        if (!foe || dead instanceof net.minecraft.world.entity.TamableAnimal ta && ta.isTame() || dead instanceof net.minecraft.world.entity.npc.Npc) return;
         Map<Item, Integer> need = needs(p);
         if (need.isEmpty()) return;
         itemRolls++;
