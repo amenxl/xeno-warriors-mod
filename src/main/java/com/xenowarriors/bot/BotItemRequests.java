@@ -179,6 +179,7 @@ public final class BotItemRequests {
             }
         }
         out.addAll(waiting);
+        out.addAll(com.xenowarriors.faction.FactionRequests.entries(p));          // (the factions' requests)
         ModNetwork.sendToPlayer(new RequestsPacket(out), p);
     }
 

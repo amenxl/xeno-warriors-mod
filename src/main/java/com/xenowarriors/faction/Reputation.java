@@ -134,6 +134,19 @@ public final class Reputation {
 
     // ---------------------------------------------------------------- what moves it
 
+    /** (Tests) kills on a mission that left standing alone. */
+    public static int missionKills;
+
+    /**
+     * On a story mission, a side mission (its arena), a race or a story drive / flight - or a foe one of those
+     * brought: fighting there doesn't change what the factions think of you.
+     */
+    public static boolean mission(Player p, net.minecraft.world.entity.Entity foe) {
+        if (foe instanceof net.minecraft.world.entity.Mob m && p instanceof ServerPlayer sp && com.xenowarriors.scaling.EnemyScaling.missionMode(m, sp)) return true;
+        if (foe != null && (foe.getTags().contains(com.xenowarriors.story.StorySides.TAG) || com.xenowarriors.story.StoryScenes.inArea(foe))) return true;
+        return p != null && (com.xenowarriors.story.SideArenas.is(p.level()) || com.xenowarriors.story.StoryRun.inRun(p) || com.xenowarriors.story.StorySides.inSide(p));
+    }
+
     @SubscribeEvent
     public static void onKill(LivingDeathEvent e) {
         LivingEntity dead = e.getEntity();
@@ -142,6 +155,7 @@ public final class Reputation {
         if (com.xenowarriors.raid.FactionRaids.isRaider(dead)) return;          // (fighting off a raid sent after you is self-defence: beating it is what counts)
         ServerPlayer p = com.xenowarriors.collection.Collection.credit(e.getSource().getEntity());
         if (p == null) return;
+        if (mission(p, dead)) { missionKills++; return; }                       // (story and side missions: the story's fights, not the real factions')
         if (dead instanceof com.xenowarriors.gov.GovAgentEntity) { RepRules.GOV_KILL_AGENT.apply(p); RepRules.SR_KILL_AGENT.apply(p); }
         else if (dead instanceof com.xenowarriors.sr.SrMemberEntity) { RepRules.SR_KILL_MEMBER.apply(p); RepRules.GOV_KILL_SR.apply(p); RepRules.SKY_KILL_SR.apply(p); }
         else if (dead instanceof com.xenowarriors.npc.SkylanderEntity s) add(p, Faction.SKY, s.guardian() ? RepRules.SKY_KILL_SKYLANDER.delta * 3 / 2 : RepRules.SKY_KILL_SKYLANDER.delta);

@@ -219,10 +219,17 @@ public class PhoneScreen extends Screen {
         return new String[]{"\u2709", "No new notifications", ""};
     }
 
+    /** The faction behind a "fac:" key (null: not one). */
+    static com.xenowarriors.faction.Faction facOf(String key) {
+        if (!key.startsWith("fac:")) return null;
+        try { return com.xenowarriors.faction.Faction.valueOf(key.substring(4)); } catch (Exception ex) { return null; }
+    }
+
     static int[] sideProgress(com.xenowarriors.network.PhoneSidesPacket sp) {
         int d = 0;
-        for (var e : sp.entries()) if (e.done()) d++;
-        return new int[]{d, sp.entries().size()};
+        int all = 0;
+        for (var e : sp.entries()) { if (e.ch().startsWith("fac:")) continue; all++; if (e.done()) d++; }   // (the factions' jobs don't count: they come round again)
+        return new int[]{d, all};
     }
 
     private void renderHome(GuiGraphics g) {
@@ -251,14 +258,16 @@ public class PhoneScreen extends Screen {
         for (int i = start; i < Math.min(list.size(), start + SIDE_PER_PAGE); i++) {
             var e = list.get(i);
             int yy = y0 + (i - start) * 26, idx = i;
-            String label = e.status() == 0 ? "Go" : e.status() == 1 ? Math.max(1, e.waitTicks() / 1200 + 1) + "m" : "?";
+            boolean fac = e.ch().startsWith("fac:");
+            String label = e.status() == 0 ? (fac ? "Take" : "Go") : e.status() == 1 ? Math.max(1, e.waitTicks() / 1200 + 1) + "m" : e.status() == 3 ? "On" : "?";
             Button b = addRenderableWidget(Button.builder(Component.literal(label), btn -> {
                 ModNetwork.sendToServer(new PhoneActionPacket(7, new UUID(0, idx)));
                 onClose();
-            }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(e.status() == 0 ? "Start it now - you (and whoever's with you at a hub) go to its arena"
+            }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(fac && e.status() == 0 ? "Take the job - beat them out in the world (not on missions); the standing comes when it's done"
+                    : fac && e.status() == 3 ? "On it: " + e.what() : e.status() == 0 ? "Start it now - you (and whoever's with you at a hub) go to its arena"
                     : e.status() == 1 ? "They'll have something for you in about " + Math.max(1, e.waitTicks() / 1200 + 1) + " min" : "Meet them in the story first")))
                     .bounds(x + bw - 22, yy + 4, 22, 14).build());
-            b.active = e.status() == 0 && sides.current().isEmpty();
+            b.active = e.status() == 0 && (fac || sides.current().isEmpty());
         }
         if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
         if (start + SIDE_PER_PAGE < list.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 28, top() + 180, 20, 16).build());
@@ -284,6 +293,14 @@ public class PhoneScreen extends Screen {
             var t = com.xenowarriors.character.CharacterType.byId(e.ch());
             int yy = y0 + (i - start) * 26;
             g.fill(x - 2, yy, x + bw + 2, yy + 23, 0x60000000);
+            var fac = facOf(e.ch());
+            if (fac != null) {                                                     // a faction's job
+                g.fill(x, yy + 3, x + 17, yy + 20, 0xFF000000 | fac.color);
+                g.drawCenteredString(font, fac.title.substring(0, 1), x + 9, yy + 8, 0xFFFFFFFF);
+                small(g, e.name() + " - " + e.title(), x + 20, yy + 3, 0xFF000000 | fac.color, bw - 20 - 24);
+                small(g, e.what(), x + 20, yy + 13, e.status() == 3 ? 0xFFFFD040 : 0xFFB0B8C8, bw - 20 - 24);
+                continue;
+            }
             if (e.status() != 2) com.xenowarriors.client.journey.JourneyScreen.face(g, t, x, yy + 3, 17);
             else g.drawCenteredString(font, "?", x + 8, yy + 8, 0xFF8890A0);
             small(g, (e.done() ? "\u2714 " : "") + e.name() + " - " + e.title(), x + 20, yy + 3, e.status() == 2 ? 0xFF8890A0 : 0xFF000000 | (t.getColor() & 0xFFFFFF), bw - 20 - 24);
@@ -404,6 +421,20 @@ public class PhoneScreen extends Screen {
             var t = com.xenowarriors.character.CharacterType.byId(e.type());
             int yy = y + (i - start) * 36;
             g.fill(x - 2, yy - 2, x + W - 18, yy + 32, 0x60000000);
+            var fac = facOf(e.key());
+            if (fac != null) {                                                     // a faction's request
+                g.fill(x - 2, yy - 2, x + 1, yy + 32, 0xFF000000 | fac.color);
+                g.fill(x + 2, yy, x + 18, yy + 16, 0xFF000000 | fac.color);
+                g.drawCenteredString(font, fac.title.substring(0, 1), x + 10, yy + 4, 0xFFFFFFFF);
+                small(g, e.name(), x + 21, yy + 1, 0xFF000000 | fac.color, W - 20 - 21 - 50);
+                if (e.minutes() >= 0) { small(g, "Nothing they need right now (~" + Math.max(1, e.minutes()) + " min)", x + 21, yy + 12, 0xFF9AA0B8, W - 20 - 21); continue; }
+                int tr = Math.max(0, Math.min(2, e.tier()));
+                small(g, "Faction request  +" + com.xenowarriors.faction.FactionRequests.REP[tr] + " standing, " + com.xenowarriors.faction.FactionRequests.MONEY[tr] + " Money", x + 21, yy + 9, TIER_COLOR[tr], W - 20 - 21 - 50);
+                g.renderItem(e.item(), x + 2, yy + 16);
+                small(g, e.n() + "x " + e.item().getHoverName().getString(), x + 21, yy + 18, 0xFFFFFFFF, W - 20 - 21);
+                small(g, "You have " + Math.min(e.have(), 9999) + "/" + e.n(), x + 21, yy + 25, e.have() >= e.n() ? 0xFF70E070 : 0xFFE07070, W - 20 - 21);
+                continue;
+            }
             if (e.minutes() < 0) g.fill(x - 2, yy - 2, x + 1, yy + 32, TIER_COLOR[Math.max(0, Math.min(3, e.tier()))]);
             com.xenowarriors.client.journey.JourneyScreen.face(g, t, x + 2, yy, 16);
             small(g, e.name(), x + 21, yy + 1, 0xFF000000 | (t.getColor() & 0xFFFFFF), W - 20 - 21 - 50);

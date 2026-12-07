@@ -14,8 +14,10 @@ public record RequestActionPacket(int action, String key) {
         var p = ctx.get().getSender();
         if (p != null) switch (m.action) {
             case 0 -> com.xenowarriors.bot.BotItemRequests.open(p);
-            case 1 -> com.xenowarriors.bot.BotItemRequests.fulfill(p, m.key);
-            case 2 -> com.xenowarriors.bot.BotItemRequests.decline(p, m.key);
+            case 1 -> { if (m.key.startsWith(com.xenowarriors.faction.FactionRequests.PREFIX)) { com.xenowarriors.faction.FactionRequests.give(p, m.key); com.xenowarriors.bot.BotItemRequests.open(p); }
+                        else com.xenowarriors.bot.BotItemRequests.fulfill(p, m.key); }
+            case 2 -> { if (m.key.startsWith(com.xenowarriors.faction.FactionRequests.PREFIX)) { com.xenowarriors.faction.FactionRequests.decline(p, m.key); com.xenowarriors.bot.BotItemRequests.open(p); }
+                        else com.xenowarriors.bot.BotItemRequests.decline(p, m.key); }
             default -> {}
         }
         ctx.get().setPacketHandled(true);

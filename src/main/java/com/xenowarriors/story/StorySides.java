@@ -278,6 +278,7 @@ public final class StorySides {
             l.add(new com.xenowarriors.network.PhoneSidesPacket.Entry(d.ch(), met ? d.title() : "???", CharacterType.byId(d.ch()).getDisplayName().getString(),
                     st, (int) Math.min(Integer.MAX_VALUE, wait), doneOnce(p, d.ch()), met ? what(d.e()) + " (" + d.n() + ") in " + place(d.e()) : "Meet them in the story first"));
         }
+        l.addAll(com.xenowarriors.faction.FactionRequests.sides(p));               // (the factions' jobs, after the story's)
         return new com.xenowarriors.network.PhoneSidesPacket(l, inSide(p) ? "On a side mission: " + objective(p) : "");
     }
 

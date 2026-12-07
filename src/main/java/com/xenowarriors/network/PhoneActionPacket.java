@@ -59,6 +59,9 @@ public record PhoneActionPacket(int action, UUID target) {
                 if (i >= 0 && i < keys.size()) {
                     String why = com.xenowarriors.story.StorySides.phoneStart(p, keys.get((int) i));
                     if (why != null) p.displayClientMessage(net.minecraft.network.chat.Component.literal(why).withStyle(net.minecraft.ChatFormatting.RED), true);
+                } else if (i >= keys.size()) {                                              // (a faction's job, listed after the story's side missions)
+                    String why = com.xenowarriors.faction.FactionRequests.take(p, (int) (i - keys.size()));
+                    if (why != null) p.displayClientMessage(net.minecraft.network.chat.Component.literal(why).withStyle(net.minecraft.ChatFormatting.RED), true);
                 }
             }
             default -> {}
