@@ -83,6 +83,7 @@ public final class ParkourCourse {
                 low = b(Blocks.HAY_BLOCK); tall = b(Blocks.OAK_LOG); beam = b(Blocks.OAK_LOG); deco = b(Blocks.SUNFLOWER); }
         }
         BlockState air = b(Blocks.AIR), barrier = b(Blocks.BARRIER);
+        if (ParcoolZip.on()) for (int z = -5; z <= L + 7; z++) for (int y = 1; y <= 10; y++) ParcoolZip.unhook(l, o.offset(ZIP_X, y, z));   // (an earlier course's ParCool hooks: let go of their ropes first)
         // clear and lay the lane
         for (int x = -8; x <= 8; x++) for (int z = -5; z <= L + 7; z++) for (int y = -7; y <= 10; y++) l.setBlock(o.offset(x, y, z), air, 2);
         for (int z = -3; z <= L + 5; z++) for (int x = -HALF; x <= HALF; x++) {
@@ -251,12 +252,22 @@ public final class ParkourCourse {
         for (int y = 1; y <= ZIP_TOP - 1; y++) { l.setBlock(o.offset(ZIP_X + 1, y, zs), tall, 2); l.setBlock(o.offset(ZIP_X, y, zs), ladder, 2); }
         l.setBlock(o.offset(ZIP_X + 1, ZIP_TOP, zs), b(Blocks.GOLD_BLOCK), 2);                 // (the top: where you grab on)
         l.setBlock(o.offset(ZIP_X + 1, ZIP_TOP + 1, zs), b(Blocks.LANTERN), 2);
+        for (int y = 1; y <= 4; y++) l.setBlock(o.offset(ZIP_X + 1, y, zs + ZIP_LEN + 2), tall, 2);   // (the post at the bottom end)
+        if (ParcoolZip.on()) {                                                     // ParCool installed: its hooks, and its rope between them
+            int top = ZIP_Y, mid = zs + ZIP_LEN - (int) DESCENT, end = zs + ZIP_LEN + 2;
+            l.setBlock(o.offset(ZIP_X + 1, top, zs), tall, 2);                     // (the tower reaches up to hold the first hook)
+            for (int y = 1; y <= top; y++) l.setBlock(o.offset(ZIP_X + 1, y, mid), tall, 2);   // (a post where the line starts down)
+            BlockPos a = o.offset(ZIP_X, top, zs), m = o.offset(ZIP_X, top, mid), e = o.offset(ZIP_X, 4, end);
+            ParcoolZip.hook(l, a, net.minecraft.core.Direction.EAST);
+            ParcoolZip.hook(l, m, net.minecraft.core.Direction.EAST);
+            ParcoolZip.hook(l, e, net.minecraft.core.Direction.EAST);
+            if (ParcoolZip.connect(l, a, m) && ParcoolZip.connect(l, m, e)) return;
+        }
         BlockState chain = b(Blocks.CHAIN).setValue(net.minecraft.world.level.block.ChainBlock.AXIS, net.minecraft.core.Direction.Axis.Z);
         for (int dz = 1; dz <= ZIP_LEN + 1; dz++) {
             int y = (int) Math.floor(zipY(dz) + 0.75);                         // (a little above the ride line: never low enough to catch a rider's head)
             l.setBlock(o.offset(ZIP_X, y, zs + dz), chain, 2);
         }
-        for (int y = 1; y <= 4; y++) l.setBlock(o.offset(ZIP_X + 1, y, zs + ZIP_LEN + 2), tall, 2);   // (the post at the bottom end)
         l.setBlock(o.offset(ZIP_X, 4, zs + ZIP_LEN + 2), b(Blocks.CHAIN), 2);
     }
 

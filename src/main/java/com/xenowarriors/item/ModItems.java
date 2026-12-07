@@ -273,7 +273,7 @@ public final class ModItems {
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(com.xenowarriors.foes.Foes.SWORDSTRESS, 0x1E3A16, 0x7EE06A, new Item.Properties()));
     /** The Ancient Swordstress's greatsword (a rare drop): fights in the Aatrox greatsword's style with Epic Fight (wom:solar). */
     public static final RegistryObject<Item> SWORDSTRESS_GREATSWORD = ITEMS.register("swordstress_greatsword", () -> new net.minecraft.world.item.SwordItem(
-            net.minecraft.world.item.Tiers.NETHERITE, 7, -3.0F, new Item.Properties().fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC)));
+            net.minecraft.world.item.Tiers.NETHERITE, 11, -3.0F, new Item.Properties().fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC)));   // (16 damage: was 12)
     /** The Cynic Dancer's dark claws (Weapons of Harmony's Tsume style with Epic Fight). */
     public static final RegistryObject<Item> CYNIC_TSUME = ITEMS.register("cynic_tsume", () -> new net.minecraft.world.item.SwordItem(
             net.minecraft.world.item.Tiers.DIAMOND, 3, -1.8F, new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));

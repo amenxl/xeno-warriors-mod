@@ -62,7 +62,7 @@ public class SwordstressEntity extends Monster {
     }
 
     /** The greatsword drop: rare (one in twenty, a bit more with Looting). */
-    public static final float SWORD_DROP = 0.05F;
+    public static final float SWORD_DROP = 0.12F;   // (was 5%)
     public static int swordDrops;
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -255,9 +255,25 @@ public class SwordstressEntity extends Monster {
         spawnAtLocation(new ItemStack(Items.EMERALD, 2 + random.nextInt(3 + looting)));
         if (random.nextInt(3) == 0) spawnAtLocation(new ItemStack(Items.DIAMOND));
         if (random.nextFloat() < SWORD_DROP + looting * 0.02F) {
-            spawnAtLocation(new ItemStack(com.xenowarriors.item.ModItems.SWORDSTRESS_GREATSWORD.get()));
+            spawnAtLocation(enchantedSword(random));
             swordDrops++;
         }
+    }
+
+    /**
+     * Her greatsword as she drops it: already enchanted - Sharpness III-V and Unbreaking III, plus two of Fire Aspect II,
+     * Sweeping Edge III, Looting II, Knockback II (now and then Mending too).
+     */
+    public static ItemStack enchantedSword(net.minecraft.util.RandomSource r) {
+        ItemStack s = new ItemStack(com.xenowarriors.item.ModItems.SWORDSTRESS_GREATSWORD.get());
+        s.enchant(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 3 + r.nextInt(3));
+        s.enchant(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING, 3);
+        var extra = new java.util.ArrayList<>(java.util.List.of(net.minecraft.world.item.enchantment.Enchantments.FIRE_ASPECT, net.minecraft.world.item.enchantment.Enchantments.SWEEPING_EDGE,
+                net.minecraft.world.item.enchantment.Enchantments.MOB_LOOTING, net.minecraft.world.item.enchantment.Enchantments.KNOCKBACK));
+        java.util.Collections.shuffle(extra, new java.util.Random(r.nextLong()));
+        for (int i = 0; i < 2; i++) s.enchant(extra.get(i), extra.get(i).getMaxLevel() >= 3 && extra.get(i) == net.minecraft.world.item.enchantment.Enchantments.SWEEPING_EDGE ? 3 : 2);
+        if (r.nextFloat() < 0.25F) s.enchant(net.minecraft.world.item.enchantment.Enchantments.MENDING, 1);
+        return s;
     }
 
     @Override protected boolean shouldDespawnInPeaceful() { return true; }

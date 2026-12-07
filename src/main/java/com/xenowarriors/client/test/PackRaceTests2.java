@@ -124,6 +124,12 @@ final class PackRaceTests2 {
             int zs = c.zips().get(0);
             p.connection.teleport(c.origin().getX() + com.xenowarriors.story.ParkourCourse.ZIP_X + 0.5, c.origin().getY() + com.xenowarriors.story.ParkourCourse.ZIP_TOP - 0.9, c.origin().getZ() + zs + 0.5, 0F, 0F);
         }), 4));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (!net.minecraftforge.fml.ModList.get().isLoaded("parcool")) return;
+            var c = StoryRaces.courseForTest(p);
+            boolean hooks = c != null && !c.zips().isEmpty() && net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(p.level().getBlockState(c.origin().offset(com.xenowarriors.story.ParkourCourse.ZIP_X, com.xenowarriors.story.ParkourCourse.ZIP_Y, c.zips().get(0))).getBlock()).getPath().contains("zipline_hook");
+            PackTests.check("zip lines: ParCool's own hooks and rope (it's installed)", hooks && com.xenowarriors.story.ParcoolZip.strung > 0, "hooks " + hooks + " ropes " + com.xenowarriors.story.ParcoolZip.strung);
+        }), 1));
         l.add(new Step("zip_riding", () -> PackTests.server(p -> PackTests.check("zip lines: grabbed at the top of the tower - riding it", com.xenowarriors.story.ParkourCourse.zipping(p) && com.xenowarriors.story.ParkourCourse.zipRides > zr[0],
                 "rides " + (com.xenowarriors.story.ParkourCourse.zipRides - zr[0]) + " y " + PackTests.f(p.getY()))), 60));      // (the ride's about 37 ticks: wait till it's over)
         l.add(new Step(null, () -> PackTests.server(p -> {
@@ -238,6 +244,7 @@ final class PackRaceTests2 {
             com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.RHALIX);
             StoryRun.testStep(p, "rhalix", "r2", 1);
         }), 10));
+        l.add(new Step(null, () -> {}, 70));                                  // (past the countdown: before GO you're held at the line)
         l.add(new Step("flight_fly", () -> PackTests.server(p -> {
             PackTests.check("flight: a winged character flies it (no question asked)", "fly".equals(com.xenowarriors.story.StoryVehicles.modeForTest(p)) && p.getAbilities().mayfly,
                     "mode " + com.xenowarriors.story.StoryVehicles.modeForTest(p) + " mayfly " + p.getAbilities().mayfly);
