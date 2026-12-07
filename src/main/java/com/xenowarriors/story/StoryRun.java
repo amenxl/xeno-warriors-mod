@@ -827,6 +827,9 @@ public final class StoryRun {
                         try { h.finalizeSpawn(l, l.getCurrentDifficultyAt(c), MobSpawnType.EVENT, null, null); } catch (Throwable ignored) {}
                         h.makeStoryFighter(60F, 6F);
                         h.setLook("dark_mikiko");
+                        h.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.DARK_BLADE.get()));   // (his dark blade)
+                        h.setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0F);
+                        h.addTag(DARK_BLADE_TAG);
                     }
                     en = h;
                 }
@@ -1397,6 +1400,11 @@ public final class StoryRun {
 
     /** Kyle's clones (Clone Clone): beat one and it splits into two smaller ones - once (theirs don't split again). */
     public static final String CLONE_TAG = "xw_kyle_clone";
+    /** Corrupted Mikiko carries his dark blade; beating him leaves it for you this often. */
+    public static final String DARK_BLADE_TAG = "xw_dark_blade";
+    public static final float DARK_BLADE_DROP = 0.2F;
+    /** (Tests) dark blades handed out. */
+    public static int darkBlades;
     public static final int CLONE_SPLIT = 2;
     /** (Tests) clones that split. */
     public static int clonesSplit;
@@ -1434,6 +1442,16 @@ public final class StoryRun {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onDeath(LivingDeathEvent e) {
         if (e.getEntity() instanceof Mob mob && mob.getTags().contains(CLONE_TAG) && !e.isCanceled()) { cloneSplit(mob); return; }
+        if (e.getEntity() instanceof Mob mob && mob.getTags().contains(DARK_BLADE_TAG) && !e.isCanceled() && mob.getRandom().nextFloat() < DARK_BLADE_DROP) {
+            ServerPlayer by = com.xenowarriors.collection.Collection.credit(e.getSource().getEntity());   // (beat Corrupted Mikiko: now and then his dark blade is left for you)
+            if (by != null) {
+                net.minecraft.world.item.ItemStack blade = new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.DARK_BLADE.get());
+                if (!by.getInventory().add(blade)) by.drop(blade, false);
+                by.displayClientMessage(Component.literal("Mikiko's Dark Blade is left behind - it's yours.").withStyle(ChatFormatting.DARK_PURPLE), false);
+                darkBlades++;
+            }
+            return;
+        }
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         Run r = runOf(p);
         if (r == null || !StoryScenes.inArea(p)) return;

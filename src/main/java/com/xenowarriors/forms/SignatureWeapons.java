@@ -65,6 +65,9 @@ public final class SignatureWeapons {
             case GARRY -> ModItems.MICROPHONE::get;
             case SENJU -> ModItems.SENJU_BLADE::get;
             case CHASE -> ModItems.ASH_TO_ASH::get;
+            case ZACK -> ModItems.ZACK_KNIFE::get;
+            case KAITLYN -> ModItems.KAITLYN_AXE::get;
+            case DEMON_BARRY -> ModItems.BARRY_GLOVE_BLADE::get;
             default -> null;
         };
         return s == null ? null : s.get();
@@ -77,12 +80,12 @@ public final class SignatureWeapons {
     }
 
     public static boolean has(CharacterType t) { return t != null && t != CharacterType.NONE && switch (t) {
-        case MAX, SAM, LOGAN, KEITA, ZANE, GARRY, KYRIE, LEXY, SENJU, CHASE -> true;
+        case MAX, SAM, LOGAN, KEITA, ZANE, GARRY, KYRIE, LEXY, SENJU, CHASE, ZACK, KAITLYN, DEMON_BARRY -> true;
         default -> false;
     }; }
 
     /** Weapons that come as a pair (one in each hand). */
-    public static boolean pair(CharacterType t) { return t == CharacterType.LEXY || t == CharacterType.CHASE; }
+    public static boolean pair(CharacterType t) { return t == CharacterType.LEXY || t == CharacterType.CHASE || t == CharacterType.DEMON_BARRY; }
 
     public static boolean isSummoned(ItemStack s) { return !s.isEmpty() && s.hasTag() && s.getTag().contains(TAG); }
 

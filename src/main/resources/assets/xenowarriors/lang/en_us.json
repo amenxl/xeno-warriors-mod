@@ -1387,5 +1387,9 @@
   "skill.xenowarriors.demon_unbound.short": "DU",
   "skill.xenowarriors.demon_unbound.desc": "Ultimate: the demon takes over for 8 s - much stronger and faster, cutting everyone round him again and again.",
   "block.xenowarriors.karma_wall": "Karma Wall",
-  "item.xenowarriors.battery_pack": "Battery Pack"
+  "item.xenowarriors.battery_pack": "Battery Pack",
+  "item.xenowarriors.zack_knife": "Zack's Knife",
+  "item.xenowarriors.kaitlyn_axe": "Kate's Double Axe",
+  "item.xenowarriors.barry_glove_blade": "Barry's Glove Blade",
+  "item.xenowarriors.dark_blade": "Mikiko's Dark Blade"
 }

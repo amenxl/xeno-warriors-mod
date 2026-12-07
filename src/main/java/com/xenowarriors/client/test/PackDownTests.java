@@ -55,6 +55,33 @@ final class PackDownTests {
         playAs(mc, l);
         spawnThinning(mc, l);
         mountainRepair(mc, l);
+        newWeapons(mc, l);
+    }
+
+    /** Zack's knife, Kate's double axe, Barry's glove blades (a pair) and Corrupted Mikiko's dark blade. */
+    static void newWeapons(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            boolean sig = com.xenowarriors.forms.SignatureWeapons.itemOf(CharacterType.ZACK) == com.xenowarriors.item.ModItems.ZACK_KNIFE.get()
+                    && com.xenowarriors.forms.SignatureWeapons.itemOf(CharacterType.KAITLYN) == com.xenowarriors.item.ModItems.KAITLYN_AXE.get()
+                    && com.xenowarriors.forms.SignatureWeapons.itemOf(CharacterType.DEMON_BARRY) == com.xenowarriors.item.ModItems.BARRY_GLOVE_BLADE.get()
+                    && com.xenowarriors.forms.SignatureWeapons.pair(CharacterType.DEMON_BARRY)
+                    && com.xenowarriors.forms.SignatureWeapons.offItemOf(CharacterType.DEMON_BARRY) == com.xenowarriors.item.ModItems.BARRY_GLOVE_BLADE.get();
+            PackTests.check("weapons: Zack's knife, Kate's axe and Barry's glove blades are theirs to summon", sig, "");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.KAITLYN_AXE.get()));
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.BARRY_GLOVE_BLADE.get()));
+        }), 30));
+        l.add(new Step("down_new_weapons", () -> PackTests.server(p -> {
+            var dark = com.xenowarriors.item.ModItems.DARK_BLADE.get();
+            double dmg = new net.minecraft.world.item.ItemStack(dark).getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
+                    .get(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).stream().mapToDouble(m -> m.getAmount()).sum() + 1;
+            PackTests.check("weapons: Mikiko's Dark Blade hits hard", dmg >= 11, "damage " + dmg);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.ZACK_KNIFE.get()));
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(dark));
+        }), 20));
+        l.add(new Step("down_new_weapons2", () -> PackTests.server(p -> {
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        }), 10));
     }
 
     /** The Mountain Village: what breaks there (even what a player mines) is put back, quickly, by the people around. */

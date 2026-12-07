@@ -274,6 +274,16 @@ public final class ModItems {
     /** The Ancient Swordstress's greatsword (a rare drop): fights in the Aatrox greatsword's style with Epic Fight (wom:solar). */
     public static final RegistryObject<Item> SWORDSTRESS_GREATSWORD = ITEMS.register("swordstress_greatsword", () -> new net.minecraft.world.item.SwordItem(
             net.minecraft.world.item.Tiers.NETHERITE, 11, -3.0F, new Item.Properties().fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC)));   // (16 damage: was 12)
+    /** Zack's curved black knife, Kate's double-sided axe and Barry's glove blades (a pair, one on each glove). */
+    public static final RegistryObject<Item> ZACK_KNIFE = ITEMS.register("zack_knife", () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.DIAMOND, 3, -1.7F,
+            new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final RegistryObject<Item> KAITLYN_AXE = ITEMS.register("kaitlyn_axe", () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.DIAMOND, 6, -2.8F,
+            new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final RegistryObject<Item> BARRY_GLOVE_BLADE = ITEMS.register("barry_glove_blade", () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.DIAMOND, 2, -1.6F,
+            new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+    /** Corrupted Mikiko's dark blade (his C-soul form carries it; now and then it's left behind when he's beaten). */
+    public static final RegistryObject<Item> DARK_BLADE = ITEMS.register("dark_blade", () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.NETHERITE, 7, -2.5F,
+            new Item.Properties().fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC)));
     /** The Cynic Dancer's dark claws (Weapons of Harmony's Tsume style with Epic Fight). */
     public static final RegistryObject<Item> CYNIC_TSUME = ITEMS.register("cynic_tsume", () -> new net.minecraft.world.item.SwordItem(
             net.minecraft.world.item.Tiers.DIAMOND, 3, -1.8F, new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
@@ -359,6 +369,10 @@ public final class ModItems {
             event.accept(ZANE_BROOM);
             event.accept(MAX_KNIFE);
             event.accept(SAM_BAT);
+            event.accept(ZACK_KNIFE);
+            event.accept(KAITLYN_AXE);
+            event.accept(BARRY_GLOVE_BLADE);
+            event.accept(DARK_BLADE);
         }
     }
 }

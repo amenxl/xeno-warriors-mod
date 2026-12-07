@@ -42,6 +42,9 @@ public final class BondWeapons {
             case SENJU -> l.add(ModItems.SENJU_BLADE.get());
             case CHASE -> { l.add(ModItems.ASH_TO_ASH.get()); l.add(ModItems.DUST_TO_DUST.get()); }
             case GARRY -> l.add(ModItems.MICROPHONE.get());
+            case ZACK -> l.add(ModItems.ZACK_KNIFE.get());
+            case KAITLYN -> l.add(ModItems.KAITLYN_AXE.get());
+            case DEMON_BARRY -> l.add(ModItems.BARRY_GLOVE_BLADE.get());
             default -> {}
         }
         return l;
