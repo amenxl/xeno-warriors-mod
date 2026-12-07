@@ -64,6 +64,7 @@ final class PackDownTests {
         customizationMoves(mc, l);
         storyWho(mc, l);
         humanGuns(mc, l);
+        endEyesAndPicnics(mc, l);
     }
 
     /** Skills that only boosted you are passive forms now: off the slots, on the toggle wheel, kept up for Karma, off when it runs out. */
@@ -168,6 +169,31 @@ final class PackDownTests {
             PackTests.check("bots send only what you're short of, keeping a reserve", keep == 6 && all == 9 && milk == 1 && none == 0, keep + " " + all + " " + milk + " " + none);
             p.getInventory().clearOrCountMatchingItems(s -> s.is(net.minecraft.world.item.Items.MILK_BUCKET), -1, p.inventoryMenu.getCraftSlots());
         }), 20));
+    }
+
+    /** Bots fill an End portal frame (making the Eye of Ender if they must); picnics sometimes have a party game. */
+    static void endEyesAndPicnics(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            Batch3Tests.clearBots(p);
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.GARRY, null);
+            if (b == null) { PackTests.check("end eyes: a bot to help", false, ""); return; }
+            b.moveTo(p.getX() + 1, p.getY(), p.getZ() + 1, 0, 0);
+            b.inventory.addItem(new ItemStack(net.minecraft.world.item.Items.ENDER_PEARL));
+            b.inventory.addItem(new ItemStack(net.minecraft.world.item.Items.BLAZE_ROD));
+            BlockPos f = p.blockPosition().offset(2, 0, 0);
+            var was = p.serverLevel().getBlockState(f);
+            p.serverLevel().setBlockAndUpdate(f, Blocks.END_PORTAL_FRAME.defaultBlockState());
+            boolean ok = com.xenowarriors.bot.BotEndEyes.placeForTest(p, b, f);
+            boolean eye = p.serverLevel().getBlockState(f).getValue(net.minecraft.world.level.block.EndPortalFrameBlock.HAS_EYE);
+            PackTests.check("end eyes: a bot makes an Eye of Ender (grinding the rod) and sets it in the frame", ok && eye && com.xenowarriors.bot.BotEndEyes.crafted > 0, "placed " + ok + " eye " + eye + " made " + com.xenowarriors.bot.BotEndEyes.crafted);
+            p.serverLevel().setBlockAndUpdate(f, was);
+            com.xenowarriors.bot.BotPicnic.gameRollForTest = 0.1F;
+            boolean started = com.xenowarriors.bot.BotPicnic.start(p);
+            PackTests.check("picnics: now and then a party game (rock, paper, scissors lined up)", !started || com.xenowarriors.bot.BotRps.scheduledForTest(p), "started " + started);
+            com.xenowarriors.bot.BotPicnic.endForTest(p);
+            PackTests.check("picnics: its game ends with it", !com.xenowarriors.bot.BotRps.scheduledForTest(p), "");
+            Batch3Tests.clearBots(p);
+        }), 10));
     }
 
     /** Some townsfolk carry guns too (not just Government soldiers). */

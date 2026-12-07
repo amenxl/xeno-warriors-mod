@@ -27,7 +27,7 @@ public final class BotRps {
     public static final int FIRST = 20 * 30, PICK_TICKS = 20 * 12, MAX_ROUNDS = 3;
     public static final float PLAYER_CHANCE = 0.4F, XP = 25F;
 
-    private static final class Game { long next; UUID vsYou; int round; long expires; }
+    private static final class Game { long next; UUID vsYou; int round; long expires; boolean rare; }
     private static final Map<UUID, Game> GAMES = new HashMap<>();   // by party host
     /** (Tests) games played between bots / against you; your wins. */
     public static int botGames, playerGames, playerWins;
@@ -40,6 +40,17 @@ public final class BotRps {
     static void partyStarted(ServerPlayer o, long now) {
         Game g = new Game();
         g.next = now + FIRST;                                                    // (every party: the first game half a minute in)
+        GAMES.put(o.getUUID(), g);
+    }
+
+    /** (Tests) a game is lined up (a party's, or a picnic's). */
+    public static boolean scheduledForTest(ServerPlayer o) { return GAMES.containsKey(o.getUUID()); }
+
+    /** A picnic: now and then one game, somewhere in the middle of it (rarer than at a party). */
+    static void picnicStarted(ServerPlayer o, long now) {
+        Game g = new Game();
+        g.next = now + 20 * (45 + o.getRandom().nextInt(90));
+        g.rare = true;
         GAMES.put(o.getUUID(), g);
     }
 
@@ -71,7 +82,7 @@ public final class BotRps {
             you = false;
         }
         forcePlayer = null;
-        g.next = now + 20 * (40 + o.getRandom().nextInt(30));
+        g.next = now + 20 * (g.rare ? 600 : 40 + o.getRandom().nextInt(30));     // (a picnic's one game: that's it)
         if (you) challenge(o, g, bots.get(0), now);
         else botGame(o, bots.get(0), bots.get(1));
     }

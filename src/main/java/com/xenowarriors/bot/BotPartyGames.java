@@ -45,7 +45,7 @@ public final class BotPartyGames {
     public static final String[] FACES = {"mikiko", "rhalix", "lexy", "kill", "kyrie", "kaeru", "max", "aioni", "garry", "keita", "logan", "kyle",
             "chase", "ava", "persephone", "athrea", "ranrea", "fox_girl", "kaitlyn"};
 
-    private static final class Games { long next; int kind; UUID bot; long asked, started; boolean playing; }
+    private static final class Games { long next; int kind; UUID bot; long asked, started; boolean playing, rare; }
     private static final Map<UUID, Games> GAMES = new HashMap<>();
     /** (Tests) */
     public static int botArms, armAsks, armPlayed, armWins, memAsks, memPlayed, memWins, fishAsks, fishPlayed, fishWins, rhythmAsks, rhythmPlayed, rhythmWins;
@@ -60,6 +60,14 @@ public final class BotPartyGames {
     static void partyStarted(ServerPlayer o, long now) {
         Games g = new Games();
         g.next = now + FIRST;
+        GAMES.put(o.getUUID(), g);
+    }
+
+    /** A picnic: now and then one game (arm wrestling, Memory, Go Fish, a rap battle or dance-off), rarer than at a party. */
+    static void picnicStarted(ServerPlayer o, long now) {
+        Games g = new Games();
+        g.next = now + 20 * (45 + o.getRandom().nextInt(90));
+        g.rare = true;
         GAMES.put(o.getUUID(), g);
     }
 
@@ -93,7 +101,7 @@ public final class BotPartyGames {
         Collections.shuffle(bots, new Random(o.getRandom().nextLong()));
         int kind = forceKind != null ? forceKind : bots.size() >= 2 && o.getRandom().nextFloat() > PLAYER_CHANCE ? 0 : 1 + o.getRandom().nextInt(5);   // (1 arm wrestling, 2 Memory, 3 Go Fish, 4 rap battle, 5 dance-off)
         forceKind = null;
-        g.next = now + 20 * (50 + o.getRandom().nextInt(40));
+        g.next = now + 20 * (g.rare ? 600 : 50 + o.getRandom().nextInt(40));    // (a picnic's one game: that's it)
         if (kind == 0 && bots.size() >= 2) { botArm(o, bots.get(0), bots.get(1)); return; }
         if (kind == 0) kind = 1;
         PartyBotEntity b = bots.get(0);

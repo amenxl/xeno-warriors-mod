@@ -60,6 +60,8 @@ public final class BotPicnic {
     private static final Map<UUID, Picnic> PICNICS = new HashMap<>();
     /** (Tests) picnics asked for / held / finished in full. */
     public static int asked, held, finished;
+    /** (Tests) the next picnic's game roll (under 0.25 rock-paper-scissors, under 0.45 another game). */
+    public static Float gameRollForTest;
 
     public static boolean active(ServerPlayer o) { return PICNICS.containsKey(o.getUUID()); }
 
@@ -124,6 +126,10 @@ public final class BotPicnic {
         }
         PICNICS.put(o.getUUID(), pc);
         held++;
+        float game = gameRollForTest != null ? gameRollForTest : o.getRandom().nextFloat();   // (now and then a party game - rarer than at a party: one at most)
+        gameRollForTest = null;
+        if (game < 0.25F) BotRps.picnicStarted(o, o.level().getGameTime());
+        else if (game < 0.45F) BotPartyGames.picnicStarted(o, o.level().getGameTime());
         guests(o, pc);
         for (ServerPlayer p : l.players()) if (p.distanceToSqr(o) < 40 * 40)
             p.displayClientMessage(Component.literal(pc.basket != null ? "Picnic time! Help yourself from the basket." : "Picnic time! The food's in your bag.")
@@ -182,6 +188,10 @@ public final class BotPicnic {
         if (now >= pc.end || fight || !o.isAlive() || o.level() != l || o.position().distanceTo(Vec3.atCenterOf(pc.center)) > 48) { end(o, pc, !fight && now >= pc.end); return; }
         if (o.tickCount % 10 != 0) return;
         List<LivingEntity> gs = guests(o, pc);
+        if (!BotPartyTime.active(o)) {                                         // (its game, if it has one)
+            if (o.tickCount % 20 == 0) BotRps.tick(o, gs, now);
+            else BotPartyGames.tick(o, gs, now);
+        }
         if (o.tickCount % 20 == 0) {                                          // friendly people and animals join in (party hats, hopping about) - and go for trouble
             List<LivingEntity> crowd = PartyCrowd.tick(o, pc.center, gs);
             if (pc.basket != null) PartyCrowd.grabFood(o, List.of(pc.basket), gs, pc.end - now);   // (near the end: the bots take the food left in the basket)
@@ -224,6 +234,7 @@ public final class BotPicnic {
 
     private static void end(ServerPlayer o, Picnic pc, boolean full) {
         PICNICS.remove(o.getUUID());
+        if (!BotPartyTime.active(o)) { BotRps.partyEnded(o); BotPartyGames.partyEnded(o); }   // (its game ends with it)
         ServerLevel l = o.serverLevel();
         if (pc.basket != null && l.getBlockEntity(pc.basket) instanceof BarrelBlockEntity be) {   // (what's left in the basket comes back to you)
             for (int i = 0; i < be.getContainerSize(); i++) {
