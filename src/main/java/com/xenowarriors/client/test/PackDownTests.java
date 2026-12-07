@@ -51,6 +51,24 @@ final class PackDownTests {
         shopkeepers(mc, l);
         missionZones(mc, l);
         fallSafety(mc, l);
+        greatsword(mc, l);
+    }
+
+    /** The Ancient Swordstress's greatsword: held by its grip (a picture), hits harder, and drops already enchanted. */
+    static void greatsword(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> { PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            p.getInventory().clearContent();
+            p.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.SWORDSTRESS_GREATSWORD.get()));
+            p.getInventory().selected = 0;
+            var s = com.xenowarriors.foes.SwordstressEntity.enchantedSword(p.getRandom());
+            double dmg = 1 + s.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND).get(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).stream().mapToDouble(net.minecraft.world.entity.ai.attributes.AttributeModifier::getAmount).sum();
+            PackTests.check("greatsword: hits harder (16) and drops already enchanted", dmg >= 16 && s.getEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS) >= 3 && s.getAllEnchantments().size() >= 4,
+                    "damage " + dmg + " enchants " + s.getAllEnchantments());
+        }); mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); mc.options.hideGui = true; }, 40));
+        l.add(new Step("down_greatsword_held", () -> {}, 5));
+        l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); }, 10));
+        l.add(new Step("down_greatsword_fp", () -> { mc.options.hideGui = false; PackTests.server(p -> p.getInventory().clearContent()); }, 5));
     }
 
     /** Falling under a story place: caught and put back (no void death, no falling forever). */
