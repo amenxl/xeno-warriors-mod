@@ -53,6 +53,11 @@ public class PhoneItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack s = player.getItemInHand(hand);
         // on a call: hang up; otherwise open the contacts screen (calls go through the server, see PhoneCalls)
+        if (!onCall(player) && PhoneBattery.dead(s)) {                                       // (flat: it won't turn on)
+            if (!level.isClientSide) PhoneBattery.deadMessage(player);
+            return InteractionResultHolder.fail(s);
+        }
+        if (!level.isClientSide && !onCall(player)) PhoneBattery.use((net.minecraft.server.level.ServerPlayer) player, PhoneBattery.OPEN);
         if (level.isClientSide) {
             if (onCall(player)) com.xenowarriors.network.ModNetwork.sendToServer(new com.xenowarriors.network.PhoneActionPacket(1, new java.util.UUID(0, 0)));
             else net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
@@ -83,8 +88,17 @@ public class PhoneItem extends Item {
     @Override
     public void appendHoverText(ItemStack s, Level level, List<Component> tip, TooltipFlag flag) {
         tip.add(Component.literal("Right-click: take a call / hang up").withStyle(ChatFormatting.GRAY));
+        float bat = PhoneBattery.level(s);
+        tip.add(Component.literal("Battery: " + Math.round(bat) + "%" + (bat <= 0 ? " - dead (charge it with a Battery Pack)" : ""))
+                .withStyle(bat <= 15 ? ChatFormatting.RED : bat <= 40 ? ChatFormatting.GOLD : ChatFormatting.GREEN));
+        tip.add(Component.literal("A full charge: about " + (PhoneBattery.HOURS[style(s)] == 1.0 ? "1 hour" : PhoneBattery.HOURS[style(s)] + " hours") + " of play").withStyle(ChatFormatting.DARK_GRAY));
         if (onCall(s)) tip.add(Component.literal("On a call").withStyle(ChatFormatting.AQUA));
     }
+
+    // the battery, as a bar on the item (like durability)
+    @Override public boolean isBarVisible(ItemStack s) { return PhoneBattery.level(s) < 100F; }
+    @Override public int getBarWidth(ItemStack s) { return Math.round(13F * PhoneBattery.level(s) / 100F); }
+    @Override public int getBarColor(ItemStack s) { float b = PhoneBattery.level(s); return b <= 15 ? 0xFF4040 : b <= 40 ? 0xFFB030 : 0x40E060; }
 
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {

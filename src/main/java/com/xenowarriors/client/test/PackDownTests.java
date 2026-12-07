@@ -46,6 +46,135 @@ final class PackDownTests {
         faceExtras(mc, l);
         autoReload(mc, l);
         foesBreakThrough(mc, l);
+        phoneBattery(mc, l);
+        phoneApps(mc, l);
+        shopkeepers(mc, l);
+        missionZones(mc, l);
+    }
+
+    /** A mission's enemies don't get distance danger: a side mission's foe far from spawn stays low, an ordinary one there doesn't. */
+    static void missionZones(Minecraft mc, List<Step> l) {
+        net.minecraft.world.entity.Mob[] z = new net.minecraft.world.entity.Mob[2];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var lv = p.serverLevel();
+            var sp = lv.getSharedSpawnPos();
+            for (int i = 0; i < 2; i++) {
+                var m = net.minecraft.world.entity.EntityType.ZOMBIE.create(lv);
+                if (m == null) return;
+                m.moveTo(sp.getX() + 8000.5 + i * 3, p.getY(), sp.getZ() + 0.5, 0F, 0F);   // (8,000 blocks out: danger 8)
+                m.setNoAi(true); m.setNoGravity(true); m.setPersistenceRequired();
+                if (i == 0) m.addTag(com.xenowarriors.story.StorySides.TAG);
+                lv.getChunk(m.blockPosition());
+                lv.addFreshEntity(m);
+                com.xenowarriors.scaling.EnemyScaling.assignForTest(m);
+                z[i] = m;
+            }
+        }), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (z[0] == null || z[1] == null) { PackTests.check("missions: no distance danger for a mission's enemies", false, "no zombies"); return; }
+            int a = com.xenowarriors.scaling.EnemyScaling.level(z[0]), b = com.xenowarriors.scaling.EnemyScaling.level(z[1]);
+            PackTests.check("missions: no distance danger for a mission's enemies (far from spawn, still low)", a < 20 && b >= 32, "mission foe Lv " + a + ", ordinary Lv " + b);
+            z[0].discard(); z[1].discard();
+        }), 5));
+    }
+
+    /** The phone's battery: runs down and dies (won't open, calls refused), a Battery Pack charges it, a Lightning character charges it by carrying it. */
+    static void phoneBattery(Minecraft mc, List<Step> l) {
+        int[] b0 = new int[4];
+        String[] el = {null};
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            var ph = com.xenowarriors.item.PhoneItem.make(com.xenowarriors.item.ModItems.PHONE.get(), 0, com.xenowarriors.item.PhoneItem.COLORS[0]);
+            com.xenowarriors.item.PhoneBattery.set(ph, 0.005F);
+            p.getInventory().setItem(0, ph); p.getInventory().selected = 0;
+            var e0 = com.xenowarriors.ka.Elements.of(p); el[0] = e0 == null ? "" : e0.id();
+            com.xenowarriors.ka.Elements.give(p, null);
+            b0[0] = com.xenowarriors.item.PhoneBattery.died; b0[1] = com.xenowarriors.item.PhoneBattery.refused;
+        }); }, 30));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var ph = p.getInventory().getItem(0);
+            boolean refused = !com.xenowarriors.item.PhoneBattery.use(p, 1F);
+            PackTests.check("phone battery: it runs down and dies - and won't work", com.xenowarriors.item.PhoneBattery.died > b0[0] && com.xenowarriors.item.PhoneBattery.dead(ph) && refused,
+                    "died " + (com.xenowarriors.item.PhoneBattery.died - b0[0]) + " level " + com.xenowarriors.item.PhoneBattery.level(ph) + " refused " + refused);
+            PackTests.check("phone battery: newer phones last longer (Smartphone > Flip > Brick)", com.xenowarriors.item.PhoneBattery.HOURS[0] > com.xenowarriors.item.PhoneBattery.HOURS[1] && com.xenowarriors.item.PhoneBattery.HOURS[1] > com.xenowarriors.item.PhoneBattery.HOURS[2], "");
+            var pack = new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.BATTERY_PACK.get());
+            p.getInventory().setItem(1, pack); p.getInventory().selected = 1;
+            pack.getItem().use(p.level(), p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            PackTests.check("phone battery: a Battery Pack charges it to full", com.xenowarriors.item.PhoneBattery.level(ph) >= 100F && p.getInventory().getItem(1).isEmpty(), "level " + com.xenowarriors.item.PhoneBattery.level(ph));
+            var r = p.server.getRecipeManager().byKey(com.xenowarriors.XenoWarriors.id("battery_pack"));
+            PackTests.check("phone battery: Battery Packs can be crafted", r.isPresent(), "");
+            com.xenowarriors.item.PhoneBattery.set(ph, 50F);
+            com.xenowarriors.ka.Elements.give(p, com.xenowarriors.ka.Element.LIGHTNING);
+            b0[2] = com.xenowarriors.item.PhoneBattery.charged;
+        }), 50));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var ph = p.getInventory().getItem(0);
+            PackTests.check("phone battery: a Lightning character's phone charges itself", com.xenowarriors.item.PhoneBattery.level(ph) > 50F && com.xenowarriors.item.PhoneBattery.charged > b0[2], "level " + com.xenowarriors.item.PhoneBattery.level(ph));
+            com.xenowarriors.ka.Elements.give(p, el[0] == null || el[0].isEmpty() ? null : com.xenowarriors.ka.Element.byId(el[0]));
+            com.xenowarriors.item.PhoneBattery.set(ph, 100F);
+        }), 5));
+    }
+
+    /** The phone: an Android-like home screen (round app bubbles, a notification on top), and the Side Missions app with its progress bar - start one from it. */
+    static void phoneApps(Minecraft mc, List<Step> l) {
+        int[] s0 = {0};
+        l.add(new Step(null, () -> mc.setScreen(new com.xenowarriors.client.PhoneScreen()), 30));
+        l.add(new Step("phone_home", () -> PackTests.check("phone: the home screen - app bubbles", mc.screen instanceof com.xenowarriors.client.PhoneScreen
+                && mc.screen.children().stream().filter(w -> w instanceof net.minecraft.client.gui.components.AbstractButton).count() >= 6, String.valueOf(mc.screen)), 5));
+        l.add(new Step(null, com.xenowarriors.client.PhoneScreen::openSides, 30));
+        l.add(new Step("phone_sides", () -> {
+            var sp = com.xenowarriors.network.PhoneSidesPacket.CLIENT;
+            PackTests.check("phone: the Side Missions app lists them all (with a progress bar)", mc.screen instanceof com.xenowarriors.client.PhoneScreen && sp.entries().size() == com.xenowarriors.story.StoryDefs.SIDES.size() && sp.entries().size() > 0,
+                    "entries " + sp.entries().size() + " of " + com.xenowarriors.story.StoryDefs.SIDES.size());
+            mc.setScreen(null);
+            PackTests.server(p -> {
+                com.xenowarriors.story.Story.meet(p, "rhalix");
+                com.xenowarriors.story.StorySides.readyNowForTest(p, "rhalix");
+                s0[0] = com.xenowarriors.story.StorySides.phoneStarts;
+                String why = com.xenowarriors.story.StorySides.phoneStart(p, "rhalix");
+                PackTests.check("phone: a side mission starts straight from the app", why == null && com.xenowarriors.story.StorySides.testActive(p), "why " + why);
+                com.xenowarriors.story.StorySides.cancel(p);
+            });
+        }, 40));
+        l.add(new Step(null, () -> mc.setScreen(null), 5));
+    }
+
+    /** Village shopkeepers: a village gets one; buy for Money; a task pays with something you can't craft. */
+    static void shopkeepers(Minecraft mc, List<Step> l) {
+        int[] k0 = new int[3];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            com.xenowarriors.shop.Shopkeepers.resetForTest(p);
+            k0[0] = com.xenowarriors.shop.Shopkeepers.made;
+            for (int i = 0; i < 5; i++) {
+                var h = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(p.serverLevel());
+                if (h == null) continue;
+                h.moveTo(p.getX() + 3 + i, p.getY(), p.getZ() + 2, 0F, 0F);
+                h.setNoAi(true); h.addTag("xw_pack");
+                p.serverLevel().addFreshEntity(h);
+            }
+        }), 215));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var shops = p.serverLevel().getEntitiesOfClass(com.xenowarriors.npc.HumanNpcEntity.class, p.getBoundingBox().inflate(16), com.xenowarriors.shop.Shopkeepers::is);
+            PackTests.check("shops: a village gets a shopkeeper", com.xenowarriors.shop.Shopkeepers.made > k0[0] && !shops.isEmpty(), "made " + (com.xenowarriors.shop.Shopkeepers.made - k0[0]));
+            if (shops.isEmpty()) return;
+            var shop = shops.get(0);
+            com.xenowarriors.economy.Money.set(p, 1000);
+            k0[1] = com.xenowarriors.shop.Shopkeepers.bought; k0[2] = com.xenowarriors.shop.Shopkeepers.tasksDone;
+            com.xenowarriors.shop.Shopkeepers.act(p, shop.getId(), 0, 0);              // (a Battery Pack)
+            boolean got = p.getInventory().countItem(com.xenowarriors.item.ModItems.BATTERY_PACK.get()) > 0;
+            PackTests.check("shops: buy a Battery Pack for Money", got && com.xenowarriors.economy.Money.get(p) == 1000 - com.xenowarriors.shop.Shopkeepers.offers().get(0).price(), "got " + got + " money " + com.xenowarriors.economy.Money.get(p));
+            var t = com.xenowarriors.shop.Shopkeepers.tasks(shop).get(0);
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(t.item(), t.n()));
+            int before = p.getInventory().countItem(t.reward().getItem());
+            com.xenowarriors.shop.Shopkeepers.act(p, shop.getId(), 1, 0);
+            PackTests.check("shops: a task done - it pays with something you can't craft", com.xenowarriors.shop.Shopkeepers.tasksDone > k0[2] && p.getInventory().countItem(t.reward().getItem()) > before
+                    && p.getInventory().countItem(t.item()) == 0, t.what() + " -> " + t.reward().getHoverName().getString());
+        }), 20));
+        l.add(new Step("shop_screen", () -> PackTests.check("shops: the shop screen opens", mc.screen instanceof com.xenowarriors.client.ShopScreen, String.valueOf(mc.screen)), 5));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> p.getInventory().clearContent()); }, 5));
     }
 
     /** Story foes boxed in by a building break through it to get at you - and the blocks come back after the mission. */

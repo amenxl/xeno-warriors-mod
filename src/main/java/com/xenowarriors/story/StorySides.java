@@ -223,8 +223,13 @@ public final class StorySides {
             return;
         }
         if (!kind.equals("side")) return;
+        start(p, ch);
+    }
+
+    /** Starts this character's side mission for the player (and whoever's in their hub with them). */
+    static boolean start(ServerPlayer p, String ch) {
         StoryDefs.Side d = StoryDefs.SIDES.get(ch);
-        if (d == null || sideOf(p) != null || readyIn(p, ch) > 0) return;
+        if (d == null || sideOf(p) != null || readyIn(p, ch) > 0) return false;
         // the whole party comes along: out of the hub, back into the world
         StoryRun.Run r = StoryRun.runOf(p);
         List<ServerPlayer> ps = new ArrayList<>();
@@ -246,6 +251,55 @@ public final class StorySides {
             m.sendSystemMessage(Component.literal("Side mission: " + d.title() + " (" + CharacterType.byId(ch).getDisplayName().getString() + ") - " + s.total + " " + what(d.e()) + " in " + place(d.e()) + ". 10 minutes.").withStyle(ChatFormatting.AQUA));
             Story.sync(m);
         }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ the phone's Side Missions app
+
+    /** Done at least once (it was on its cooldown once - older saves - or marked done). */
+    public static boolean doneOnce(Player p, String ch) {
+        return Story.root(p).getCompound("sideDone").getBoolean(ch) || Story.root(p).getCompound("sideCd").contains(ch);
+    }
+
+    /** How many of the side missions you've done at least once, of how many. */
+    public static int[] progress(Player p) {
+        int done = 0;
+        for (String ch : StoryDefs.SIDES.keySet()) if (doneOnce(p, ch)) done++;
+        return new int[]{done, StoryDefs.SIDES.size()};
+    }
+
+    /** The app's list: each side mission, whose, and where it stands (0 ready, 1 waiting, 2 not met yet). */
+    public static com.xenowarriors.network.PhoneSidesPacket phoneList(ServerPlayer p) {
+        List<com.xenowarriors.network.PhoneSidesPacket.Entry> l = new ArrayList<>();
+        for (StoryDefs.Side d : StoryDefs.SIDES.values()) {
+            boolean met = Story.met(p, d.ch());
+            long wait = readyIn(p, d.ch());
+            int st = !met ? 2 : wait > 0 ? 1 : 0;
+            l.add(new com.xenowarriors.network.PhoneSidesPacket.Entry(d.ch(), met ? d.title() : "???", CharacterType.byId(d.ch()).getDisplayName().getString(),
+                    st, (int) Math.min(Integer.MAX_VALUE, wait), doneOnce(p, d.ch()), met ? what(d.e()) + " (" + d.n() + ") in " + place(d.e()) : "Meet them in the story first"));
+        }
+        return new com.xenowarriors.network.PhoneSidesPacket(l, inSide(p) ? "On a side mission: " + objective(p) : "");
+    }
+
+    /** (Tests) side missions started from the phone. */
+    public static int phoneStarts;
+
+    /** Start a side mission from the phone. Null: started; else why not. */
+    public static String phoneStart(ServerPlayer p, String ch) {
+        StoryDefs.Side d = StoryDefs.SIDES.get(ch);
+        if (d == null) return "No such side mission.";
+        if (!Story.met(p, ch)) return "Meet " + CharacterType.byId(ch).getDisplayName().getString() + " in the story first.";
+        if (sideOf(p) != null) return "You're already on a side mission - finish it first.";
+        StoryRun.Run r = StoryRun.runOf(p);
+        if (r != null && !r.hub) return "Finish your story mission first.";
+        if (StoryRaces.busy(p) || com.xenowarriors.story.StoryVehicles.busy(p)) return "Not in the middle of a race.";
+        long wait = readyIn(p, ch);
+        if (wait > 0) return CharacterType.byId(ch).getDisplayName().getString() + " has nothing for you yet - " + (wait / 1200 + 1) + " min.";
+        if (!com.xenowarriors.item.PhoneBattery.use(p, com.xenowarriors.item.PhoneBattery.SIDE)) return "Your phone's battery is dead.";
+        if (!start(p, ch)) return "Couldn't start it.";
+        phoneStarts++;
+        send(p, d.start(), "side:end", null);                                            // (they tell you what's up, on the phone)
+        return null;
     }
 
     /** (Tests) the side mission's enemies out right now. */
@@ -300,6 +354,9 @@ public final class StorySides {
                 CompoundTag cd = Story.root(m).getCompound("sideCd");
                 cd.putLong(s.def.ch(), m.level().getGameTime() + COOLDOWN);
                 Story.root(m).put("sideCd", cd);
+                CompoundTag dn = Story.root(m).getCompound("sideDone");            // (done once: the phone's progress bar)
+                dn.putBoolean(s.def.ch(), true);
+                Story.root(m).put("sideDone", dn);
                 m.sendSystemMessage(Component.literal("Side mission done! Bond with " + t.getDisplayName().getString() + " +" + s.def.bond() + " (now " + Story.bond(m, t) + ")").withStyle(ChatFormatting.GOLD));
                 send(m, s.def.end(), "side:end", null);
             } else m.displayClientMessage(Component.literal("Side mission over: " + s.def.title()).withStyle(ChatFormatting.GRAY), false);

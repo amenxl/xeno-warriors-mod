@@ -64,6 +64,25 @@ public final class EnemyScaling {
         if (m.getHealth() > m.getMaxHealth()) m.setHealth(m.getMaxHealth());
     }
 
+    /**
+     * Missions don't count distance danger (the user: a mission can take you far from spawn, and its enemies came out
+     * much stronger than they should): a side mission's arena, a mission's own enemies (side missions, DragonMineZ
+     * mission summons, story segments' chasers), or anything that turns up while the nearest player is on a mission
+     * (a story mission, a side mission, a race or a story drive/flight).
+     */
+    public static boolean missionMode(Mob m, ServerPlayer near) {
+        if (com.xenowarriors.story.SideArenas.is(m.level())) return true;
+        var t = m.getPersistentData();
+        if (t.getBoolean("xw_quest_summon") || m.getTags().contains(com.xenowarriors.story.StorySides.TAG) || m.getTags().contains(com.xenowarriors.vehicle.VehicleEntity.STORY_TAG)) return true;
+        return near != null && (com.xenowarriors.story.StoryRun.inRun(near) || com.xenowarriors.story.StorySides.inSide(near)
+                || com.xenowarriors.story.StoryRaces.busy(near) || com.xenowarriors.story.StoryVehicles.busy(near));
+    }
+
+    /** (Tests) */
+    public static int missionZoneOff;
+    /** (Tests) levels it now. */
+    public static void assignForTest(Mob m) { assign(m); }
+
     /** Danger from distance: +1 per 1,000 blocks from world spawn (tapering past 10). */
     public static int zone(ServerLevel level, BlockPos pos) {
         BlockPos s = level.getSharedSpawnPos();
@@ -114,6 +133,7 @@ public final class EnemyScaling {
             ModNetwork.sendToTrackingEntityAndSelf(new EnemyLevelPacket(m.getId(), 1), m);
             return;
         }
+        if (zone > 0 && missionMode(m, near)) { zone = 0; missionZoneOff++; }                                     // (a mission: no danger from how far it took you from spawn)
         int lvl = Math.max(0, Math.round(zone * 4 + pp * pull) + r.nextInt(3));
         if (m instanceof com.xenowarriors.corrupted.CSoulBossEntity) lvl += 10 + zone * 2;
         if (m instanceof com.xenowarriors.npc.SkylanderEntity s && s.guardian()) lvl += 5;
@@ -172,6 +192,8 @@ public final class EnemyScaling {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || p.tickCount % 40 != 0) return;
+        if (com.xenowarriors.story.SideArenas.is(p.level()) || com.xenowarriors.story.StoryRun.inRun(p) || com.xenowarriors.story.StorySides.inSide(p)
+                || com.xenowarriors.story.StoryVehicles.busy(p)) { ZONE.remove(p.getUUID()); return; }   // (on a mission: no danger zones)
         int z = zone(p.serverLevel(), p.blockPosition());
         Integer old = ZONE.put(p.getUUID(), z);
         if (old != null && z != old)

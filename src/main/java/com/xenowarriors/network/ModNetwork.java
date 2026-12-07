@@ -590,6 +590,12 @@ public final class ModNetwork {
                 .encoder(PhoneSettingsPacket::encode).decoder(PhoneSettingsPacket::decode).consumerMainThread(PhoneSettingsPacket::handle).add();
         CHANNEL.messageBuilder(DarkModePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)    // (Mikiko's Dark mode: state and heart rate)
                 .encoder(DarkModePacket::encode).decoder(DarkModePacket::decode).consumerMainThread(DarkModePacket::handle).add();
+        CHANNEL.messageBuilder(PhoneSidesPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PhoneSidesPacket::encode).decoder(PhoneSidesPacket::decode).consumerMainThread(PhoneSidesPacket::handle).add();
+        CHANNEL.messageBuilder(ShopPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ShopPacket::encode).decoder(ShopPacket::decode).consumerMainThread(ShopPacket::handle).add();
+        CHANNEL.messageBuilder(ShopActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ShopActionPacket::encode).decoder(ShopActionPacket::decode).consumerMainThread(ShopActionPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

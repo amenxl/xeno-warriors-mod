@@ -29,6 +29,32 @@ public class PhoneScreen extends Screen {
     private boolean settings;
     /** A ringtone being previewed: ticks into it (-1: none). */
     private int preview = -1;
+    /** The Contacts app (who's online to call). */
+    private boolean contacts;
+    /** The Side Missions app (null = not on it). */
+    private com.xenowarriors.network.PhoneSidesPacket sides;
+    /** (client) the Side Missions app was asked for: open it when the list comes. */
+    private static boolean wantSides;
+
+    /** (Tests too) opens the Side Missions app (asks the server for the list). */
+    public static void openSides() { wantSides = true; ModNetwork.sendToServer(new PhoneActionPacket(6, new UUID(0, 0))); }
+
+    /** (Tests too) opens the Contacts app. */
+    public static void openContacts() { PhoneScreen s = new PhoneScreen(); s.contacts = true; Minecraft.getInstance().setScreen(s); }
+
+    /** The server sent the side missions: show the app if it was asked for (else it just feeds the home screen's notification). */
+    public static void showSides(com.xenowarriors.network.PhoneSidesPacket m) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof PhoneScreen ps && ps.sides != null) { int pg = ps.page; PhoneScreen s = new PhoneScreen(); s.sides = m; s.page = Math.max(0, Math.min(pg, (m.entries().size() - 1) / SIDE_PER_PAGE)); mc.setScreen(s); return; }
+        if (!wantSides) return;
+        wantSides = false;
+        PhoneScreen s = new PhoneScreen();
+        s.sides = m;
+        mc.setScreen(s);
+    }
+
+    /** On the home screen (no app open). */
+    private boolean home() { return team == null && !factions && requests == null && !settings && !contacts && sides == null; }
 
     /** (Tests too) opens the Settings app. */
     public static void openSettings() { PhoneScreen s = new PhoneScreen(); s.settings = true; Minecraft.getInstance().setScreen(s); }
@@ -80,13 +106,15 @@ public class PhoneScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
-        if (team != null || factions || requests != null || settings)            // every app: a back arrow, top left, to the home screen
+        if (!home())                                                              // every app: a back arrow, top left, to the home screen
             addRenderableWidget(Button.builder(Component.literal("<"), b -> minecraft.setScreen(new PhoneScreen()))
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Back"))).bounds(left() + 4, top() + 10, 14, 13).build());
         if (settings) { initSettings(); return; }
         if (team != null) { initTeam(); return; }
         if (factions) { initFactions(); return; }
         if (requests != null) { initRequests(); return; }
+        if (sides != null) { initSides(); return; }
+        if (!contacts) { initHome(); return; }
         Minecraft mc = Minecraft.getInstance();
         List<net.minecraft.client.multiplayer.PlayerInfo> people = new ArrayList<>();
         if (mc.getConnection() != null && mc.player != null)
@@ -106,21 +134,168 @@ public class PhoneScreen extends Screen {
         if (people.isEmpty()) addRenderableOnly((g, mx, my, pt) -> g.drawCenteredString(font, "Nobody else online", left() + W / 2, top() + 60, 0x9090A0));
         if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
         if (start + perPage < people.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 32, top() + 180, 20, 16).build());
-        addRenderableWidget(Button.builder(Component.literal("⚙"), b -> openSettings())
-                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Settings: wallpaper, ringtone, alerts, clock, colour"))).bounds(left() + W - 18, top() + 10, 14, 13).build());
-        addRenderableWidget(Button.builder(Component.literal("📋 Requests"), b -> openRequests())
-                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("What your bots are asking you for - bring it and give it to them for bond")))
-                .bounds(x, top() + 159, W - 24, 16).build());
         addRenderableWidget(Button.builder(Component.literal("Pretend call"), b -> {
             ModNetwork.sendToServer(new PhoneActionPacket(2, new UUID(0, 0)));
             onClose();
         }).bounds(x + 24, top() + 180, W - 72, 16).build());
-        addRenderableWidget(Button.builder(Component.literal("👥 Team"), b -> ModNetwork.sendToServer(new PhoneActionPacket(3, new UUID(0, 0))))
-                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Call a busy teammate and ask them to join you when they're done")))
-                .bounds(x, top() + 199, (W - 24) / 2 - 1, 14).build());
-        addRenderableWidget(Button.builder(Component.literal("⚑ Factions"), b -> openFactions())
-                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Call a faction you're Friendly with for backup")))
-                .bounds(x + (W - 24) / 2 + 1, top() + 199, (W - 24) / 2 - 1, 14).build());
+    }
+
+    // ---------------------------------------------------------------- the home screen: app bubbles, a notification on top
+
+    /** An app on the home screen: its label, its round bubble's colour, its icon (a character drawn big), and what it opens. */
+    private record App(String label, int color, String icon, String tip, Runnable open) {}
+
+    private List<App> apps() {
+        return List.of(
+                new App("Phone", 0xFF2FB463, "\u260E", "Call someone online (or a pretend call)", PhoneScreen::openContacts),
+                new App("Team", 0xFF2E7FD8, "\u263B", "Call a busy teammate and ask them to join you when they're done",
+                        () -> ModNetwork.sendToServer(new PhoneActionPacket(3, new UUID(0, 0)))),
+                new App("Factions", 0xFFD8443A, "\u2691", "Call a faction you're Friendly with for backup", PhoneScreen::openFactions),
+                new App("Requests", 0xFFF0912E, "\u2709", "What your bots are asking you for - bring it and give it to them for bond", PhoneScreen::openRequests),
+                new App("Side Missions", 0xFF8A4AD8, "\u2694", "Every side mission, how many you've done - and start one from here", PhoneScreen::openSides),
+                new App("Settings", 0xFF6A7080, "\u2699", "Wallpaper, ringtone, alerts, clock, colour", PhoneScreen::openSettings));
+    }
+
+    /** Where app i's bubble sits (its middle): three across, two rows, under the notification. */
+    private int appX(int i) { return left() + W / 6 + (i % 3) * (W / 3); }
+    private int appY(int i) { return top() + 74 + (i / 3) * 52; }
+    static final int BUBBLE = 15;
+
+    /** A round app bubble you can press. */
+    private final class Bubble extends net.minecraft.client.gui.components.AbstractButton {
+        final App app;
+        Bubble(App app, int cx, int cy) { super(cx - BUBBLE, cy - BUBBLE, BUBBLE * 2, BUBBLE * 2 + 12, Component.literal(app.label())); this.app = app;
+            setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(app.tip()))); }
+        @Override public void onPress() { app.open().run(); }
+        @Override protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+            int cx = getX() + BUBBLE, cy = getY() + BUBBLE;
+            boolean hot = isHoveredOrFocused();
+            disc(g, cx, cy + 1, BUBBLE, 0x50000000);                               // (its shadow)
+            disc(g, cx, cy, BUBBLE, hot ? lighter(app.color()) : app.color());
+            disc(g, cx - 4, cy - 5, 5, 0x30FFFFFF);                                  // (a shine)
+            g.pose().pushPose(); g.pose().translate(cx, cy - 6, 0); g.pose().scale(1.6F, 1.6F, 1F);
+            g.drawCenteredString(font, app.icon(), 0, 0, 0xFFFFFFFF);
+            g.pose().popPose();
+            float k = Math.min(0.7F, (W / 3F - 4) / Math.max(1, font.width(app.label())));
+            g.pose().pushPose(); g.pose().translate(cx, cy + BUBBLE + 3, 0); g.pose().scale(k, k, 1F);
+            g.drawCenteredString(font, app.label(), 0, 0, 0xFFFFFFFF);
+            g.pose().popPose();
+        }
+        @Override protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput n) { defaultButtonNarrationText(n); }
+    }
+
+    static int lighter(int c) {
+        int r = Math.min(255, (c >> 16 & 255) + 40), gg = Math.min(255, (c >> 8 & 255) + 40), b = Math.min(255, (c & 255) + 40);
+        return 0xFF000000 | r << 16 | gg << 8 | b;
+    }
+
+    /** A filled circle. */
+    static void disc(GuiGraphics g, int cx, int cy, int r, int col) {
+        for (int dy = -r; dy <= r; dy++) {
+            int w = (int) Math.round(Math.sqrt(r * r - dy * dy + 0.5));
+            g.fill(cx - w, cy + dy, cx + w, cy + dy + 1, col);
+        }
+    }
+
+    private void initHome() {
+        var list = apps();
+        for (int i = 0; i < list.size(); i++) addRenderableWidget(new Bubble(list.get(i), appX(i), appY(i)));
+        // (the notification needs the side missions - asked for quietly, for the home screen)
+        if (!homeAsked) { homeAsked = true; ModNetwork.sendToServer(new PhoneActionPacket(8, new UUID(0, 0))); }
+    }
+    private boolean homeAsked;
+
+    /** The notification on top of the home screen: the most useful thing to know right now. */
+    private String[] notification() {
+        float bat = battery();
+        if (bat >= 0 && bat <= 15) return new String[]{"\u26A1", "Battery low: " + Math.round(bat) + "%", "Charge it with a Battery Pack"};
+        var sp = com.xenowarriors.network.PhoneSidesPacket.CLIENT;
+        if (!sp.current().isEmpty()) return new String[]{"\u2694", "Side mission", sp.current()};
+        int ready = 0; String first = null;
+        for (var e : sp.entries()) if (e.status() == 0) { ready++; if (first == null) first = e.name() + ": " + e.title(); }
+        if (ready > 0) return new String[]{"\u2694", ready + " side mission" + (ready > 1 ? "s" : "") + " ready", first + (ready > 1 ? " and more" : "")};
+        int[] pr = sideProgress(sp);
+        if (pr[1] > 0) return new String[]{"\u2714", "Side missions: " + pr[0] + "/" + pr[1] + " done", "Nobody needs you right now"};
+        return new String[]{"\u2709", "No new notifications", ""};
+    }
+
+    static int[] sideProgress(com.xenowarriors.network.PhoneSidesPacket sp) {
+        int d = 0;
+        for (var e : sp.entries()) if (e.done()) d++;
+        return new int[]{d, sp.entries().size()};
+    }
+
+    private void renderHome(GuiGraphics g) {
+        int x = left() + 6, y = top() + 14, w = W - 12;
+        String[] n = notification();
+        g.fill(x, y + 1, x + w, y + 31, 0x40000000);
+        g.fill(x + 1, y, x + w - 1, y + 30, 0xE0F2F3F6);                              // (a light card, rounded corners)
+        disc(g, x + 11, y + 11, 7, accent());
+        g.drawCenteredString(font, n[0], x + 11, y + 7, 0xFFFFFFFF);
+        small(g, n[1], x + 22, y + 6, 0xFF202430, w - 26);
+        if (!n[2].isEmpty()) small(g, n[2], x + 22, y + 17, 0xFF5A6070, w - 26);
+        // the date line under it, like a home screen clock widget
+        g.pose().pushPose(); g.pose().translate(left() + W / 2F, top() + 49, 0); g.pose().scale(1.4F, 1.4F, 1F);
+        g.drawCenteredString(font, clock(), 0, 0, 0xFFFFFFFF);
+        g.pose().popPose();
+    }
+
+    // ---------------------------------------------------------------- Side Missions
+
+    static final int SIDE_PER_PAGE = 5;
+
+    private void initSides() {
+        int x = left() + 8, bw = W - 16, y0 = top() + 46;
+        var list = sides.entries();
+        int start = page * SIDE_PER_PAGE;
+        for (int i = start; i < Math.min(list.size(), start + SIDE_PER_PAGE); i++) {
+            var e = list.get(i);
+            int yy = y0 + (i - start) * 26, idx = i;
+            String label = e.status() == 0 ? "Go" : e.status() == 1 ? Math.max(1, e.wait() / 1200 + 1) + "m" : "?";
+            Button b = addRenderableWidget(Button.builder(Component.literal(label), btn -> {
+                ModNetwork.sendToServer(new PhoneActionPacket(7, new UUID(0, idx)));
+                onClose();
+            }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(e.status() == 0 ? "Start it now - you (and whoever's with you at a hub) go to its arena"
+                    : e.status() == 1 ? "They'll have something for you in about " + Math.max(1, e.wait() / 1200 + 1) + " min" : "Meet them in the story first")))
+                    .bounds(x + bw - 22, yy + 4, 22, 14).build());
+            b.active = e.status() == 0 && sides.current().isEmpty();
+        }
+        if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
+        if (start + SIDE_PER_PAGE < list.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 28, top() + 180, 20, 16).build());
+        addRenderableWidget(Button.builder(Component.literal("Home"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 64, 16).build());
+    }
+
+    private void renderSides(GuiGraphics g) {
+        int x = left() + 8, bw = W - 16;
+        int[] pr = sideProgress(sides);
+        // the progress bar: how many you've done (at least once), of them all
+        int by = top() + 27;
+        small(g, "Done " + pr[0] + " of " + pr[1] + (pr[1] > 0 && pr[0] >= pr[1] ? " - all of them!" : ""), x, by, 0xFFFFFFFF, bw - 30);
+        String pct = (pr[1] == 0 ? 0 : Math.round(100F * pr[0] / pr[1])) + "%";
+        small(g, pct, x + bw - font.width(pct) * 0.6F > 0 ? x + bw - (int) (font.width(pct) * 0.6F) : x, by, 0xFFFFFFFF, 30);
+        g.fill(x, by + 7, x + bw, by + 13, 0xFF202430);
+        int fill = pr[1] == 0 ? 0 : Math.round((bw - 2) * pr[0] / (float) pr[1]);
+        g.fill(x + 1, by + 8, x + 1 + fill, by + 12, pr[0] >= pr[1] && pr[1] > 0 ? 0xFFFFD040 : accent());
+        if (!sides.current().isEmpty()) small(g, sides.current(), x, by + 15, 0xFFFFD040, bw);
+        var list = sides.entries();
+        int start = page * SIDE_PER_PAGE, y0 = top() + 46;
+        for (int i = start; i < Math.min(list.size(), start + SIDE_PER_PAGE); i++) {
+            var e = list.get(i);
+            var t = com.xenowarriors.character.CharacterType.byId(e.ch());
+            int yy = y0 + (i - start) * 26;
+            g.fill(x - 2, yy, x + bw + 2, yy + 23, 0x60000000);
+            if (e.status() != 2) com.xenowarriors.client.journey.JourneyScreen.face(g, t, x, yy + 3, 17);
+            else g.drawCenteredString(font, "?", x + 8, yy + 8, 0xFF8890A0);
+            small(g, (e.done() ? "\u2714 " : "") + e.name() + " - " + e.title(), x + 20, yy + 3, e.status() == 2 ? 0xFF8890A0 : 0xFF000000 | (t.getColor() & 0xFFFFFF), bw - 20 - 24);
+            small(g, e.what(), x + 20, yy + 13, 0xFFB0B8C8, bw - 20 - 24);
+        }
+    }
+
+    /** The battery of the phone you're using (-1: none). */
+    private float battery() {
+        if (minecraft == null || minecraft.player == null) return -1;
+        var ph = com.xenowarriors.item.PhoneBattery.phone(minecraft.player);
+        return ph.isEmpty() ? -1 : com.xenowarriors.item.PhoneBattery.level(ph);
     }
 
     private void initFactions() {
@@ -137,7 +312,7 @@ public class PhoneScreen extends Screen {
             int[] v = com.xenowarriors.network.RepPacket.CLIENT;
             b.active = v.length > i && com.xenowarriors.faction.Reputation.Tier.of(v[i]).atLeast(com.xenowarriors.faction.Reputation.Tier.FRIENDLY);
         }
-        addRenderableWidget(Button.builder(Component.literal("Contacts"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
+        addRenderableWidget(Button.builder(Component.literal("Home"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
     }
 
     private void renderFactions(GuiGraphics g) {
@@ -160,6 +335,10 @@ public class PhoneScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        if (minecraft != null && minecraft.player != null && !minecraft.player.isCreative()) {   // (the battery died while it was open)
+            var ph = com.xenowarriors.item.PhoneBattery.phone(minecraft.player);
+            if (!ph.isEmpty() && com.xenowarriors.item.PhoneBattery.dead(ph)) { onClose(); return; }
+        }
         if (factions && com.xenowarriors.network.RepPacket.CLIENT.length > 0 && !factionsReady) { factionsReady = true; init(); }   // (your standing came in: buttons on)
         tickPreview();
     }
@@ -213,7 +392,7 @@ public class PhoneScreen extends Screen {
         if (list.isEmpty()) addRenderableOnly((g, mx, my, pt) -> g.drawCenteredString(font, "No requests right now", left() + W / 2, top() + 60, 0x9090A0));
         if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
         if (start + REQ_PER_PAGE < list.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 30, top() + 180, 20, 16).build());
-        addRenderableWidget(Button.builder(Component.literal("Contacts"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
+        addRenderableWidget(Button.builder(Component.literal("Home"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
     }
 
     private void renderRequests(GuiGraphics g) {
@@ -277,7 +456,7 @@ public class PhoneScreen extends Screen {
         if (list.isEmpty()) addRenderableOnly((g, mx, my, pt) -> g.drawCenteredString(font, "Nobody's busy right now", left() + W / 2, top() + 60, 0x9090A0));
         if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
         if (start + TEAM_PER_PAGE < list.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 30, top() + 180, 20, 16).build());
-        addRenderableWidget(Button.builder(Component.literal("Contacts"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
+        addRenderableWidget(Button.builder(Component.literal("Home"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
     }
 
     private void renderTeam(GuiGraphics g) {
@@ -316,10 +495,21 @@ public class PhoneScreen extends Screen {
         g.fill(x, y, x + W, y + 10, 0x70000000);                           // the status bar: time, signal, battery
         small(g, clock(), x + 5, y + 2, 0xFFFFFFFF, 40);
         for (int i = 0; i < 4; i++) g.fill(x + W - 30 + i * 3, y + 7 - i * 2, x + W - 28 + i * 3, y + 8, 0xFFFFFFFF);
-        g.fill(x + W - 16, y + 3, x + W - 6, y + 8, 0xFFFFFFFF); g.fill(x + W - 15, y + 4, x + W - 7, y + 7, 0xFF000000); g.fill(x + W - 15, y + 4, x + W - 9, y + 7, 0xFF60E060); g.fill(x + W - 6, y + 4, x + W - 5, y + 7, 0xFFFFFFFF);
+        float bat = battery();                                               // the battery: its level, and the % beside it
+        int bl = bat < 0 ? 0 : Math.round(8 * bat / 100F), bc = bat <= 15 ? 0xFFFF5050 : bat <= 40 ? 0xFFFFC040 : 0xFF60E060;
+        g.fill(x + W - 16, y + 3, x + W - 6, y + 8, 0xFFFFFFFF); g.fill(x + W - 15, y + 4, x + W - 7, y + 7, 0xFF000000); g.fill(x + W - 15, y + 4, x + W - 15 + bl, y + 7, bc); g.fill(x + W - 6, y + 4, x + W - 5, y + 7, 0xFFFFFFFF);
+        if (bat >= 0) { String pc = Math.round(bat) + "%"; small(g, pc, x + W - 33 - (int) (font.width(pc) * 0.6F), y + 2, 0xFFFFFFFF, 30); }
+        if (minecraft != null && minecraft.player != null && com.xenowarriors.item.PhoneBattery.lightning(minecraft.player) && bat >= 0 && bat < 100)
+            small(g, "\u26A1", x + W - 21, y + 2, 0xFFFFF15A, 6);                  // (charging: a Lightning character)
+        var note = com.xenowarriors.network.PhoneSidesPacket.CLIENT;               // (a notification waiting: a dot by the clock)
+        boolean dot = !note.current().isEmpty() || note.entries().stream().anyMatch(e -> e.status() == 0);
+        if (dot) disc(g, x + 5 + (int) (font.width(clock()) * 0.6F) + 5, y + 5, 2, accent());
         g.fill(x + W / 2 - 14, y - 2, x + W / 2 + 14, y + 2, 0xFF050507);  // notch
-        g.drawCenteredString(font, settings ? "Settings" : team != null ? "Teammates" : factions ? "Factions" : requests != null ? "Requests" : "Contacts", x + W / 2, y + 13, 0xFFFFFF);
-        g.fill(x + W / 2 - 20, y + 23, x + W / 2 + 20, y + 24, accent());  // (an accent line under the title)
+        if (!home()) {
+            g.drawCenteredString(font, settings ? "Settings" : team != null ? "Teammates" : factions ? "Factions" : requests != null ? "Requests" : sides != null ? "Side Missions" : "Phone", x + W / 2, y + 13, 0xFFFFFF);
+            g.fill(x + W / 2 - 20, y + 23, x + W / 2 + 20, y + 24, accent());  // (an accent line under the title)
+        } else renderHome(g);
+        if (sides != null) renderSides(g);
         if (settings) renderSettings(g);
         if (team != null) renderTeam(g);
         if (factions) renderFactions(g);
