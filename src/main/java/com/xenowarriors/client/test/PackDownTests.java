@@ -44,6 +44,36 @@ final class PackDownTests {
         lexyFusion(mc, l);
         moonGoddess(mc, l);
         faceExtras(mc, l);
+        autoReload(mc, l);
+    }
+
+    /** Auto Reload (APL): an empty gun reloads by itself when you carry ammo for it, and doesn't when you don't. */
+    static void autoReload(Minecraft mc, List<Step> l) {
+        int[] r0 = {0};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            com.xenowarriors.apl.Apl.setForTest(p, com.xenowarriors.apl.Apl.Ability.AUTO_RELOAD, 1);
+            com.xenowarriors.apl.Apl.sync(p); com.xenowarriors.toggle.Toggles.send(p);
+            var g = com.xenowarriors.compat.TaczGuns.gun("tacz:m4a1", 0);
+            com.xenowarriors.compat.TaczGuns.setAmmo(g, 0);
+            try { Class.forName("com.tacz.guns.api.item.IGun").getMethod("setBulletInBarrel", net.minecraft.world.item.ItemStack.class, boolean.class).invoke(g.getItem(), g, false); } catch (Throwable ignored) {}
+            p.getInventory().selected = 0;
+            p.getInventory().setItem(0, g);
+            r0[0] = com.xenowarriors.client.AutoReload.started;
+        }), 60));
+        l.add(new Step(null, () -> {
+            PackTests.check("auto reload: no ammo carried - no reload", com.xenowarriors.client.AutoReload.on() && com.xenowarriors.compat.TaczGuns.ammo(mc.player.getMainHandItem()) == 0,
+                    "on " + com.xenowarriors.client.AutoReload.on() + " ammo " + com.xenowarriors.compat.TaczGuns.ammo(mc.player.getMainHandItem()));
+            PackTests.server(p -> p.getInventory().setItem(5, com.xenowarriors.compat.TaczGuns.ammoFor(p.getMainHandItem(), 60)));
+        }, 120));
+        l.add(new Step("auto_reload", () -> PackTests.server(p -> {
+            int n = com.xenowarriors.compat.TaczGuns.ammo(p.getMainHandItem());
+            PackTests.check("auto reload: with ammo, the empty gun reloads by itself", com.xenowarriors.client.AutoReload.started > r0[0] && n > 0,
+                    "tries " + (com.xenowarriors.client.AutoReload.started - r0[0]) + " rounds " + n);
+            com.xenowarriors.apl.Apl.setForTest(p, com.xenowarriors.apl.Apl.Ability.AUTO_RELOAD, 0);
+            com.xenowarriors.apl.Apl.sync(p); p.getInventory().clearContent();
+        }), 5));
     }
 
     static void buildMain(Minecraft mc, List<Step> l) {
