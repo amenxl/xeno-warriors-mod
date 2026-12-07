@@ -930,6 +930,8 @@ final class PackDownTests {
                 var gun = com.xenowarriors.compat.TaczGuns.gun(com.xenowarriors.compat.TaczGuns.exists(guns[i][0]) ? guns[i][0] : "tacz:m4a1", 30);
                 g.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, gun);
                 g.getPersistentData().putInt("xw_gun_rounds", 3);                // (a short magazine: a reload comes quickly)
+                g.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);   // (no karma scanner: scanning a strong test player would send them running)
+                g.getPersistentData().putBoolean(com.xenowarriors.gov.GovScanning.ROLLED, true);
                 p.serverLevel().addFreshEntity(g);
                 g.setTarget(z);
                 gz[i + 1] = g;
