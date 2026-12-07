@@ -128,6 +128,8 @@ public final class StoryRaces {
         int slot = -1;
         /** A hub race: the storyline it's from (its course look) - so the racer can offer the next level after. */
         String path;
+        /** A story mission's race (a "race" step): no levels, no rematch, nobody sent anywhere after - the mission goes on. */
+        boolean story;
         java.util.function.BiConsumer<Session, Boolean> onEnd;
         Session(UUID host, ParkourCourse.Course c, ServerLevel l, String racer, int tier, int diff, long limit) {
             this.host = host; this.course = c; this.level = l; this.racer = racer; this.tier = tier; this.diff = diff; this.limitTicks = limit;
@@ -261,6 +263,39 @@ public final class StoryRaces {
         for (ServerPlayer m : ps) m.sendSystemMessage(Component.literal("Timed run: reach the golden arch in " + limit / 20 + " seconds! Fall in a pit and you're back at the last checkpoint.")
                 .withStyle(ChatFormatting.AQUA));
     }
+
+    /** A story mission's race: beat the racer (at this level, 1-10) to the arch - the step's course in the story's world. */
+    static void storyRace(StoryRun.Run r, List<ServerPlayer> ps, ParkourCourse.Course c, ServerLevel l, String racer, int tier, java.util.function.Consumer<Boolean> done) {
+        Session s = new Session(r.host, c, l, racer, Math.max(1, Math.min(LEVELS, tier)), r.diff, RACE_LIMIT * (long) Math.max(100, c.length()) / 100);
+        s.story = true;
+        s.onEnd = (ss, won) -> done.accept(won);
+        for (int i = 0; i < ps.size(); i++) {
+            ServerPlayer m = ps.get(i);
+            s.players.add(m.getUUID()); OF.put(m.getUUID(), s.host);
+            Vec3 at = c.start(i + 1, ps.size() + 1);
+            m.teleportTo(l, at.x, at.y, at.z, 0F, 0F);
+            m.fallDistance = 0;
+        }
+        PartyBotEntity b = com.xenowarriors.bot.BotEntities.BOT.get().create(l);
+        if (b != null) {
+            b.setCharacter(CharacterType.byId(racer));
+            Vec3 at = c.start(0, ps.size() + 1);
+            b.moveTo(at.x, at.y, at.z, 0F, 0F);
+            b.setYRot(0F); b.setYHeadRot(0F); b.yBodyRot = 0F;
+            b.setNoAi(true); b.setInvulnerable(true);
+            b.addTag(StoryRun.NPC_TAG); b.addTag("xw_racer");
+            l.addFreshEntity(b);
+            s.bot = b;
+        }
+        s.start = l.getGameTime();
+        SESSIONS.put(s.host, s);
+        storyRaces++;
+        String name = CharacterType.byId(racer).getDisplayName().getString();
+        for (ServerPlayer m : ps) m.sendSystemMessage(Component.literal("Race " + name + " to the golden arch! Lose and you race again.").withStyle(ChatFormatting.AQUA));
+    }
+
+    /** (Tests) story races started. */
+    public static int storyRaces;
 
     /** (Story) the run's over early (the mission ended). */
     static void cancel(UUID host) {
@@ -396,7 +431,7 @@ public final class StoryRaces {
         if (s.bot != null) s.bot.discard();
         try { if (s.onEnd != null) s.onEnd.accept(s, s.won); }
         catch (Throwable x) { XenoWarriors.LOGGER.error("Story race end", x); }
-        if (s.racer != null) {
+        if (s.racer != null && !s.story) {
             List<ServerPlayer> back = players(s);
             for (ServerPlayer p : back) SideArenas.leave(p);   // (a race: back where they were)
             // then the racer asks the host: the next level, right away? (no warping back to the hub for it)

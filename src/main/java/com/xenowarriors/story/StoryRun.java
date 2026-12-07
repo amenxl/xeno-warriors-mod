@@ -350,6 +350,15 @@ public final class StoryRun {
         if (e.getEntity() instanceof ServerPlayer p) com.xenowarriors.skill.ServerScheduler.later(40, () -> { if (!p.hasDisconnected() && !inRun(p) && !StorySides.forcedAs(p)) restoreAs(p); });
     }
 
+    private static void raceStep(MinecraftServer s, Run r, ServerLevel l, ParkourCourse.Course c, String racer, int tier) {
+        StoryRaces.storyRace(r, players(s, r), c, l, racer, tier, won -> {
+            if (RUNS.get(r.host) != r) return;
+            if (won) { next(s, r); return; }
+            for (ServerPlayer p : players(s, r)) p.displayClientMessage(Component.literal("Again! Back to the start line.").withStyle(ChatFormatting.YELLOW), true);
+            com.xenowarriors.skill.ServerScheduler.later(40, () -> { if (RUNS.get(r.host) == r) raceStep(s, r, l, c, racer, tier); });
+        });
+    }
+
     /** (Tests) starts this storyline's mission at this step (0-based), straight into it. */
     /** (Tests) testStep's difficulty (-1: the host's own). */
     public static int testDiff = -1;
@@ -515,6 +524,16 @@ public final class StoryRun {
                 if (l == null || !VehicleTrack.is(st.place())) { next(s, r); return; }
                 r.place = null;                                                     // (off the places: the next step takes everyone back to one)
                 StoryVehicles.start(r, players(s, r), l, st, won -> { if (RUNS.get(r.host) == r && won) next(s, r); });
+            }
+            case "race" -> {                                                         // a race against someone on the step's course: lose and it's raced again
+                clearNpcs(s, r);
+                r.phase = RUN;
+                ServerLevel l = world(s);
+                ParkourCourse.Course c = l == null ? null : StoryScenes.course(l, r.slot, st.place());
+                String racer = st.npcs() == null || st.npcs().isEmpty() ? null : st.npcs().get(0);
+                if (c == null || racer == null || !StoryRaces.racer(racer)) { next(s, r); return; }
+                int tier = Math.max(1, st.seconds() <= 0 ? 5 : st.seconds());          // (its "seconds": the racer's level, 1-10)
+                raceStep(s, r, l, c, racer, tier);
             }
             case "run" -> {                                                          // a timed run: start line to the finish arch before the time's up
                 clearNpcs(s, r);
@@ -802,7 +821,20 @@ public final class StoryRun {
         String e = sp.e() == null ? "sky_hater" : sp.e();
         Entity en = null;
         try {
-            if (e.startsWith("sr:")) {
+            if (e.startsWith("look:")) {                                                  // a person with their own look (Doctor Sku, Natturo, Kiara...): "look:<key>"
+                var h = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(l);
+                if (h != null) {
+                    String key = e.substring(5);
+                    h.moveTo(c.getX(), c.getY() + 1, c.getZ());
+                    try { h.finalizeSpawn(l, l.getCurrentDifficultyAt(c), MobSpawnType.EVENT, null, null); } catch (Throwable ignored) {}
+                    h.makeStoryFighter(sp.boss() ? 60F : 36F, sp.boss() ? 6F : 4.5F);
+                    h.setLook(PEOPLE_LOOK.getOrDefault(key, key));
+                    if (sp.name() == null) h.setCustomName(Component.literal(STORY_PEOPLE.getOrDefault(key, key)).withStyle(ChatFormatting.RED));
+                    var w = PEOPLE_WEAPON.get(key);
+                    if (w != null) h.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(w.get()));
+                }
+                en = h;
+            } else if (e.startsWith("sr:")) {
                 var m = com.xenowarriors.sr.SrEntities.SR_MEMBER.get().create(l);
                 String who = e.substring(3), host = "";                                    // "sr:ava@kyrie": Ava, in Kyrie's body
                 if (who.contains("@")) { host = who.substring(who.indexOf('@') + 1); who = who.substring(0, who.indexOf('@')); }
@@ -962,6 +994,11 @@ public final class StoryRun {
             Map.entry("koixea", "koixea"), Map.entry("sainea", "sainea"), Map.entry("barry", "barry"), Map.entry("seedling", "seedling"), Map.entry("tree_demon", "tree_demon"),
             Map.entry("old_fox_king", "old_fox_king"), Map.entry("maddie", "maddie"), Map.entry("skylander_guy", "messy"),
             Map.entry("xylan", "xylan"), Map.entry("dark_mikiko", "dark_mikiko"), Map.entry("teacher", "teacher"), Map.entry("lovery", "lovery"), Map.entry("moon_goddess", "moon_goddess"));
+
+    /** A story person's weapon, when they fight ("look:<key>" foes). */
+    static final Map<String, java.util.function.Supplier<net.minecraft.world.item.Item>> PEOPLE_WEAPON = Map.of(
+            "tatsu", () -> net.minecraft.world.item.Items.IRON_SWORD, "genezer", () -> net.minecraft.world.item.Items.STICK,
+            "logan_guard", () -> net.minecraft.world.item.Items.IRON_SWORD);
 
     static String bodyOf(String token) { int i = token.indexOf(':'); return i < 0 ? token : token.substring(0, i); }
     static String soulOf(String token) { int i = token.indexOf(':'); return i < 0 ? token : token.substring(i + 1); }
