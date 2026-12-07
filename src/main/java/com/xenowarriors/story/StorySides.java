@@ -149,6 +149,48 @@ public final class StorySides {
         return Story.met(p, ch);
     }
 
+    /** (Tests) rematches offered, and taken. */
+    public static int rematchOffers, rematches;
+    private static final Map<UUID, List<UUID>> REMATCH_PARTY = new HashMap<>();
+
+    /**
+     * After a hub race: the racer asks if you want to go again - the next level after a win (the same one after a loss)
+     * - straight away, so there's no warping back to the hub for every level. The top level's rematch wait: they just say when.
+     */
+    public static void offerRematch(ServerPlayer p, String ch, String path, boolean won, List<UUID> party) {
+        if (!StoryRaces.racer(ch) || StoryRaces.busy(p) || StoryRun.inRun(p) || sideOf(p) != null) return;
+        String name = CharacterType.byId(ch).getDisplayName().getString();
+        long wait = StoryRaces.topWait(p, ch);
+        int lv = StoryRaces.nextLevel(p, ch);
+        if (wait > 0) {
+            send(p, List.of(line(ch, (won ? "You got me at my best! " : "") + "Rematch at my top level? Give me " + Math.max(1, (wait + 1199) / 1200) + " minute" + (wait > 1200 ? "s" : "") + " - then find me again.")), "rerace:end", null);
+            return;
+        }
+        rematchOffers++;
+        REMATCH_PARTY.put(p.getUUID(), party);
+        String say = won ? "Nice race! Ready for Level " + lv + "? I'll be faster this time."
+                : "Want a rematch? Level " + lv + " - right now, if you're up for it.";
+        send(p, List.of(line(ch, say)), "rerace:" + ch + "|" + path, List.of("Race " + name + " (Level " + lv + "/" + StoryRaces.LEVELS + ")", "Not now"));
+    }
+
+    /** The answer to a rematch (StoryRun.dialogueDone with a "rerace:" context). */
+    public static void rematchDone(ServerPlayer p, String ctx, int choice) {
+        List<UUID> party = REMATCH_PARTY.remove(p.getUUID());
+        String rest = ctx.substring(7);
+        if (choice != 0 || rest.equals("end") || !rest.contains("|")) return;
+        String ch = rest.substring(0, rest.indexOf('|')), path = rest.substring(rest.indexOf('|') + 1);
+        if (!StoryRaces.racer(ch) || StoryRaces.busy(p) || StoryRun.inRun(p) || sideOf(p) != null || StoryRaces.topWait(p, ch) > 0) return;
+        if (com.xenowarriors.character.ModCapabilities.getType(p).getId().equals(ch)) return;
+        List<ServerPlayer> ps = new ArrayList<>();
+        ps.add(p);
+        if (party != null) for (UUID id : party) {                                   // (who raced last time and is still free and close by)
+            ServerPlayer m = p.server.getPlayerList().getPlayer(id);
+            if (m != null && m != p && !StoryRaces.busy(m) && !StoryRun.inRun(m) && sideOf(m) == null && m.level() == p.level() && m.distanceTo(p) < 64) ps.add(m);
+        }
+        rematches++;
+        StoryRaces.race(p, ch, ps, path);
+    }
+
     /** Where the side mission's arena is (its own map, themed for the trouble). */
     static String place(String e) {
         return switch (SideArenas.theme(e)) {

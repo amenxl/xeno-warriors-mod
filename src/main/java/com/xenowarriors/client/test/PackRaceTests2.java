@@ -50,6 +50,12 @@ final class PackRaceTests2 {
             PackTests.check("race levels: each level faster (Lv 1 80%, Lv 10 125%)", Math.abs(StoryRaces.levelMult(1) - 0.8) < 1e-6 && Math.abs(StoryRaces.levelMult(10) - 1.25) < 1e-6 && StoryRaces.levelMult(5) > StoryRaces.levelMult(4), "");
             StoryRaces.setBeatenForTest(p, "zane", 0);
         }), 5));
+        l.add(new Step("race_rematch", () -> PackTests.server(p -> {
+            PackTests.check("race: after it, the racer offers the next level right away (no warping back)", com.xenowarriors.story.StorySides.rematchOffers > 0, "offers " + com.xenowarriors.story.StorySides.rematchOffers);
+            com.xenowarriors.story.StorySides.rematchDone(p, "rerace:zane|mikiko", 1);   // (not now)
+            PackTests.check("race: 'Not now' - no race", !StoryRaces.busy(p), "");
+        }), 5));
+        l.add(new Step(null, () -> mc.setScreen(null), 5));
         // a fast racer: you lose (nothing)
         l.add(new Step(null, () -> PackTests.server(p -> { StoryRaces.testRacerSpeed = 60.0; speed0[0] = com.xenowarriors.stats.Stats.level(p, Stat.SPEED); StoryRaces.race(p, "mikiko", List.of(p)); }), 160));
         l.add(new Step(null, () -> {}, 60));

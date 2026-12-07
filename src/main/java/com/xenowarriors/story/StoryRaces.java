@@ -126,6 +126,8 @@ public final class StoryRaces {
         PartyBotEntity bot; int lineAt; double racerPos;
         long start, endAt = -1; boolean racerDone, won, timed, over;
         int slot = -1;
+        /** A hub race: the storyline it's from (its course look) - so the racer can offer the next level after. */
+        String path;
         java.util.function.BiConsumer<Session, Boolean> onEnd;
         Session(UUID host, ParkourCourse.Course c, ServerLevel l, String racer, int tier, int diff, long limit) {
             this.host = host; this.course = c; this.level = l; this.racer = racer; this.tier = tier; this.diff = diff; this.limitTicks = limit;
@@ -161,6 +163,7 @@ public final class StoryRaces {
         int diff = Story.difficulty(host);
         Session s = new Session(host.getUUID(), c, l, ch, tier, diff, RACE_LIMIT * (long) len / 100);
         s.slot = slot;
+        s.path = path;
         s.onEnd = (ss, won) -> raceOver(ss);
         for (int i = 0; i < party.size(); i++) {
             ServerPlayer m = party.get(i);
@@ -390,7 +393,16 @@ public final class StoryRaces {
         if (s.bot != null) s.bot.discard();
         try { if (s.onEnd != null) s.onEnd.accept(s, s.won); }
         catch (Throwable x) { XenoWarriors.LOGGER.error("Story race end", x); }
-        if (s.racer != null) for (ServerPlayer p : players(s)) SideArenas.leave(p);   // (a race: back where they were)
+        if (s.racer != null) {
+            List<ServerPlayer> back = players(s);
+            for (ServerPlayer p : back) SideArenas.leave(p);   // (a race: back where they were)
+            // then the racer asks the host: the next level, right away? (no warping back to the hub for it)
+            ServerPlayer host = s.level.getServer().getPlayerList().getPlayer(s.host);
+            List<UUID> party = new ArrayList<>(s.players);
+            String racer = s.racer, path = s.path == null ? "mikiko" : s.path;
+            boolean won = s.won && host != null && s.finished.contains(host.getUUID());
+            if (host != null) com.xenowarriors.skill.ServerScheduler.later(30, () -> { if (!host.hasDisconnected()) StorySides.offerRematch(host, racer, path, won, party); });
+        }
     }
 
     private static void title(ServerPlayer p, String a, String b) {

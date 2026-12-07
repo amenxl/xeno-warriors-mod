@@ -600,6 +600,7 @@ public final class StoryRun {
     /** The host finished reading (and picked a choice, if there was one). */
     public static void dialogueDone(ServerPlayer p, String ctx, int choice) {
         if (ctx.startsWith("side:")) { StorySides.dialogueDone(p, ctx, choice); return; }
+        if (ctx.startsWith("rerace:")) { StorySides.rematchDone(p, ctx, choice); return; }   // (after a race: the next level right away)
         if (ctx.startsWith("seg:")) { StoryVehicles.choice(p, choice); return; }   // (a flight segment: helicopter or run)
         Run r = runOf(p);
         if (r == null || !p.getUUID().equals(r.host) || !ctx.equals(r.ctx)) return;
