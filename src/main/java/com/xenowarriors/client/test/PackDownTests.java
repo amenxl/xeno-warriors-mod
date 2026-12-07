@@ -54,6 +54,46 @@ final class PackDownTests {
         greatsword(mc, l);
         playAs(mc, l);
         spawnThinning(mc, l);
+        mountainRepair(mc, l);
+    }
+
+    /** The Mountain Village: what breaks there (even what a player mines) is put back, quickly, by the people around. */
+    static void mountainRepair(Minecraft mc, List<Step> l) {
+        Object[] at = {null, -1, 0};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var rec = p.server.getLevel(com.xenowarriors.recarnet.Recarnet.LEVEL);
+            p.teleportTo(rec, com.xenowarriors.recarnet.Recarnet.VILLAGE_X + .5, com.xenowarriors.recarnet.Recarnet.VILLAGE_Y + 1, com.xenowarriors.recarnet.Recarnet.VILLAGE_Z + .5, 0, 0);
+            rec.setDayTime(1000);
+        }), 700));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var rec = (net.minecraft.server.level.ServerLevel) p.level();
+            var d = com.xenowarriors.npc.rebuild.VillageRebuild.data(rec);
+            var v = d == null ? null : d.villages.stream().filter(x -> com.xenowarriors.npc.rebuild.VillageRebuild.mountain(rec, x)).findFirst().orElse(null);
+            if (v == null) { PackTests.check("rebuild: the Mountain Village is looked after", false, "no village recorded there"); return; }
+            for (int i = 0; i < v.size(); i++) {
+                var q = v.pos(i);
+                var st = rec.getBlockState(q);
+                if (!st.isAir() && st.isCollisionShapeFullBlock(rec, q) && q.distSqr(p.blockPosition()) > 100 && q.distSqr(p.blockPosition()) < 900
+                        && !rec.getBlockState(q.above()).isAir() && st.getBlock() == v.state(i).getBlock()) {
+                    com.xenowarriors.npc.rebuild.VillageRebuild.playerDug(rec, q);                 // (as a player mining it)
+                    rec.removeBlock(q, false);
+                    at[0] = v; at[1] = i; at[2] = v.restored;
+                    boolean dug = com.xenowarriors.npc.rebuild.VillageRebuild.dugAt(v, i);
+                    PackTests.check("rebuild: a block a player mines in the Mountain Village is still put back", !dug && com.xenowarriors.npc.rebuild.VillageRebuild.needsNow(rec, v, i), "dug " + dug + " at " + q.toShortString());
+                    return;
+                }
+            }
+            PackTests.check("rebuild: a block a player mines in the Mountain Village is still put back", false, "no block to try in " + v.size());
+        }), 400));
+        l.add(new Step("down_mountain_repair", () -> PackTests.server(p -> {
+            if (at[0] == null) return;
+            var v = (com.xenowarriors.npc.rebuild.RebuildData.Village) at[0];
+            var rec = (net.minecraft.server.level.ServerLevel) p.level();
+            var q = v.pos((int) at[1]);
+            boolean back = rec.getBlockState(q).getBlock() == v.state((int) at[1]).getBlock();
+            PackTests.check("rebuild: the Mountain Village's people hurry over and fix it", back || com.xenowarriors.npc.rebuild.VillageRebuild.workers(v) > 0,
+                    "back " + back + ", workers " + com.xenowarriors.npc.rebuild.VillageRebuild.workers(v) + " " + com.xenowarriors.npc.rebuild.VillageRebuild.debug(v));
+        }), 10));
     }
 
     /** A calmer Overworld (far fewer hostile mobs by day, a few fewer at night) and no Soulslike Universe mobs in the Recarnet. */

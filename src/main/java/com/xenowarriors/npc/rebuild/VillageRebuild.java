@@ -61,6 +61,9 @@ import java.util.*;
  * there is left alone. Chests and other containers come back empty, crops come back as fresh plantings. Nothing is
  * placed into an entity or within 3 blocks of a player. Gamerule xwVillageRebuild (on by default); never in the modes'
  * arenas or the Hekublade's realm, and never in Government facilities. Bounded work per tick, and never loads a chunk.
+ * The Mountain Village (Pine Cone City, in the Recarnet) is looked after more closely: whatever breaks there - even what
+ * a player mines out by hand - is put back, and the people around drop what they're doing, hurry over (from farther
+ * away, more of them, day or night) and fix it quickly.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID)
 public final class VillageRebuild {
@@ -108,6 +111,12 @@ public final class VillageRebuild {
     @SubscribeEvent
     public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent e) { REJECTED.clear(); SCANS.clear(); JOBS.clear(); DATA.clear(); AFTERMATH.clear(); }
 
+    /** The Mountain Village (Pine Cone City): everything gets put back there, players' digging too, and quickly. */
+    public static boolean mountain(ServerLevel l, RebuildData.Village v) { return com.xenowarriors.recarnet.Recarnet.inVillage(l, v.anchor); }
+
+    /** Mountain Village crews: up to this many at once, from this far around it. */
+    private static final int MOUNTAIN_WORKERS = 12, MOUNTAIN_GATHER = 48;
+
     public static RebuildData data(ServerLevel l) { return DATA.get(l.dimension()); }
 
     public static boolean enabled(ServerLevel l) {
@@ -144,7 +153,7 @@ public final class VillageRebuild {
         boolean any = false;
         for (RebuildData.Village v : vs) {
             int i = v.index(p);
-            if (i < 0) continue;
+            if (i < 0 || mountain(l, v)) continue;                         // (the Mountain Village puts back even what players dig)
             dig(v, i);
             BlockPos q = partner(v.state(i), p);                              // (a door's or bed's other half goes with it)
             int qi = q == null ? -1 : v.index(q);
@@ -222,8 +231,9 @@ public final class VillageRebuild {
     static boolean needs(ServerLevel l, RebuildData.Village v, int i) {
         BlockState want = v.state(i), cur = l.getBlockState(v.pos(i));
         if (v.dug.get(i)) {                                                     // a player dug it out: theirs - unless it's back
-            if (cur.is(want.getBlock())) { v.dug.clear(i); RebuildData d = DATA.get(l.dimension()); if (d != null) d.setDirty(); }
-            return false;
+            boolean back = cur.is(want.getBlock());
+            if (back || mountain(l, v)) { v.dug.clear(i); RebuildData d = DATA.get(l.dimension()); if (d != null) d.setDirty(); }
+            if (back || !mountain(l, v)) return false;
         }
         if (cur.is(want.getBlock())) return false;
         if (cur.isAir() || cur.is(BlockTags.FIRE)) return true;
@@ -280,7 +290,7 @@ public final class VillageRebuild {
                     if (!l.isLoaded(p)) continue;
                     if (needs(l, v, i)) v.pending.set(i); else v.pending.clear(i);
                 }
-                if (near && tick % ASSIGN_EVERY == v.id % ASSIGN_EVERY && !v.pending.isEmpty()) assign(l, v);
+                if (near && !v.pending.isEmpty() && (tick % ASSIGN_EVERY == v.id % ASSIGN_EVERY || mountain(l, v) && tick % 2 == 0)) assign(l, v);
             }
         }
         if (!JOBS.isEmpty()) {
@@ -349,8 +359,8 @@ public final class VillageRebuild {
     // ================================================================== workers
 
     /** Is this person / villager free to help, here and now? */
-    private static boolean canWork(Mob w, ServerLevel l) {
-        if (!w.isAlive() || w.isBaby() || w.isPassenger() || w.getTarget() != null || w.isNoAi() || !l.isDay()) return false;
+    private static boolean canWork(Mob w, ServerLevel l, RebuildData.Village v) {
+        if (!w.isAlive() || w.isBaby() || w.isPassenger() || w.getTarget() != null || w.isNoAi() || !l.isDay() && !mountain(l, v)) return false;
         if (w instanceof HumanNpcEntity h) { if (h.carriesSoul() || h.raider() || h.reaction() != 0) return false; }
         else if (w instanceof Villager v) {
             if (v.getType() != net.minecraft.world.entity.EntityType.VILLAGER || v.isSleeping() || v.isTrading() || v.getBrain().isActive(Activity.PANIC)) return false;
@@ -361,16 +371,18 @@ public final class VillageRebuild {
     private static void assign(ServerLevel l, RebuildData.Village v) {
         int working = 0;
         for (Job j : JOBS.values()) if (j.v == v) working++;
-        int want = Math.min(MAX_WORKERS, Math.max(2, v.pendingCount() / 8));
+        boolean mtn = mountain(l, v);
+        int want = mtn ? Math.min(MOUNTAIN_WORKERS, Math.max(4, v.pendingCount() / 3)) : Math.min(MAX_WORKERS, Math.max(2, v.pendingCount() / 8));
         if (working >= want) return;
-        AABB area = new AABB(v.box.minX() - 16, v.box.minY() - 8, v.box.minZ() - 16, v.box.maxX() + 17, v.box.maxY() + 9, v.box.maxZ() + 17);
+        int g = mtn ? MOUNTAIN_GATHER : 16;
+        AABB area = new AABB(v.box.minX() - g, v.box.minY() - 8, v.box.minZ() - g, v.box.maxX() + g + 1, v.box.maxY() + 9, v.box.maxZ() + g + 1);
         List<Mob> cands = new ArrayList<>(l.getEntitiesOfClass(Mob.class, area, m -> (m instanceof HumanNpcEntity || m instanceof Villager) && !JOBS.containsKey(m.getId())));
         long now = l.getGameTime();
         cands.sort(java.util.Comparator.comparingDouble(m -> m.distanceToSqr(v.anchor.getX(), v.anchor.getY(), v.anchor.getZ())));
         int busy = 0, none = 0, tried = 0;
         for (Mob w : cands) {
-            if (working >= want || tried >= 16) break;
-            if (!canWork(w, l)) { busy++; continue; }
+            if (working >= want || tried >= (mtn ? 32 : 16)) break;
+            if (!canWork(w, l, v)) { busy++; continue; }
             tried++;
             int i = pick(l, v, w, now);
             if (i < 0) { none++; continue; }                   // nothing open this one can get to
@@ -412,7 +424,7 @@ public final class VillageRebuild {
     private static int pick(ServerLevel l, RebuildData.Village v, Mob w, long now) {
         int best = -1, firstY = Integer.MIN_VALUE, scanned = 0;
         double bestScore = Double.MAX_VALUE;
-        double far = w instanceof Villager ? 40 * 40 : 96 * 96;                    // (townsfolk walk long ways in steps - see RebuildGoal)
+        double far = w instanceof Villager ? 40 * 40 : mountain(l, v) ? 160 * 160 : 96 * 96;                    // (townsfolk walk long ways in steps - see RebuildGoal)
         for (int i = v.pending.nextSetBit(0); i >= 0 && scanned < PICK_SCAN; i = v.pending.nextSetBit(i + 1), scanned++) {
             BlockPos p = v.pos(i);
             if (!l.isLoaded(p) || taken(v, i) || v.skipUntil.get(i) > now) continue;
@@ -442,7 +454,7 @@ public final class VillageRebuild {
         ServerLevel l = j.l;
         long now = l.getGameTime();
         if (j.w.isRemoved() || j.w.level() != l || !j.v.pending.get(j.idx) && !repick(j, now)) return false;
-        if (now - j.checked >= 20) { j.checked = now; if (!canWork(j.w, l) || !enabled(l)) { stopWalking(j.w); return false; } }
+        if (now - j.checked >= 20) { j.checked = now; if (!canWork(j.w, l, j.v) || !enabled(l)) { stopWalking(j.w); return false; } }
         if (!needs(l, j.v, j.idx)) { j.v.pending.clear(j.idx); if (!repick(j, now)) { stopWalking(j.w); return false; } }
         BlockPos p = j.v.pos(j.idx);
         Vec3 c = Vec3.atCenterOf(p);
@@ -450,14 +462,14 @@ public final class VillageRebuild {
         double reach = reach(now - j.since);
         j.w.getLookControl().setLookAt(c.x, c.y, c.z);
         if (j.w instanceof Villager v && now % 10 == 0) {                // (a villager's brain walks it; a townsperson's RebuildGoal walks them)
-            v.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(p, 0.6F, 2));
+            v.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(p, mountain(l, j.v) ? 0.9F : 0.6F, 2));
             v.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(p));
         }
         if (dist <= reach && now >= j.next) {
             Place r = place(l, j.v, j.idx, j.w);
             j.last = r == Place.WAIT ? "wait:" + why : r.name();
             if (r == Place.DONE) {
-                j.next = now + (20 + l.random.nextInt(20)) / Math.max(1, speed);
+                j.next = now + (mountain(l, j.v) ? 6 + l.random.nextInt(6) : 20 + l.random.nextInt(20)) / Math.max(1, speed);
                 if (!repick(j, now)) { stopWalking(j.w); return false; }
             } else if (r == Place.WAIT) {
                 j.v.skipUntil.put(j.idx, now + 30);
@@ -492,11 +504,21 @@ public final class VillageRebuild {
         return j == null || j.w != w || j.idx < 0 ? null : j.v.pos(j.idx);
     }
 
+    /** Hurrying (the Mountain Village): they run over instead of walking. */
+    public static boolean hurry(Mob w) {
+        Job j = JOBS.get(w.getId());
+        return j != null && mountain(j.l, j.v);
+    }
+
     public static boolean inReach(Mob w, BlockPos p) {
         Job j = JOBS.get(w.getId());
         double reach = j == null ? REACH : reach(j.l.getGameTime() - j.since);
         return w.getEyePosition().distanceTo(Vec3.atCenterOf(p)) <= reach - 0.6;
     }
+
+    /** (Tests) marked as a player's dig / needs putting back right now. */
+    public static boolean dugAt(RebuildData.Village v, int i) { return v.dug.get(i); }
+    public static boolean needsNow(ServerLevel l, RebuildData.Village v, int i) { return needs(l, v, i); }
 
     /** How many are rebuilding this village right now (tests). */
     public static int workers(RebuildData.Village v) {
