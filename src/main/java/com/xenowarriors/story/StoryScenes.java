@@ -58,7 +58,7 @@ public final class StoryScenes {
         return switch (place) {
             case "sp_hideout" -> "Sky Patrol Hideout"; case "aurora_street" -> "City of Aurora"; case "sr_hideout" -> "Sky Rebellion Hideout";
             case "royal_capital" -> "Royal Capital"; case "sky_island" -> "Sky Island"; case "farm" -> "Kitsune's Farm";
-            case "train_station" -> "Mountain Village Station"; case "school" -> "Elementalist School"; case "mountain_village" -> "Mountain Village";
+            case "train_station" -> "Mountain Village Station"; case "pharaoh_desert" -> "The Land of the Pharaohs"; case "school" -> "Elementalist School"; case "mountain_village" -> "Mountain Village";
             case "gov_facility" -> "Government Facility, Aurora"; case "battlefield" -> "The Highway of Broken Dreams";
             case "royal_palace" -> "The Royal Palace"; case "f2_ruins" -> "What's Left of F2"; case "palace_balcony" -> "The Palace Balcony";
             case "night_sky" -> "The Night Sky"; case "hekublade_inside" -> "Inside the Hekublade"; case "aurora_mall" -> "Aurora - the Mall"; case "underclass_city" -> "Underclass City";
@@ -256,6 +256,7 @@ public final class StoryScenes {
             case "school" -> { floor = Blocks.STONE_BRICKS.defaultBlockState(); floor2 = Blocks.MOSSY_STONE_BRICKS.defaultBlockState(); edge = Blocks.DEEPSLATE_BRICKS.defaultBlockState(); }
             case "train_station" -> { floor = Blocks.SMOOTH_STONE.defaultBlockState(); floor2 = Blocks.STONE.defaultBlockState(); edge = Blocks.STONE_BRICKS.defaultBlockState(); }
             case "battlefield" -> { floor = Blocks.COARSE_DIRT.defaultBlockState(); floor2 = Blocks.GRAVEL.defaultBlockState(); edge = Blocks.STONE.defaultBlockState(); }
+            case "pharaoh_desert" -> { floor = b(Blocks.SAND); floor2 = b(Blocks.SANDSTONE); edge = b(Blocks.SMOOTH_SANDSTONE); }
             default -> { floor = Blocks.GRASS_BLOCK.defaultBlockState(); floor2 = Blocks.GRASS_BLOCK.defaultBlockState(); edge = Blocks.DIRT.defaultBlockState(); }
         }
         boolean floating = place.equals("sky_island") || place.equals("royal_capital") || place.equals("royal_palace")
@@ -286,6 +287,7 @@ public final class StoryScenes {
             case "sky_island" -> island(l, c, rnd);
             case "farm" -> farm(l, c, rnd);
             case "train_station" -> station(l, c, rnd);
+            case "pharaoh_desert" -> desert(l, c, rnd);
             case "school" -> StoryPlaces2.school(l, c, rnd);
             case "mountain_village" -> village(l, c, rnd);
             case "battlefield" -> StoryPlaces2.highway(l, c, rnd);
@@ -586,6 +588,22 @@ public final class StoryScenes {
         fill(l, c, -2, 1, 12, 2, 1, 12, Blocks.AIR.defaultBlockState());
         tree(l, c, 16, 4, r); tree(l, c, -16, 6, r);
         set(l, c.offset(2, 1, -4), Blocks.HAY_BLOCK.defaultBlockState());
+    }
+
+    /** The Land of the Pharaohs: empty desert, a buried pyramid's tip, broken sandstone pillars, a dead bush or two. */
+    private static void desert(ServerLevel l, BlockPos c, RandomSource r) {
+        for (int y = 0; y < 7; y++) for (int x = -7 + y; x <= 7 - y; x++) for (int z = -26 + y; z <= -12 - y; z++)   // the pyramid's top, sticking out of the sand
+            set(l, c.offset(x, 1 + y, z), y == 6 ? Blocks.GOLD_BLOCK.defaultBlockState() : (x + z + y) % 5 == 0 ? Blocks.CHISELED_SANDSTONE.defaultBlockState() : Blocks.SANDSTONE.defaultBlockState());
+        int[][] pillars = {{-18, -2}, {-14, 10}, {16, -6}, {12, 12}, {20, 4}};
+        for (int[] p : pillars) {
+            int h = 2 + r.nextInt(4);
+            for (int y = 1; y <= h; y++) set(l, c.offset(p[0], y, p[1]), y == h ? Blocks.CHISELED_SANDSTONE.defaultBlockState() : Blocks.CUT_SANDSTONE.defaultBlockState());
+        }
+        for (int i = 0; i < 14; i++) {
+            int x = -24 + r.nextInt(48), z = -24 + r.nextInt(48);
+            if (inside(x, z, R - 3) && Math.abs(x) > 3) set(l, c.offset(x, 1, z), Blocks.DEAD_BUSH.defaultBlockState());
+        }
+        for (int i = 0; i < 10; i++) { int x = -20 + r.nextInt(40), z = -20 + r.nextInt(40); if (inside(x, z, R - 3)) set(l, c.offset(x, 1, z), Blocks.SAND.defaultBlockState()); }   // (dunes)
     }
 
     private static void station(ServerLevel l, BlockPos c, RandomSource r) {

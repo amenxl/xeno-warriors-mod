@@ -57,7 +57,8 @@ public final class FemaleBody {
 
     /** Girl NPCs (by look): townsfolk, the Sky Patrol's Lexy look, and the SR girls. */
     private static final Set<String> GIRL_NPCS = Set.of("woman", "girl", "minta", "sky_lexy", "sky_royal", "sr_ava", "sr_ava_demon",
-            "sr_persephone", "sr_persephone_demon", "sr_kyrie_ava", "sr_maddie", "maddie", "sainea", "koixea", "cynic", "cynic_evolved", "lovery", "moon_goddess", "hannah");
+            "sr_persephone", "sr_persephone_demon", "sr_kyrie_ava", "sr_maddie", "maddie", "sainea", "koixea", "cynic", "cynic_evolved", "lovery", "moon_goddess", "hannah",
+            "char_fox_girl", "news_girl", "ongaku", "peri", "natturo", "cindy", "maddie_guard");
     /** Set while a girl NPC is drawn. */
     public static boolean npcGirl;
 

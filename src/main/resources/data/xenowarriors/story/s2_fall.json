@@ -10,6 +10,46 @@
   ],
   "missions": [
     {
+      "id": "f0", "title": "Zane the Magical Mage", "karma": 26500, "lvl": 11,
+      "desc": "The month Mikiko asked Ultima for is up. Ultima comes to the farm for a data capsule - and finds Zane.",
+      "steps": [
+        {"type": "scene", "place": "farm", "npcs": ["fox_girl", "stevie", "garry"], "lines": [
+          {"s": "fox_girl", "t": "The greenhouse looks good, Steve and Garry!"},
+          {"s": "stevie", "t": "HEY! That's PURPLE Stevie and GREEN Garry!"},
+          {"s": "garry", "t": "Word! You call Zane 'Zane the Magical Mage' - full name!"},
+          {"s": "fox_girl", "t": "Speaking of which... where IS the magical mage? Back to work. I'll go find him."}
+        ]},
+        {"type": "scene", "place": "farm", "npcs": ["zane", "ultima", "fox_girl"], "cine": true, "lines": [
+          {"s": "ultima", "t": "The time Mikiko asked for is done. I'm here for a data capsule. I'm getting a signal - right here."},
+          {"s": "zane", "t": "There's no capsule here. Get lost!"},
+          {"s": "fox_girl", "t": "(Is that... the Government's weapon? Why hasn't Mikiko taken this guy down yet...)"},
+          {"s": "ultima", "t": "A scan. ...You're WEAK as hell. Karma or not, you're no threat to anyone."},
+          {"s": "zane", "t": "Magic ain't no joke. EARTH WALL! POCKET TORNADO!"},
+          {"s": "fox_girl", "t": "(Stay hidden. Watch.)", "group": "({names} - stay hidden. Watch.)"}
+        ]},
+        {"type": "survive", "place": "farm", "obj": "Zane's spells hold Ultima - help him keep the wall up", "seconds": 45, "allies": ["zane"], "waves": [
+          [{"e": "ultima", "n": 1, "boss": true, "name": "Ultima"}]
+        ]},
+        {"type": "scene", "place": "farm", "npcs": ["zane", "ultima", "fox_girl"], "lines": [
+          {"s": "ultima", "t": "(This is actually wind taking the air out of my lungs...) That was cute. I'm done playing."},
+          {"s": "narrator", "t": "An earthquake - from shaking his hand on the ground. The walls break. One hit."},
+          {"s": "zane", "t": "Zane... the magical mage... zzz"},
+          {"s": "ultima", "t": "He's out cold. How is he talking? ...Hostage. If I find Kitsune too, Mikiko will give me a REAL fight."},
+          {"s": "fox_girl", "t": "(I have to get the others hidden. Now.)"},
+          {"s": "you", "choice": [{"text": "Go with Fox Girl.", "set": "f0_go", "reply": [{"s": "fox_girl", "t": "Quiet and fast. Move!"}]}, {"text": "Try to follow Ultima.", "set": "f0_follow", "reply": [{"s": "fox_girl", "t": "Are you crazy? He floats people with anti-gravity. MOVE!"}]}]}
+        ]},
+        {"type": "run", "place": "run_farm", "seconds": 45, "obj": "Get Stevie and Garry out before Ultima finds you"},
+        {"type": "scene", "place": "mountain_village", "npcs": ["fox_girl", "stevie", "garry", "ultima", "npc:henery"], "lines": [
+          {"s": "fox_girl", "t": "HEY! We need to hide - the Government weapon is here!"},
+          {"s": "stevie", "t": "Damn! Made me almost... Yo - Master Komatsu! We can hide with him!"},
+          {"s": "fox_girl", "t": "Who?"},
+          {"s": "narrator", "t": "Behind them, Henery is out for a walk. Ultima grabs him without a word."},
+          {"s": "ultima", "t": "Might as well take you too."}
+        ]}
+      ],
+      "reward": {"money": 400, "bond": {"zane": 10, "fox_girl": 10}}
+    },
+    {
       "id": "f1",
       "title": "The Antivirus",
       "karma": 27000,

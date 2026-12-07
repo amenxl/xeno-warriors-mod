@@ -150,6 +150,58 @@
       }
     },
     {
+      "id": "d1x", "as": "kaitlyn", "title": "Build-a-Bear Demons", "karma": 30000, "lvl": 11,
+      "desc": "Four years after the facility blew up. Two demons who can only go out at night - and one who can hide what she is.",
+      "steps": [
+        {"type": "scene", "place": "aurora_street", "npcs": ["zack", "kaitlyn", "npc:recruiter"], "cine": true, "lines": [
+          {"s": "narrator", "t": "Years ago: a Government recruiter hands out cards. 'Five years of body training. Demons never get sick.'"},
+          {"s": "recruiter", "n": "3602", "t": "Sign here. Power - for both of you."},
+          {"s": "narrator", "t": "They signed."}
+        ]},
+        {"type": "scene", "place": "underclass_city", "npcs": ["zack", "kaitlyn"], "lines": [
+          {"s": "kaitlyn", "t": "Ugh, I'm SO tired of only going out at night! And the rent's way too high!"},
+          {"s": "zack", "t": "Hiding's safest. If we get caught, it's the Gov."},
+          {"s": "kaitlyn", "t": "...Zack. Did you see that? A demon girl - she just vanished."},
+          {"s": "zack", "t": "Nope. You're tired."}
+        ]},
+        {"type": "scene", "place": "aurora_street", "npcs": ["kaitlyn"], "lines": [
+          {"s": "narrator", "t": "Next day. Kate sneaks out with her hood up."},
+          {"s": "kaitlyn", "t": "I KNOW she was real. I'll find her and prove it. ...There!"}
+        ]},
+        {"type": "race", "place": "run_rooftops", "npcs": ["aioni"], "seconds": 6, "obj": "Tail the demon girl across Aurora - don't lose her!"},
+        {"type": "scene", "place": "aurora_street", "npcs": ["kaitlyn", "aioni"], "cine": true, "lines": [
+          {"s": "kaitlyn", "t": "Um. Excuse me. I'm lost. Where's the... salon?"},
+          {"s": "aioni", "t": "We're standing in front of it. How stupid are you?"},
+          {"s": "you", "choice": [{"text": "\"Did I say salon? The MALL.\"", "set": "d1x_mall", "reply": [{"s": "aioni", "t": "*sigh* Fine. I'm going to the guitar store anyway. Follow."}]}, {"text": "\"...Okay, I lied. I saw what you are.\"", "set": "d1x_truth", "reply": [{"s": "aioni", "t": "...Then you're coming with me. Alone."}]}]},
+          {"s": "narrator", "t": "A shortcut. An alley. Ai Oni pins her to the wall by the neck."},
+          {"s": "aioni", "t": "I sensed dark karma on you. A demon like ME? I was BORN one. You're a build-a-bear demon."},
+          {"s": "narrator", "t": "Her human look falls away - the demon from last night."},
+          {"s": "kaitlyn", "t": "Train me! Me and my friend - we can't even go out by day!"},
+          {"s": "aioni", "t": "No. Don't find me again."},
+          {"s": "kaitlyn", "t": "(...I'm scared of her. And I think I'm in love with her.)"}
+        ]},
+        {"type": "scene", "place": "underclass_city", "npcs": ["zack", "kaitlyn"], "lines": [
+          {"s": "zack", "t": "WHERE WERE YOU?! You could've been taken!"},
+          {"s": "kaitlyn", "t": "I found her! She wants a guitar she can't afford. We get it - she trains us."},
+          {"s": "zack", "t": "Can't we just... take it?"},
+          {"s": "kaitlyn", "t": "She's friends with the manager. No killing."},
+          {"s": "zack", "t": "...I was saving this for a date. Two thousand. Go."}
+        ]},
+        {"type": "fight", "place": "aurora_street", "obj": "Night patrol's out - get the guitar home without getting caught", "allies": ["zack"], "waves": [
+          [{"e": "gov", "n": 3}],
+          [{"e": "gov", "n": 2}, {"e": "gov_elite", "n": 1}]
+        ]},
+        {"type": "scene", "place": "aurora_street", "npcs": ["zack", "kaitlyn", "aioni"], "lines": [
+          {"s": "zack", "t": "Three HOURS. She's not coming."},
+          {"s": "aioni", "t": "*yawn* Sorry. Overslept. ...Is that - OH MY GOD you actually got it! I've wanted this for YEARS!"},
+          {"s": "aioni", "t": "*ahem* I'm a demon of my word. Tomorrow night. Rest up - the training might kill you. Hehehe."},
+          {"s": "zack", "t": "Tomorrow?! We waited -"},
+          {"s": "kaitlyn", "t": "Shut UP, she's way too strong to fight."}
+        ]}
+      ],
+      "reward": {"money": 450, "bond": {"kaitlyn": 10, "zack": 10, "aioni": 10}}
+    },
+    {
       "id": "d2", "as": "zack",
       "title": "Demon's Eye",
       "karma": 31000,

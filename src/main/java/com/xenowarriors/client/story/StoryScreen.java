@@ -109,13 +109,13 @@ public class StoryScreen extends Screen {
     private static String face(String path) {
         return switch (path) { case "rhalix" -> "rhalix"; case "mikiko" -> "mikiko"; case "sr" -> "senju"; case "gov" -> "kyle"; case "finale" -> "ultima";
             case "past" -> "yuri"; case "s2_xeno" -> "mikiko"; case "s2_sp" -> "max"; case "s2_fall" -> "ultima"; case "s2_royals" -> "kyrie";
-            case "s2_blade" -> "kaeru"; case "s2_demons" -> "zack"; case "s2_finale" -> "rhalix"; default -> "mikiko"; };
+            case "s2_blade" -> "kaeru"; case "s2_demons" -> "zack"; case "s2_finale" -> "rhalix"; case "s2_spr" -> "sam"; default -> "mikiko"; };
     }
 
     private static int pathColor(String path) {
         return switch (path) { case "rhalix" -> 0xA02CD2; case "mikiko" -> 0xE8801A; case "sr" -> 0xC03030; case "gov" -> 0x6A3AC8; case "finale" -> 0x1FE07A;
             case "past" -> 0x40B060; case "s2_xeno" -> 0xE8801A; case "s2_sp" -> 0x5AA0E0; case "s2_fall" -> 0x30C070; case "s2_royals" -> 0xD040A0;
-            case "s2_blade" -> 0xF0A040; case "s2_demons" -> 0x8040C0; case "s2_finale" -> 0xA02CD2; default -> 0xE8B030; };
+            case "s2_blade" -> 0xF0A040; case "s2_demons" -> 0x8040C0; case "s2_finale" -> 0xA02CD2; case "s2_spr" -> 0x4FA8F0; default -> 0xE8B030; };
     }
 
     /** The storyline's banner (textures/gui/story/<path>.png: the user's art of Rhalix / Mikiko, the characters' portraits and their groups' logos). */

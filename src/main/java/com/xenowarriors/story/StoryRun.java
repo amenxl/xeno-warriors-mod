@@ -987,13 +987,24 @@ public final class StoryRun {
             Map.entry("examiner", "Examiner 3062"), Map.entry("council", "Royal Council"), Map.entry("koixea", "Queen Koixea"), Map.entry("sainea", "Queen Sainea"),
             Map.entry("barry", "Barry"), Map.entry("seedling", "Seedling King"), Map.entry("tree_demon", "Tree Demon"), Map.entry("old_fox_king", "The Old Fox King"),
             Map.entry("maddie", "Maddie"), Map.entry("skylander_guy", "Skylander"), Map.entry("xylan", "Xylan the Warlord"),
-            Map.entry("dark_mikiko", "Corrupted Mikiko"), Map.entry("teacher", "Teacher"), Map.entry("lovery", "Queen Lovery"), Map.entry("moon_goddess", "The Moon Goddess"));
+            Map.entry("dark_mikiko", "Corrupted Mikiko"), Map.entry("teacher", "Teacher"), Map.entry("lovery", "Queen Lovery"), Map.entry("moon_goddess", "The Moon Goddess"),
+            // (Sky Patrol Recarnet and the extra Season 2 episodes)
+            Map.entry("news_girl", "News Girl"), Map.entry("sku", "Doctor Sku"), Map.entry("genezer", "Doctor Genezer"), Map.entry("lead_chef", "Lead Chef"),
+            Map.entry("ongaku", "Ongaku"), Map.entry("student1", "Student 1"), Map.entry("student2", "Student 2"), Map.entry("tatsu", "Tatsu"), Map.entry("peri", "Peri"),
+            Map.entry("natturo", "Natturo"), Map.entry("luma", "Luma"), Map.entry("kiara", "Kiara"), Map.entry("injuri", "Injuri"), Map.entry("notad", "Notad"),
+            Map.entry("cindy", "Cindy"), Map.entry("arling", "King Arling"), Map.entry("maddie_guard", "Maddie"), Map.entry("recruiter", "3602"),
+            Map.entry("village_girl", "Village Girl"), Map.entry("char_rhalix", "Rhalix"), Map.entry("char_fox_girl", "Fox Girl"));
     /** Their looks (one of NpcLooks's, or their own from the user's pictures - tools/xw/npcs/npcs.py and story_people.py). */
     static final Map<String, String> PEOPLE_LOOK = Map.ofEntries(Map.entry("hannah", "hannah"), Map.entry("mimicry", "mimicry"), Map.entry("minta", "minta"),
             Map.entry("gracie", "redhair"), Map.entry("euphoria", "girl"), Map.entry("examiner", "briefcase"), Map.entry("council", "briefcase"),
             Map.entry("koixea", "koixea"), Map.entry("sainea", "sainea"), Map.entry("barry", "barry"), Map.entry("seedling", "seedling"), Map.entry("tree_demon", "tree_demon"),
             Map.entry("old_fox_king", "old_fox_king"), Map.entry("maddie", "maddie"), Map.entry("skylander_guy", "messy"),
-            Map.entry("xylan", "xylan"), Map.entry("dark_mikiko", "dark_mikiko"), Map.entry("teacher", "teacher"), Map.entry("lovery", "lovery"), Map.entry("moon_goddess", "moon_goddess"));
+            Map.entry("xylan", "xylan"), Map.entry("dark_mikiko", "dark_mikiko"), Map.entry("teacher", "teacher"), Map.entry("lovery", "lovery"), Map.entry("moon_goddess", "moon_goddess"),
+            Map.entry("news_girl", "news_girl"), Map.entry("sku", "briefcase"), Map.entry("genezer", "messy"), Map.entry("lead_chef", "woman"),
+            Map.entry("ongaku", "ongaku"), Map.entry("student1", "student1"), Map.entry("student2", "student2"), Map.entry("tatsu", "tatsu"), Map.entry("peri", "peri"),
+            Map.entry("natturo", "natturo"), Map.entry("luma", "woman"), Map.entry("kiara", "redhair"), Map.entry("injuri", "woman"), Map.entry("notad", "capboy"),
+            Map.entry("cindy", "cindy"), Map.entry("arling", "arling"), Map.entry("maddie_guard", "maddie_guard"), Map.entry("recruiter", "recruiter"),
+            Map.entry("village_girl", "girl"), Map.entry("char_rhalix", "char_rhalix"), Map.entry("char_fox_girl", "char_fox_girl"));
 
     /** A story person's weapon, when they fight ("look:<key>" foes). */
     static final Map<String, java.util.function.Supplier<net.minecraft.world.item.Item>> PEOPLE_WEAPON = Map.of(

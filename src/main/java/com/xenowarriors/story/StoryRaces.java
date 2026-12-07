@@ -52,11 +52,12 @@ public final class StoryRaces {
             Map.entry("past", List.of("yuri", "technica", "kyle")), Map.entry("s2_blade", List.of("fox_girl", "kaeru", "mikiko")),
             Map.entry("s2_demons", List.of("zack", "kaitlyn", "aioni")), Map.entry("s2_fall", List.of("zane", "yuri", "rhalix", "mikiko")),
             Map.entry("s2_xeno", List.of("yuri", "rhalix", "mikiko")), Map.entry("s2_royals", List.of("ranrea", "athrea", "kyrie")),
-            Map.entry("s2_sp", List.of("sam", "max", "kyle")), Map.entry("s2_finale", List.of("yuri", "rhalix", "mikiko", "ultima")));
+            Map.entry("s2_sp", List.of("sam", "max", "kyle")), Map.entry("s2_finale", List.of("yuri", "rhalix", "mikiko", "ultima")),
+            Map.entry("s2_spr", List.of("sam", "max", "technica", "kyrie", "rhalix")));
     public static final Map<String, String> PATH_THEME = Map.ofEntries(
             Map.entry("mikiko", "farm"), Map.entry("rhalix", "rooftops"), Map.entry("sr", "sky"), Map.entry("gov", "facility"), Map.entry("past", "forest"),
             Map.entry("s2_blade", "farm"), Map.entry("s2_demons", "nether"), Map.entry("s2_fall", "facility"), Map.entry("s2_xeno", "facility"),
-            Map.entry("s2_royals", "palace"), Map.entry("s2_sp", "rooftops"), Map.entry("s2_finale", "sky"));
+            Map.entry("s2_royals", "palace"), Map.entry("s2_sp", "rooftops"), Map.entry("s2_finale", "sky"), Map.entry("s2_spr", "sky"));
 
     public static double speedOf(String ch) { return RACER_SPEED.getOrDefault(ch, 5.0); }
     /** Speed levels the first win against them gives: the faster they are, the more (1 to 5). */

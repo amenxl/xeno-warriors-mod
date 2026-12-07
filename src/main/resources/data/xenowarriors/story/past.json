@@ -563,6 +563,73 @@
       }
     },
     {
+      "id": "h5a", "as": "kaeru", "title": "The Land of the Pharaohs", "karma": 12500, "lvl": 9,
+      "desc": "Year 95. Fox Girl has looked for Mikiko for twenty years. In an empty desert, a girl comes up out of the sand.",
+      "steps": [
+        {"type": "scene", "place": "pharaoh_desert", "npcs": ["fox_girl", "kaeru"], "lines": [
+          {"s": "fox_girl", "t": "This world's way too big. Twenty years and no Mikiko..."},
+          {"s": "kaeru", "t": "Who are you, and what are you doing in the land of the Pharaohs?!"},
+          {"s": "fox_girl", "t": "I'm looking for Mikiko. ...There's nobody here. It's an empty desert."},
+          {"s": "kaeru", "t": "Someone called Kid sent me here to guard it, and - ..."},
+          {"s": "narrator", "t": "Kaeru passes out."}
+        ]},
+        {"type": "scene", "place": "farm", "npcs": ["fox_girl", "kaeru"], "lines": [
+          {"s": "kaeru", "t": "Where am I? ...You're really kind. How old are you? You look like you're in your -"},
+          {"s": "fox_girl", "t": "(If she says over 30 I break every bone in her body.)"},
+          {"s": "kaeru", "t": "Early 20s!"},
+          {"s": "fox_girl", "t": "(Joy.) Call me Kitsune around people. I'm from another world. ...Yes, that's a tail. SHH."},
+          {"s": "fox_girl", "t": "(Thirteen... and her soul is just like Mikiko's. Kid, what did you do?) Kid wanted me to take over your training."},
+          {"s": "kaeru", "t": "Then show me how strong you are! I haven't sparred in forever!"},
+          {"s": "narrator", "t": "Fox Girl throws Kaeru out through the back wall of her own store."}
+        ]},
+        {"type": "survive", "place": "farm", "obj": "Spar with Fox Girl - last as long as you can", "seconds": 40, "waves": [
+          [{"e": "look:char_fox_girl", "n": 1, "boss": true, "name": "Fox Girl"}]
+        ]},
+        {"type": "scene", "place": "farm", "npcs": ["fox_girl", "kaeru"], "lines": [
+          {"s": "fox_girl", "t": "Kitsune attack, tier one! ...Good, your bones didn't turn to dust. Now let me heal y-"},
+          {"s": "kaeru", "t": "CAT ATTACK!"},
+          {"s": "fox_girl", "t": "AWW, where did YOU come from?! Feisty little kitty! ...Kaeru? That was YOU?"},
+          {"s": "kaeru", "t": "My KA. Karma ability. I can change into anything. ...My bones are broken. Hospital, please."},
+          {"s": "fox_girl", "t": "Fox Heal! ...Kid's book. Done reading it. No name for this world in it... I'll call it Recarnet."},
+          {"s": "fox_girl", "t": "I'll be your master. And your first reward: my fox blood. You'll be half Fox Kin."},
+          {"s": "kaeru", "t": "Eww! ...Wait, really?!"},
+          {"s": "fox_girl", "t": "But first - I need farmland money. Go job hunting."}
+        ]},
+        {"type": "run", "place": "run_farm", "seconds": 50, "obj": "Job hunting: run every errand in town"}
+      ],
+      "reward": {"money": 300, "bond": {"fox_girl": 10, "kaeru": 10}}
+    },
+    {
+      "id": "h5b", "as": "kaeru", "title": "The Guardian of the Hekublade", "karma": 13000, "lvl": 9,
+      "desc": "Year 100 - the year Rhalix and Mikiko arrive. Kaeru is stronger than her upperclassman. Much stronger.",
+      "steps": [
+        {"type": "scene", "place": "farm", "npcs": ["fox_girl", "kaeru"], "lines": [
+          {"s": "kaeru", "t": "Master! Ten grand saved! ...Do you miss being a Fox Kin? I took your blood..."},
+          {"s": "fox_girl", "t": "It's nice to relax as a human. ...Wait. I sense him. Mikiko's karma. Here? In the Mountain Village?"},
+          {"s": "fox_girl", "t": "He's about as strong as you were... five years ago."},
+          {"s": "kaeru", "t": "When I was THIRTEEN?! Aww, I wanted a sparring buddy! I'd break him!"},
+          {"s": "fox_girl", "t": "He gets jealous. If he sees I replaced him - not good. Hide around the village."}
+        ]},
+        {"type": "race", "place": "run_farm", "npcs": ["fox_girl"], "seconds": 7, "obj": "Prove you've surpassed him - race your master"},
+        {"type": "scene", "place": "mountain_village", "npcs": ["fox_girl", "kaeru"], "lines": [
+          {"s": "kaeru", "t": "Master, he's been doing FARM WORK for days! Where's his training?!"},
+          {"s": "fox_girl", "t": "He needs to warm up. ...Could you become a guardian? Kaeru, Guardian of the Hekublade."},
+          {"s": "kaeru", "t": "Oh COME ON!"},
+          {"s": "fox_girl", "t": "Mikiko doesn't kill. Without the blade he can't fight. With you inside, no corrupted souls leak into his."},
+          {"s": "kaeru", "t": "You can MAKE a blade? You have to be a god to - ...Master, you're a GOD?!"},
+          {"s": "fox_girl", "t": "Dang it, I was saving that. ...Think of it as purgatory."},
+          {"s": "kaeru", "t": "WHAT?!"}
+        ]},
+        {"type": "scene", "place": "hekublade_inside", "npcs": ["kaeru"], "cine": true, "lines": [
+          {"s": "kaeru", "t": "Great. Now she tells him I'm inside the sword..."},
+          {"s": "kaeru", "t": "...Master? Any time now... NO! That dumb dumb is walking AWAY!"},
+          {"s": "kaeru", "t": "Why can't I see outside anymore? ...I should've known she'd mess this up."},
+          {"s": "narrator", "t": "Back at the farm, Fox Girl frowns. 'I feel like I'm forgetting something... oh well.'"}
+        ]}
+      ],
+      "reward": {"money": 300, "bond": {"fox_girl": 10, "kaeru": 15}}
+    },
+    {
       "id": "h6",
       "title": "God Loves Us",
       "karma": 13000,

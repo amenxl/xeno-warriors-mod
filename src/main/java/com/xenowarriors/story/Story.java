@@ -130,15 +130,22 @@ public final class Story {
      * Saves from before the timed-run missions were added (Dec 2026): a storyline you're part-way through keeps its place
      * - the missions after the new one moved up one, so the count of those you've done moves with them.
      */
-    static final int STORY_VER = 2;
+    static final int STORY_VER = 3;
     static final Map<String, Integer> INSERTED_AT = Map.of("mikiko", 3, "rhalix", 4, "gov", 3, "s2_blade", 2);
+    /** Version 3 (0.317): the extra Season 2 episodes - their new missions' places in their storylines. */
+    static final Map<String, int[]> INSERTED_V3 = Map.of("s2_fall", new int[]{0}, "s2_demons", new int[]{1}, "s2_royals", new int[]{2}, "past", new int[]{5, 6});
     private static void migrate(Player p) {
         CompoundTag r = root(p);
-        if (r.getInt("ver") >= STORY_VER) return;
+        int ver = r.getInt("ver");
+        if (ver >= STORY_VER) return;
         r.putInt("ver", STORY_VER);
         String cur = r.getString("cur");
-        Integer at = INSERTED_AT.get(cur);
-        if (at != null && r.getInt("mi") > at) r.putInt("mi", r.getInt("mi") + 1);
+        if (ver < 2) {
+            Integer at = INSERTED_AT.get(cur);
+            if (at != null && r.getInt("mi") > at) r.putInt("mi", r.getInt("mi") + 1);
+        }
+        int[] v3 = INSERTED_V3.get(cur);                                         // (a mission put in before where you are: you've passed it)
+        if (v3 != null) for (int at : v3) if (r.getInt("mi") > at) r.putInt("mi", r.getInt("mi") + 1);
     }
 
     /** Meets a character (they can come along as bots now); a Skylander's first meeting with someone can start at a higher bond. */
@@ -202,7 +209,7 @@ public final class Story {
     }
 
     /** Season 2's storylines, a group at a time (either order inside a group), then its finale. */
-    public static final String[][] S2_GROUPS = {{"s2_xeno", "s2_sp"}, {"s2_fall", "s2_royals"}, {"s2_blade", "s2_demons"}, {"s2_finale"}};
+    public static final String[][] S2_GROUPS = {{"s2_xeno", "s2_sp"}, {"s2_fall", "s2_royals"}, {"s2_blade", "s2_demons"}, {"s2_finale"}, {"s2_spr"}};   // (Sky Patrol Recarnet: after the finale)
 
     /** A Season 2 storyline (or the Season 1 flashbacks, which come from the Season 2 script)? */
     public static boolean s2Path(String id) { return id != null && (id.startsWith("s2_") || id.equals("past")); }

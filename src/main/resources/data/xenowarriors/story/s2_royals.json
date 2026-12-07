@@ -59,6 +59,48 @@
       "reward": {"money": 500, "bond": {"kyrie": 10, "zack": 10}}
     },
     {
+      "id": "q2x", "title": "The Angel of Death", "karma": 28500, "lvl": 11,
+      "desc": "Ten years ago Father sent Maddie to find Xylan the Warlord. Today something falls out of the sky over the Mountain Village.",
+      "steps": [
+        {"type": "scene", "place": "night_sky", "npcs": ["npc:maddie", "senju"], "lines": [
+          {"s": "maddie", "n": "Maddie", "t": "Ten YEARS looking for Xylan. I'll die of old age first."},
+          {"s": "senju", "t": "(Then) Your KA is powerful, Maddie. Bring me Xylan the Warlord. Your new title: Maddie, the Angel of Death."},
+          {"s": "maddie", "n": "Maddie", "t": "Ooh, nice! ...I miss home."}
+        ]},
+        {"type": "scene", "place": "mountain_village", "npcs": ["npc:xylan", "npc:village_girl"], "lines": [
+          {"s": "narrator", "t": "Something crashes into the Mountain Village. People scream."},
+          {"s": "xylan", "n": "Xylan the Warlord", "t": "WHERE IS AMENXL MIKIKO?! THAT FOOL TRICKED ME! What are these metal animals?!"},
+          {"s": "village_girl", "n": "Village Girl", "t": "Th-those are cars! I've never heard of Mikiko! Don't hurt me!"},
+          {"s": "xylan", "n": "Xylan the Warlord", "t": "Useless. Die."},
+          {"s": "you", "choice": [{"text": "Pull the girl out of the way.", "set": "q2x_save", "reply": [{"s": "narrator", "t": "You grab her arm - but someone lands first."}]}, {"text": "Stay hidden.", "set": "q2x_hide", "reply": [{"s": "narrator", "t": "Someone lands between them."}]}]}
+        ]},
+        {"type": "scene", "place": "mountain_village", "npcs": ["npc:maddie", "npc:xylan"], "cine": true, "lines": [
+          {"s": "maddie", "n": "Maddie", "t": "That's right, I'm an angel! I'm here to save you! ...By making you useful."},
+          {"s": "narrator", "t": "She takes the girl's soul, darkens it, and puts it back. The girl stands up - evil."},
+          {"s": "maddie", "n": "Maddie", "t": "C-souls! Reveal your presence!"}
+        ]},
+        {"type": "fight", "place": "mountain_village", "obj": "C-souls everywhere - keep the villagers safe", "waves": [
+          [{"e": "corrupted_soul", "n": 4}],
+          [{"e": "corrupted_soul", "n": 5}],
+          [{"e": "corrupted_soul", "n": 3}, {"e": "csoul_boss", "n": 1, "boss": true}]
+        ]},
+        {"type": "scene", "place": "mountain_village", "npcs": ["npc:maddie", "npc:xylan"], "cine": true, "lines": [
+          {"s": "narrator", "t": "Xylan cuts down the rest in one swing."},
+          {"s": "maddie", "t": "Dark Prism! ...He broke it. With FIRE."},
+          {"s": "xylan", "n": "Xylan the Warlord", "t": "My elements are earth and water. Fire was a test. Use your strongest move. I won't move."},
+          {"s": "maddie", "n": "Maddie", "t": "Life and death souls on earth, listen to my will... KA! Body and Soul Manipulation!"},
+          {"s": "xylan", "n": "Xylan the Warlord", "t": "(...Taking too long. Nap.)"},
+          {"s": "narrator", "t": "Xylan's soul lands in her hand. She sends the warlord into the ground - her puppet now."},
+          {"s": "maddie", "n": "Maddie", "t": "HAHA, what a fool! I can finally go home!"}
+        ]},
+        {"type": "scene", "place": "sr_hideout", "npcs": ["npc:maddie"], "lines": [
+          {"s": "maddie", "n": "Maddie", "t": "Uh? Somebody trashed the hideout... ugh. Now I have to find Father."},
+          {"s": "narrator", "t": "Later, Maddie finds Senju and tells him everything."}
+        ]}
+      ],
+      "reward": {"money": 350, "bond": {"senju": 5}}
+    },
+    {
       "id": "q3", "title": "Meanwhile, at the Keepers' Palace", "karma": 29000, "lvl": 11, "extra": true,
       "desc": "Duo's Keepers - Chase, Mimicry, the Seedling King, the Tree Demon and the old Fox King. And a visitor with a sleeping giant.",
       "steps": [

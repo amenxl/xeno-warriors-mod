@@ -1,0 +1,427 @@
+{
+  "path": "s2_spr",
+  "title": "Sky Patrol Recarnet",
+  "hub": "royal_capital",
+  "npcs": ["rhalix", "kyrie", "sam", "max", "technica"],
+  "missions": [
+    {
+      "id": "k1", "title": "The Royal Sickness", "karma": 37000, "lvl": 14,
+      "desc": "After the fight with Ultima, Rhalix is King. And he's very, very sick.",
+      "steps": [
+        {"type": "scene", "place": "aurora_street", "npcs": ["npc:news_girl"], "cine": true, "lines": [
+          {"s": "news_girl", "n": "News Girl", "t": "Breaking news! The Xeno Warriors have beaten the Government's ultimate weapon in Aurora!"},
+          {"s": "news_girl", "n": "News Girl", "t": "They say karma is real. The Government says it's fake news. Up in the sky, there's a new King of Section 1..."}
+        ]},
+        {"type": "scene", "place": "royal_palace", "npcs": ["rhalix", "kyrie", "sam", "max"], "lines": [
+          {"s": "kyrie", "t": "King Rhalix, you have a royal meeting at 4. ...Rhalix? Are you drunk?"},
+          {"s": "rhalix", "t": "Drunk who? Me no like drinking. Me just feels underweathers. KYRIEEE, PRETTY GIRL!"},
+          {"s": "kyrie", "t": "(Forehead to forehead...) He's BURNING up. MAX! SAM!"},
+          {"s": "sam", "t": "WHAT HAPPENED? WHOSE HEADS DO I HAVE TO BEAT?!"},
+          {"s": "rhalix", "t": "SAMMY! SINNY! ...KISHIIIIII!"},
+          {"s": "narrator", "t": "Gravity slams the whole room into the floor. Then Rhalix falls asleep."},
+          {"s": "kyrie", "t": "I'll get the sky doctor. Watch him.", "group": "I'll get the sky doctor. {names}, help them watch him."}
+        ]},
+        {"type": "scene", "place": "royal_palace", "npcs": ["kyrie", "sam", "max", "npc:sku"], "lines": [
+          {"s": "sku", "n": "Doctor Sku", "t": "Doctor Sku. Out, all of you - I work better alone. ...It's the Royal Sickness. Something he ate."},
+          {"s": "kyrie", "t": "Whoever did this goes to jail for life. WITHOUT. ANY. MILK."},
+          {"s": "sku", "n": "Doctor Sku", "t": "The cure needs Rabenda Oil. Only the black market on the commoner island has it. Two days, or he won't make it."},
+          {"s": "max", "t": "I know where it is. I go alone. Sam - find who poisoned him."},
+          {"s": "sam", "t": "Detective Sam's on the case!"},
+          {"s": "you", "choice": [{"text": "Go with Sintrie to the black market.", "set": "spr_bm", "reply": [{"s": "max", "t": "...Fine. Hood up. Don't touch anything."}]}, {"text": "Help Detective Sam find the poisoner.", "set": "spr_det", "reply": [{"s": "sam", "t": "Partner! Let's go beat some answers out of the kitchen!"}]}]}
+        ]},
+        {"type": "scene", "place": "underclass_city", "npcs": ["max", "npc:genezer"], "if": "spr_bm", "lines": [
+          {"s": "narrator", "t": "The commoner island. Sintrie knocks on the bricks - a pattern."},
+          {"s": "max", "t": "The one who knocks... is the one who strikes first.", "if": "spr_bm"},
+          {"s": "narrator", "t": "Behind the wall: a crowded market. A voodoo doctor with a staff."},
+          {"s": "genezer", "n": "Doctor Genezer", "t": "Rabenda Oil? Hehehe. That's no cure - it's poison. Fast poison. Somebody wants your King dead."},
+          {"s": "genezer", "n": "Doctor Genezer", "t": "I have the real cure. But the market doesn't like me leaving with it."}
+        ]},
+        {"type": "fight", "if": "spr_bm", "place": "underclass_city", "obj": "Get Genezer out of the black market", "allies": ["max"], "waves": [
+          [{"e": "gang", "n": 3}],
+          [{"e": "gang", "n": 3, "name": "Market Thug"}]
+        ]},
+        {"type": "run", "place": "run_rooftops", "seconds": 45, "obj": "Out of the market - get Genezer to the Capital", "if": "spr_bm"},
+        {"type": "scene", "place": "royal_palace", "npcs": ["sam", "npc:lead_chef"], "if": "spr_det", "lines": [
+          {"s": "narrator", "t": "The royal kitchen. The staff line up, shaking."},
+          {"s": "sam", "t": "Detective Sam. Who cooked the King's food? Speak up or I beat some heads!"},
+          {"s": "lead_chef", "n": "Lead Chef", "t": "N-nobody here! But... the doctor came in that night. He said he was checking the King's meal."},
+          {"s": "sam", "t": "The DOCTOR?! He's alone with the captain right now!"}
+        ]},
+        {"type": "race", "place": "run_palace", "npcs": ["sam"], "seconds": 5, "obj": "Back to Rhalix's room - fast!", "if": "spr_det"},
+        {"type": "scene", "place": "royal_palace", "npcs": ["kyrie", "sam", "max", "rhalix", "npc:sku", "npc:genezer"], "cine": true, "lines": [
+          {"s": "sku", "n": "Doctor Sku", "t": "Hahahaha! You found out. The King and his Kishi keep me up all night. I'm DONE."},
+          {"s": "narrator", "t": "Telekinesis grabs everyone in the room. Nobody can move."},
+          {"s": "kyrie", "t": "...No. You don't get to hurt him. KISHI!"}
+        ]},
+        {"type": "fight", "place": "royal_palace", "obj": "Take down Doctor Sku", "allies": ["kyrie", "sam", "max"], "waves": [
+          [{"e": "look:sku", "n": 1, "boss": true, "name": "Doctor Sku"}]
+        ]},
+        {"type": "scene", "place": "royal_palace", "npcs": ["rhalix", "kyrie", "sam", "max", "npc:genezer"], "lines": [
+          {"s": "genezer", "n": "Doctor Genezer", "t": "There. The cure. He'll wake up loopy, hehehe."},
+          {"s": "rhalix", "t": "Kyrie... When I'm better... marry me. ...I mean, the meeting. I'll be on time."},
+          {"s": "kyrie", "t": "...You're still sick. Go to sleep, my King."},
+          {"s": "max", "t": "Good work. Really.", "group": "Good work, {names}. Really."}
+        ]}
+      ],
+      "reward": {"money": 600, "bond": {"rhalix": 10, "kyrie": 10, "max": 5, "sam": 5}}
+    },
+    {
+      "id": "k2", "as": "sam", "title": "Sam's Recognition", "karma": 37500, "lvl": 14,
+      "desc": "Sam wants Rhalix to notice him. So he asks for a fight. With the King.",
+      "steps": [
+        {"type": "scene", "place": "royal_palace", "npcs": ["rhalix", "sam", "max", "npc:sainea", "npc:koixea"], "cine": true, "lines": [
+          {"s": "narrator", "t": "The throne room. Doctor Sku's trial is short. Rhalix's hand glows purple."},
+          {"s": "rhalix", "t": "Soul Snatch. ...Nobody poisons my Royal Capital."}
+        ]},
+        {"type": "scene", "place": "royal_capital", "npcs": ["rhalix", "sam"], "lines": [
+          {"s": "sam", "t": "Captain! Wait! Fight me. One on one. I'm the first one who learned karma - and you never even look at me!"},
+          {"s": "rhalix", "t": "...You want to be seen? Then make me look. Training grounds."},
+          {"s": "you", "choice": [{"text": "\"Go all out, Sam.\"", "set": "allout", "reply": [{"s": "sam", "t": "I always do!"}]}, {"text": "\"Watch his feet.\"", "set": "feet", "reply": [{"s": "sam", "t": "Feet. Got it. ...Wait, why feet?"}]}]}
+        ]},
+        {"type": "fight", "place": "royal_capital", "obj": "Spar with Rhalix - land a hit", "waves": [
+          [{"e": "look:char_rhalix", "n": 1, "boss": true, "name": "Rhalix"}]
+        ]},
+        {"type": "scene", "place": "royal_capital", "npcs": ["rhalix", "sam"], "lines": [
+          {"s": "rhalix", "t": "Not bad. But I can fly."},
+          {"s": "narrator", "t": "Rhalix takes off. Sam can barely keep up."}
+        ]},
+        {"type": "race", "place": "run_sky", "npcs": ["rhalix"], "seconds": 6, "obj": "Keep up with Rhalix!"},
+        {"type": "scene", "place": "royal_capital", "npcs": ["rhalix", "sam"], "cine": true, "lines": [
+          {"s": "narrator", "t": "Sam is suddenly IN FRONT of him - across the empty space, in a blink."},
+          {"s": "sam", "t": "TICKING... TIME... BOMB!"},
+          {"s": "narrator", "t": "The bat lands. Sam passes out mid-air. Rhalix catches him."},
+          {"s": "rhalix", "t": "Clear Space. A Skylander-only element. ...I see you, Sam. Beef stir fry's by the bed."},
+          {"s": "sam", "t": "BEEF STIR FRY!! ...Ow. I teleported into the wall."}
+        ]}
+      ],
+      "reward": {"money": 500, "bond": {"sam": 15, "rhalix": 5}}
+    },
+    {
+      "id": "k3", "as": "kyrie", "title": "Blind Date", "karma": 38000, "lvl": 14,
+      "desc": "Athrea and Ranrea set Kyrie up: a boxing lesson with the King - and they're listening in.",
+      "steps": [
+        {"type": "scene", "place": "kyrie_room", "npcs": ["kyrie", "athrea", "ranrea"], "lines": [
+          {"s": "athrea", "t": "Earpiece in. We'll tell you exactly what to say."},
+          {"s": "ranrea", "t": "Ada... just ask him to teach you to punch. Boys love that."}
+        ]},
+        {"type": "scene", "place": "royal_capital", "npcs": ["rhalix", "kyrie"], "lines": [
+          {"s": "rhalix", "t": "Boxing? Sure. One hand at the chin. One at your side. Feet diagonal."},
+          {"s": "narrator", "t": "He fixes her stance from behind. Her face goes red. A stick flies out of nowhere and trips him."},
+          {"s": "athrea", "t": "(In the earpiece) You're welcome!"},
+          {"s": "narrator", "t": "A soldier runs in. A Skylander's being attacked below - Sam and Max are nowhere."},
+          {"s": "you", "choice": [{"text": "\"Let me handle it.\"", "set": "handle", "reply": [{"s": "rhalix", "t": "...She's weak. Go. I'll be right behind you."}]}, {"text": "Grab Rhalix's hand.", "set": "hand", "reply": [{"s": "rhalix", "t": "...Okay. Together."}]}]}
+        ]},
+        {"type": "fight", "place": "sky_island", "obj": "Fight the Sky Hater with Rhalix's stance", "waves": [
+          [{"e": "sky_hater", "n": 1, "boss": true, "name": "Sky Hater Girl"}],
+          [{"e": "sky_hater", "n": 2}]
+        ]},
+        {"type": "scene", "place": "royal_capital", "npcs": ["rhalix", "kyrie", "athrea", "ranrea"], "cine": true, "lines": [
+          {"s": "rhalix", "t": "You copied my style perfectly. You're a natural."},
+          {"s": "narrator", "t": "Kyrie kisses him on the cheek - and flies off. Behind the wall, two sisters scream."}
+        ]}
+      ],
+      "reward": {"money": 450, "bond": {"kyrie": 15, "rhalix": 10}}
+    },
+    {
+      "id": "k4", "title": "The School Meeting", "karma": 38500, "lvl": 15,
+      "desc": "Rhalix and Sintrie teach a karma class at SkyHigh. Eight students. One with headphones.",
+      "steps": [
+        {"type": "scene", "place": "school", "npcs": ["rhalix", "max", "npc:ongaku", "npc:student1", "npc:student2"], "lines": [
+          {"s": "rhalix", "t": "Who can tell me what karma is?"},
+          {"s": "student1", "n": "Student 1", "t": "Energy anyone can get. Train it, and you get a KA and your element."},
+          {"s": "ongaku", "n": "Ongaku", "t": "...Why do some people never get a KA?"},
+          {"s": "rhalix", "t": "Good question. A KA changes something that's already there. An element makes something new. Not everyone gets a KA."},
+          {"s": "narrator", "t": "Sintrie cuts Rhalix's hand to show them. It's healed before the bandage."},
+          {"s": "you", "choice": [{"text": "\"Show them your elements, King.\"", "set": "show", "reply": [{"s": "narrator", "t": "A purple ball of gravity. Then a small moon - everyone feels stronger."}]}, {"text": "Watch the headphone girl.", "set": "watch", "reply": [{"s": "narrator", "t": "Nobody sits near her. She doesn't seem to mind. Or she's good at pretending."}]}]}
+        ]},
+        {"type": "scene", "place": "school", "npcs": ["npc:ongaku", "npc:student1", "npc:student2"], "lines": [
+          {"s": "student2", "n": "Student 2", "t": "The King has better things to do than talk to you, orphan."},
+          {"s": "student1", "n": "Student 1", "t": "Your family were the weakest Royal Knights. Stay in your place."},
+          {"s": "narrator", "t": "A karma punch to the stomach. A kick. Nobody helps."}
+        ]},
+        {"type": "scene", "place": "school", "npcs": ["rhalix", "npc:ongaku"], "lines": [
+          {"s": "rhalix", "t": "...Hold still. Karma Activation."},
+          {"s": "narrator", "t": "Ongaku passes out. Thirty minutes later she wakes up with her karma unlocked."},
+          {"s": "rhalix", "t": "Training grounds. Everyone. Shoot your element at me."}
+        ]},
+        {"type": "fight", "place": "school", "obj": "Element practice - break the targets", "waves": [
+          [{"e": "dummy", "n": 6}]
+        ]},
+        {"type": "scene", "place": "school", "npcs": ["rhalix", "max", "npc:ongaku", "npc:student1", "npc:student2"], "cine": true, "lines": [
+          {"s": "narrator", "t": "Ongaku falls, tired. Student 1 kicks her in the face. Earth. Fire. The others watch."},
+          {"s": "narrator", "t": "Rhalix's fist fills with karma. His eyes go red."},
+          {"s": "max", "t": "Captain - STOP. You'll kill them. ...Let us handle it.", "group": "Captain - STOP. You'll kill them. {names}, with me!"}
+        ]},
+        {"type": "fight", "place": "school", "obj": "Stop the bullies (don't let Rhalix do it)", "allies": ["max"], "waves": [
+          [{"e": "look:student1", "n": 1, "name": "Student 1 (Earth)"}, {"e": "look:student2", "n": 1, "name": "Student 2 (Fire)"}]
+        ]},
+        {"type": "scene", "place": "royal_palace", "npcs": ["rhalix", "npc:ongaku", "max"], "lines": [
+          {"s": "rhalix", "t": "Drink. A potion. ...Your family were Royal Knights. Mine was the army. Neither of us had anyone."},
+          {"s": "rhalix", "t": "So. Want a family? You'd be a princess. Probably a lot of paperwork."},
+          {"s": "ongaku", "n": "Ongaku", "t": "...Yes. Yes!"},
+          {"s": "max", "t": "(Smirks.) Paperwork's on your desk, Dad."}
+        ]}
+      ],
+      "reward": {"money": 500, "bond": {"rhalix": 10, "max": 10}}
+    },
+    {
+      "id": "k5", "title": "The Knight's Royal Training", "karma": 39000, "lvl": 15,
+      "desc": "A knight doesn't know how to be a King. The Queens are going to fix that.",
+      "steps": [
+        {"type": "scene", "place": "royal_palace", "npcs": ["rhalix", "kyrie", "npc:sainea", "npc:koixea"], "lines": [
+          {"s": "sainea", "n": "Queen Sainea", "t": "Back straight. Head up. You slouch like a soldier."},
+          {"s": "narrator", "t": "Books on his head. One hour. Kyrie holds the timer."},
+          {"s": "koixea", "n": "Queen Koixea", "t": "And clothes. A King doesn't fight in his knight's uniform."}
+        ]},
+        {"type": "fight", "place": "royal_capital", "obj": "Royal Knights' drill - show them their King can still fight", "allies": ["kyrie"], "waves": [
+          [{"e": "knight", "n": 3}],
+          [{"e": "knight", "n": 4}]
+        ]},
+        {"type": "scene", "place": "royal_palace", "npcs": ["rhalix", "kyrie", "sam", "npc:sainea", "npc:koixea"], "lines": [
+          {"s": "sam", "t": "TIMER! ...Oops. Sorry. Carry on."},
+          {"s": "narrator", "t": "The Crown Hall. Old crowns, centuries of them. Kyrie holds hers out."},
+          {"s": "kyrie", "t": "Take mine. Until yours is made."},
+          {"s": "rhalix", "t": "...A crown with a mask that drops down. To scare enemies. That's the one I'll order."}
+        ]},
+        {"type": "race", "place": "run_palace", "npcs": ["sam"], "seconds": 6, "obj": "Race Sam to the dining hall!"},
+        {"type": "scene", "place": "royal_capital", "npcs": ["rhalix", "sam", "max"], "lines": [
+          {"s": "max", "t": "The winner pays."},
+          {"s": "sam", "t": "Apple juice. ...The drinking age is SIXTEEN. Unfair."},
+          {"s": "rhalix", "t": "Pineapple and ham pizza for everyone. LET'S EAT!", "group": "Pineapple and ham pizza for everyone - {names} too. LET'S EAT!"}
+        ]}
+      ],
+      "reward": {"money": 450, "bond": {"rhalix": 5, "kyrie": 10, "sam": 5}}
+    },
+    {
+      "id": "k6", "title": "King Rhalix's Big Changes", "karma": 39500, "lvl": 15,
+      "desc": "Section 1 breaks away. The commoner island gets its chains back. And somebody's been selling water.",
+      "steps": [
+        {"type": "scene", "place": "royal_capital", "npcs": ["rhalix", "kyrie", "npc:sainea", "npc:koixea"], "lines": [
+          {"s": "koixea", "n": "Queen Koixea", "t": "That's the commoner island. Its chains were cut. It floats on its own - no water, no schools."},
+          {"s": "rhalix", "t": "Section 1 leaves Sections 2 and 3. Taxes from 90% to 5%. Reconnect the chains. Today."}
+        ]},
+        {"type": "scene", "place": "underclass_city", "npcs": ["rhalix", "kyrie", "max", "sam"], "lines": [
+          {"s": "narrator", "t": "Max rings the town bell. Everyone gathers. The crowd is silent."},
+          {"s": "rhalix", "t": "I'm your King. Nobody here starves anymore. Nobody gets dropped off this island."},
+          {"s": "narrator", "t": "Murmurs. Nobody believes him yet."}
+        ]},
+        {"type": "scene", "place": "underclass_city", "npcs": ["max", "sam", "npc:tatsu", "npc:peri"], "lines": [
+          {"s": "narrator", "t": "A scrap-metal hideout. Two Skylanders."},
+          {"s": "peri", "n": "Peri", "t": "SINTRIE?! It's been forever you look great is that a SUIT are you rich now?!"},
+          {"s": "narrator", "t": "Tatsu's sword at Sintrie's throat. Sintrie's knife at his."},
+          {"s": "tatsu", "n": "Tatsu", "t": "...You left us."},
+          {"s": "max", "t": "I came back. Put it down. ...Now tell me who's selling water on this island."},
+          {"s": "tatsu", "n": "Tatsu", "t": "Natturo. Her gang. Pay or you work for her. Can't pay - you disappear."},
+          {"s": "you", "choice": [{"text": "\"Show us the way.\"", "set": "way", "reply": [{"s": "peri", "n": "Peri", "t": "Edge of the island it's the only building there you can't miss it!"}]}, {"text": "\"Tea first.\"", "set": "tea", "reply": [{"s": "peri", "n": "Peri", "t": "TEA! Finally someone with manners!"}]}]}
+        ]},
+        {"type": "fight", "place": "underclass_city", "obj": "Natturo's hideout - get through her gang", "allies": ["sam", "max"], "waves": [
+          [{"e": "gang", "n": 3, "name": "Natturo's Thug"}],
+          [{"e": "gang", "n": 4, "name": "Natturo's Thug"}]
+        ]},
+        {"type": "scene", "place": "underclass_city", "npcs": ["rhalix", "npc:natturo"], "cine": true, "lines": [
+          {"s": "natturo", "n": "Natturo", "t": "The King himself? In my place? Hehe... boom."},
+          {"s": "narrator", "t": "A karma blast to his back. He doesn't even get a scratch."}
+        ]},
+        {"type": "fight", "place": "underclass_city", "obj": "Beat Natturo", "allies": ["rhalix", "sam", "max"], "waves": [
+          [{"e": "look:natturo", "n": 1, "boss": true, "name": "Natturo"}, {"e": "gang", "n": 2}]
+        ]},
+        {"type": "scene", "place": "underclass_city", "npcs": ["rhalix", "kyrie", "npc:tatsu", "npc:peri"], "lines": [
+          {"s": "narrator", "t": "The gang, tied up in the town center. Then the crowd starts chanting: King Rhalix!"},
+          {"s": "rhalix", "t": "Tatsu. Peri. Homes in the Capital - and spots in the Royal Knights. If you want them."},
+          {"s": "kyrie", "t": "(Giggles.) For a second there... you looked just like my dad."}
+        ]}
+      ],
+      "reward": {"money": 650, "bond": {"rhalix": 10, "max": 10, "sam": 5}}
+    },
+    {
+      "id": "k7", "title": "Technica's Arrival", "karma": 40000, "lvl": 15,
+      "desc": "Tech gets new wings. The pizza place doesn't survive. Sintrie has a question.",
+      "steps": [
+        {"type": "scene", "place": "lab_hallway", "npcs": ["technica", "max", "yuri", "ultima"], "lines": [
+          {"s": "yuri", "t": "Artificial wings. Attaching them hurts. A lot. No flying for five hours after."},
+          {"s": "ultima", "t": "I built half of them. Be grateful."},
+          {"s": "max", "t": "(Gets in his face.) If she's hurt, I'll -"},
+          {"s": "narrator", "t": "One hour of breathing slowly. Then Yuri and Ultima run out - there's a computer convention."}
+        ]},
+        {"type": "flight", "place": "fly_capital", "seconds": 95, "obj": "Fly with Tech to the Royal Capital - her first flight"},
+        {"type": "scene", "place": "royal_capital", "npcs": ["rhalix", "kyrie", "sam", "technica", "max", "npc:ongaku"], "lines": [
+          {"s": "kyrie", "t": "So THIS is the Tech. ...Nice wings."},
+          {"s": "narrator", "t": "SkyPizza. Tech orders mushroom. Rhalix looks disgusted. An argument. Kishi. Uzis."},
+          {"s": "narrator", "t": "Explosive rounds. The pizza place is gone. Rhalix carries the pizza guy out."},
+          {"s": "narrator", "t": "\"BANNED! ALL OF YOU! FOR LIFE!\""},
+          {"s": "rhalix", "t": "...Oh. My bad. Run. To the mall."}
+        ]},
+        {"type": "race", "place": "run_vr", "npcs": ["technica"], "seconds": 6, "obj": "Athrea Mall's arcade: beat Tech at Sky Kart!"},
+        {"type": "scene", "place": "royal_palace", "npcs": ["technica", "max", "rhalix"], "lines": [
+          {"s": "rhalix", "t": "Your Sky ID. You live here now."},
+          {"s": "narrator", "t": "Tech turns around. Sintrie's on one knee, holding an ancient Skylander bracelet."},
+          {"s": "max", "t": "A soul-link bracelet. Two kids and a small house. ...Marry me?"},
+          {"s": "technica", "t": "...YES! You idiot, yes!"},
+          {"s": "you", "choice": [{"text": "Cheer.", "set": "cheer", "reply": [{"s": "max", "t": "...Stop cheering. I'm crying."}]}, {"text": "Ask about the wings' warranty.", "set": "warranty", "reply": [{"s": "technica", "t": "No refunds!"}]}]}
+        ]}
+      ],
+      "reward": {"money": 550, "bond": {"technica": 15, "max": 10}}
+    },
+    {
+      "id": "k8", "as": "lexy", "title": "Lexy's Family Reunion", "karma": 40500, "lvl": 15,
+      "desc": "Lexy is still with the Sky Rebellion - training, by force. Then a letter: a family reunion.",
+      "steps": [
+        {"type": "scene", "place": "sr_hideout", "npcs": ["lexy", "logan", "senju"], "lines": [
+          {"s": "logan", "t": "Again. You're still slow."},
+          {"s": "senju", "t": "If she can't keep up in a week... dispose of her."}
+        ]},
+        {"type": "survive", "place": "sr_hideout", "obj": "Hold your own against Logan", "seconds": 45, "waves": [
+          [{"e": "sr:logan", "n": 1, "boss": true}]
+        ]},
+        {"type": "scene", "place": "sky_island", "npcs": ["lexy", "npc:injuri", "npc:notad"], "lines": [
+          {"s": "narrator", "t": "A middle-class sky island. A neat house. Lexy knocks."},
+          {"s": "notad", "n": "Notad", "t": "Sis! ...Mom made food."},
+          {"s": "injuri", "n": "Injuri", "t": "Still wearing that mask? Your brother will be a Royal Knight. Perfect genes. And you..."},
+          {"s": "narrator", "t": "Lexy's eyes go red. One punch - the table's in two pieces."},
+          {"s": "lexy", "t": "...I'm going."},
+          {"s": "notad", "n": "Notad", "t": "(Outside.) Sis. Look - the paper. There's a new King. Rhalix."}
+        ]},
+        {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "max", "kyrie", "technica"], "lines": [
+          {"s": "narrator", "t": "Meanwhile at the Sky Patrol: arm wrestling. Rhalix versus Sintrie."},
+          {"s": "technica", "t": "Loser does the dishes for a month!"},
+          {"s": "narrator", "t": "The dust clears. Rhalix wins. Kyrie gulps."}
+        ]}
+      ],
+      "reward": {"money": 500, "bond": {"lexy": 15}}
+    },
+    {
+      "id": "k9", "title": "SP Stealth Mission", "karma": 41000, "lvl": 16,
+      "desc": "Skylanders are being sold at an auction on the ground. The Sky Patrol goes in - as waiters.",
+      "steps": [
+        {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "kyrie", "sam", "max", "technica", "npc:ongaku"], "lines": [
+          {"s": "rhalix", "t": "A Cyber Auction. Every Friday at midnight. They sell Skylanders."},
+          {"s": "narrator", "t": "The door opens. Ongaku falls in - she was listening."},
+          {"s": "ongaku", "n": "Ongaku", "t": "I'm coming. I can see what people are about to do. ...It's called Angel Eye."},
+          {"s": "technica", "t": "Earpieces. And a wing-invisibility device. Three days of training first."},
+          {"s": "rhalix", "t": "Hands in.", "group": "Hands in. {names} too."}
+        ]},
+        {"type": "survive", "place": "royal_capital", "obj": "Day 2: hold off the Royal Knights", "seconds": 40, "allies": ["sam"], "waves": [
+          [{"e": "knight", "n": 4}],
+          [{"e": "knight", "n": 4}]
+        ]},
+        {"type": "scene", "place": "aurora_mall", "npcs": ["rhalix", "sam", "max", "npc:ongaku", "npc:luma"], "lines": [
+          {"s": "narrator", "t": "The ground levels. Masks on, trays in hand, in through the kitchen."},
+          {"s": "narrator", "t": "A rich girl leans against the wall. She slips Rhalix a paper."},
+          {"s": "luma", "n": "Luma", "t": "Bonsoir, waiter. You look... lost."},
+          {"s": "narrator", "t": "Backstage: cages. Starving Skylanders."},
+          {"s": "narrator", "t": "On stage - the next Skylander for sale. It's Henry."},
+          {"s": "you", "choice": [{"text": "Bid on Henry.", "set": "bid", "reply": [{"s": "narrator", "t": "Someone always bids higher. Henry is sold."}]}, {"text": "Wait for the lights to go out.", "set": "wait", "reply": [{"s": "rhalix", "t": "...Patience. After the auction."}]}]}
+        ]},
+        {"type": "fight", "place": "aurora_mall", "obj": "The cage room - four Sky Haters", "allies": ["sam", "max"], "waves": [
+          [{"e": "sky_hater", "n": 4, "name": "Auction Guard"}],
+          [{"e": "sky_hater", "n": 3}]
+        ]},
+        {"type": "run", "place": "run_rooftops", "seconds": 50, "obj": "Get the freed Skylanders out of the ground levels"},
+        {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "npc:ongaku"], "lines": [
+          {"s": "narrator", "t": "Rhalix unfolds the paper."},
+          {"s": "narrator", "t": "\"I know you are a Skylander. Meet me at your old hideout if you want any help.\""},
+          {"s": "ongaku", "n": "Ongaku", "t": "...We didn't save Henry."},
+          {"s": "rhalix", "t": "Not yet."}
+        ]}
+      ],
+      "reward": {"money": 650, "bond": {"sam": 10, "max": 10, "rhalix": 5}}
+    },
+    {
+      "id": "k10", "as": "kyrie", "title": "The Rescue Mission", "karma": 41500, "lvl": 16,
+      "desc": "Henry's been sold to the Servitude family. The boys go in angry - and don't come out.",
+      "steps": [
+        {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "kyrie", "technica", "sam", "max", "npc:ongaku"], "lines": [
+          {"s": "technica", "t": "Servitude mansion. Past the Mountain Village. They chain Skylanders' wings and make them work."},
+          {"s": "narrator", "t": "Rhalix's eyes glow red. Dark karma pours off him."},
+          {"s": "narrator", "t": "(Far away, at Kitsune's farm, Mikiko sneezes.)"}
+        ]},
+        {"type": "scene", "place": "village_city", "npcs": ["kyrie", "technica", "npc:ongaku"], "lines": [
+          {"s": "narrator", "t": "Hours later. The boys' karma is gone - Kyrie can't sense Rhalix anywhere."},
+          {"s": "kyrie", "t": "Sword. Crown. Let's go get our idiots."},
+          {"s": "technica", "t": "Visor's got his DNA. Small trace. SP Girls - go!"}
+        ]},
+        {"type": "fight", "place": "village_city", "obj": "The mansion grounds - get past the Servitude guards", "allies": ["technica"], "waves": [
+          [{"e": "gang", "n": 3, "name": "Servitude Guard"}],
+          [{"e": "gang", "n": 4, "name": "Servitude Guard"}]
+        ]},
+        {"type": "survive", "place": "village_city", "obj": "Hold the guards off while Tech's platform lifts the Skylanders out", "seconds": 40, "allies": ["technica"], "waves": [
+          [{"e": "gang", "n": 3, "name": "Servitude Guard"}],
+          [{"e": "gang", "n": 3, "name": "Servitude Guard"}]
+        ]},
+        {"type": "scene", "place": "village_city", "npcs": ["rhalix", "sam", "max", "npc:kiara", "npc:ongaku"], "cine": true, "lines": [
+          {"s": "kiara", "n": "Kiara", "t": "Hehe. Senpai's awake! You're my guests now. My Glorious King."},
+          {"s": "narrator", "t": "The door gets kicked in. Rhalix is tied up, weak. Ongaku's eyes go hard."},
+          {"s": "narrator", "t": "She swings her arms - and the wall itself turns into a whip."}
+        ]},
+        {"type": "fight", "place": "village_city", "obj": "Knock Kiara out (her touch drains karma)", "allies": ["technica"], "waves": [
+          [{"e": "look:kiara", "n": 1, "boss": true, "name": "Kiara"}]
+        ]},
+        {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "kyrie", "technica", "sam", "max", "npc:kiara", "npc:ongaku"], "lines": [
+          {"s": "narrator", "t": "As Kiara goes down, everyone's karma comes back. Fifty Skylanders are free."},
+          {"s": "kiara", "n": "Kiara", "t": "Karma Dampener. I touch you, it's gone. ...Can I join the army? I have the SP logo on my door."},
+          {"s": "rhalix", "t": "...Fine. Stay off my lap."},
+          {"s": "max", "t": "Milk. Everyone. Cheers."}
+        ]}
+      ],
+      "reward": {"money": 700, "bond": {"kyrie": 15, "technica": 10}}
+    },
+    {
+      "id": "k11", "title": "Mother's Day", "karma": 42000, "lvl": 16, "extra": true,
+      "desc": "Ongaku has a plan for Mother's Day. It involves boxes, Queens, and Kyrie.",
+      "steps": [
+        {"type": "scene", "place": "sky_island", "npcs": ["npc:ongaku", "technica", "max", "sam"], "lines": [
+          {"s": "ongaku", "n": "Ongaku", "t": "It's Mother's Day. And Papa... needs a girlfriend."},
+          {"s": "narrator", "t": "Vine shapes rise out of the ground and carry Tech's moving boxes. Then Sam appears out of nowhere. The box flies."},
+          {"s": "sam", "t": "...Sorry! Sorry!"}
+        ]},
+        {"type": "race", "place": "run_sky", "npcs": ["sam"], "seconds": 6, "obj": "Catch Sam - he owes Ongaku an apology"},
+        {"type": "scene", "place": "royal_palace", "npcs": ["kyrie", "athrea", "ranrea", "npc:sainea", "npc:koixea"], "lines": [
+          {"s": "sainea", "n": "Queen Sainea", "t": "Athrea. I was too hard on you. Happy Mother's Day... to me. Hmph."},
+          {"s": "koixea", "n": "Queen Koixea", "t": "Ranrea, mija. Te quiero. Even when you sleep all day."},
+          {"s": "kyrie", "t": "...My mom's with the SR. I don't even know if she's okay."}
+        ]},
+        {"type": "scene", "place": "palace_balcony", "npcs": ["rhalix", "kyrie", "npc:ongaku"], "cine": true, "lines": [
+          {"s": "rhalix", "t": "My mother died researching a planet. A demon killed my father. The army raised me."},
+          {"s": "rhalix", "t": "...We'll get your mother back. I promise."},
+          {"s": "narrator", "t": "Kyrie kisses him. Not on the cheek this time."},
+          {"s": "ongaku", "n": "Ongaku", "t": "MAMA! ...Can I call you Mama?"}
+        ]}
+      ],
+      "reward": {"money": 400, "bond": {"kyrie": 15, "rhalix": 15}}
+    },
+    {
+      "id": "k12", "as": "sam", "title": "Sam's Past", "karma": 42500, "lvl": 16,
+      "desc": "Year 90. Little Dylan Midori lives on the commoner island with his sister. Today the King visits.",
+      "steps": [
+        {"type": "scene", "place": "underclass_city", "npcs": ["sam", "npc:cindy"], "lines": [
+          {"s": "sam", "n": "Dylan", "t": "Big sis! Is the King really coming? Is he strong?!"},
+          {"s": "cindy", "n": "Cindy", "t": "Dylan, why do you always want to fight someone?"},
+          {"s": "sam", "n": "Dylan", "t": "I'm gonna be Dylan the Great Head Beater!"}
+        ]},
+        {"type": "scene", "place": "underclass_city", "npcs": ["sam", "npc:cindy", "npc:arling", "logan", "npc:maddie_guard", "npc:sainea", "npc:koixea", "npc:lovery"], "cine": true, "lines": [
+          {"s": "logan", "t": "Move, kid! You're in the King's path!"},
+          {"s": "arling", "n": "King Arling", "t": "Logan. What did I say about being rude to commoners."},
+          {"s": "maddie_guard", "n": "Maddie", "t": "Everyone! King Arling has an announcement!"},
+          {"s": "arling", "n": "King Arling", "t": "This island has more people than we can feed. Some of you must leave. Today."},
+          {"s": "lovery", "n": "Queen Lovery", "t": "(He hates this. It's the only way to keep them safe.)"},
+          {"s": "cindy", "n": "Cindy", "t": "Dylan. Hold my hand. No matter what."},
+          {"s": "arling", "n": "King Arling", "t": "First... Dylan Midori."},
+          {"s": "maddie_guard", "n": "Maddie", "t": "Leave it to me! ...LET GO! Enjoy the ground levels, little Dylan. Don't let the humans near your wings! Hahaha!"},
+          {"s": "cindy", "n": "Cindy", "t": "DYLAN!!!"}
+        ]},
+        {"type": "run", "place": "run_rooftops", "seconds": 50, "obj": "Five years old on the ground levels - run from the Sky Haters"},
+        {"type": "fight", "place": "underclass_city", "obj": "Dylan the Great Head Beater - beat some heads", "waves": [
+          [{"e": "sky_hater", "n": 2}],
+          [{"e": "sky_hater", "n": 3}]
+        ]},
+        {"type": "scene", "place": "underclass_city", "npcs": ["npc:tatsu", "npc:peri", "max"], "lines": [
+          {"s": "tatsu", "n": "Tatsu", "t": "Funds are low because of us, huh?"},
+          {"s": "max", "t": "Doesn't matter. ...I'm going for a walk."},
+          {"s": "max", "t": "(Those two guards. Something about killing the King. I need to hear the rest of it.)"},
+          {"s": "narrator", "t": "Ten years later, Dylan - Sam - is the Sky Patrol's Executive Officer. He never stopped beating heads."}
+        ]}
+      ],
+      "reward": {"money": 500, "bond": {"sam": 15, "max": 5}}
+    }
+  ]
+}
