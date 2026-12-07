@@ -372,8 +372,9 @@ final class PackDownTests {
             com.xenowarriors.story.StoryRun.quit(p, null);
         }), 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
-            boolean back = box[0] != null && p.level().getBlockState(box[0]).is(net.minecraft.world.level.block.Blocks.STONE_BRICKS);
-            PackTests.check("story foes: what they broke is put back after the mission", back, box[0] == null ? "" : p.level().getBlockState(box[0]).toString());
+            var tw = p.server.getLevel(com.xenowarriors.tower.Tower.LEVEL);           // (you're home by now: look in the story's world)
+            boolean back = box[0] != null && tw != null && tw.getBlockState(box[0]).is(net.minecraft.world.level.block.Blocks.STONE_BRICKS);
+            PackTests.check("story foes: what they broke is put back after the mission", back, box[0] == null || tw == null ? "" : tw.getBlockState(box[0]).toString());
         }), 5));
     }
 
@@ -388,8 +389,7 @@ final class PackDownTests {
             var g = com.xenowarriors.compat.TaczGuns.gun("tacz:m4a1", 0);
             com.xenowarriors.compat.TaczGuns.setAmmo(g, 0);
             try { Class.forName("com.tacz.guns.api.item.IGun").getMethod("setBulletInBarrel", net.minecraft.world.item.ItemStack.class, boolean.class).invoke(g.getItem(), g, false); } catch (Throwable ignored) {}
-            p.getInventory().selected = 0;
-            p.getInventory().setItem(0, g);
+            p.getInventory().setItem(p.getInventory().selected, g);                   // (the slot the client has selected)
             r0[0] = com.xenowarriors.client.AutoReload.started;
         }), 60));
         l.add(new Step(null, () -> {
