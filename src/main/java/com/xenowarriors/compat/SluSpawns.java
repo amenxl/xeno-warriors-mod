@@ -19,6 +19,9 @@ import net.minecraftforge.registries.ForgeRegistries;
  * gathering) only a tenth of that is kept, and just one near another.
  * Now (0.314): all its mobs, a quarter of the old share (1 in 200 in the Overworld, 1 in 350 elsewhere, 1 in 500 in the
  * Recarnet), and only one of them within 64 blocks.
+ * Now (0.316): none at all in the Recarnet (the user: "don't spawn in any of the mobs from the Souls-like mod in the
+ * Recarnet world") - natural, chunk-generation, spawner and structure spawns are all stopped there, and any already
+ * saved in it are removed when they load. Only spawn eggs and commands still put one there.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SluSpawns {
@@ -53,9 +56,23 @@ public final class SluSpawns {
         return dim == net.minecraft.world.level.Level.OVERWORLD ? KEEP : KEEP_OTHER;
     }
 
+    /** (Tests) Recarnet spawns of them stopped / saved ones removed. */
+    public static int recarnetCut, recarnetRemoved;
+
+    /** A spawn a player asked for (an egg, a command) - the only way one still gets into the Recarnet. */
+    public static boolean asked(MobSpawnType why) { return why == MobSpawnType.SPAWN_EGG || why == MobSpawnType.COMMAND; }
+
+    /** No slu mob gets into the Recarnet unless a player asked for it. */
+    public static boolean blockedInRecarnet(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim, net.minecraft.world.entity.EntityType<?> t, MobSpawnType why) {
+        return dim == com.xenowarriors.recarnet.Recarnet.LEVEL && slu(t) && !asked(why);
+    }
+
     @SubscribeEvent
     public static void onSpawn(MobSpawnEvent.FinalizeSpawn event) {
         MobSpawnType why = event.getSpawnType();
+        if (blockedInRecarnet(event.getEntity().level().dimension(), event.getEntity().getType(), why)) {
+            event.setSpawnCancelled(true); recarnetCut++; return;
+        }
         if (why != MobSpawnType.NATURAL && why != MobSpawnType.CHUNK_GENERATION) return;
         if (!slu(event.getEntity().getType())) return;
         var e = event.getEntity();
@@ -65,5 +82,12 @@ public final class SluSpawns {
         int near = dim == net.minecraft.world.level.Level.OVERWORLD && !dark ? NEAR : RECARNET_NEAR;
         if (event.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, e.getBoundingBox().inflate(64), m -> slu(m.getType())).size() >= near)
             event.setSpawnCancelled(true);
+    }
+
+    /** Ones already saved in the Recarnet (from before this change) are removed as they load. */
+    @SubscribeEvent
+    public static void onJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+        if (!event.loadedFromDisk() || event.getLevel().isClientSide() || event.getLevel().dimension() != com.xenowarriors.recarnet.Recarnet.LEVEL) return;
+        if (event.getEntity() instanceof net.minecraft.world.entity.Mob && slu(event.getEntity().getType())) { event.setCanceled(true); recarnetRemoved++; }
     }
 }

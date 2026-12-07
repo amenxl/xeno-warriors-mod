@@ -53,6 +53,28 @@ final class PackDownTests {
         fallSafety(mc, l);
         greatsword(mc, l);
         playAs(mc, l);
+        spawnThinning(mc, l);
+    }
+
+    /** A calmer Overworld (far fewer hostile mobs by day, a few fewer at night) and no Soulslike Universe mobs in the Recarnet. */
+    static void spawnThinning(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            boolean shares = com.xenowarriors.world.HostileSpawns.keep(true, true) <= 0.3F && com.xenowarriors.world.HostileSpawns.keep(true, false) < com.xenowarriors.world.HostileSpawns.keep(false, true)
+                    && com.xenowarriors.world.HostileSpawns.keep(false, true) < 1F && com.xenowarriors.world.HostileSpawns.keep(false, true) >= 0.6F
+                    && com.xenowarriors.world.HostileSpawns.cap(true, true) < com.xenowarriors.world.HostileSpawns.cap(false, true);
+            PackTests.check("spawns: hostile mobs cut a lot by day, a little at night", shares,
+                    "day " + com.xenowarriors.world.HostileSpawns.keep(true, true) + "/" + com.xenowarriors.world.HostileSpawns.keep(true, false) + " night " + com.xenowarriors.world.HostileSpawns.keep(false, true));
+            var slu = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValues().stream().filter(com.xenowarriors.compat.SluSpawns::slu).findFirst().orElse(null);
+            if (slu == null) { PackTests.check("spawns: Soulslike Universe mobs kept out of the Recarnet", true, "slu not installed"); return; }
+            var R = com.xenowarriors.recarnet.Recarnet.LEVEL;
+            boolean out = com.xenowarriors.compat.SluSpawns.blockedInRecarnet(R, slu, net.minecraft.world.entity.MobSpawnType.NATURAL)
+                    && com.xenowarriors.compat.SluSpawns.blockedInRecarnet(R, slu, net.minecraft.world.entity.MobSpawnType.SPAWNER)
+                    && com.xenowarriors.compat.SluSpawns.blockedInRecarnet(R, slu, net.minecraft.world.entity.MobSpawnType.STRUCTURE)
+                    && !com.xenowarriors.compat.SluSpawns.blockedInRecarnet(R, slu, net.minecraft.world.entity.MobSpawnType.SPAWN_EGG)
+                    && !com.xenowarriors.compat.SluSpawns.blockedInRecarnet(net.minecraft.world.level.Level.OVERWORLD, slu, net.minecraft.world.entity.MobSpawnType.NATURAL)
+                    && !com.xenowarriors.compat.SluSpawns.blockedInRecarnet(R, net.minecraft.world.entity.EntityType.ZOMBIE, net.minecraft.world.entity.MobSpawnType.NATURAL);
+            PackTests.check("spawns: Soulslike Universe mobs kept out of the Recarnet", out, String.valueOf(net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(slu)));
+        })));
     }
 
     /** Some missions are played as their protagonist: the host becomes them for it, and is themselves again after. */
