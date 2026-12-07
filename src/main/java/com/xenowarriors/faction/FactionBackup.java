@@ -45,6 +45,8 @@ public final class FactionBackup {
     private static final UUID HP = UUID.fromString("5b1c7e20-9f4a-4c3e-b8d1-6a2f0e9c4d71"), DMG = UUID.fromString("5b1c7e20-9f4a-4c3e-b8d1-6a2f0e9c4d72");
     /** (Tests) backups called, people sent, sent home. */
     public static int called, sent, gone;
+    /** (Tests) times one went for whatever was hitting you, and for a hostile mob nearby. */
+    public static int defended, huntedHostile;
     /** (Tests) times one of them took on what you were fighting. */
     public static int joinedYours;
 
@@ -213,6 +215,12 @@ public final class FactionBackup {
             if (o == null || o.level() != m.level()) return;
             LivingEntity t = m.getTarget();
             if (t != null && (!t.isAlive() || com.xenowarriors.combat.Allies.isAlly(o, t) || ownerOf(t) != null && ownerOf(t).equals(o.getUUID()))) { m.setTarget(null); t = null; }
+            // whoever's hitting you right now comes first - they drop what they're doing for it
+            LivingEntity now = o.getLastHurtByMob();
+            if (now != null && now != t && now.isAlive() && o.tickCount - o.getLastHurtByMobTimestamp() < 40 && now.distanceToSqr(m) < 32 * 32
+                    && !com.xenowarriors.combat.Allies.isAlly(o, now) && ownerOf(now) == null && !(now instanceof net.minecraft.world.entity.player.Player)) {
+                m.setTarget(now); defended++; return;
+            }
             if (t != null) return;
             LivingEntity pick = null;
             LivingEntity hit = o.getLastHurtMob();
@@ -226,6 +234,15 @@ public final class FactionBackup {
                     double d = x.distanceToSqr(m);
                     if (d < best) { best = d; pick = x; }
                 }
+            }
+            if (pick == null) {                                                     // and any hostile mob about (near them, or near you)
+                double best = 24 * 24;
+                for (Mob x : m.level().getEntitiesOfClass(Mob.class, m.getBoundingBox().inflate(24), x -> x.isAlive() && x instanceof net.minecraft.world.entity.monster.Enemy
+                        && ownerOf(x) == null && !com.xenowarriors.combat.Allies.isAlly(o, x) && !(x instanceof com.xenowarriors.bot.PartyBotEntity))) {
+                    double d = Math.min(x.distanceToSqr(m), x.distanceToSqr(o));
+                    if (d < best) { best = d; pick = x; }
+                }
+                if (pick != null) huntedHostile++;
             }
             if (pick != null) { if (pick == hit) joinedYours++; m.setTarget(pick); }
         }
