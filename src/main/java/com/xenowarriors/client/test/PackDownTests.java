@@ -57,6 +57,49 @@ final class PackDownTests {
         mountainRepair(mc, l);
         newWeapons(mc, l);
         sideAs(mc, l);
+        skyPatrolRecarnet(mc, l);
+    }
+
+    /** Sky Patrol Recarnet (after the finale) and the extra Season 2 episodes: loaded, people's looks, a race step, a look foe, the desert. */
+    static void skyPatrolRecarnet(Minecraft mc, List<Step> l) {
+        int[] r0 = {0};
+        l.add(new Step(null, () -> {
+            StringBuilder miss = new StringBuilder();
+            for (String k : new String[]{"news_girl", "ongaku", "student1", "student2", "tatsu", "peri", "natturo", "cindy", "arling", "maddie_guard", "recruiter", "char_rhalix", "char_fox_girl"}) {
+                if (com.xenowarriors.client.npc.NpcRenderer.model(k) == null) miss.append(k).append(":model ");
+                for (String t : new String[]{"textures/entity/npc/" + k + ".png", "textures/entity/npc/" + k + "_details.png", "textures/entity/npc/" + k + "_face.png"})
+                    if (mc.getResourceManager().getResource(com.xenowarriors.XenoWarriors.id(t)).isEmpty()) miss.append(t).append(' ');
+                if (!k.startsWith("char_") && mc.getResourceManager().getResource(com.xenowarriors.XenoWarriors.id("textures/gui/story/portrait_" + k + ".png")).isEmpty()) miss.append(k).append(":portrait ");
+            }
+            PackTests.check("story people (Sky Patrol Recarnet): their own looks and portraits", miss.length() == 0, miss.toString());
+            PackTests.server(p -> {
+                var spr = com.xenowarriors.story.StoryDefs.path("s2_spr");
+                boolean extra = com.xenowarriors.story.StoryDefs.path("s2_fall").indexOf("f0") == 0 && com.xenowarriors.story.StoryDefs.path("s2_demons").indexOf("d1x") == 1
+                        && com.xenowarriors.story.StoryDefs.path("s2_royals").indexOf("q2x") == 2 && com.xenowarriors.story.StoryDefs.path("past").indexOf("h5a") == 5 && com.xenowarriors.story.StoryDefs.path("past").indexOf("h5b") == 6;
+                PackTests.check("story: Sky Patrol Recarnet (12 missions) and the extra Season 2 episodes are in", spr != null && spr.missions().size() == 12 && extra, spr == null ? "no s2_spr" : "" + spr.missions().size());
+                com.xenowarriors.story.StoryRun.testStep(p, "s2_spr", "k1", 1);
+            });
+        }, 40));
+        l.add(new Step("down_spr_scene", () -> PackTests.server(p -> {
+            PackTests.check("story: Sky Patrol Recarnet's first mission plays", com.xenowarriors.story.StoryRun.inRun(p), "");
+            r0[0] = com.xenowarriors.story.StoryRaces.storyRaces;
+            com.xenowarriors.story.StoryRun.testStep(p, "s2_spr", "k2", 4);                  // (Keep up with Rhalix: a race step)
+        }), 80));
+        l.add(new Step("down_spr_race", () -> PackTests.server(p -> {
+            PackTests.check("story: a race step races you against someone on a course", com.xenowarriors.story.StoryRaces.storyRaces > r0[0] && com.xenowarriors.story.StoryRaces.busy(p), "races " + (com.xenowarriors.story.StoryRaces.storyRaces - r0[0]));
+            com.xenowarriors.story.StoryRun.testStep(p, "s2_spr", "k6", 5);                  // (Natturo: a person with her own look as the foe)
+        }), 100));
+        l.add(new Step("down_spr_natturo", () -> PackTests.server(p -> {
+            var foes = com.xenowarriors.story.StoryRun.testFoes(p);
+            boolean nat = foes.stream().anyMatch(m -> m instanceof com.xenowarriors.npc.HumanNpcEntity h && "natturo".equals(h.look()));
+            PackTests.check("story: Natturo fights with her own look (a look: foe)", nat, "foes " + foes.size());
+            com.xenowarriors.story.StoryRun.testStep(p, "past", "h5a", 0);                  // (the Land of the Pharaohs)
+        }), 80));
+        l.add(new Step("down_spr_desert", () -> PackTests.server(p -> {
+            boolean sand = p.level().getBlockState(p.blockPosition().below()).is(net.minecraft.world.level.block.Blocks.SAND) || p.level().getBlockState(p.blockPosition().below()).is(net.minecraft.world.level.block.Blocks.SANDSTONE);
+            PackTests.check("story: Fox Girl finds Kaeru in a desert", sand && com.xenowarriors.story.StoryRun.inRun(p), "under " + p.level().getBlockState(p.blockPosition().below()));
+            com.xenowarriors.story.StoryRun.quit(p, null);
+        }), 60));
     }
 
     /** A side mission played as its character: you're switched to them (no switching away), and back after. */

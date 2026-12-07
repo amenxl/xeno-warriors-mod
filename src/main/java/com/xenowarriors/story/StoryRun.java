@@ -1103,6 +1103,7 @@ public final class StoryRun {
                 h.setYRot(0F); h.setYHeadRot(0F); h.yBodyRot = 0F;
                 h.setNoAi(true); h.setInvulnerable(true); h.setPersistenceRequired();
                 h.addTag(NPC_TAG);
+                if (key.equals("news_girl")) h.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.MICROPHONE.get()));   // (her mic)
                 if (key.equals("teacher")) h.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK));   // (his book)
                 if (key.equals("sainea")) h.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.SAINEA_PARASOL.get()));   // (her parasol: her weapon, in her hand)
                 h.getPersistentData().putString("xw_story_char", c);
