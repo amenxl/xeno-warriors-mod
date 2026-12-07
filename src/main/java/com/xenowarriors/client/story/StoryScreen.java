@@ -128,8 +128,77 @@ public class StoryScreen extends Screen {
         return com.xenowarriors.XenoWarriors.id("textures/gui/hud/portrait_" + who + "_normal.png");
     }
 
+    // ---- who can play the next mission: their faces under it; click one to play them for it
+
+    private record Chip(String id, int x, int y, boolean ok, boolean on) {}
+    private final List<Chip> chips = new ArrayList<>();
+    private Component whoTip;
+    private static final int CHIP = 16, CHIP_GAP = 3;
+
+    private static String whoLabel(CompoundTag who) {
+        return switch (who.getString("mode")) { case "solo" -> "Only: "; case "as" -> "Played as: "; default -> "Who can play it: "; };
+    }
+
+    private int whoCount(CompoundTag who) { return who.getList("list", Tag.TAG_COMPOUND).size() + (who.getBoolean("you") ? 1 : 0); }
+
+    private int whoHeight(CompoundTag who, int room) {
+        if (who.isEmpty()) return 0;
+        int per = Math.max(1, (room - font.width(whoLabel(who))) / (CHIP + CHIP_GAP));
+        return ((whoCount(who) + per - 1) / per) * (CHIP + CHIP_GAP) + 4;
+    }
+
+    /** The row of faces: gold frame = playing them now, dimmed = can't pick them yet (the tooltip says why). Returns the y under it. */
+    private int whoRow(GuiGraphics g, CompoundTag who, int x, int y, int room, int mx, int my) {
+        chips.clear();
+        if (who.isEmpty()) return y;
+        String label = whoLabel(who);
+        g.drawString(font, label, x, y + 4, 0xFFB8C0D0, false);
+        int x0 = x + font.width(label), cx = x0, cy = y, lineEnd = x + room;
+        List<CompoundTag> list = new ArrayList<>();
+        for (Tag t : who.getList("list", Tag.TAG_COMPOUND)) list.add((CompoundTag) t);
+        if (who.getBoolean("you")) { CompoundTag u = new CompoundTag(); u.putString("id", "you"); u.putBoolean("on", who.getBoolean("onYou")); u.putString("why", ""); list.add(u); }
+        boolean as = "as".equals(who.getString("mode"));
+        Component tip = null;
+        for (CompoundTag c : list) {
+            if (cx + CHIP > lineEnd && cx > x0) { cx = x0; cy += CHIP + CHIP_GAP; }
+            String id = c.getString("id");
+            boolean on = c.getBoolean("on"), ok = c.getString("why").isEmpty();
+            g.fill(cx - 1, cy - 1, cx + CHIP + 1, cy + CHIP + 1, on ? 0xFFFFD24A : ok ? 0xFF4A5068 : 0xFF2A2A34);
+            if (id.equals("you")) {
+                if (minecraft.player != null) net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, minecraft.player.getSkinTextureLocation(), cx, cy, CHIP);
+            } else g.blit(portrait(id), cx, cy, CHIP, CHIP, 0, 0, 128, 128, 128, 128);
+            if (!ok && !on) g.fill(cx, cy, cx + CHIP, cy + CHIP, 0xA0101018);
+            boolean hov = mx >= cx - 1 && mx < cx + CHIP + 1 && my >= cy - 1 && my < cy + CHIP + 1;
+            if (hov && ok && !on && !as) g.fill(cx, cy, cx + CHIP, cy + CHIP, 0x40FFFFFF);
+            if (hov) {
+                String name = id.equals("you") ? "Your own characters" : CharacterType.byId(id).getDisplayName().getString();
+                String line = on ? "Playing them now" : as ? "This part of the story is theirs - you're switched to them when it starts"
+                        : id.equals("you") ? "Click to pick one of yours" : ok ? "Click to play them for this mission" : c.getString("why");
+                tip = Component.literal(name + "\n").withStyle(net.minecraft.ChatFormatting.YELLOW).append(Component.literal(line).withStyle(ok || on ? net.minecraft.ChatFormatting.GRAY : net.minecraft.ChatFormatting.RED));
+            }
+            chips.add(new Chip(id, cx, cy, ok && !as, on));
+            cx += CHIP + CHIP_GAP;
+        }
+        whoTip = tip;                                                            // (drawn last, over the buttons)
+        return cy + CHIP + CHIP_GAP + 4;
+    }
+
+    /** (Tests) the faces shown for the next mission. */
+    public List<String> whoForTest() { List<String> l = new ArrayList<>(); for (Chip c : chips) l.add(c.id()); return l; }
+
+    /** (Tests) clicks a face. */
+    public void pickForTest(String id) { for (Chip c : chips) if (c.id().equals(id)) pickChip(c); }
+
+    private void pickChip(Chip c) {
+        if (c.on() || !c.ok()) return;
+        minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1F));
+        if (c.id().equals("you")) { minecraft.setScreen(new com.xenowarriors.client.you.YouSlotsScreen()); return; }
+        StoryClient.act(StoryActionPacket.PLAY_AS, c.id(), 0);
+    }
+
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        for (Chip c : chips) if (mx >= c.x() - 1 && mx < c.x() + CHIP + 1 && my >= c.y() - 1 && my < c.y() + CHIP + 1) { pickChip(c); return true; }
         int y = LIST_Y;
         for (CompoundTag p : paths()) {
             if (mx >= LIST_X && mx < LIST_X + CARD_W && my >= y && my < y + cardH()) {
@@ -198,6 +267,8 @@ public class StoryScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        chips.clear();
+        whoTip = null;
         // a solid backdrop (the world and the HUD used to show through, under the mission list), a header bar
         g.fillGradient(0, 0, width, height, 0xF4141420, 0xF80A0A12);
         g.fillGradient(0, 0, width, 28, 0xFF1C1C2A, 0xFF121220);
@@ -247,7 +318,8 @@ public class StoryScreen extends Screen {
             // everything has to stay above the buttons (and the objective lines over them)
             int limit = height - 36 - (st.contains("obj") ? 14 : 0) - (st.contains("sideObj") ? 12 : 0);
             int descN = status == 2 && cur < ms.size() ? font.split(Component.literal(ms.getCompound(cur).getString("desc")), width - x - 16).size() : 0;
-            int need = 24 + ms.size() * 11 + (status == 2 ? descN * 10 + 12 : 0);
+            int whoH = status == 2 ? whoHeight(st.getCompound("who"), width - x - 28) : 0;   // (who can play the next mission)
+            int need = 24 + ms.size() * 11 + (status == 2 ? descN * 10 + 12 + whoH : 0);
             y = bannerAt(g, sel, x, y, p.getString("title"), stt, pathColor(sel), limit - y - need) + 6;
             int nDone = 0; for (int i = 0; i < ms.size(); i++) if (ms.getCompound(i).getBoolean("done")) nDone++;
             int bw = Math.min(width - x - 12, 340);                                       // progress
@@ -256,7 +328,7 @@ public class StoryScreen extends Screen {
             g.drawString(font, nDone + "/" + ms.size() + " missions", x + bw - font.width(nDone + "/" + ms.size() + " missions"), y + 7, 0xFF9098A8, false);
             y += 18;
             // still too many to show? start a little before the current one, and say how many are hidden
-            int rows = Math.max(1, (limit - y - (status == 2 ? descN * 10 + 12 : 0)) / 11);
+            int rows = Math.max(1, (limit - y - (status == 2 ? descN * 10 + 12 + whoH : 0)) / 11);
             int first = ms.size() <= rows ? 0 : Math.max(0, Math.min(status == 2 ? cur - 1 : 0, ms.size() - rows + 1));
             if (first > 0) { g.drawString(font, "  ... " + first + " earlier", x, y, 0xFF6A7080, false); y += 11; rows--; }
             for (int i = first; i < ms.size(); i++) {
@@ -289,6 +361,7 @@ public class StoryScreen extends Screen {
                     boolean ok = st.getLong("karma") >= m.getInt("karma");
                     g.drawString(font, ok ? "Ready (Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(m.getInt("karma")) + " needed)" : "Needs Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(m.getInt("karma")) + " - train up!", x + 12, y, ok ? 0xFF88DD88 : 0xFFE06060, false);
                     y += 12;
+                    if (st.contains("who")) y = whoRow(g, st.getCompound("who"), x + 12, y, width - x - 28, mx, my);
                 }
             }
         }
@@ -316,5 +389,6 @@ public class StoryScreen extends Screen {
         }
         if (n == 0) g.drawString(font, "Nobody yet - start a storyline.", gx, gy, 0xFF9098A8, false);
         super.render(g, mx, my, pt);
+        if (whoTip != null) g.renderTooltip(font, font.split(whoTip, 220), mx, my);
     }
 }

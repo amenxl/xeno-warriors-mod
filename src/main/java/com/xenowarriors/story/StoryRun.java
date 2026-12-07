@@ -202,6 +202,68 @@ public final class StoryRun {
         }
     }
 
+    /**
+     * Who can play this mission, for the Story menu: "mode" solo (only them), as (you're switched to them for it) or
+     * cast (anyone in it - and your own characters); "list" of {id, why ("" = you can pick them now), on (playing them)}.
+     */
+    public static CompoundTag whoCanPlay(ServerPlayer p, StoryDefs.Mission m) {
+        CompoundTag t = new CompoundTag();
+        ListTag l = new ListTag();
+        CharacterType now = com.xenowarriors.character.ModCapabilities.getType(p);
+        List<CharacterType> who = new ArrayList<>();
+        if (m.solo() != null) { t.putString("mode", "solo"); who.add(CharacterType.byId(m.solo())); }
+        else if (m.as() != null) { t.putString("mode", "as"); who.add(CharacterType.byId(m.as())); }
+        else {
+            t.putString("mode", "cast");
+            Set<String> cast = cast(m);
+            for (CharacterType ct : CharacterType.PLAYABLE) if (cast.contains(ct.getId())) who.add(ct);
+        }
+        for (CharacterType ct : who) {
+            if (ct == null || ct == CharacterType.NONE) continue;
+            CompoundTag c = new CompoundTag();
+            c.putString("id", ct.getId());
+            c.putBoolean("on", now == ct);
+            c.putString("why", m.as() != null ? "" : pickReason(p, ct));          // (a protagonist's mission switches you itself)
+            l.add(c);
+        }
+        t.put("list", l);
+        t.putBoolean("you", m.solo() == null);                                     // (your own characters can play it)
+        t.putBoolean("onYou", now == CharacterType.YOU);
+        return t;
+    }
+
+    /** Why you can't switch to them right now from the Story menu ("" = you can). */
+    static String pickReason(ServerPlayer p, CharacterType t) {
+        if (com.xenowarriors.character.ModCapabilities.getType(p) == t) return "";
+        if (!com.xenowarriors.character.Seasons.unlocked(p.server, t.season())) return "Season " + t.season() + " content is locked";
+        String story = Story.lockReason(p, t);
+        if (story != null) return story.replace("Story mode: ", "");
+        for (var b : com.xenowarriors.bot.PartyBots.bots(p)) if (b.character() == t) return t.getDisplayName().getString() + " is your bot teammate right now - dismiss them first";
+        ServerPlayer other = com.xenowarriors.character.CharacterLock.takenBy(p, t);
+        if (other != null && com.xenowarriors.character.CharacterLock.anyFree(p)) return other.getGameProfile().getName() + " is playing them";
+        return "";
+    }
+
+    /** From the Story menu: play this character for the next mission (the usual switch, with all its checks). */
+    public static void pickForMission(ServerPlayer p, String id) {
+        CharacterType t = CharacterType.byId(id);
+        StoryDefs.Mission m = Story.mission(p);
+        if (t == null || m == null || inRun(p)) return;
+        CompoundTag who = whoCanPlay(p, m);
+        boolean listed = false;
+        for (net.minecraft.nbt.Tag x : who.getList("list", 10)) if (((CompoundTag) x).getString("id").equals(id)) listed = true;
+        if (!listed) { p.displayClientMessage(Component.literal(t.getDisplayName().getString() + " isn't in \"" + m.title() + "\"").withStyle(ChatFormatting.RED), true); return; }
+        com.xenowarriors.network.SelectCharacterPacket.select(p, t);
+        if (com.xenowarriors.character.ModCapabilities.getType(p) == t) {
+            p.displayClientMessage(Component.literal("Playing " + t.getDisplayName().getString() + " for \"" + m.title() + "\"").withStyle(ChatFormatting.GREEN), true);
+            picked++;
+        }
+        Story.sync(p);
+    }
+
+    /** (Tests) characters picked from the Story menu. */
+    public static int picked;
+
     /** (Tests) the cast of a storyline's mission. */
     public static Set<String> castForTest(String path, int mission) { StoryDefs.Path pd = StoryDefs.path(path); return pd == null ? Set.of() : cast(pd.missions().get(mission)); }
 

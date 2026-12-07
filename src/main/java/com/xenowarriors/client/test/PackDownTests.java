@@ -62,6 +62,8 @@ final class PackDownTests {
         passiveForms(mc, l);
         partyMissionItems(mc, l);
         customizationMoves(mc, l);
+        storyWho(mc, l);
+        humanGuns(mc, l);
     }
 
     /** Skills that only boosted you are passive forms now: off the slots, on the toggle wheel, kept up for Karma, off when it runs out. */
@@ -166,6 +168,40 @@ final class PackDownTests {
             PackTests.check("bots send only what you're short of, keeping a reserve", keep == 6 && all == 9 && milk == 1 && none == 0, keep + " " + all + " " + milk + " " + none);
             p.getInventory().clearOrCountMatchingItems(s -> s.is(net.minecraft.world.item.Items.MILK_BUCKET), -1, p.inventoryMenu.getCraftSlots());
         }), 20));
+    }
+
+    /** Some townsfolk carry guns too (not just Government soldiers). */
+    static void humanGuns(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var h = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(p.serverLevel());
+            if (h == null) { PackTests.check("human guns: a person spawns", false, ""); return; }
+            h.moveTo(p.getX() + 3, p.getY(), p.getZ());
+            h.finalizeSpawn(p.serverLevel(), p.serverLevel().getCurrentDifficultyAt(h.blockPosition()), net.minecraft.world.entity.MobSpawnType.COMMAND, null, null);
+            h.addTag("xw_test_gun");
+            p.serverLevel().addFreshEntity(h);
+            h.armGun();
+            boolean ok = h.armed() && (!com.xenowarriors.compat.TaczGuns.available() || h.hasRealGun());
+            PackTests.check("human guns: a person can carry a gun (a real one with TACZ)", ok, "armed " + h.armed() + " real " + h.hasRealGun() + " tacz " + com.xenowarriors.compat.TaczGuns.available() + " " + h.getMainHandItem());
+            h.discard();
+        }), 5));
+    }
+
+    /** The Story menu shows who can play the next mission (and lets you pick them). */
+    static void storyWho(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var pd = com.xenowarriors.story.StoryDefs.path("mikiko");
+            var who = com.xenowarriors.story.StoryRun.whoCanPlay(p, pd.missions().get(0));
+            var list = who.getList("list", 10);
+            boolean mik = false;
+            for (int i = 0; i < list.size(); i++) if (list.getCompound(i).getString("id").equals("mikiko")) mik = true;
+            PackTests.check("story menu: who can play a mission - its people and your own characters", "cast".equals(who.getString("mode")) && mik && who.getBoolean("you"), who.toString());
+            var sky = com.xenowarriors.story.StoryDefs.path("s2_spr");
+            if (sky != null) for (var m : sky.missions()) if (m.as() != null) {
+                var w2 = com.xenowarriors.story.StoryRun.whoCanPlay(p, m);
+                PackTests.check("story menu: a protagonist's mission shows just them", "as".equals(w2.getString("mode")) && w2.getList("list", 10).size() == 1, w2.toString());
+                break;
+            }
+        }), 5));
     }
 
     /** Character Customization: a pose and an arrival move per tab; new clothes - excited, the old ones back - bored. */

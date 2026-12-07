@@ -124,15 +124,16 @@ public class HumanNpcEntity extends PathfinderMob {
         return dmz;
     }
 
-    /** Who shoots what: the gunner fires bullets, the phone and briefcase guys throw theirs, fighters throw Ki (DMZ). */
+    /** Who shoots what: the gunner (and anyone carrying a gun) fires bullets, the phone and briefcase guys throw theirs, fighters throw Ki (DMZ). */
     public boolean canShoot(NpcRangedGoal.Kind kind) {
         if (possessed() || HiddenSouls.hidden(this)) return false;
         String look = NpcLooks.human(variant());
+        if (hasRealGun()) return false;                                            // (a real gun: HumanGunGoal shoots it)
         return switch (kind) {
-            case BULLET -> look.equals("gunner");
+            case BULLET -> look.equals("gunner") || armed();
             case PHONE -> look.equals("phone");
             case BRIEFCASE -> look.equals("briefcase");
-            case KI -> fighter() && dmz() && !look.equals("gunner");
+            case KI -> fighter() && dmz() && !look.equals("gunner") && !armed();
             default -> false;
         };
     }
@@ -153,6 +154,78 @@ public class HumanNpcEntity extends PathfinderMob {
     }
 
     /** A story fighter who isn't a Sky Hater (Corrupted Mikiko): fights like a raider, bare-handed, no armband. */
+    // ---------------------------------------------------------------- guns: not just Government soldiers
+
+    static final String GUN_ROLLED = "xw_gun_rolled", ARMED = "xw_npc_armed";
+    /** (Tests) people who picked up a gun. */
+    public static int armedCount;
+
+    /** Carries a gun (a TACZ one in hand, or - without TACZ - a sidearm that fires like the gunner's). */
+    public boolean armed() { return getPersistentData().getBoolean(ARMED); }
+    public boolean hasRealGun() { return com.xenowarriors.compat.TaczGuns.isGun(getMainHandItem()); }
+
+    /** How likely someone like this is to carry a gun. */
+    float gunChance() {
+        if (possessed() || !fighter() || getTags().contains(com.xenowarriors.story.StoryRun.FOE_TAG)) return 0F;
+        if (NpcLooks.human(variant()).equals("gunner")) return 1F;
+        if (raider() || skyHater()) return 0.35F;
+        if (defender()) return 0.25F;
+        return 0.15F;
+    }
+
+    /** Rolled once each: some people carry a gun - handguns and shotguns mostly, now and then an SMG. */
+    void rollGun() {
+        var t = getPersistentData();
+        if (t.getBoolean(GUN_ROLLED)) return;
+        t.putBoolean(GUN_ROLLED, true);
+        if (random.nextFloat() >= gunChance()) return;
+        armGun();
+    }
+
+    /** Gives them a gun (a real one with TACZ; otherwise they shoot like the gunner). */
+    public void armGun() {
+        getPersistentData().putBoolean(ARMED, true);
+        armedCount++;
+        if (!com.xenowarriors.compat.TaczGuns.available()) return;
+        String id = com.xenowarriors.compat.TaczGuns.pick(com.xenowarriors.compat.TaczGuns.CIVILIAN_GUNS, random);
+        ItemStack g = id == null ? ItemStack.EMPTY : com.xenowarriors.compat.TaczGuns.gun(id, 30);
+        if (g.isEmpty()) return;
+        setItemSlot(EquipmentSlot.MAINHAND, g);
+        setDropChance(EquipmentSlot.MAINHAND, 0.08F);
+    }
+
+    /** Keeps 5-14 blocks off and fires a few shots at a time (slower than a soldier). */
+    class HumanGunGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        private int aim, beat;
+        private boolean drawn;
+        HumanGunGoal() { setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+        @Override public boolean canUse() { return hasRealGun() && !possessed() && getTarget() != null && getTarget().isAlive(); }
+        @Override public void start() { aim = 0; }
+        @Override public void stop() { getNavigation().stop(); }
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+        @Override public void tick() {
+            LivingEntity t = getTarget();
+            if (t == null) return;
+            getLookControl().setLookAt(t, 30F, 30F);
+            if (aim++ < 25) return;                                              // (raises it and aims first)
+            double dist = distanceTo(t);
+            boolean see = getSensing().hasLineOfSight(t);
+            if (!see || dist > 14) getNavigation().moveTo(t, 1.0);
+            else if (dist < 5) {
+                net.minecraft.world.phys.Vec3 away = position().add(position().subtract(t.position()).normalize().scale(4));
+                getNavigation().moveTo(away.x, away.y, away.z, 1.1);
+            } else getNavigation().stop();
+            beat = (beat + 1) % 70;
+            if (!see || beat >= 24 || beat % 8 != 0) return;                      // (three shots, then a breather)
+            if (!drawn) { com.xenowarriors.compat.TaczGuns.draw(HumanNpcEntity.this); drawn = true; return; }
+            net.minecraft.world.phys.Vec3 d = t.getBoundingBox().getCenter().subtract(getEyePosition());
+            float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90F) + (random.nextFloat() - .5F) * 16F;
+            float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z))) + (random.nextFloat() - .5F) * 10F;
+            setYRot(yaw); yBodyRot = yaw; yHeadRot = yaw; setXRot(pitch);
+            com.xenowarriors.compat.TaczGuns.fire(HumanNpcEntity.this, pitch, yaw);
+        }
+    }
+
     public void makeStoryFighter(float hp, float dmg) {
         entityData.set(FIGHTER, true);
         entityData.set(RAIDER, true);
@@ -241,7 +314,11 @@ public class HumanNpcEntity extends PathfinderMob {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, true));
+        goalSelector.addGoal(1, new HumanGunGoal());                             // (a gun: keeps its distance and shoots)
+        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, true) {
+            @Override public boolean canUse() { return !hasRealGun() && super.canUse(); }
+            @Override public boolean canContinueToUse() { return !hasRealGun() && super.canContinueToUse(); }
+        });
         goalSelector.addGoal(2, new AvoidEntityGoal<>(this, LivingEntity.class, 10F, 1.0, 1.35, this::scary) {
             @Override
             public boolean canUse() { return !fighter() && !possessed() && super.canUse(); }
@@ -317,7 +394,7 @@ public class HumanNpcEntity extends PathfinderMob {
     /** Only weapons - better than what they hold. */
     @Override
     public boolean wantsToPickUp(ItemStack stack) {
-        if (possessed()) return false;
+        if (possessed() || hasRealGun()) return false;                           // (keeps their gun)
         Item it = stack.getItem();
         if (!(it instanceof SwordItem || it instanceof AxeItem || it instanceof TridentItem)) return false;
         ItemStack held = getMainHandItem();
@@ -407,6 +484,7 @@ public class HumanNpcEntity extends PathfinderMob {
     @Override
     public void aiStep() {
         super.aiStep();
+        if (!level().isClientSide && tickCount == 12) rollGun();                   // (after a raid / a defender call has set what they are)
         if (!level().isClientSide && raider() && tickCount % 100 == 50 && !SkyHaterRaids.listed(getUUID()) && !getTags().contains(com.xenowarriors.vehicle.PirateRaids.PIRATE)
                 && (!com.xenowarriors.corrupted.CorruptedSoulEntity.mission(this) || com.xenowarriors.story.StorySides.stray(this))) { discard(); return; }   // (its raid is over - a mission's Sky Haters stay: their mission sees to them)
         if (!level().isClientSide && defender() && tickCount % 100 == 70) {            // (the Distortion's gone: home they go after a while)

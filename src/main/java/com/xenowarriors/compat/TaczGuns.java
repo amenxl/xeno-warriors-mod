@@ -21,6 +21,8 @@ public final class TaczGuns {
     /** Marksmen: sniper and marksman rifles. */
     public static final String[] SNIPER_GUNS = {"tacz:ai_awp", "tacz:m700", "tacz:m107", "tacz:m95", "tacz:mk14", "tacz:springfield1873"};
     /** Skeletons that found a gun: old sidearms and shotguns. */
+    /** What townsfolk, Sky Haters and village defenders carry: handguns, shotguns, a few SMGs. */
+    public static final String[] CIVILIAN_GUNS = {"tacz:m1911", "tacz:glock_17", "tacz:p320", "tacz:deagle", "tacz:m870", "tacz:db_short", "tacz:hk_mp5a5", "tacz:uzi"};
     public static final String[] SKELETON_GUNS = {"tacz:m1911", "tacz:glock_17", "tacz:p320", "tacz:m870", "tacz:db_short", "tacz:hk_mp5a5"};
 
     private static final java.util.Map<String, Boolean> EXISTS = new java.util.HashMap<>();

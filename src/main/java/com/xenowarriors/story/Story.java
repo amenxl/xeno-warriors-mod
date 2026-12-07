@@ -386,6 +386,8 @@ public final class Story {
         }
         t.put("chars", chars);
         StoryRun.Run r = StoryRun.runOf(p);
+        StoryDefs.Mission next = cur == null ? null : mission(p);
+        if (r == null && next != null) t.put("who", StoryRun.whoCanPlay(p, next));   // (who can play the next mission: shown and picked in the menu)
         if (r != null) { t.putString("obj", r.objective()); t.putBoolean("host", r.host.equals(p.getUUID())); t.putBoolean("inHub", r.hub); }
         String side = StorySides.objective(p);
         if (side != null) t.putString("sideObj", side);
