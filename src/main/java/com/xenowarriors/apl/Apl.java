@@ -66,7 +66,9 @@ public final class Apl {
         KARMA_ORBS("karma_orbs", "Karma Orbs", new int[]{15}, "karma_orbs",
                 "Orbs dropped by enemies you beat are Karma orbs: they fill your Karma instead of healing", new String[]{"4% of your max Karma each (a health orb heals 2.5%)"}),
         CRAWL("crawl", "Crawl", new int[]{10, 15}, null,
-                "Downed, you can crawl along the ground (no jumping) - to cover, or to your team", new String[]{"at a quarter of walking speed", "at 40% of walking speed"});
+                "Downed, you can crawl along the ground (no jumping) - to cover, or to your team", new String[]{"at a quarter of walking speed", "at 40% of walking speed"}),
+        AUTO_RELOAD("auto_reload", "Auto Reload", new int[]{8}, "auto_reload",
+                "Your gun reloads by itself the moment its magazine runs dry - if you're carrying more ammo for it (client/AutoReload)", new String[]{"on"});
 
         /** Orb Luck: the drop chance at each rank (none: the usual 5%). */
         public static final float[] ORB_CHANCE = {0.05F, 0.08F, 0.12F, 0.16F};
@@ -406,7 +408,7 @@ public final class Apl {
      */
     public static final Ability[] BOT_ORDER = {Ability.SECOND_WIND, Ability.STEADY_FEET, Ability.REVIVE_RANGE, Ability.QUICK_REVIVER, Ability.REVIVE_BUBBLE,
             Ability.ORB_LUCK, Ability.CRAWL, Ability.POD_RECALL, Ability.ORB_MAGNET, Ability.KARMA_ORBS,
-            Ability.AUTO_POTION, Ability.AUTO_EAT, Ability.AUTO_BOOST, Ability.AUTO_KARMA};
+            Ability.AUTO_POTION, Ability.AUTO_EAT, Ability.AUTO_BOOST, Ability.AUTO_KARMA, Ability.AUTO_RELOAD};
 
     /** APL that character has to spend (its level, less what's been spent on it). */
     public static int availableFor(ServerPlayer owner, String charKey) {
