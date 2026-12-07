@@ -13,7 +13,8 @@ public final class CharacterLock {
     public static ServerPlayer takenBy(ServerPlayer asker, CharacterType t) {
         if (t == CharacterType.NONE || t == CharacterType.YOU) return null;         // (any number of players can be their own You characters)
         for (ServerPlayer o : asker.server.getPlayerList().getPlayers())
-            if (o != asker && ModCapabilities.getType(o) == t && !com.xenowarriors.journey.Journey.inRun(o)) return o;   // (journey characters don't count)
+            if (o != asker && ModCapabilities.getType(o) == t && !com.xenowarriors.journey.Journey.inRun(o)
+                    && !com.xenowarriors.story.StorySides.forcedAs(o)) return o;   // (nor someone lent them for a side mission)   // (journey characters don't count)
         return null;
     }
 

@@ -56,6 +56,30 @@ final class PackDownTests {
         spawnThinning(mc, l);
         mountainRepair(mc, l);
         newWeapons(mc, l);
+        sideAs(mc, l);
+    }
+
+    /** A side mission played as its character: you're switched to them (no switching away), and back after. */
+    static void sideAs(Minecraft mc, List<Step> l) {
+        CharacterType[] was = {null};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.story.StoryRun.quit(p, null);
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.MAX);
+            was[0] = CharacterType.MAX;
+            com.xenowarriors.story.StorySides.readyNowForTest(p, "sam:as");
+            boolean ok = com.xenowarriors.story.StoryDefs.SIDES.containsKey("sam:as") && com.xenowarriors.story.StorySides.startForTest(p, "sam:as");
+            PackTests.check("side as: Sam's own side mission starts", ok, "");
+        }), 60));
+        l.add(new Step("down_side_as", () -> PackTests.server(p -> {
+            var t = com.xenowarriors.character.ModCapabilities.getType(p);
+            String why = com.xenowarriors.modes.SwitchRules.why(p);
+            PackTests.check("side as: you play as Sam for it, and can't switch away", t == CharacterType.SAM && com.xenowarriors.story.StorySides.forcedAs(p) && why != null, "playing " + t + " why " + why);
+            com.xenowarriors.story.StorySides.cancel(p);
+        }), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var t = com.xenowarriors.character.ModCapabilities.getType(p);
+            PackTests.check("side as: after it, back to who you were", t == was[0] && !com.xenowarriors.story.StorySides.forcedAs(p), "playing " + t);
+        }), 10));
     }
 
     /** Zack's knife, Kate's double axe, Barry's glove blades (a pair) and Corrupted Mikiko's dark blade. */

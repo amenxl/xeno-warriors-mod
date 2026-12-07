@@ -310,7 +310,11 @@ public final class StoryRun {
     /** A protagonist's mission: the host becomes them for it (who they were is remembered, to switch back after). */
     static void playAs(ServerPlayer host, StoryDefs.Mission m) {
         if (m == null || m.as() == null) return;
-        CharacterType t = CharacterType.byId(m.as());
+        lendAs(host, CharacterType.byId(m.as()), "This part of the story is theirs");
+    }
+
+    /** Switches this player to a character for a while (they're put back with restoreAs). */
+    public static void lendAs(ServerPlayer host, CharacterType t, String why) {
         if (t == CharacterType.NONE) return;
         CharacterType cur = com.xenowarriors.character.ModCapabilities.getType(host);
         if (cur == t) return;
@@ -324,7 +328,7 @@ public final class StoryRun {
         }
         com.xenowarriors.character.CharacterManager.setCharacter(host, t);
         playedAs++;
-        title(host, "You're " + t.getDisplayName().getString(), "This part of the story is theirs");
+        title(host, "You're " + t.getDisplayName().getString(), why);
     }
 
     /** Back to who they were playing before a protagonist's mission (on its end, or when they log back in). */
@@ -343,7 +347,7 @@ public final class StoryRun {
 
     @SubscribeEvent
     public static void onLoginAs(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) com.xenowarriors.skill.ServerScheduler.later(40, () -> { if (!p.hasDisconnected() && !inRun(p)) restoreAs(p); });
+        if (e.getEntity() instanceof ServerPlayer p) com.xenowarriors.skill.ServerScheduler.later(40, () -> { if (!p.hasDisconnected() && !inRun(p) && !StorySides.forcedAs(p)) restoreAs(p); });
     }
 
     /** (Tests) starts this storyline's mission at this step (0-based), straight into it. */
@@ -1159,7 +1163,7 @@ public final class StoryRun {
         ServerLevel bl = world(s);
         if (bl != null) for (var en : r.broken.entrySet()) bl.setBlock(en.getKey(), en.getValue(), 2);   // (the buildings put back as they were)
         ServerPlayer asHost = s.getPlayerList().getPlayer(r.host);
-        if (asHost != null) com.xenowarriors.skill.ServerScheduler.later(5, () -> { if (!asHost.hasDisconnected() && !inRun(asHost)) restoreAs(asHost); });   // (back to who they were playing)
+        if (asHost != null) com.xenowarriors.skill.ServerScheduler.later(5, () -> { if (!asHost.hasDisconnected() && !inRun(asHost) && !StorySides.forcedAs(asHost)) restoreAs(asHost); });   // (back to who they were playing)
         r.broken.clear();
         clearFoes(s, r);
         clearNpcs(s, r);

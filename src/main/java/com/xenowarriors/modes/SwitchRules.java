@@ -32,6 +32,7 @@ public final class SwitchRules {
     /** Why this player can't switch characters right now, or null if they can. */
     public static String why(ServerPlayer p) {
         if (com.xenowarriors.journey.Journey.inRun(p)) return "You can't switch characters on a Journey - pick your team before each battle";
+        if (com.xenowarriors.story.StorySides.forcedAs(p)) return "This side mission is played as " + com.xenowarriors.character.ModCapabilities.getType(p).getDisplayName().getString() + " - you switch back when it's over";
         if (com.xenowarriors.tower.Tower.fighting(p)) return "You can't switch characters during a Tower floor - wait until it's cleared";
         if (com.xenowarriors.party.Duels.isKnockedOut(p)) return "You can't switch characters while you're down";
         if (com.xenowarriors.you.YouRaces.isSeed(p)) return "You can't switch characters while you're a seed - sprout first";

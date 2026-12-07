@@ -65,7 +65,11 @@ public final class StoryDefs {
         public int indexOf(String missionId) { for (int i = 0; i < missions.size(); i++) if (missions.get(i).id().equals(missionId)) return i; return -1; }
     }
 
-    public record Side(String ch, String title, String e, int n, int bond, List<Line> start, List<Line> end) {}
+    /**
+     * A side mission. id: its key (the character's id; "<character>:as" for their own mission); as: played as that
+     * character - the host and everyone with them are switched to them for it (doubling up allowed, only there).
+     */
+    public record Side(String id, String ch, String title, String e, int n, int bond, List<Line> start, List<Line> end, boolean as) {}
 
     public static final Map<String, Path> PATHS = new LinkedHashMap<>();
     public static final Map<String, Side> SIDES = new LinkedHashMap<>();
@@ -146,8 +150,10 @@ public final class StoryDefs {
                 if (o.has("sides")) {
                     for (JsonElement se : o.getAsJsonArray("sides")) {
                         JsonObject s = se.getAsJsonObject();
-                        sides.put(str(s, "char"), new Side(str(s, "char"), str(s, "title"), str(s, "e"), num(s, "n", 6), num(s, "bond", 8),
-                                lines(s.getAsJsonArray("start")), lines(s.getAsJsonArray("end"))));
+                        boolean as = s.has("as") && s.get("as").getAsBoolean();
+                        String id = str(s, "char") + (as ? ":as" : "");
+                        sides.put(id, new Side(id, str(s, "char"), str(s, "title"), str(s, "e"), num(s, "n", 6), num(s, "bond", 8),
+                                lines(s.getAsJsonArray("start")), lines(s.getAsJsonArray("end")), as));
                     }
                 } else {
                     Path p = readPath(o);
