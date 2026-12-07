@@ -50,6 +50,25 @@ final class PackDownTests {
         phoneApps(mc, l);
         shopkeepers(mc, l);
         missionZones(mc, l);
+        fallSafety(mc, l);
+    }
+
+    /** Falling under a story place: caught and put back (no void death, no falling forever). */
+    static void fallSafety(Minecraft mc, List<Step> l) {
+        int[] c0 = {0};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 3);
+        }), 60));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            c0[0] = com.xenowarriors.story.FallSafety.caught;
+            p.connection.teleport(p.getX(), com.xenowarriors.story.StoryScenes.Y - 40, p.getZ(), 0F, 0F);
+        }), 20));
+        l.add(new Step("down_fall_safety", () -> PackTests.server(p -> {
+            PackTests.check("story: fall under the map - caught and put back (alive, on the floor)", p.isAlive() && p.getY() >= com.xenowarriors.story.StoryScenes.Y && com.xenowarriors.story.StoryRun.inRun(p),
+                    "y " + PackTests.f(p.getY()) + " caught " + (com.xenowarriors.story.FallSafety.caught - c0[0]) + " in run " + com.xenowarriors.story.StoryRun.inRun(p));
+            com.xenowarriors.story.StoryRun.quit(p, null);
+        }), 5));
     }
 
     /** A mission's enemies don't get distance danger: a side mission's foe far from spawn stays low, an ordinary one there doesn't. */
