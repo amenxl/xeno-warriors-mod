@@ -619,7 +619,7 @@
         },
         {
           "title": "Mission help",
-          "text": "- If a mission wants you to beat a story fighter that never turns up by itself, it's summoned near you a few seconds after the objective starts (once per objective).\n- A mission that wants you to have items counts your bots' things too (their bag and extra tabs): split them between you and your bots however you like. Like DragonMineZ, it only counts them - nothing is taken from you or your bots.\n- A bot's own missions count its things, yours and your other bots'.\n- If a mission needs items, every hostile mob you or your bots kill has a 30% chance to drop one, until you have enough.\n- Mikiko masters Kaioken 20 times faster than anyone else."
+          "text": "- If a mission wants you to beat a story fighter that never turns up by itself, it's summoned near you a few seconds after the objective starts (once per objective).\n- A mission that wants you to have items counts your bots' things too (their bag and extra tabs): split them between you and your bots however you like. Like DragonMineZ, it only counts them - nothing is taken from you or your bots.\n- A bot's own missions count its things, yours and your other bots'.\n- If a mission needs items - to collect, or to hand to someone (Korin's water bucket) - every enemy you or your bots beat has a 30% chance to drop one, until you have enough. Enemies count as anything that was fighting you or your bot (wolves, sabertooths...), not just monsters.\n- Mikiko masters Kaioken 20 times faster than anyone else."
         },
         {
           "title": "Mission Bag",
