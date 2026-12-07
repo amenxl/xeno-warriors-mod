@@ -84,6 +84,8 @@ public final class StoryRun {
 
         /** The party's been named at a scene already (once a mission). */
         boolean greeted;
+        /** A mission played as its protagonist (Mission.as): told the party yet. */
+        boolean asTold;
         /** A namesake Easter egg's been shown (once a mission: StoryNamesakes). */
         boolean egged;
 
@@ -177,6 +179,7 @@ public final class StoryRun {
     /** Can this character be on your side in this run's mission? Your own characters always; the story's people only if they're in it. */
     static boolean allowed(Run r, CharacterType t) {
         if (r != null && !r.hub && r.mission != null && r.mission.solo() != null && t != null) return t.getId().equals(r.mission.solo());   // (a solo mission: only them)
+        if (r != null && !r.hub && r.mission != null && r.mission.as() != null && t != null && t.getId().equals(r.mission.as())) return true;   // (its protagonist)
         if (r == null || r.hub || r.mission == null || t == null || t == CharacterType.YOU || t == CharacterType.NONE) return true;
         return cast(r.mission).contains(t.getId());
     }
@@ -270,6 +273,7 @@ public final class StoryRun {
             return;
         }
         Run r = new Run(host.getUUID(), Story.current(host), m, freeSlot(), false);
+        playAs(host, m);                                                       // (a protagonist's mission: the host plays them for it)
         CharacterType ht = com.xenowarriors.character.ModCapabilities.getType(host);
         if (!allowed(r, ht)) {
             host.displayClientMessage(Component.literal(m.solo() != null ? "\"" + m.title() + "\" is " + CharacterType.byId(m.solo()).getDisplayName().getString() + "'s alone - play as " + CharacterType.byId(m.solo()).getDisplayName().getString() + " to start it"
@@ -297,6 +301,51 @@ public final class StoryRun {
         next(host.server, r);
     }
 
+    // ------------------------------------------------------------------ protagonist missions (Mission.as)
+
+    static final String AS_BACK = "xw_story_as_back";
+    /** (Tests) */
+    public static int playedAs, restoredAs;
+
+    /** A protagonist's mission: the host becomes them for it (who they were is remembered, to switch back after). */
+    static void playAs(ServerPlayer host, StoryDefs.Mission m) {
+        if (m == null || m.as() == null) return;
+        CharacterType t = CharacterType.byId(m.as());
+        if (t == CharacterType.NONE) return;
+        CharacterType cur = com.xenowarriors.character.ModCapabilities.getType(host);
+        if (cur == t) return;
+        CompoundTag pers = host.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        if (!pers.contains(AS_BACK)) {                                         // (already lent someone: keep the real one)
+            CompoundTag back = new CompoundTag();
+            back.putString("type", cur.getId());
+            host.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> back.putInt("slot", d.youSlot));
+            pers.put(AS_BACK, back);
+            host.getPersistentData().put(Player.PERSISTED_NBT_TAG, pers);
+        }
+        com.xenowarriors.character.CharacterManager.setCharacter(host, t);
+        playedAs++;
+        title(host, "You're " + t.getDisplayName().getString(), "This part of the story is theirs");
+    }
+
+    /** Back to who they were playing before a protagonist's mission (on its end, or when they log back in). */
+    public static void restoreAs(ServerPlayer p) {
+        CompoundTag pers = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        if (!pers.contains(AS_BACK)) return;
+        CompoundTag back = pers.getCompound(AS_BACK);
+        pers.remove(AS_BACK);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, pers);
+        CharacterType t = CharacterType.byId(back.getString("type"));
+        if (t == CharacterType.YOU) { if (!com.xenowarriors.character.CharacterManager.setYou(p, back.getInt("slot"))) return; }
+        else if (t != com.xenowarriors.character.ModCapabilities.getType(p)) com.xenowarriors.character.CharacterManager.setCharacter(p, t);
+        restoredAs++;
+        p.displayClientMessage(Component.literal("You're " + com.xenowarriors.you.You.name(p) + " again.").withStyle(ChatFormatting.AQUA), true);
+    }
+
+    @SubscribeEvent
+    public static void onLoginAs(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) com.xenowarriors.skill.ServerScheduler.later(40, () -> { if (!p.hasDisconnected() && !inRun(p)) restoreAs(p); });
+    }
+
     /** (Tests) starts this storyline's mission at this step (0-based), straight into it. */
     /** (Tests) testStep's difficulty (-1: the host's own). */
     public static int testDiff = -1;
@@ -308,6 +357,7 @@ public final class StoryRun {
         StoryDefs.Mission m = pd.missions().get(pd.indexOf(missionId));
         Run r = new Run(host.getUUID(), path, m, freeSlot(), false);
         r.diff = testDiff >= 0 ? testDiff : Story.difficulty(host);
+        playAs(host, m);
         enter(host, r);
         RUNS.put(r.host, r);
         StoryAwards.start(r.host);
@@ -488,6 +538,12 @@ public final class StoryRun {
                 if (!sitters.isEmpty()) seat(s, r, sitters);
                 List<StoryDefs.Line> lines = new ArrayList<>();
                 if (!r.greeted && r.size() > 1) { r.greeted = true; lines.add(partyLine(r)); }   // (a party: who's here, by name, at the mission's first scene)
+                if (r.mission != null && r.mission.as() != null && !r.asTold) {     // (a protagonist's mission: said once, at its first scene)
+                    r.asTold = true;
+                    String nm = CharacterType.byId(r.mission.as()).getDisplayName().getString();
+                    lines.add(new StoryDefs.Line("narrator", null, "This part of the story is " + nm + "'s - you play as " + nm + ".",
+                            Map.of("group", "This part of the story is " + nm + "'s - the host plays as " + nm + ", and everyone else comes along as themselves."), null, null, List.of()));
+                }
                 lines.addAll(st.lines());
                 if (!r.egged) {                                                     // Easter egg: someone reacts to a player named like a story character
                     StoryDefs.Line egg = StoryNamesakes.line(s, r, st.lines());
@@ -510,6 +566,7 @@ public final class StoryRun {
             if (l.choice().isEmpty() && l.text(r.size(), r.sky).isEmpty()) continue;     // (a line only for parties - or only for playing alone)
             if (l.ifFlag() != null && !ok(r, s, l.ifFlag())) continue;
             if (l.unlessFlag() != null && ok(r, s, l.unlessFlag())) continue;
+            if (r.mission != null && r.mission.as() != null && r.size() == 1 && "you".equals(l.s()) && l.choice().isEmpty()) continue;   // (played as its protagonist, alone: nobody else is "you")
             out.add(l);
         }
         return out;
@@ -1098,6 +1155,8 @@ public final class StoryRun {
         unsplit(s, r);
         ServerLevel bl = world(s);
         if (bl != null) for (var en : r.broken.entrySet()) bl.setBlock(en.getKey(), en.getValue(), 2);   // (the buildings put back as they were)
+        ServerPlayer asHost = s.getPlayerList().getPlayer(r.host);
+        if (asHost != null) com.xenowarriors.skill.ServerScheduler.later(5, () -> { if (!asHost.hasDisconnected() && !inRun(asHost)) restoreAs(asHost); });   // (back to who they were playing)
         r.broken.clear();
         clearFoes(s, r);
         clearNpcs(s, r);

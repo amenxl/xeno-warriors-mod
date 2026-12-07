@@ -136,7 +136,7 @@
       "reward": {"money": 450, "bond": {"yuri": 10, "mikiko": 5, "rhalix": 5}}
     },
     {
-      "id": "x5", "title": "Learning to Fly", "karma": 22500, "lvl": 9, "extra": true,
+      "id": "x5", "as": "mikiko", "title": "Learning to Fly", "karma": 22500, "lvl": 9, "extra": true,
       "desc": "Rhalix teaches Mikiko to fight in the air. Yuri's cameras show the Gov hideout - and an alarm.",
       "steps": [
         {"type": "scene", "place": "vr_room", "npcs": ["yuri", "mikiko", "rhalix"], "lines": [
@@ -165,7 +165,7 @@
       "reward": {"money": 350, "bond": {"rhalix": 10}}
     },
     {
-      "id": "x6", "title": "A Visitor in the Rain", "karma": 24500, "lvl": 10, "extra": true,
+      "id": "x6", "as": "mikiko", "title": "A Visitor in the Rain", "karma": 24500, "lvl": 10, "extra": true,
       "desc": "Mikiko goes out for some air. Someone on the rooftops is using his old voice.",
       "steps": [
         {"type": "scene", "cine": true, "place": "aurora_mall", "npcs": ["mikiko", "npc:mimicry"], "lines": [

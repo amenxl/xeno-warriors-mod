@@ -57,7 +57,9 @@ public final class StoryDefs {
                        String vehicle) {}
 
     /** solo: only this character can play it (and no You character) - e.g. Rhalix alone with the Moon Goddess. */
-    public record Mission(String id, String title, String desc, int karma, int lvl, boolean extra, List<Step> steps, int money, Map<String, Integer> bond, String solo) {}
+    public record Mission(String id, String title, String desc, int karma, int lvl, boolean extra, List<Step> steps, int money, Map<String, Integer> bond, String solo,
+                          /** as: the host plays this character for the mission (switched in, switched back after); the rest of the party stays themselves */
+                          String as) {}
 
     public record Path(String id, String title, String hub, String unlock, List<String> npcs, List<Mission> missions) {
         public int indexOf(String missionId) { for (int i = 0; i < missions.size(); i++) if (missions.get(i).id().equals(missionId)) return i; return -1; }
@@ -128,7 +130,7 @@ public final class StoryDefs {
             }
             JsonObject r = m.has("reward") ? m.getAsJsonObject("reward") : new JsonObject();
             ms.add(new Mission(str(m, "id"), str(m, "title"), str(m, "desc"), num(m, "karma", 0), num(m, "lvl", 1),
-                    m.has("extra") && m.get("extra").getAsBoolean(), steps, num(r, "money", 0), ints(r, "bond"), str(m, "solo")));
+                    m.has("extra") && m.get("extra").getAsBoolean(), steps, num(r, "money", 0), ints(r, "bond"), str(m, "solo"), str(m, "as")));
         }
         return new Path(str(o, "path"), str(o, "title"), str(o, "hub"), str(o, "unlock"), strs(o, "npcs"), ms);
     }

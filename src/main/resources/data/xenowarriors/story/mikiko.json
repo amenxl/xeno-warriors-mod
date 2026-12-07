@@ -205,7 +205,7 @@
       "reward": {"money": 250, "bond": {"zane": 15}}
     },
     {
-      "id": "m7", "title": "A New Hekublade", "karma": 8500, "lvl": 6,
+      "id": "m7", "as": "mikiko", "title": "A New Hekublade", "karma": 8500, "lvl": 6,
       "desc": "A powerful man is coming for the village. Mikiko needs his blade - and Rhalix.",
       "steps": [
         {"type": "scene", "cine": true, "place": "farm", "npcs": ["mikiko", "fox_girl"], "lines": [

@@ -5,7 +5,7 @@
   "npcs": ["kyrie", "athrea", "ranrea"],
   "missions": [
     {
-      "id": "q1", "title": "The Royal Sisters", "karma": 27000, "lvl": 11,
+      "id": "q1", "as": "kyrie", "title": "The Royal Sisters", "karma": 27000, "lvl": 11,
       "desc": "Kyrie, Atherea and Ranrea go after the Sky Rebellion - to bring Kyrie's mother home.",
       "steps": [
         {"type": "scene", "place": "kyrie_room", "npcs": ["kyrie", "athrea", "ranrea"], "lines": [

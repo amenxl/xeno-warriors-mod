@@ -52,6 +52,26 @@ final class PackDownTests {
         missionZones(mc, l);
         fallSafety(mc, l);
         greatsword(mc, l);
+        playAs(mc, l);
+    }
+
+    /** Some missions are played as their protagonist: the host becomes them for it, and is themselves again after. */
+    static void playAs(Minecraft mc, List<Step> l) {
+        CharacterType[] was = {null};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.MAX);
+            was[0] = CharacterType.MAX;
+            com.xenowarriors.story.StoryRun.testStep(p, "mikiko", "m7", 0);
+        }), 40));
+        l.add(new Step("down_play_as", () -> PackTests.server(p -> {
+            var t = com.xenowarriors.character.ModCapabilities.getType(p);
+            PackTests.check("story: A New Hekublade is played as Mikiko (switched in for it)", t == CharacterType.MIKIKO && com.xenowarriors.story.StoryRun.inRun(p), "playing " + t);
+            com.xenowarriors.story.StoryRun.quit(p, null);
+        }), 30));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var t = com.xenowarriors.character.ModCapabilities.getType(p);
+            PackTests.check("story: after it, back to who you were playing", t == was[0], "playing " + t);
+        }), 5));
     }
 
     /** The Ancient Swordstress's greatsword: held by its grip (a picture), hits harder, and drops already enchanted. */
@@ -1790,8 +1810,8 @@ final class PackDownTests {
             var m = k < 0 ? null : path.missions().get(k);
             boolean her = false;
             if (m != null) for (var st : m.steps()) if (st.npcs().contains("npc:moon_goddess")) her = true;
-            PackTests.check("story: the Moon Goddess trains Rhalix (a Rhalix-only mission)", m != null && "rhalix".equals(m.solo()) && her && k + 1 < path.missions().size() && path.missions().get(k + 1).id().equals("b3"),
-                    "mission " + (m == null ? null : m.id()) + " solo " + (m == null ? null : m.solo()) + " her " + her);
+            PackTests.check("story: the Moon Goddess trains Rhalix (played as Rhalix)", m != null && "rhalix".equals(m.as()) && her && k + 1 < path.missions().size() && path.missions().get(k + 1).id().equals("b3"),
+                    "mission " + (m == null ? null : m.id()) + " as " + (m == null ? null : m.as()) + " her " + her);
             com.xenowarriors.story.StoryRun.testPlace(p, "night_sky", List.of("rhalix", "npc:moon_goddess"));
             p.setYRot(0F); p.setXRot(5F);
         }), 60));

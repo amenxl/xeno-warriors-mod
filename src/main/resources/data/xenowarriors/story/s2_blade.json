@@ -9,7 +9,7 @@
   ],
   "missions": [
     {
-      "id": "b1",
+      "id": "b1", "as": "mikiko",
       "title": "Inside the Hekublade",
       "karma": 31000,
       "lvl": 12,
@@ -136,7 +136,7 @@
       }
     },
     {
-      "id": "b2",
+      "id": "b2", "as": "kaeru",
       "title": "Catch Kyle",
       "karma": 32000,
       "lvl": 12,
@@ -327,7 +327,7 @@
       "title": "The Moon Goddess",
       "karma": 33000,
       "lvl": 13,
-      "solo": "rhalix",
+      "as": "rhalix",
       "desc": "Rhalix alone, meditating under the moon - and someone is waiting for him in his mind. (Play as Rhalix.)",
       "steps": [
         {
@@ -441,7 +441,7 @@
       }
     },
     {
-      "id": "b3",
+      "id": "b3", "as": "rhalix",
       "title": "Lunar",
       "karma": 34000,
       "lvl": 13,
