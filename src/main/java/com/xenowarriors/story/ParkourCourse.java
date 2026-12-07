@@ -77,6 +77,8 @@ public final class ParkourCourse {
                 low = b(Blocks.CRIMSON_PLANKS); tall = b(Blocks.POLISHED_BLACKSTONE_BRICKS); beam = b(Blocks.CRIMSON_STEM); deco = b(Blocks.SHROOMLIGHT); }
             case "palace" -> { floor = b(Blocks.SMOOTH_QUARTZ); floor2 = b(Blocks.GOLD_BLOCK); under = b(Blocks.QUARTZ_BLOCK); rail = b(Blocks.QUARTZ_SLAB);
                 low = b(Blocks.PURPUR_BLOCK); tall = b(Blocks.QUARTZ_PILLAR); beam = b(Blocks.GOLD_BLOCK); deco = b(Blocks.LANTERN); }
+            case "vr" -> { floor = b(Blocks.CYAN_CONCRETE); floor2 = b(Blocks.WHITE_CONCRETE); under = b(Blocks.LIGHT_BLUE_CONCRETE); rail = b(Blocks.LIGHT_BLUE_STAINED_GLASS_PANE);
+                low = b(Blocks.LIGHT_BLUE_CONCRETE); tall = b(Blocks.WHITE_CONCRETE); beam = b(Blocks.CYAN_CONCRETE); deco = b(Blocks.SEA_LANTERN); }   // (Yuri's VR room)
             case "forest" -> { floor = b(Blocks.MOSS_BLOCK); floor2 = b(Blocks.COARSE_DIRT); under = b(Blocks.ROOTED_DIRT); rail = b(Blocks.SPRUCE_FENCE);
                 low = b(Blocks.MOSSY_COBBLESTONE); tall = b(Blocks.SPRUCE_LOG); beam = b(Blocks.SPRUCE_LOG); deco = b(Blocks.TORCH); }
             default -> { floor = b(Blocks.GRASS_BLOCK); floor2 = b(Blocks.DIRT_PATH); under = b(Blocks.DIRT); rail = b(Blocks.OAK_FENCE);

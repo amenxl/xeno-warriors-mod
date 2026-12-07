@@ -159,7 +159,8 @@ public final class StoryRaces {
         int tier = nextLevel(host, ch);                                            // (the race's level: the next one not beaten yet)
         int slot = SideArenas.take();
         int len = lengthFor(ch);
-        ParkourCourse.Course c = ParkourCourse.build(l, SideArenas.center(slot).offset(0, 0, -60), PATH_THEME.getOrDefault(path, "farm"), slot * 131L + 7 + host.getRandom().nextInt(1000), len);
+        String theme = ch.equals("yuri") ? "vr" : PATH_THEME.getOrDefault(path, "farm");   // (Yuri's races: her VR room - she controls the floor)
+        ParkourCourse.Course c = ParkourCourse.build(l, SideArenas.center(slot).offset(0, 0, -60), theme, slot * 131L + 7 + host.getRandom().nextInt(1000), len);
         int diff = Story.difficulty(host);
         Session s = new Session(host.getUUID(), c, l, ch, tier, diff, RACE_LIMIT * (long) len / 100);
         s.slot = slot;
@@ -326,6 +327,7 @@ public final class StoryRaces {
                 if (ft % FLY_EVERY == 0) { racerFlights++; s.level.playSound(null, s.bot.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.NEUTRAL, 1F, 1.2F); }
                 if (t % 3 == 0) s.level.sendParticles(ParticleTypes.CLOUD, s.bot.getX(), s.bot.getY() + 0.2, s.bot.getZ(), 2, 0.2, 0.05, 0.2, 0.01);
             }
+            sp *= RacerTricks.tick(s, t, ps);                                     // (their own abilities now and then: Netsu, Kishi, Yuri's floor...)
             if (s.bot.isNoGravity() != flying) s.bot.setNoGravity(flying);           // (drawn flying while it's up)
             s.racerPos += sp / 20.0 * 4;                                          // (the line has 4 points a block)
             int i = (int) Math.min(s.course.line().size() - 1, Math.floor(s.racerPos));
@@ -387,6 +389,7 @@ public final class StoryRaces {
     }
 
     private static void end(Session s) {
+        RacerTricks.restore(s);                                                     // (Yuri's floor back as it was)
         SESSIONS.remove(s.host);
         for (ServerPlayer p : players(s)) ParkourCourse.letGo(p);
         for (UUID id : s.players) OF.remove(id);
@@ -417,6 +420,9 @@ public final class StoryRaces {
     public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) ParkourCourse.letGo(p);       // (never left floating off a zip line)
     }
+
+    /** (Tests) racers' abilities used (RacerTricks). */
+    public static int tricksUsed() { return RacerTricks.used; }
 
     /** (Tests) this race's level. */
     public static int levelForTest(ServerPlayer p) { Session s = of(p); return s == null ? -1 : s.tier; }

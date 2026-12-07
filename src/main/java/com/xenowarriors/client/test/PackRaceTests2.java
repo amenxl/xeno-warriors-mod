@@ -154,6 +154,31 @@ final class PackRaceTests2 {
         l.add(new Step("parkour_battlefield", () -> PackTests.check("battle places: parkour spots built", com.xenowarriors.story.StoryScenes.parkourSpots > 0, "spots " + com.xenowarriors.story.StoryScenes.parkourSpots), 3));
         l.add(new Step(null, () -> { PackTests.server(p -> StoryRun.quit(p, null)); mc.options.setCameraType(CameraType.FIRST_PERSON); }, 30));
         vehicles(mc, l);
+        tricks(mc, l);
+    }
+
+    /** Racers use their abilities mid-race; Yuri's course is her VR room and she rewrites the floor ahead of you. */
+    static void tricks(Minecraft mc, List<Step> l) {
+        int[] u0 = {0};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.RHALIX);
+            StoryRaces.testRacerSpeed = 2.0;                                      // (slow: she stays behind you)
+            u0[0] = StoryRaces.tricksUsed();
+            StoryRaces.race(p, "yuri", List.of(p));
+        }), 60));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var c = StoryRaces.courseForTest(p);
+            if (c != null) p.connection.teleport(c.origin().getX() + 0.5, c.origin().getY() + 1, c.origin().getZ() + 4.5, 0F, 0F);
+        }), 220));
+        l.add(new Step("race_yuri_vr", () -> PackTests.server(p -> {
+            var c = StoryRaces.courseForTest(p);
+            boolean vr = c != null && (p.level().getBlockState(c.origin().offset(2, 0, 3)).is(net.minecraft.world.level.block.Blocks.CYAN_CONCRETE)
+                    || p.level().getBlockState(c.origin().offset(2, 0, 3)).is(net.minecraft.world.level.block.Blocks.WHITE_CONCRETE));
+            PackTests.check("races: Yuri's course is her VR room, and she uses her VR Override mid-race", vr && StoryRaces.tricksUsed() > u0[0], "vr " + vr + " tricks " + (StoryRaces.tricksUsed() - u0[0]));
+            StoryRaces.expireForTest(p);
+            StoryRaces.testRacerSpeed = Double.NaN;
+        }), 100));
+        l.add(new Step(null, () -> mc.setScreen(null), 5));
     }
 
     /** The story's vehicle segments: a getaway drive with Gov cars chasing, and a flight (fly / helicopter / run). */
