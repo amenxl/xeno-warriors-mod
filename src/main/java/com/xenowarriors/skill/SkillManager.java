@@ -124,6 +124,7 @@ public final class SkillManager {
         CharacterType type = ModCapabilities.getType(player);
         SkillPool.Entry e = SkillPool.entry(player, index);
         if (e == null) return;
+        if (SkillPool.transformOnly(e) && com.xenowarriors.toggle.Stances.is(e.skill().getId())) { player.displayClientMessage(Component.literal("That's a passive form now - switch it on from the toggle wheel (Character Customization > Passives)").withStyle(net.minecraft.ChatFormatting.GRAY), true); return; }
         if (SkillPool.transformOnly(e)) { player.displayClientMessage(Component.literal("That's a transformation now - use it from the Transformations wheel (Character Customization > Transformations)").withStyle(net.minecraft.ChatFormatting.GRAY), true); return; }
         if (SkillPool.rlOnly(type, e)) { player.displayClientMessage(Component.literal("That's a middle click skill - pick it in Character Customization > Middle Click").withStyle(net.minecraft.ChatFormatting.GRAY), true); return; }
         int level = com.xenowarriors.stats.Stats.characterLevel(player);
@@ -196,6 +197,11 @@ public final class SkillManager {
         if (slot == ULTIMATE_SLOT && !UltCharge.firing && com.xenowarriors.party.TeamUltimate.onUltimateKey(player)) return;
         CharacterType type = ModCapabilities.getType(player);
         Skill skill = get(player, slot);
+        if (skill != null && slot != ULTIMATE_SLOT && com.xenowarriors.toggle.Stances.is(skill.getId())) {   // (a passive form left in a slot: the key switches it on / off)
+            com.xenowarriors.toggle.Toggles.Entry te = com.xenowarriors.toggle.Toggles.Entry.byId(skill.getId());
+            if (te != null) com.xenowarriors.toggle.Toggles.use(player, te);
+            return;
+        }
         if (skill instanceof DbSkill) { com.xenowarriors.compat.DbSkills.start(player, slot, -1); return; }   // (a Dragon Ball technique: DragonMineZ casts it)
         if (skill == null) {
             player.displayClientMessage(Component.translatable("message.xenowarriors.skill_locked"), true);

@@ -59,6 +59,8 @@ public final class SpState {
     }
 
     public static boolean boxing(Entity e) { return on(BOXING, e); }
+    /** Boxing Stance as a passive: kept up for this many more ticks (a player or a bot). */
+    public static void box(Entity e, int ticks) { BOXING.put(com.xenowarriors.bot.PartyBots.skillKey(e), now(e) + ticks); }
     public static boolean knockout(Entity e) { return on(KNOCKOUT, e); }
     public static boolean persephone(Entity e) { return on(PERSEPHONE, e); }
     /** Lexy fused with Persephone (Season 3 transformation). */

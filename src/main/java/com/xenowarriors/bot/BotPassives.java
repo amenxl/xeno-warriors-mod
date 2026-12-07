@@ -68,7 +68,7 @@ public final class BotPassives {
     public static void resetForTest(PartyBotEntity b) { forget(b.getUUID()); }
 
     /** It's gone (dismissed, sent home): its state goes too. */
-    public static void forget(UUID u) { NEXT.remove(u); READ.remove(u); WEAPON.remove(u); LAST_TARGET.remove(u); STRAIN.remove(u); }
+    public static void forget(UUID u) { NEXT.remove(u); READ.remove(u); WEAPON.remove(u); LAST_TARGET.remove(u); STRAIN.remove(u); STANCES.remove(u); }
 
     /** A skill of its character it may use (its level, the season), by id; null if not. */
     static Skill skill(PartyBotEntity b, String id) {
@@ -107,6 +107,7 @@ public final class BotPassives {
             try {
                 if (b.character() == CharacterType.TECHNICA) gravityBoots(b);
                 if ((o.tickCount + b.getId()) % 10 != 0) continue;
+                if ((o.tickCount + b.getId()) % 20 == 0) stances(b);
                 switch (b.character()) {
                     case MIKIKO -> read(b, o, Toggles.Entry.TRUE_EMPATHY, 6, 30, EMPATHY_S, 60, 1);
                     case ULTIMA -> { read(b, o, Toggles.Entry.ATTACK_PREDICTION, 8, 25, PREDICT_S, 160, 2); livingWeapon(b, o); }
@@ -200,6 +201,23 @@ public final class BotPassives {
     }
 
     public static boolean weaponOn(PartyBotEntity b) { return WEAPON.getOrDefault(b.getUUID(), 0L) > now(b); }
+
+    // ------------------------------------------------------------------ passive forms (toggle.Stances)
+
+    private static final java.util.Map<java.util.UUID, java.util.Set<String>> STANCES = new java.util.HashMap<>();
+    /** (Tests) seconds a bot kept a passive form up. */
+    public static int stancesHeld;
+
+    /** In a fight, it keeps up the passive forms its owner has switched on for it (no Karma upkeep for bots). */
+    private static void stances(PartyBotEntity b) {
+        java.util.Set<String> now = new java.util.HashSet<>();
+        if (b.getTarget() != null && b.getTarget().isAlive())
+            for (Toggles.Entry e : Toggles.of(b.character()))
+                if (com.xenowarriors.toggle.Stances.is(e.id) && usable(b, e)) { com.xenowarriors.toggle.Stances.hold(b, e.id); now.add(e.id); stancesHeld++; }
+        java.util.Set<String> was = STANCES.getOrDefault(b.getUUID(), java.util.Set.of());
+        for (String id : was) if (!now.contains(id)) com.xenowarriors.toggle.Stances.drop(b, id);
+        if (now.isEmpty()) STANCES.remove(b.getUUID()); else STANCES.put(b.getUUID(), now);
+    }
 
     // ------------------------------------------------------------------ Max: Lunar Mind
 

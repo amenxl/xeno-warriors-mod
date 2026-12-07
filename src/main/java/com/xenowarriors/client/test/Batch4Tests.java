@@ -3237,10 +3237,10 @@ public final class Batch4Tests {
         }), 20);
         l.add(null, () -> mc.options.hideGui = false, 2);
         l.add("batch4_rps_challenge", () -> log("rps: a bot challenged you - the screen is up " + (mc.screen instanceof com.xenowarriors.client.party.RpsScreen) + " -> " + (mc.screen instanceof com.xenowarriors.client.party.RpsScreen ? "PASS" : "FAIL")), 2);
-        l.add(null, () -> { if (mc.screen instanceof com.xenowarriors.client.party.RpsScreen r) r.pick(0); }, 15);
+        l.add(null, () -> { if (mc.screen instanceof com.xenowarriors.client.party.RpsScreen r) r.pick(0); }, 30);
         l.add("batch4_rps_result", () -> {}, 2);
-        l.add(null, () -> { if (mc.screen instanceof com.xenowarriors.client.party.RpsScreen r) r.pick(1); }, 15);   // (a draw: again)
-        l.add(null, () -> { if (mc.screen instanceof com.xenowarriors.client.party.RpsScreen r) r.pick(2); }, 15);
+        l.add(null, () -> { if (mc.screen instanceof com.xenowarriors.client.party.RpsScreen r) r.pick(1); }, 30);   // (a draw: again)
+        l.add(null, () -> { if (mc.screen instanceof com.xenowarriors.client.party.RpsScreen r) r.pick(2); }, 30);
         l.add(null, () -> server(p -> {
             boolean done = !com.xenowarriors.bot.BotRps.waitingForTest(p);
             log("rps: you played (" + com.xenowarriors.bot.BotRps.playerGames + " games, " + com.xenowarriors.bot.BotRps.playerWins + " won) - it's settled " + done + " -> " + (done && com.xenowarriors.bot.BotRps.playerGames > 0 ? "PASS" : "FAIL"));

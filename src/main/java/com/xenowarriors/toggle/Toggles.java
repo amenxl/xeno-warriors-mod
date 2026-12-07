@@ -87,7 +87,18 @@ public final class Toggles {
         AUTO_KARMA("auto_karma", "Auto Karma Potion", Kind.PASSIVE, 0x50B8FF, true),
         ORB_MAGNET("orb_magnet", "Orb Magnet", Kind.PASSIVE, 0xFF7090, true),
         KARMA_ORBS("karma_orbs", "Karma Orbs", Kind.PASSIVE, 0x60A8FF, true),
-        AUTO_RELOAD("auto_reload", "Auto Reload", Kind.PASSIVE, 0xD0B070, true);
+        AUTO_RELOAD("auto_reload", "Auto Reload", Kind.PASSIVE, 0xD0B070, true),
+        // passive forms (Stances): the skills that only boosted you - switched on, a lighter boost stays up for a Karma upkeep
+        MANIFEST_GREATNESS("manifest_greatness", "Manifest Greatness", Kind.PASSIVE, 0xE03A2A),
+        BOXING_STANCE("boxing_stance", "Boxing Stance", Kind.PASSIVE, 0xC890FF),
+        WAR_CRY("war_cry", "War Cry", Kind.PASSIVE, 0xFFB030),
+        ROYAL_GUARD("royal_guard", "Royal Guard", Kind.PASSIVE, 0xE8C860),
+        MANA_BARRIER("mana_barrier", "Mana Barrier", Kind.PASSIVE, 0xB080FF),
+        TOUGH_BODY("tough_body", "Tough Body", Kind.PASSIVE, 0xC04040),
+        BLOOD_FRENZY("blood_frenzy", "Blood Frenzy", Kind.PASSIVE, 0x9A1010),
+        SHOPPING_SPREE("shopping_spree", "Shopping Spree", Kind.PASSIVE, 0xF070A0),
+        OVERRIDE("override", "Override", Kind.PASSIVE, 0x8A5AE0),
+        OVERCLOCK("you_overclock", "Overclock", Kind.PASSIVE, 0x4FB3E8);
 
         /** Shown on the toggle wheel (the automatic ones only in Character Customization). */
         public boolean wheel() { return kind != Kind.AUTO; }
@@ -160,6 +171,7 @@ public final class Toggles {
             if (s.element2 != null) l.add(Entry.SWAP_ELEMENT);
             if (s.race == com.xenowarriors.character.Race.REBRINGER) l.add(Entry.TRUE_EMPATHY);   // (Rebringers: Xeno's echo - like Mikiko and Kaeru)
             if (s.path == com.xenowarriors.you.YouSlot.PATH_MODIFIED) { l.add(Entry.MOD_SPEED); l.add(Entry.MOD_JUMP); l.add(Entry.MOD_SCANNER); l.add(Entry.MOD_PLATING); }
+            l.addAll(Stances.in(SkillPool.of(p)));                               // (their passive forms: Overclock)
             return l;
         }
         return of(t);
@@ -167,6 +179,14 @@ public final class Toggles {
 
     /** A character's entries (its bot gets the same ones). */
     public static List<Entry> of(CharacterType t) {
+        List<Entry> st = Stances.in(SkillPool.of(t));                           // (its passive forms: the skills that only boosted it)
+        if (st.isEmpty()) return own(t);
+        List<Entry> l = new ArrayList<>(own(t));
+        l.addAll(st);
+        return l;
+    }
+
+    private static List<Entry> own(CharacterType t) {
         return switch (t) {
             case MIKIKO -> List.of(Entry.FOX_KING, Entry.DARK_MODE, Entry.NETSU, Entry.TRUE_EMPATHY);
             case RHALIX -> List.of(Entry.DEMONS_REMNANTS);

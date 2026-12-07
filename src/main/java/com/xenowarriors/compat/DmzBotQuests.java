@@ -1116,6 +1116,32 @@ public final class DmzBotQuests {
         }
     }
 
+    /**
+     * How many more of each item this player's own DragonMineZ missions still need (item id -> how many short; the
+     * biggest gap when two missions want the same thing). For party members' help (PartyMissionItems).
+     */
+    public static Map<String, Integer> shortfall(ServerPlayer p) {
+        Map<String, Integer> out = new HashMap<>();
+        if (!ready() || itemObj == null || p == null || p instanceof FakePlayer) return out;
+        try {
+            Object pqd = DmzItemMissions.questData(p);
+            if (pqd == null) return out;
+            for (String key : accepted(pqd)) {
+                Object q = quest(key);
+                if (q == null || (Boolean) m(pqd, "isQuestCompleted", key)) continue;
+                List<?> objs = (List<?>) m(q, "getObjectives");
+                for (int i = 0; i < objs.size(); i++) {
+                    Object obj = objs.get(i);
+                    if (!itemObj.isInstance(obj)) continue;
+                    int gap = required(q, pqd, key, i) - progress(pqd, key, i);
+                    Object id = m(obj, "getItemId");
+                    if (gap > 0 && id != null) out.merge(id.toString(), gap, Math::max);
+                }
+            }
+        } catch (Throwable t) { /* no missions */ }
+        return out;
+    }
+
     /** A bot's accepted missions (its saved data). */
     public static List<String> active(PartyBotEntity b) {
         Data d = open(b, false);

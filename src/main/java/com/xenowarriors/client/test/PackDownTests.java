@@ -59,6 +59,81 @@ final class PackDownTests {
         sideAs(mc, l);
         skyPatrolRecarnet(mc, l);
         rhythmGame(mc, l);
+        passiveForms(mc, l);
+        partyMissionItems(mc, l);
+    }
+
+    /** Skills that only boosted you are passive forms now: off the slots, on the toggle wheel, kept up for Karma, off when it runs out. */
+    static void passiveForms(Minecraft mc, List<Step> l) {
+        int[] h0 = {0, 0};
+        boolean[] creative = {false};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.STEVIE);
+            var te = com.xenowarriors.toggle.Toggles.Entry.WAR_CRY;
+            boolean inWheel = com.xenowarriors.toggle.Toggles.of(p).contains(te);
+            boolean inSlot = false, inMenu = false;
+            for (int i = 0; i < 4; i++) { var sk = com.xenowarriors.skill.SkillManager.get(p, i); if (sk != null && sk.getId().equals("war_cry")) inSlot = true; }
+            var pool = com.xenowarriors.skill.SkillPool.of(CharacterType.STEVIE);
+            for (int i : com.xenowarriors.skill.SkillPool.menuIndices(CharacterType.STEVIE, pool)) if (pool.get(i).skill().getId().equals("war_cry")) inMenu = true;
+            PackTests.check("passive forms: War Cry is on Stevie's toggle wheel, not in her slots or skill list", inWheel && !inSlot && !inMenu, "wheel " + inWheel + " slot " + inSlot + " menu " + inMenu);
+            PackTests.check("passive forms: Kyrie, Logan, Zane, Ava, Barry, Athrea, Kyle have theirs",
+                    com.xenowarriors.toggle.Toggles.of(CharacterType.KYRIE).contains(com.xenowarriors.toggle.Toggles.Entry.BOXING_STANCE)
+                    && com.xenowarriors.toggle.Toggles.of(CharacterType.LOGAN).contains(com.xenowarriors.toggle.Toggles.Entry.ROYAL_GUARD)
+                    && com.xenowarriors.toggle.Toggles.of(CharacterType.ZANE).contains(com.xenowarriors.toggle.Toggles.Entry.MANA_BARRIER)
+                    && com.xenowarriors.toggle.Toggles.of(CharacterType.AVA).contains(com.xenowarriors.toggle.Toggles.Entry.TOUGH_BODY)
+                    && com.xenowarriors.toggle.Toggles.of(CharacterType.DEMON_BARRY).contains(com.xenowarriors.toggle.Toggles.Entry.BLOOD_FRENZY)
+                    && com.xenowarriors.toggle.Toggles.of(CharacterType.ATHREA).contains(com.xenowarriors.toggle.Toggles.Entry.SHOPPING_SPREE)
+                    && com.xenowarriors.toggle.Toggles.of(CharacterType.KYLE).contains(com.xenowarriors.toggle.Toggles.Entry.OVERRIDE)
+                    && com.xenowarriors.toggle.Toggles.of(CharacterType.MIKIKO).contains(com.xenowarriors.toggle.Toggles.Entry.MANIFEST_GREATNESS), "");
+            creative[0] = p.isCreative();
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            com.xenowarriors.karma.Karma.add(p, 200F);
+            p.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST);
+            h0[0] = com.xenowarriors.toggle.Stances.held; h0[1] = com.xenowarriors.toggle.Stances.ranOut;
+            com.xenowarriors.toggle.Toggles.use(p, te);                             // (from the wheel: switched on)
+        }), 70));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("passive forms: switched on, War Cry stays up (stronger) for Karma", com.xenowarriors.toggle.Stances.up(p, "war_cry")
+                    && p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST) && com.xenowarriors.toggle.Stances.held > h0[0], "held " + (com.xenowarriors.toggle.Stances.held - h0[0]));
+            com.xenowarriors.karma.Karma.add(p, -500F);
+        }), 50));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("passive forms: out of Karma, it switches itself off", !com.xenowarriors.toggle.Toggles.enabled(p, com.xenowarriors.toggle.Toggles.Entry.WAR_CRY)
+                    && com.xenowarriors.toggle.Stances.ranOut > h0[1], "");
+            com.xenowarriors.karma.Karma.add(p, 200F);
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.LOGAN);
+            com.xenowarriors.toggle.Toggles.setEnabled(p, com.xenowarriors.toggle.Toggles.Entry.ROYAL_GUARD, true);
+        }), 50));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var kb = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
+            PackTests.check("passive forms: Royal Guard on - he holds his ground", kb != null && kb.getModifier(com.xenowarriors.toggle.Stances.GUARD_KB) != null, "");
+            com.xenowarriors.toggle.Toggles.setEnabled(p, com.xenowarriors.toggle.Toggles.Entry.ROYAL_GUARD, false);
+        }), 50));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var kb = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
+            PackTests.check("passive forms: switched off, its knockback hold comes off", kb != null && kb.getModifier(com.xenowarriors.toggle.Stances.GUARD_KB) == null, "");
+            if (creative[0]) p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.MIKIKO);
+        }), 20));
+    }
+
+    /** A party member's things for your Dragon Ball mission: handed over, or just what you're short put in the Mission Bag. */
+    static void partyMissionItems(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MILK_BUCKET));
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MILK_BUCKET));
+            int before = com.xenowarriors.compat.PartyMissionItems.carried(p, net.minecraft.world.item.Items.MILK_BUCKET);
+            int id = com.xenowarriors.compat.PartyMissionItems.askForTest(p, p, "minecraft:milk_bucket", 1);
+            int moved = com.xenowarriors.compat.PartyMissionItems.give(p, p, "minecraft:milk_bucket", 1, false);
+            var bag = com.xenowarriors.compat.MissionBag.of(p);
+            int inBag = 0;
+            for (int i = 0; i < bag.getContainerSize(); i++) if (bag.getItem(i).is(net.minecraft.world.item.Items.MILK_BUCKET)) { inBag += bag.getItem(i).getCount(); bag.setItem(i, net.minecraft.world.item.ItemStack.EMPTY); }
+            bag.setChanged();
+            int after = com.xenowarriors.compat.PartyMissionItems.carried(p, net.minecraft.world.item.Items.MILK_BUCKET);
+            PackTests.check("party mission items: only what's needed (1 of 2 milk) goes into the Mission Bag", id > 0 && moved == 1 && inBag == 1 && after == before - 1, "moved " + moved + " bag " + inBag + " " + before + "->" + after);
+            com.xenowarriors.compat.PartyMissionItems.answerForTest(p, id, 0);
+            p.getInventory().clearOrCountMatchingItems(s -> s.is(net.minecraft.world.item.Items.MILK_BUCKET), -1, p.inventoryMenu.getCraftSlots());
+        }), 20));
     }
 
     /** The rhythm game: its screen (keys picked, then the song), a win reaching the server, the story's rap battle step. */
