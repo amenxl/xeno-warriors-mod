@@ -35,8 +35,9 @@ import java.util.UUID;
  * <ul>
  *   <li>Synergies get stronger with the bond: x(1 + bond/100), so double at bond 100 (see {@link Synergy}).</li>
  *   <li>Their downsides fade with it, and are gone at bond {@link #NO_DOWNSIDE} (Soul Link's shared death).</li>
- *   <li>Every 10 bond levels of your highest bond with someone in your party: +{@link #HEARTS_PER_10} max hearts
- *       (+{@link #DMZ_HEARTS_PER_10} with DragonMineZ, whose health values are far bigger), so at most +50 hearts.</li>
+ *   <li>Every 10 bond levels of your highest bond with someone in your party: +1% damage and 1% less damage taken
+ *       (so at most +10% / -10% at bond 100). (It used to be bonus max hearts - the user: a subtle damage and defense
+ *       boost instead.)</li>
  *   <li>Bots get the same: a bot's bond with each teammate is its character's own (kept in its owner's save, under that
  *       character - the same record the owner gets when they play it), or that teammate's bond with it if higher; its
  *       best bond gives it the same bonus hearts, on top of its level health and DragonMineZ's health bonus.</li>
@@ -237,8 +238,32 @@ public final class Bonds {
 
     public static int heartsPer10() { return dmz() ? DMZ_HEARTS_PER_10 : HEARTS_PER_10; }
 
-    /** Hearts from a bond level. */
-    public static int hearts(int bond) { return Math.min(MAX, Math.max(0, bond)) / 10 * heartsPer10(); }
+    /** Hearts from a bond level: none any more (bond gives damage and defense instead - see damageBonus / defenseBonus). */
+    public static int hearts(int bond) { return 0; }
+
+    /** Per 10 bond: +1% damage dealt, 1% less damage taken. */
+    public static final float PER_10 = 0.01F;
+    public static float damageBonus(int bond) { return Math.min(MAX, Math.max(0, bond)) / 10 * PER_10; }
+    public static float defenseBonus(int bond) { return Math.min(MAX, Math.max(0, bond)) / 10 * PER_10; }
+    /** The best bond as last worked out (applyHealth - every few seconds and on changes), kept on the entity for the hurt event. */
+    static final String BEST = "xw_bond_best";
+    public static int bestNow(LivingEntity e) { return e.getPersistentData().getInt(BEST); }
+    /** (Tests) hits made stronger / softened by bond. */
+    public static int boosted, softened;
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOW)
+    public static void onHurt(net.minecraftforge.event.entity.living.LivingHurtEvent e) {
+        if (e.isCanceled() || e.getEntity().level().isClientSide) return;
+        if (e.getSource().getEntity() instanceof LivingEntity a && (a instanceof ServerPlayer || a instanceof PartyBotEntity)) {
+            float b = damageBonus(bestNow(a));
+            if (b > 0) { e.setAmount(e.getAmount() * (1F + b)); boosted++; }
+        }
+        LivingEntity v = e.getEntity();
+        if (v instanceof ServerPlayer || v instanceof PartyBotEntity) {
+            float d = defenseBonus(bestNow(v));
+            if (d > 0) { e.setAmount(e.getAmount() * (1F - d)); softened++; }
+        }
+    }
 
     /** Everyone on your team right now, wherever they are: party players and the bots of everyone in it. */
     public static List<LivingEntity> team(ServerPlayer p) {
@@ -259,6 +284,7 @@ public final class Bonds {
 
 
     public static void applyHealth(ServerPlayer p) {
+        p.getPersistentData().putInt(BEST, best(p));                         // (for the damage / defense bonus)
         AttributeInstance hp = p.getAttribute(Attributes.MAX_HEALTH);
         if (hp == null) return;
         int hearts = hearts(best(p));
@@ -282,6 +308,7 @@ public final class Bonds {
         AttributeInstance hp = b.getAttribute(Attributes.MAX_HEALTH);
         if (hp == null) return;
         int best = best(b), hearts = hearts(best);
+        b.getPersistentData().putInt(BEST, best);                             // (for the damage / defense bonus)
         AttributeModifier cur = hp.getModifier(BOT_HEALTH_ID);
         if (cur != null ? Math.abs(cur.getAmount() - hearts * 2.0) < 1.0E-4 : hearts <= 0) return;
         float before = b.getMaxHealth();

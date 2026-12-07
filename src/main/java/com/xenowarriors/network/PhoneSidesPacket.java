@@ -10,14 +10,14 @@ import java.util.function.Supplier;
 /** Server -> client: the phone's Side Missions app (every side mission, whose, where it stands, done once) - shown when it arrives. */
 public record PhoneSidesPacket(List<Entry> entries, String current) {
     /** status: 0 ready, 1 waiting (wait ticks), 2 not met yet. */
-    public record Entry(String ch, String title, String name, int status, int wait, boolean done, String what) {}
+    public record Entry(String ch, String title, String name, int status, int waitTicks, boolean done, String what) {}
 
     public static volatile PhoneSidesPacket CLIENT = new PhoneSidesPacket(List.of(), "");
 
     public static void encode(PhoneSidesPacket m, FriendlyByteBuf b) {
         b.writeVarInt(m.entries.size());
         for (Entry e : m.entries) {
-            b.writeUtf(e.ch); b.writeUtf(e.title); b.writeUtf(e.name); b.writeVarInt(e.status); b.writeVarInt(e.wait); b.writeBoolean(e.done); b.writeUtf(e.what);
+            b.writeUtf(e.ch); b.writeUtf(e.title); b.writeUtf(e.name); b.writeVarInt(e.status); b.writeVarInt(e.waitTicks); b.writeBoolean(e.done); b.writeUtf(e.what);
         }
         b.writeUtf(m.current);
     }

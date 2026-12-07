@@ -251,12 +251,12 @@ public class PhoneScreen extends Screen {
         for (int i = start; i < Math.min(list.size(), start + SIDE_PER_PAGE); i++) {
             var e = list.get(i);
             int yy = y0 + (i - start) * 26, idx = i;
-            String label = e.status() == 0 ? "Go" : e.status() == 1 ? Math.max(1, e.wait() / 1200 + 1) + "m" : "?";
+            String label = e.status() == 0 ? "Go" : e.status() == 1 ? Math.max(1, e.waitTicks() / 1200 + 1) + "m" : "?";
             Button b = addRenderableWidget(Button.builder(Component.literal(label), btn -> {
                 ModNetwork.sendToServer(new PhoneActionPacket(7, new UUID(0, idx)));
                 onClose();
             }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(e.status() == 0 ? "Start it now - you (and whoever's with you at a hub) go to its arena"
-                    : e.status() == 1 ? "They'll have something for you in about " + Math.max(1, e.wait() / 1200 + 1) + " min" : "Meet them in the story first")))
+                    : e.status() == 1 ? "They'll have something for you in about " + Math.max(1, e.waitTicks() / 1200 + 1) + " min" : "Meet them in the story first")))
                     .bounds(x + bw - 22, yy + 4, 22, 14).build());
             b.active = e.status() == 0 && sides.current().isEmpty();
         }

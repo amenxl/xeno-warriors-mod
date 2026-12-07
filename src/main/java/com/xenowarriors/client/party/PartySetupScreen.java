@@ -326,7 +326,8 @@ public class PartySetupScreen extends Screen {
         g.fill(px - 2, py - 2, px + pw + 2, py + ph + 2, 0xFF8C78E8);
         g.fill(px, py, px + pw, py + ph, 0xF0101030);
         g.drawString(font, "TEAM SYNERGY", px + 8, py + 6, 0xFFFFFFFF);
-        String hb = last == null ? "" : "Best bond in party: " + last.bestBond() + "  \u2192  +" + last.bondHearts() + " max hearts (+" + com.xenowarriors.party.Bonds.heartsPer10() + " per 10 bond)";
+        int bpct = last == null ? 0 : Math.round(com.xenowarriors.party.Bonds.damageBonus(last.bestBond()) * 100);
+        String hb = last == null ? "" : "Best bond in party: " + last.bestBond() + "  \u2192  +" + bpct + "% damage, -" + bpct + "% damage taken (1% per 10 bond)";
         g.drawString(font, hb, px + pw - 8 - font.width(hb), py + 6, 0xFFFF9AD8);
         int hy = py + 18;
         for (var l : helpLines) { g.drawString(font, l, px + 8, hy, 0xFF9AA0C8, false); hy += 9; }
