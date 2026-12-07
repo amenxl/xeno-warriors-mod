@@ -67,8 +67,31 @@ final class PackDownTests {
         }), 700));
         l.add(new Step(null, () -> PackTests.server(p -> {
             var rec = (net.minecraft.server.level.ServerLevel) p.level();
-            var d = com.xenowarriors.npc.rebuild.VillageRebuild.data(rec);
-            var v = d == null ? null : d.villages.stream().filter(x -> com.xenowarriors.npc.rebuild.VillageRebuild.mountain(rec, x)).findFirst().orElse(null);
+            int bad = 0, seen = 0; String eg = "";                          // fences and glass panes there join up
+            var m = new net.minecraft.core.BlockPos.MutableBlockPos();
+            for (int x = -40; x <= 40; x++) for (int z = -40; z <= 40; z++) for (int y = -6; y <= 20; y++) {
+                var q = p.blockPosition().offset(x, y, z);
+                var st = rec.getBlockState(q);
+                if (!(st.getBlock() instanceof net.minecraft.world.level.block.CrossCollisionBlock)) continue;
+                seen++;
+                for (var dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                    var n = rec.getBlockState(q.relative(dir));
+                    if (n.getBlock() == st.getBlock() && !st.getValue(net.minecraft.world.level.block.CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(dir))) { bad++; if (eg.isEmpty()) eg = q.toShortString(); }
+                }
+            }
+            PackTests.check("connect: the Mountain Village's fences and glass panes join up", bad == 0, seen + " fences/panes, " + bad + " gaps " + eg);
+            {   // and a story builder's: two fences and a pane placed with no updates, then the place is shaped
+                var o = p.blockPosition().offset(0, 40, 0);
+                var f = net.minecraft.world.level.block.Blocks.OAK_FENCE.defaultBlockState();
+                rec.setBlock(o, f, 2 | 16); rec.setBlock(o.east(), f, 2 | 16); rec.setBlock(o.south(), net.minecraft.world.level.block.Blocks.GLASS_PANE.defaultBlockState(), 2 | 16);
+                rec.setBlock(o.south().east(), net.minecraft.world.level.block.Blocks.GLASS_PANE.defaultBlockState(), 2 | 16);
+                com.xenowarriors.world.Connect.region(rec, o.offset(-2, -2, -2), o.offset(2, 2, 2));
+                boolean ok = rec.getBlockState(o).getValue(net.minecraft.world.level.block.FenceBlock.EAST) && rec.getBlockState(o.east()).getValue(net.minecraft.world.level.block.FenceBlock.WEST)
+                        && rec.getBlockState(o.south()).getValue(net.minecraft.world.level.block.IronBarsBlock.EAST);
+                PackTests.check("connect: a built place's fences and panes join up", ok, rec.getBlockState(o) + " " + rec.getBlockState(o.south()));
+                for (var q : new net.minecraft.core.BlockPos[]{o, o.east(), o.south(), o.south().east()}) rec.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            }
+            var v = com.xenowarriors.npc.rebuild.VillageRebuild.villages(rec).stream().filter(x -> com.xenowarriors.npc.rebuild.VillageRebuild.mountain(rec, x)).findFirst().orElse(null);
             if (v == null) { PackTests.check("rebuild: the Mountain Village is looked after", false, "no village recorded there"); return; }
             for (int i = 0; i < v.size(); i++) {
                 var q = v.pos(i);

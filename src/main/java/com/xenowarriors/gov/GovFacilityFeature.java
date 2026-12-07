@@ -54,7 +54,7 @@ public class GovFacilityFeature extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
-    private static void set(WorldGenLevel l, BlockPos p, BlockState s) { if (com.xenowarriors.world.Clip.ok(p)) l.setBlock(p, s, 2); }
+    private static void set(WorldGenLevel l, BlockPos p, BlockState s) { if (com.xenowarriors.world.Clip.ok(p)) { l.setBlock(p, s, 2); com.xenowarriors.world.Connect.gen(l, p, s); } }
 
     public static void build(WorldGenLevel l, RandomSource r, BlockPos b) {
         BlockState wall = Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(), trim = Blocks.GRAY_CONCRETE.defaultBlockState(),

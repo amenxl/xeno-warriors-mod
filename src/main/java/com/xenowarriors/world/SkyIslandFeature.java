@@ -23,6 +23,13 @@ import net.minecraftforge.registries.RegistryObject;
  * underneath, a tree or two, and now and then a Skylander or two resting on them.
  */
 public class SkyIslandFeature extends Feature<NoneFeatureConfiguration> {
+    /** (Glass panes and fences join up: shaped from their neighbours once the chunk is finished - see Connect.) */
+    @Override
+    protected void setBlock(net.minecraft.world.level.LevelWriter l, BlockPos p, BlockState s) {
+        super.setBlock(l, p, s);
+        if (l instanceof net.minecraft.world.level.LevelAccessor a) com.xenowarriors.world.Connect.gen(a, p, s);
+    }
+
     public static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(ForgeRegistries.FEATURES, XenoWarriors.MOD_ID);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> SKY_ISLAND = FEATURES.register("sky_island",
             () -> new SkyIslandFeature(NoneFeatureConfiguration.CODEC));

@@ -122,7 +122,9 @@ public final class ParkourCourse {
         // zip lines: optional shortcuts over three obstacles - climb the ladder tower at the side, ride the line down
         List<Integer> zips = new ArrayList<>();
         for (int zs = 19; zs + ZIP_LEN <= L - 11; zs += 60) { zipLine(l, o, zs, theme, tall); zips.add(zs); }
-        return new Course(o, L, cps, line(l, o, L), zips);
+        Course built = new Course(o, L, cps, line(l, o, L), zips);
+        com.xenowarriors.world.Connect.region(l, o.offset(-16, -8, -6), o.offset(16, 16, L + 8));   // fences, panes and walls join up
+        return built;
     }
 
     private static void pit(ServerLevel l, BlockPos o, int z0, int z1, BlockState air) {

@@ -24,7 +24,7 @@ final class Underclass {
 
     private static BlockState b(Block k) { return k.defaultBlockState(); }
 
-    private static void set(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int y, int z, BlockState s) { l.setBlock(p.set(x, y, z), s, 2); }
+    private static void set(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int y, int z, BlockState s) { l.setBlock(p.set(x, y, z), s, 2); com.xenowarriors.world.Connect.gen(l, p, s); }
 
     static boolean column(WorldGenLevel l, BlockPos.MutableBlockPos p, long seed, int x, int z) {
         double d = Math.sqrt(Math.pow(x - Recarnet.UNDER_X, 2) + Math.pow(z - Recarnet.UNDER_Z, 2));

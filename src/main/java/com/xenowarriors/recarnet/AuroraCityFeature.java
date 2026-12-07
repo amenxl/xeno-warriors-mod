@@ -74,7 +74,7 @@ public class AuroraCityFeature extends Feature<NoneFeatureConfiguration> {
         return AuroraCells.s3(cx, cz, s3Now) ? ORDER : MIDRISE;
     }
 
-    private static void set(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int y, int z, BlockState s) { l.setBlock(p.set(x, y, z), s, 2); }
+    private static void set(WorldGenLevel l, BlockPos.MutableBlockPos p, int x, int y, int z, BlockState s) { l.setBlock(p.set(x, y, z), s, 2); com.xenowarriors.world.Connect.gen(l, p, s); }
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {

@@ -51,7 +51,7 @@ public class SrCampFeature extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
-    private static void set(WorldGenLevel l, BlockPos p, BlockState s) { l.setBlock(p, s, 2); }
+    private static void set(WorldGenLevel l, BlockPos p, BlockState s) { l.setBlock(p, s, 2); com.xenowarriors.world.Connect.gen(l, p, s); }
 
     public static void build(WorldGenLevel l, RandomSource r, BlockPos b) {
         // clear and level the ground

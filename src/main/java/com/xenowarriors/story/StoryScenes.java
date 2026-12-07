@@ -218,6 +218,13 @@ public final class StoryScenes {
     static boolean inside(int x, int z, int r) { return x * x + z * z <= r * r; }
 
     static void build(ServerLevel l, BlockPos c, String place) {
+        buildRaw(l, c, place);
+        if (place.startsWith("run_")) return;                                    // (its course does its own)
+        int r = radius(place) + 4;
+        com.xenowarriors.world.Connect.region(l, c.offset(-r, -7, -r), c.offset(r, 27, r));   // fences, panes and walls join up
+    }
+
+    static void buildRaw(ServerLevel l, BlockPos c, String place) {
         if (place.startsWith("run_")) {                                          // a timed run: just its course
             COURSES.put(slotOf(c) + "|" + place, ParkourCourse.build(l, c.offset(0, 0, -50), place.substring(4), place.hashCode() * 31L + c.getX()));
             return;

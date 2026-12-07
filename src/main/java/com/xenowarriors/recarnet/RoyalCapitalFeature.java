@@ -146,6 +146,7 @@ public class RoyalCapitalFeature extends Feature<NoneFeatureConfiguration> {
     private void set(int x, int y, int z, BlockState s) {
         if (!in(x, z) || y < l.getMinBuildHeight() || y >= l.getMaxBuildHeight()) return;
         l.setBlock(mp.set(x, y, z), s, 2);
+        com.xenowarriors.world.Connect.gen(l, mp, s);
     }
 
     private void set(int x, int y, int z, Block b) { set(x, y, z, b.defaultBlockState()); }

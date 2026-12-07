@@ -43,7 +43,7 @@ public class PineConeCityFeature extends Feature<NoneFeatureConfiguration> {
     private final BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
     private int x0c, z0c;
 
-    private void set(int x, int y, int z, BlockState s) { l.setBlock(mp.set(x, y, z), s, 2); }
+    private void set(int x, int y, int z, BlockState s) { l.setBlock(mp.set(x, y, z), s, 2); com.xenowarriors.world.Connect.gen(l, mp, s); }
     private static BlockState b(Block k) { return k.defaultBlockState(); }
 
     private static BlockState modBlock(String id, BlockState fallback) {

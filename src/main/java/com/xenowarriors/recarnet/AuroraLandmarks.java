@@ -40,7 +40,7 @@ public final class AuroraLandmarks {
 
     private void set(int x, int y, int z, BlockState s) {
         mp.set(x, y, z);
-        if (Clip.ok(mp)) l.setBlock(mp, s, 2);
+        if (Clip.ok(mp)) { l.setBlock(mp, s, 2); com.xenowarriors.world.Connect.gen(l, mp, s); }
     }
 
     private void fill(int x0, int y0, int z0, int x1, int y1, int z1, BlockState s) {

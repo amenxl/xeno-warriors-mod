@@ -70,6 +70,12 @@ public final class SideArenas {
     // ------------------------------------------------------------------ building
 
     public static void build(ServerLevel l, int slot, String theme) {
+        buildRaw(l, slot, theme);
+        BlockPos c = center(slot);
+        com.xenowarriors.world.Connect.region(l, c.offset(-R - 4, -14, -R - 4), c.offset(R + 4, WALL + 8, R + 4));   // fences, panes and walls join up
+    }
+
+    private static void buildRaw(ServerLevel l, int slot, String theme) {
         BlockPos c = center(slot);
         RandomSource rnd = RandomSource.create(slot * 31L + theme.hashCode());
         for (int cx = (c.getX() - R - 8) >> 4; cx <= (c.getX() + R + 8) >> 4; cx++)

@@ -175,6 +175,7 @@ public final class VehicleTrack {
             }
         }
         finishArch(l, o, len, h);
+        com.xenowarriors.world.Connect.region(l, o.offset(-22, -4, -40), o.offset(22, 34, len + 12));   // fences, panes and walls join up
         return new Track(id, o, len, false, cps, List.of());
     }
 
@@ -217,6 +218,7 @@ public final class VehicleTrack {
         }
         ring(l, o.offset(0, 20, len), 8, b(Blocks.GOLD_BLOCK));                    // the finish: a big gold ring up top...
         finishArch(l, o, len, h);                                                   // ...and the arch down below
+        com.xenowarriors.world.Connect.region(l, o.offset(-22, -4, -40), o.offset(22, 34, len + 12));
         return new Track(id, o, len, true, cps, rings);
     }
 

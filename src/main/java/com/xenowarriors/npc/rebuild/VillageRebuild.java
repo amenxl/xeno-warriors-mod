@@ -359,8 +359,8 @@ public final class VillageRebuild {
     // ================================================================== workers
 
     /** Is this person / villager free to help, here and now? */
-    private static boolean canWork(Mob w, ServerLevel l, RebuildData.Village v) {
-        if (!w.isAlive() || w.isBaby() || w.isPassenger() || w.getTarget() != null || w.isNoAi() || !l.isDay() && !mountain(l, v)) return false;
+    private static boolean canWork(Mob w, ServerLevel l, RebuildData.Village vil) {
+        if (!w.isAlive() || w.isBaby() || w.isPassenger() || w.getTarget() != null || w.isNoAi() || !l.isDay() && !mountain(l, vil)) return false;
         if (w instanceof HumanNpcEntity h) { if (h.carriesSoul() || h.raider() || h.reaction() != 0) return false; }
         else if (w instanceof Villager v) {
             if (v.getType() != net.minecraft.world.entity.EntityType.VILLAGER || v.isSleeping() || v.isTrading() || v.getBrain().isActive(Activity.PANIC)) return false;
@@ -517,6 +517,7 @@ public final class VillageRebuild {
     }
 
     /** (Tests) marked as a player's dig / needs putting back right now. */
+    public static List<RebuildData.Village> villages(ServerLevel l) { RebuildData d = DATA.get(l.dimension()); return d == null ? List.of() : d.villages; }
     public static boolean dugAt(RebuildData.Village v, int i) { return v.dug.get(i); }
     public static boolean needsNow(ServerLevel l, RebuildData.Village v, int i) { return needs(l, v, i); }
 

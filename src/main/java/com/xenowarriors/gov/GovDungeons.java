@@ -131,7 +131,7 @@ public final class GovDungeons extends Feature<NoneFeatureConfiguration> {
 
     private void set(BlockPos a, int dx, int y, int dz, BlockState s) {
         int x = a.getX() + dx, z = a.getZ() + dz;
-        if (in(x, z)) level.setBlock(new BlockPos(x, a.getY() + y, z), s, 2);
+        if (in(x, z)) { BlockPos p = new BlockPos(x, a.getY() + y, z); level.setBlock(p, s, 2); com.xenowarriors.world.Connect.gen(level, p, s); }
     }
 
     /** Fills a box (relative to the anchor; y relative to the floor), only the part in this chunk. */
@@ -139,7 +139,7 @@ public final class GovDungeons extends Feature<NoneFeatureConfiguration> {
         int xa = Math.max(a.getX() + dx0, box[0]), xb = Math.min(a.getX() + dx1, box[2]);
         int za = Math.max(a.getZ() + dz0, box[1]), zb = Math.min(a.getZ() + dz1, box[3]);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int x = xa; x <= xb; x++) for (int z = za; z <= zb; z++) for (int y = y0; y <= y1; y++) level.setBlock(m.set(x, a.getY() + y, z), s, 2);
+        for (int x = xa; x <= xb; x++) for (int z = za; z <= zb; z++) for (int y = y0; y <= y1; y++) { level.setBlock(m.set(x, a.getY() + y, z), s, 2); com.xenowarriors.world.Connect.gen(level, m, s); }
     }
 
     /** A room: a concrete shell with a floor, lit ceiling and air inside. */
