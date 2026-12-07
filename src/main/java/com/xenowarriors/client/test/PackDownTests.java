@@ -76,7 +76,7 @@ final class PackDownTests {
                 seen++;
                 for (var dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
                     var n = rec.getBlockState(q.relative(dir));
-                    if (n.getBlock() == st.getBlock() && !st.getValue(net.minecraft.world.level.block.CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(dir))) { bad++; if (eg.isEmpty()) eg = q.toShortString(); }
+                    if (n.getBlock() == st.getBlock() && !st.getValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(dir))) { bad++; if (eg.isEmpty()) eg = q.toShortString(); }
                 }
             }
             PackTests.check("connect: the Mountain Village's fences and glass panes join up", bad == 0, seen + " fences/panes, " + bad + " gaps " + eg);
