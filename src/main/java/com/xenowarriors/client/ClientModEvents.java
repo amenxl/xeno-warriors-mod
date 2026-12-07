@@ -108,6 +108,13 @@ public final class ClientModEvents {
         event.register(ModKeyMappings.FOX_KING);
     }
 
+    /** A split story fight's Karma wall: in its storyline's colour. */
+    @SubscribeEvent
+    public static void registerBlockColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tint) -> com.xenowarriors.story.KarmaWallBlock.COLORS[state.getValue(com.xenowarriors.story.KarmaWallBlock.TINT)] | 0xFF000000,
+                com.xenowarriors.sky.ModBlocks.KARMA_WALL.get());
+    }
+
     /** The hoodie's item icon shows its dye color (the trim layer stays as is). */
     @SubscribeEvent
     public static void registerItemColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {

@@ -45,6 +45,38 @@ final class PackDownTests {
         moonGoddess(mc, l);
         faceExtras(mc, l);
         autoReload(mc, l);
+        foesBreakThrough(mc, l);
+    }
+
+    /** Story foes boxed in by a building break through it to get at you - and the blocks come back after the mission. */
+    static void foesBreakThrough(Minecraft mc, List<Step> l) {
+        int[] b0 = {0};
+        net.minecraft.core.BlockPos[] box = {null};
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 3);
+        }); }, 60));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var foes = com.xenowarriors.story.StoryRun.testFoes(p);
+            if (foes.isEmpty()) { PackTests.check("story foes break through buildings", false, "no foes"); return; }
+            for (int i = 1; i < foes.size(); i++) foes.get(i).discard();
+            var m = foes.get(0);
+            var at = p.blockPosition().offset(0, 0, -6);
+            m.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 0; y <= 2; y++)        // (a stone hut round it)
+                if (x != 0 || z != 0 || y == 2) p.level().setBlockAndUpdate(at.offset(x, y, z), net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState());
+            box[0] = at.offset(0, 0, 1);
+            m.setTarget(p);
+            b0[0] = com.xenowarriors.story.StoryRun.foeBlocksBroken;
+        }), 100));
+        l.add(new Step("down_foe_breaks", () -> PackTests.server(p -> {
+            PackTests.check("story foes: a building in the way - they break through it", com.xenowarriors.story.StoryRun.foeBlocksBroken > b0[0], "broken " + (com.xenowarriors.story.StoryRun.foeBlocksBroken - b0[0]));
+            com.xenowarriors.story.StoryRun.quit(p, null);
+        }), 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            boolean back = box[0] != null && p.level().getBlockState(box[0]).is(net.minecraft.world.level.block.Blocks.STONE_BRICKS);
+            PackTests.check("story foes: what they broke is put back after the mission", back, box[0] == null ? "" : p.level().getBlockState(box[0]).toString());
+        }), 5));
     }
 
     /** Auto Reload (APL): an empty gun reloads by itself when you carry ammo for it, and doesn't when you don't. */
@@ -1496,7 +1528,7 @@ final class PackDownTests {
 
     /** Split fights: your bots are shared out (some stay with you), and if the other side clears its foes first the bars open so they can help you. */
     static void splitHelp(Minecraft mc, List<Step> l) {
-        final int[] sp = new int[1];
+        final int[] sp = new int[1], sp2 = new int[1];
         l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -1510,8 +1542,21 @@ final class PackDownTests {
             for (var b : com.xenowarriors.bot.PartyBots.bots(p)) if (b.isAlive() && !b.downed()) { bots++; if (!roomB.contains(b.getUUID())) withYou++; }
             PackTests.check("story split: the bots are shared out - some stay on your side", com.xenowarriors.story.StoryRun.splitForTest(p) && bots >= 2 && withYou >= 1 && withYou < bots,
                     "bots " + bots + " with you " + withYou + " other room " + roomB.size());
-            com.xenowarriors.story.StoryRun.killRoomForTest(p, 1);
+            // the wall: Karma energy in Rhalix's storyline colour, unbreakable - and no way past it
+            var w = com.xenowarriors.story.StoryRun.wallForTest(p);
+            var st = w == null ? null : p.level().getBlockState(w.atY(w.getY() + 6));
+            boolean karma = st != null && st.is(com.xenowarriors.sky.ModBlocks.KARMA_WALL.get()) && st.getValue(com.xenowarriors.story.KarmaWallBlock.TINT) == com.xenowarriors.story.KarmaWallBlock.tintFor("rhalix")
+                    && st.getDestroySpeed(p.level(), w) < 0;
+            PackTests.check("story split: the wall is Karma energy - taller, in the storyline's colour, unbreakable", karma, "wall " + (st == null ? "none" : st.toString()));
+            sp2[0] = com.xenowarriors.story.StoryRun.wallKeptBack;
+            if (w != null) p.connection.teleport(w.getX() + 3.5, p.getY(), p.getZ(), p.getYRot(), 0F);   // (as if dashed through)
         }), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var w = com.xenowarriors.story.StoryRun.wallForTest(p);
+            PackTests.check("story split: nobody gets past the wall (put back on your side)", w != null && p.getX() < w.getX() + 0.3 && com.xenowarriors.story.StoryRun.wallKeptBack > sp2[0],
+                    w == null ? "no wall" : "x " + PackTests.f(p.getX() - w.getX() - 0.5) + " kept back " + (com.xenowarriors.story.StoryRun.wallKeptBack - sp2[0]));
+            com.xenowarriors.story.StoryRun.killRoomForTest(p, 1);
+        }), 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("story split: the other side cleared first - the bars open so they can help you", com.xenowarriors.story.StoryRun.splitBarsOpened > sp[0], "opened " + (com.xenowarriors.story.StoryRun.splitBarsOpened - sp[0]) + " " + com.xenowarriors.story.StoryRun.stepForTest(p));
             com.xenowarriors.story.StoryRun.quit(p, null);

@@ -1385,5 +1385,6 @@
   "skill.xenowarriors.dagger_throw.how": "Middle click.",
   "skill.xenowarriors.demon_unbound": "Demon Unbound",
   "skill.xenowarriors.demon_unbound.short": "DU",
-  "skill.xenowarriors.demon_unbound.desc": "Ultimate: the demon takes over for 8 s - much stronger and faster, cutting everyone round him again and again."
+  "skill.xenowarriors.demon_unbound.desc": "Ultimate: the demon takes over for 8 s - much stronger and faster, cutting everyone round him again and again.",
+  "block.xenowarriors.karma_wall": "Karma Wall"
 }

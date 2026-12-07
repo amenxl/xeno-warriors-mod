@@ -18,6 +18,12 @@ public final class ModBlocks {
     public static final RegistryObject<Block> HOME_CHEST = BLOCKS.register("home_chest", () -> new com.xenowarriors.home.HomeChestBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).ignitedByLava()));
 
+    /** A split story fight's wall: glowing Karma energy, see-through, unbreakable (but in Creative), no way through (story/KarmaWallBlock). */
+    public static final RegistryObject<Block> KARMA_WALL = BLOCKS.register("karma_wall", () -> new com.xenowarriors.story.KarmaWallBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().lightLevel(s -> 12)
+                    .emissiveRendering((s, l, p) -> true).isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)
+                    .isValidSpawn((s, l, p, t) -> false).sound(SoundType.AMETHYST).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+
     /** Sky Ore: only in the sky islands; glows faintly; Karma Sensing can trace it. */
     public static final RegistryObject<Block> SKY_ORE = BLOCKS.register("sky_ore", () -> new DropExperienceBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(4.5F, 6F).requiresCorrectToolForDrops()

@@ -1,0 +1,5 @@
+{
+  "multipart": [
+    { "apply": { "model": "xenowarriors:block/karma_wall" } }
+  ]
+}

@@ -1293,6 +1293,8 @@ public final class StoryRun {
                 }
             }
         }
+        for (UUID id : r.foes) if ((r.now + id.hashCode()) % 10 == 0 && l.getEntity(id) instanceof Mob m && m.isAlive() && !m.isNoAi()) breakThrough(r, l, m);   // (a building in the way: they break through it)
+        if (r.split && !r.barsOpen && !r.wallAt.isEmpty()) keepSides(s, r, l);        // (nobody gets past the wall - dashes, teleports - but someone in Creative)
         if (r.split && !r.barsOpen && !r.foeRoom.isEmpty()) {                       // your room's cleared: the bars open, go help the others
             boolean aLeft = false, bLeft = false;
             for (UUID id : r.foes) { Integer rm = r.foeRoom.get(id); if (rm == null) continue; if (rm == 0) aLeft = true; else bLeft = true; }
@@ -1490,20 +1492,59 @@ public final class StoryRun {
         return new Vec3(c.getX() + 0.5 + (room == 1 ? x : -x), StoryScenes.Y + 1, c.getZ() + 0.5 + z);
     }
 
-    /** The bars between the rooms, right down the middle (barrier above them, so nobody flies over). */
+    /** The Karma wall's height (blocks): see-through energy up to here, barrier above it (nobody flies over). */
+    static final int WALL_H = 8;
+
+    /** The wall between the rooms, right down the middle: Karma energy in the storyline's colour (barrier above it, so nobody flies over). */
     private static void closeBars(MinecraftServer s, Run r) {
         ServerLevel l = world(s);
         if (l == null || !r.wallAt.isEmpty()) { r.barsOpen = false; return; }
         BlockPos c = StoryScenes.center(r.slot, r.place);
         int rad = StoryScenes.radius(r.place) + 2;
+        var wall = com.xenowarriors.sky.ModBlocks.KARMA_WALL.get().defaultBlockState().setValue(KarmaWallBlock.TINT, KarmaWallBlock.tintFor(r.path));
         for (int z = -rad; z <= rad; z++) for (int y = 1; y <= ISLAND_CEILING; y++) {
             BlockPos p = c.offset(0, y, z);
             r.wallAt.add(p);
             r.wallWas.add(l.getBlockState(p));
-            l.setBlock(p, y <= 4 ? net.minecraft.world.level.block.Blocks.IRON_BARS.defaultBlockState() : net.minecraft.world.level.block.Blocks.BARRIER.defaultBlockState(), 2);
+            l.setBlock(p, y <= WALL_H ? wall : net.minecraft.world.level.block.Blocks.BARRIER.defaultBlockState(), 2);
         }
         r.barsOpen = false;
-        l.playSound(null, c, net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE, net.minecraft.sounds.SoundSource.BLOCKS, 1.4F, 0.6F);
+        l.playSound(null, c, net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, net.minecraft.sounds.SoundSource.BLOCKS, 1.4F, 1.2F);
+    }
+
+    /** (Tests) a block of the split fight's wall (null: no wall up). */
+    public static BlockPos wallForTest(ServerPlayer p) { Run r = runOf(p); return r == null || r.wallAt.isEmpty() ? null : r.wallAt.get(0); }
+
+    /** (Tests) someone put back on their own side of the Karma wall. */
+    public static int wallKeptBack;
+
+    /** Everyone stays on their side of the Karma wall while it's up: players, bots and allies by their room, foes by theirs. */
+    private static void keepSides(MinecraftServer s, Run r, ServerLevel l) {
+        BlockPos c = StoryScenes.center(r.slot, r.place);
+        double mid = c.getX() + 0.5;
+        for (ServerPlayer p : players(s, r)) {
+            if (p.isCreative() || p.isSpectator()) continue;
+            boolean b = r.roomB.contains(p.getUUID());
+            if (b ? p.getX() < mid + 0.2 : p.getX() > mid - 0.2) {
+                p.connection.teleport(mid + (b ? 1.3 : -1.3), Math.min(p.getY(), StoryScenes.Y + WALL_H), p.getZ(), p.getYRot(), p.getXRot());
+                p.setDeltaMovement(Vec3.ZERO);
+                wallKeptBack++;
+            }
+        }
+        List<Entity> others = new ArrayList<>();
+        for (UUID id : r.roomB) { Entity e = l.getEntity(id); if (e != null && !(e instanceof ServerPlayer)) others.add(e); }
+        for (ServerPlayer p : players(s, r)) for (PartyBotEntity pb : com.xenowarriors.bot.PartyBots.bots(p)) if (!r.roomB.contains(pb.getUUID())) others.add(pb);
+        for (UUID id : r.allies) { Entity e = l.getEntity(id); if (e != null && !r.roomB.contains(id)) others.add(e); }
+        for (var en : r.foeRoom.entrySet()) { Entity e = l.getEntity(en.getKey()); if (e != null) others.add(e); }
+        for (Entity e : others) {
+            if (!e.isAlive() || e.level() != l) continue;
+            boolean b = r.foeRoom.containsKey(e.getUUID()) ? r.foeRoom.get(e.getUUID()) == 1 : r.roomB.contains(e.getUUID());
+            if (b ? e.getX() < mid + 0.2 : e.getX() > mid - 0.2) {
+                e.teleportTo(mid + (b ? 1.3 : -1.3), Math.min(e.getY(), StoryScenes.Y + WALL_H), e.getZ());
+                e.setDeltaMovement(Vec3.ZERO);
+                wallKeptBack++;
+            }
+        }
     }
 
     /** The bars go (what was there comes back). */
@@ -1512,7 +1553,7 @@ public final class StoryRun {
         r.barsOpen = true;
         if (l == null) { r.wallAt.clear(); r.wallWas.clear(); return; }
         for (int i = 0; i < r.wallAt.size(); i++) l.setBlock(r.wallAt.get(i), r.wallWas.get(i), 2);
-        if (!r.wallAt.isEmpty()) l.playSound(null, r.wallAt.get(0), net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 1.4F, 0.7F);
+        if (!r.wallAt.isEmpty()) l.playSound(null, r.wallAt.get(0), net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE, net.minecraft.sounds.SoundSource.BLOCKS, 1.4F, 1.2F);
         r.wallAt.clear(); r.wallWas.clear();
         splitBarsOpened++;
     }
@@ -1581,6 +1622,52 @@ public final class StoryRun {
         if (r.wallAt.contains(pos)) return false;                                                       // (a split fight's bars)
         var st = l.getBlockState(pos);
         return !st.isAir() && st.getDestroySpeed(l, pos) >= 0 && !st.is(net.minecraft.world.level.block.Blocks.BARRIER) && !st.is(net.minecraft.world.level.block.Blocks.BEDROCK);
+    }
+
+    /** (Tests) building blocks story foes broke to get at you. */
+    public static int foeBlocksBroken;
+
+    /**
+     * A story foe with a building in its way (a wall, a door, furniture - stuck against it, or no path round): it breaks
+     * through like you can - a block every half second, the one in front of it toward its target (feet height up to its
+     * head; above it when the target's higher). Never the ground, the place's edge or a split fight's wall; everything
+     * broken is put back when the mission's over.
+     */
+    static void breakThrough(Run r, ServerLevel l, Mob m) {
+        if (r.place == null) return;
+        LivingEntity t = m.getTarget();
+        if (t == null || !t.isAlive() || t.level() != l || m.distanceToSqr(t) < 2.5 * 2.5) return;
+        var nav = m.getNavigation();
+        boolean stuck = m.horizontalCollision || nav.isDone() || nav.getPath() == null || !nav.getPath().canReach();
+        if (!stuck) return;
+        double dx = t.getX() - m.getX(), dz = t.getZ() - m.getZ();
+        net.minecraft.core.Direction dir = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)
+                : (dz > 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH);
+        BlockPos feet = m.blockPosition();
+        int h = Math.max(1, (int) Math.ceil(m.getBbHeight()));
+        List<BlockPos> tries = new ArrayList<>();
+        for (int y = 0; y < h; y++) tries.add(feet.relative(dir).above(y));
+        if (t.getY() > m.getY() + 1.5) tries.add(feet.above(h));                       // (the target's above: through the ceiling)
+        for (BlockPos pos : tries) if (foeMayBreak(r, l, pos)) {
+            var st = l.getBlockState(pos);
+            r.broken.putIfAbsent(pos.immutable(), st);
+            l.destroyBlock(pos, false, m);
+            foeBlocksBroken++;
+            m.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            return;
+        }
+    }
+
+    /** A building block a foe may break: above the ground, inside the place, not the split wall, nothing unbreakable (or near it). */
+    static boolean foeMayBreak(Run r, ServerLevel l, BlockPos pos) {
+        BlockPos c = StoryScenes.center(r.slot, r.place);
+        int rad = StoryScenes.radius(r.place);
+        int dx = pos.getX() - c.getX(), dz = pos.getZ() - c.getZ();
+        if (pos.getY() <= StoryScenes.Y || dx * dx + dz * dz > (rad - 1) * (rad - 1) || r.wallAt.contains(pos)) return false;
+        var st = l.getBlockState(pos);
+        if (st.isAir() || st.getCollisionShape(l, pos).isEmpty()) return false;
+        float hard = st.getDestroySpeed(l, pos);
+        return hard >= 0 && hard < 50 && !st.is(net.minecraft.world.level.block.Blocks.BARRIER) && !st.is(com.xenowarriors.sky.ModBlocks.KARMA_WALL.get());
     }
 
     /** Breaks a building block in a mission (no drops - it's put back afterwards). */

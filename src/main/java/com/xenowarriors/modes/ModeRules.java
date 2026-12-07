@@ -60,6 +60,7 @@ public final class ModeRules {
     public static void onBreak(BlockEvent.BreakEvent e) {
         Player p = e.getPlayer();
         if (p == null || builder(p)) return;
+        if (p.isCreative() && e.getState().is(com.xenowarriors.sky.ModBlocks.KARMA_WALL.get())) return;   // (a split fight's Karma wall: only someone in Creative can break it)
         if (p instanceof ServerPlayer sp && com.xenowarriors.story.StoryRun.breakable(sp, e.getPos())) {   // (a story mission: buildings come down, the ground doesn't)
             e.setCanceled(true);
             com.xenowarriors.story.StoryRun.breakBuilding(sp, e.getPos());
