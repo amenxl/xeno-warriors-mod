@@ -61,6 +61,7 @@ final class PackDownTests {
         rhythmGame(mc, l);
         passiveForms(mc, l);
         partyMissionItems(mc, l);
+        customizationMoves(mc, l);
     }
 
     /** Skills that only boosted you are passive forms now: off the slots, on the toggle wheel, kept up for Karma, off when it runs out. */
@@ -134,6 +135,35 @@ final class PackDownTests {
             com.xenowarriors.compat.PartyMissionItems.answerForTest(p, id, 0);
             p.getInventory().clearOrCountMatchingItems(s -> s.is(net.minecraft.world.item.Items.MILK_BUCKET), -1, p.inventoryMenu.getCraftSlots());
         }), 20));
+    }
+
+    /** Character Customization: a pose and an arrival move per tab; new clothes - excited, the old ones back - bored. */
+    static void customizationMoves(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> { mc.setScreen(null); com.xenowarriors.client.menu.CharacterCustomScreen.open(null); }, 30));
+        int[] ids = {1, 4, 5, 6, 2};
+        String[] names = {"skills", "passives", "midclick", "abilities", "outfits"};
+        for (int i = 0; i < ids.length; i++) {
+            int id = ids[i];
+            l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c) c.testTab(id); }, 6));
+            l.add(new Step("down_cc_" + names[i] + "_move", () -> {}, 30));       // (mid-move, then settled)
+            l.add(new Step("down_cc_" + names[i], () -> {}, 2));
+        }
+        int[] was = {0};
+        l.add(new Step(null, () -> {
+            if (!(mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c) || mc.player == null) { PackTests.check("customization: the screen is open", false, "" + mc.screen); return; }
+            was[0] = com.xenowarriors.client.ClientCharacterData.outfit(mc.player);
+            c.testWear(was[0] == 0 ? 1 : 0);
+        }, 12));
+        l.add(new Step("down_cc_excited", () -> {
+            int r = mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c ? c.testReaction() : -1;
+            PackTests.check("customization: new clothes - they look themselves over, excited", r == 1, "reaction " + r);
+        }, 50));
+        l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c) c.testWear(was[0]); }, 20));
+        l.add(new Step("down_cc_bored", () -> {
+            int r = mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c ? c.testReaction() : -1;
+            PackTests.check("customization: back in the clothes they had on - bored", r == 2, "reaction " + r);
+        }, 70));
+        l.add(new Step(null, () -> mc.setScreen(null), 5));
     }
 
     /** The rhythm game: its screen (keys picked, then the song), a win reaching the server, the story's rap battle step. */

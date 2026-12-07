@@ -79,6 +79,16 @@ public class CharacterCustomScreen extends Screen {
     public void tab(int t) { setTab(posOf(t)); }
 
     /** UI test: click Kaeru's Hood up / Hood down card on the Outfits tab. */
+    /** UI test: wear outfit i (as clicking its card). */
+    public void testWear(int i) {
+        if (minecraft.player == null || i < 0 || i >= type().outfitNames().length || outfitLocked(i)) return;
+        int worn = ClientCharacterData.outfit(minecraft.player);
+        if (i == worn) return;
+        react(i, worn);
+        ModNetwork.sendToServer(new com.xenowarriors.network.SetOutfitPacket(i));
+        ClientCharacterData.setOutfit(minecraft.player.getUUID(), i);
+    }
+
     public void testClickHood() {
         if (!hoodToggle()) return;
         boolean up = !com.xenowarriors.client.mikiko.HoodClient.kaeruUp(minecraft.player);
@@ -99,6 +109,8 @@ public class CharacterCustomScreen extends Screen {
     private void setTab(int t) {
         if (t == tab) return;
         camFrom = camNow.clone();
+        poseFrom = poseShown.clone();                                      // (the body moves on from wherever it was)
+        poseAt = net.minecraft.Util.getMillis();
         tabDir = t > tab ? 1 : -1;
         tab = t;
         tabAt = net.minecraft.Util.getMillis();
@@ -118,15 +130,24 @@ public class CharacterCustomScreen extends Screen {
     private final float[] camNow = CAMS[0].clone();
     private long camAt = opened;
 
-    /** The character's pose on each tab (null = their idle animation), with a little breathing sway. */
-    private float[] tabPose(int tab, float t) {
-        float s = Mth.sin(t * 2.2F) * 0.03F;
-        return switch (tab == T_PASSIVES || tab == T_RL ? T_SKILLS : tab) {
-            case 1 -> new float[]{.22F + s, .25F, 0F, 0F, .25F, -1.15F + s, .2F, 1.0F, .2F, -.6F, -.75F, -.15F, .15F, .15F, -.12F, -.3F, -1.6F, .12F, .1F};   // presenting a move
-            case 3 -> new float[]{.15F, 0F, 0F, .1F, -.4F, .35F + s, -.9F, .25F, .25F - s, -.4F, .1F, .5F, .15F, -.6F, -.12F, -1.2F, -1.4F, .2F, .7F};  // gathering power
-            default -> null;
-        };
+    // ---- body language (MenuPoses): a pose per tab that keeps moving, a move of its own on arriving at a tab (blended
+    // on from wherever the body was), and a reaction to a change of clothes - excited by new ones, bored when it's back
+    // to the ones they had on before
+    private float[] poseShown = MenuPoses.neutral(), poseFrom = MenuPoses.neutral();
+    private long poseAt = opened, reactAt = -1;
+    private boolean reactBored;
+    /** What they wore before the last change (-99: nothing changed yet). Dragon Ball style -1, hood up/down 100/101. */
+    private int prevOutfit = -99;
+
+    /** They changed clothes (from {@code was} to {@code now}): excited - or bored, if it's what they had on before. */
+    private void react(int now, int was) {
+        reactBored = now == prevOutfit;
+        prevOutfit = was;
+        reactAt = net.minecraft.Util.getMillis();
     }
+
+    /** (UI test) the reaction playing: 0 none, 1 excited, 2 bored. */
+    public int testReaction() { return reactAt < 0 || (net.minecraft.Util.getMillis() - reactAt) / 1000F > MenuPoses.REACT_S ? 0 : reactBored ? 2 : 1; }
 
     private static float ease(float x) { x = Mth.clamp(x, 0F, 1F); return 1F - (1F - x) * (1F - x) * (1F - x); }
 
@@ -241,6 +262,12 @@ public class CharacterCustomScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
+        float[] bar = tabBar();
+        if (my >= bar[1] && my < bar[1] + bar[3] && mx >= bar[0] && mx < bar[0] + bar[2]) {     // the wheel over the tab bar flips through the tabs
+            int nt = Mth.clamp(tab - (int) Math.signum(delta), 0, tabs() - 1);
+            if (nt != tab) { setTab(nt); click(); }
+            return true;
+        }
         if (cur() == T_PASSIVES && passivePages() > 1) {                                 // the wheel turns the passives' pages
             int np = Mth.clamp(passivePage - (int) Math.signum(delta), 0, passivePages() - 1);
             if (np != passivePage) { tabDir = np > passivePage ? 1 : -1; passivePage = np; tabAt = net.minecraft.Util.getMillis(); click(); }
@@ -332,6 +359,9 @@ public class CharacterCustomScreen extends Screen {
             for (int i = 0; i < names.length && !dmzStyle(); i++) {
                 if (!inBox(vx, vy, skillX(i), outfitY(i), CARD_W, OUTFIT_H)) continue;
                 if (outfitLocked(i) || minecraft.player == null) return true;
+                int worn = ClientCharacterData.outfit(minecraft.player);
+                if (i == worn) return true;                                    // (already wearing it)
+                react(i, worn);
                 ModNetwork.sendToServer(new com.xenowarriors.network.SetOutfitPacket(i));
                 ClientCharacterData.setOutfit(minecraft.player.getUUID(), i);
                 click();
@@ -352,6 +382,7 @@ public class CharacterCustomScreen extends Screen {
                     if (!inBox(vx, vy, skillX(i), outfitY(i), CARD_W, OUTFIT_H)) continue;
                     var you = ClientCharacterData.you(minecraft.player);
                     if (you == null || you.dmzLook == (i == 1)) return true;
+                    react(i == 1 ? -1 : ClientCharacterData.outfit(minecraft.player), you.dmzLook ? -1 : ClientCharacterData.outfit(minecraft.player));
                     var d = new com.xenowarriors.you.YouSlot(); d.name = you.name; d.dmzLook = i == 1;
                     ModNetwork.sendToServer(new com.xenowarriors.network.YouActionPacket(com.xenowarriors.network.YouActionPacket.DMZ_LOOK, -1, d));
                     click();
@@ -360,6 +391,7 @@ public class CharacterCustomScreen extends Screen {
             }
             if (hoodToggle() && inBox(vx, vy, skillX(names.length), outfitY(names.length), CARD_W, OUTFIT_H)) {
                 boolean up = !com.xenowarriors.client.mikiko.HoodClient.kaeruUp(minecraft.player);
+                react(up ? 100 : 101, up ? 101 : 100);
                 ModNetwork.sendToServer(new com.xenowarriors.network.HoodTogglePacket(up));
                 com.xenowarriors.client.mikiko.HoodClient.setManual(minecraft.player.getId(), up);     // (shown right away; the server saves it)
                 click();
@@ -446,9 +478,31 @@ public class CharacterCustomScreen extends Screen {
             float[] to = CAMS[Math.min(camId, CAMS.length - 1)];
             for (int k = 0; k < 5; k++) camNow[k] = camFrom[k] + (to[k] - camFrom[k]) * ct;
             float cx = w * camNow[0] - (1F - inChar) * w * 0.15F + (mx - w / 2F) * 0.012F;   // slight parallax with the mouse
-            try { PortraitScreen.drawCharacterCam(g, mc.player, type, (int) cx, (int) (h * camNow[1]), (int) (h * camNow[2]),
-                    camNow[3] + (mx - w / 2F) / w * 10F + (cur() == T_OUTFITS ? Mth.sin(t * 0.5F) * 35F * ct : 0F), camNow[4], tabPose(cur(), t)); }   // (Outfits: slowly turns so you see it all round)
+            // the pose: blended on from the last one, the tab's own arrival move on top, then any reaction to new clothes
+            int pid = cur();
+            float pk = (now - poseAt) / 1000F, blend = ease(pk / 0.45F);
+            float bump = pk < 0.75F ? Mth.sin(pk / 0.75F * Mth.PI) : 0F;
+            float[] pose = new float[MenuPoses.N], acc = MenuPoses.accent(pid);
+            MenuPoses.lerp(pose, poseFrom, MenuPoses.base(pid, t), blend);
+            for (int k = 0; k < MenuPoses.N; k++) pose[k] += acc[k] * bump;
+            float sk = Mth.clamp(pk / 0.75F, 0F, 1F);
+            float spin = pk < 0.75F ? MenuPoses.spin(pid) * sk * sk * (3F - 2F * sk) : 0F;
+            float hop = MenuPoses.hop(pid) * bump, rw = 0F, rs = 0F;
+            if (pid == T_OUTFITS && reactAt >= 0) {
+                rs = (now - reactAt) / 1000F;
+                rw = MenuPoses.reactWeight(rs);
+                if (rw > 0F) {
+                    MenuPoses.lerp(pose, pose, reactBored ? MenuPoses.bored(rs, t) : MenuPoses.excited(rs, t), rw);
+                    if (!reactBored) hop += MenuPoses.excitedHop(rs);
+                }
+            }
+            poseShown = pose;
+            float size = h * camNow[2], feet = h * camNow[1] - hop * size;
+            float yaw = camNow[3] + (mx - w / 2F) / w * 10F + spin
+                    + (cur() == T_OUTFITS ? Mth.sin(t * 0.5F) * 35F * ct * (1F - rw) : 0F);   // (Outfits: slowly turns so you see it all round - not while reacting)
+            try { PortraitScreen.drawCharacterCam(g, mc.player, type, (int) cx, (int) feet, (int) size, yaw, camNow[4], pose); }
             finally { Cel.force = false; }
+            if (rw > 0F) emote(g, cx + size * 0.32F, feet - size * 1.98F, rs, rw, us);
         }
 
         g.pose().pushPose();
@@ -459,7 +513,8 @@ public class CharacterCustomScreen extends Screen {
         // top left: back button + title
         g.fill((int) (4 * us), (int) (4 * us), (int) (22 * us), (int) (18 * us), 0xE0101014);
         outline(g, (int) (4 * us), (int) (4 * us), (int) (22 * us), (int) (18 * us), 0xFF000000 | col);
-        scaled(g, "↶", 9 * us, 7 * us, us, overBack(mx, my) ? 0xFFFFFF : light(col));
+        float bk = us * 1.4F;                                              // (the back arrow, bigger and centred in its box)
+        scaled(g, "↶", 13 * us - font.width("↶") * bk / 2F, 11 * us - 4F * bk, bk, overBack(mx, my) ? 0xFFFFFF : light(col));
         String title = "Character Customization";
         g.fill((int) (25 * us), (int) (4 * us), (int) (25 * us + font.width(title) * us + 12 * us), (int) (18 * us), 0xE0101014);
         scaled(g, "⌂ " + title, 29 * us, 7.5F * us, us, 0xFFFFFF);
@@ -537,10 +592,12 @@ public class CharacterCustomScreen extends Screen {
             float k = Math.min(ts * 1.1F, segW * 0.86F / font.width(names[i]));       // long names shrink to fit
             float tw = font.width(names[i]) * k;
             boolean under = pillX + pillW / 2 > sx && pillX + pillW / 2 < sx + segW;   // text turns dark where the highlight is
-            scaled(g, names[i], sx + segW / 2 - tw / 2, tb[1] + tb[3] / 2 - 4F * k, k, under ? dark(col) : 0xD8D8E0);
+            boolean hov = !sel && mx >= sx && mx < sx + segW && my >= tb[1] && my < tb[1] + tb[3];
+            if (hov) g.fill((int) (sx + segW * 0.2F), (int) (tb[1] + tb[3] - 2), (int) (sx + segW * 0.8F), (int) (tb[1] + tb[3] - 1), 0xFF000000 | light(col));   // (hovered: underlined, brighter)
+            scaled(g, names[i], sx + segW / 2 - tw / 2, tb[1] + tb[3] / 2 - 4F * k, k, under ? dark(col) : hov ? 0xFFFFFF : 0xB8B8C4);
         }
         g.pose().popPose();
-        String hint = "Q / E: switch tabs    Esc: back";
+        String hint = "Q / E or scroll the tab bar: switch tabs    Esc: back";
         float hs = Math.max(1F, h / 320F);
         scaled(g, hint, w - font.width(hint) * hs - 6, h - 11 * hs, hs, 0x9090A0);
         g.pose().popPose();
@@ -561,6 +618,23 @@ public class CharacterCustomScreen extends Screen {
      * The teams each character belongs to (up to two), as {title, logo name}: e.g. Mikiko is a Xeno Warrior and a
      * Freedom Fighter, Technica works for the Government and the Sky Patrol.
      */
+    /** A little bubble by their head while they react: "!!" for new clothes, "..." when they're back in the old ones. */
+    private void emote(GuiGraphics g, float x, float y, float rs, float rw, float us) {
+        float pop = ease(rs / 0.2F), sc = us * 1.3F * (0.6F + 0.4F * pop);
+        String s = reactBored ? "..." : rs < 1.3F ? "!" : "!!";
+        int a = (int) (255 * Mth.clamp(rw, 0F, 1F));
+        if (a < 8) return;
+        float tw = font.width(s) * sc, bw = tw + 8 * sc, bh = 12 * sc, bob = reactBored ? 0F : Mth.sin(rs * 9F) * 1.5F * us;
+        g.pose().pushPose();
+        g.pose().translate(0, bob, 300);
+        int bg = (a << 24) | (reactBored ? 0x2A2A34 : 0xFFF3C0), edge = (a << 24) | (reactBored ? 0x8A8A9A : 0xE0A020);
+        g.fill((int) (x - 1), (int) (y - 1), (int) (x + bw + 1), (int) (y + bh + 1), edge);
+        g.fill((int) x, (int) y, (int) (x + bw), (int) (y + bh), bg);
+        g.fill((int) (x + 2 * sc), (int) (y + bh), (int) (x + 5 * sc), (int) (y + bh + 3 * sc), edge);     // (the bubble's tail)
+        scaled(g, s, x + 4 * sc, y + 2.5F * sc, sc, (a << 24) | (reactBored ? 0xB0B0C0 : 0xD04010));
+        g.pose().popPose();
+    }
+
     private static String[][] affiliations(CharacterType t) {
         String[] XW = {"Xeno Warriors", "logo_xeno_warriors"}, FF = {"Freedom Fighters", "logo_freedom_fighters"},
                 SP = {"Sky Patrol", "logo_sky_patrol"}, GOV = {"Government", "logo_government"}, OR = {"Orenji Clan", "logo_orenji"},
