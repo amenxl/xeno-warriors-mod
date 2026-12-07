@@ -311,6 +311,12 @@ public final class StoryRun {
     static void playAs(ServerPlayer host, StoryDefs.Mission m) {
         if (m == null || m.as() == null) return;
         lendAs(host, CharacterType.byId(m.as()), "This part of the story is theirs");
+        String key = missionOutfit(m.id(), m.as());                                // (as they looked then: Kaeru at 13, Dylan in Year 90)
+        int k = key == null ? -1 : java.util.Arrays.asList(CharacterType.byId(m.as()).outfitKeys()).indexOf(key);
+        if (k > 0 && com.xenowarriors.character.ModCapabilities.getType(host) == CharacterType.byId(m.as())) {
+            host.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.outfit = k);
+            com.xenowarriors.character.CharacterManager.syncToTrackingAndSelf(host);
+        }
     }
 
     /** Switches this player to a character for a while (they're put back with restoreAs). */
@@ -322,11 +328,13 @@ public final class StoryRun {
         if (!pers.contains(AS_BACK)) {                                         // (already lent someone: keep the real one)
             CompoundTag back = new CompoundTag();
             back.putString("type", cur.getId());
-            host.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> back.putInt("slot", d.youSlot));
+            host.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> { back.putInt("slot", d.youSlot); back.putInt("outfit", d.outfit); });
             pers.put(AS_BACK, back);
             host.getPersistentData().put(Player.PERSISTED_NBT_TAG, pers);
         }
         com.xenowarriors.character.CharacterManager.setCharacter(host, t);
+        host.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.outfit = 0);   // (their own look - not the last character's outfit number)
+        com.xenowarriors.character.CharacterManager.syncToTrackingAndSelf(host);
         playedAs++;
         title(host, "You're " + t.getDisplayName().getString(), why);
     }
@@ -341,6 +349,9 @@ public final class StoryRun {
         CharacterType t = CharacterType.byId(back.getString("type"));
         if (t == CharacterType.YOU) { if (!com.xenowarriors.character.CharacterManager.setYou(p, back.getInt("slot"))) return; }
         else if (t != com.xenowarriors.character.ModCapabilities.getType(p)) com.xenowarriors.character.CharacterManager.setCharacter(p, t);
+        int o = back.getInt("outfit");                                         // (and the outfit they had on)
+        p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.outfit = Math.max(0, Math.min(t.outfitKeys().length - 1, o)));
+        com.xenowarriors.character.CharacterManager.syncToTrackingAndSelf(p);
         restoredAs++;
         p.displayClientMessage(Component.literal("You're " + com.xenowarriors.you.You.name(p) + " again.").withStyle(ChatFormatting.AQUA), true);
     }
@@ -1026,6 +1037,18 @@ public final class StoryRun {
         b.setCustomName(Component.literal(body.getDisplayName().getString() + " (" + soul.getDisplayName().getString() + ")"));
     }
 
+    /** Missions where people wear the outfit they had then: mission -> character -> outfit key (bots, and the host played as them). */
+    static final Map<String, Map<String, String>> MISSION_OUTFITS = Map.of(
+            "h5a", Map.of("kaeru", "young", "fox_girl", "landing"),
+            "k12", Map.of("sam", "y90", "max", "y90", "logan", "guard"),
+            "q2x", Map.of("senju", "keeper"),
+            "q3", Map.of("senju", "keeper"));
+
+    static String missionOutfit(String mission, String ch) {
+        Map<String, String> m = MISSION_OUTFITS.get(mission);
+        return m == null ? null : m.get(ch);
+    }
+
     /** Flashback missions where Ultima is still Aniri Tenjo: he wears his Aniri outfit. */
     static final Set<String> ANIRI_MISSIONS = Set.of("h2");
 
@@ -1033,6 +1056,11 @@ public final class StoryRun {
     private static void pastLook(PartyBotEntity b, Run r, String token) {
         if ("school".equals(r.place) && (bodyOf(token).equals("mikiko") || bodyOf(token).equals("zane"))) {   // (at the Elementalist School: their school uniforms)
             int k = java.util.Arrays.asList(CharacterType.byId(bodyOf(token)).outfitKeys()).indexOf("school");
+            if (k > 0) b.setOutfit(k);
+        }
+        if (r.mission != null) {                                                 // flashbacks with their own outfits (Year 90, Kaeru at 13...)
+            String key = missionOutfit(r.mission.id(), bodyOf(token));
+            int k = key == null ? -1 : java.util.Arrays.asList(CharacterType.byId(bodyOf(token)).outfitKeys()).indexOf(key);
             if (k > 0) b.setOutfit(k);
         }
         if (!"past".equals(r.path) || r.mission == null) return;
