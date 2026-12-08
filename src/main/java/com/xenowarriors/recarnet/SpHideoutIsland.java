@@ -112,7 +112,7 @@ public final class SpHideoutIsland extends SavedData {
             s.setWaxed(true);
         }
         for (int x : new int[]{-3, 3}) {
-            set(l, X + x, TOP + 1, Z + 13, Blocks.POLISHED_DIORITE_WALL.defaultBlockState());
+            set(l, X + x, TOP + 1, Z + 13, Blocks.DIORITE_WALL.defaultBlockState());
             set(l, X + x, TOP + 2, Z + 13, Blocks.LANTERN.defaultBlockState());
         }
         // the quartz bridge over from the palace island
@@ -120,7 +120,7 @@ public final class SpHideoutIsland extends SavedData {
             for (int x = -1; x <= 1; x++) { set(l, X + x, TOP, z, Blocks.SMOOTH_QUARTZ.defaultBlockState()); set(l, X + x, TOP - 1, z, Blocks.QUARTZ_BRICKS.defaultBlockState()); }
             for (int x : new int[]{-2, 2}) {
                 set(l, X + x, TOP, z, Blocks.QUARTZ_BRICKS.defaultBlockState());
-                if (z <= -51 && z >= Z + R + 1) set(l, X + x, TOP + 1, z, ((z + 50) % 8 == 0 ? Blocks.QUARTZ_PILLAR : Blocks.POLISHED_DIORITE_WALL).defaultBlockState());
+                if (z <= -51 && z >= Z + R + 1) set(l, X + x, TOP + 1, z, ((z + 50) % 8 == 0 ? Blocks.QUARTZ_PILLAR : Blocks.DIORITE_WALL).defaultBlockState());
                 if (z <= -51 && z >= Z + R + 1 && (z + 50) % 8 == 0) set(l, X + x, TOP + 2, z, Blocks.LANTERN.defaultBlockState());
             }
             for (int x = -1; x <= 1; x++) for (int y = TOP + 1; y <= TOP + 3; y++) set(l, X + x, y, z, Blocks.AIR.defaultBlockState());
