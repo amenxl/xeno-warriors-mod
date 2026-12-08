@@ -46,7 +46,8 @@
     "compat.DragonMineZKiGriefMixin",
     "compat.DragonMineZKiGriefGateMixin",
     "PlayerHungerMixin",
-    "compat.DragonMineZTamagamiPillarsMixin"
+    "compat.DragonMineZTamagamiPillarsMixin",
+    "ServerPlayerChatMixin"
   ],
   "client": [
     "compat.GeckoBufferGuardMixin",
@@ -85,7 +86,8 @@
     "GuiTextRecordMixin",
     "KeenNoseMixin",
     "compat.EpicFightDmzGunUseMixin",
-    "compat.DragonMineZSkillMenuCooldownMixin"
+    "compat.DragonMineZSkillMenuCooldownMixin",
+    "FontMixin"
   ],
   "injectors": {
     "defaultRequire": 1

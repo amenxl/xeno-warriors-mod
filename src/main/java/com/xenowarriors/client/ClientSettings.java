@@ -117,6 +117,9 @@ public final class ClientSettings {
     public static void setCelShading(boolean on) { props().setProperty("cel_shading", String.valueOf(on)); save(); }
 
     /** DragonMineZ bot / mission news (bots training, learning, missions...): small pop-ups (default) or chat lines. */
+    /** The mod's messages in chat (as they used to be) instead of pop-ups. */
+    public static boolean modMessagesInChat() { return dmzNewsInChat(); }   // (one switch for both: Stats > "Mod messages")
+
     public static boolean dmzNewsInChat() { return "true".equals(props().getProperty("dmz_news_chat", "false")); }
 
     public static void setDmzNewsInChat(boolean on) { props().setProperty("dmz_news_chat", String.valueOf(on)); save(); }

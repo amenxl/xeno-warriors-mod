@@ -167,7 +167,7 @@ public class PlayerStatsScreen extends Screen {
     private final java.util.Map<Button, Integer> setBaseY = new java.util.HashMap<>();
     private int setScroll;
 
-    private int settingsHeight() { return dmzTop() + (net.minecraftforge.fml.ModList.get().isLoaded("dragonminez") ? 66 : 4); }
+    private int settingsHeight() { return dmzTop() + (net.minecraftforge.fml.ModList.get().isLoaded("dragonminez") ? 66 : 42); }
 
     /** Where the DragonMineZ section starts (after Epic Fight's, if that's there). */
     private static int dmzTop() { return net.minecraftforge.fml.ModList.get().isLoaded("epicfight") ? 312 : 250; }
@@ -248,10 +248,10 @@ public class PlayerStatsScreen extends Screen {
         skillsAlways.setMessage(Component.literal("Skills: " + (ClientSettings.skillsAlways() ? "Always" : "Hold Ctrl")));
         vanillaBars.active = skillsAlways.active = ClientSettings.khHud();
         autoStep.visible = tab == 3;
-        dmzNews.visible = tab == 3 && net.minecraftforge.fml.ModList.get().isLoaded("dragonminez");
-        botRace.visible = dmzNews.visible;
+        dmzNews.visible = tab == 3;                                               // (the mod's messages: every game, not just with DragonMineZ)
+        botRace.visible = tab == 3 && net.minecraftforge.fml.ModList.get().isLoaded("dragonminez");
         botRace.setMessage(Component.literal("New bots' race: " + (ClientSettings.botRaceAuto() ? "Auto (Human or Saiyan)" : "Off")));
-        dmzNews.setMessage(Component.literal("Bot / mission news: " + (ClientSettings.dmzNewsInChat() ? "In chat" : "Pop-ups")));
+        dmzNews.setMessage(Component.literal("Mod messages & news: " + (ClientSettings.dmzNewsInChat() ? "In chat" : "Pop-ups")));
         autoStep.setMessage(Component.literal("Auto step-up (Speed 100+): " + (ClientSettings.autoStep() ? "ON" : "OFF")));
         efMode.visible = tab == 3 && net.minecraftforge.fml.ModList.get().isLoaded("epicfight");
         efBattle.visible = efMode.visible;
@@ -594,10 +594,8 @@ public class PlayerStatsScreen extends Screen {
             g.fill(x + PAD, y + 250, x + w - PAD, y + 251, 0x30FFFFFF);
             small(g, "EPIC FIGHT", x + PAD, y + 254, SECTION);
         }
-        if (net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")) {
-            g.fill(x + PAD, y + dmzTop(), x + w - PAD, y + dmzTop() + 1, 0x30FFFFFF);
-            small(g, "DRAGONMINEZ", x + PAD, y + dmzTop() + 4, SECTION);
-        }
+        g.fill(x + PAD, y + dmzTop(), x + w - PAD, y + dmzTop() + 1, 0x30FFFFFF);
+        small(g, net.minecraftforge.fml.ModList.get().isLoaded("dragonminez") ? "MESSAGES & DRAGONMINEZ" : "MESSAGES", x + PAD, y + dmzTop() + 4, SECTION);
         g.disableScissor();
         if (maxSetScroll() > 0) g.drawString(font, setScroll < maxSetScroll() ? "\u25bc scroll" : "\u25b2 scroll", x + w - 52, Math.min(height - FOOT - 10, y + h - 10), 0x8899AA, false);
     }

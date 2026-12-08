@@ -47,7 +47,7 @@ public final class PopupFeed implements IGuiOverlay {
     /** The small news cards (DragonMineZ bot / mission news): their own little stack, so they never push the real
      *  alerts out. Up to 4, see-through, no sound. */
     private static final List<Pop> NEWS = com.xenowarriors.client.ClientReset.trackAll(new ArrayList<>());
-    private static final int NEWS_MAX = 4;
+    private static final int NEWS_MAX = 6;
     private static final long NEWS_LIFE = 6000;
     /** (tests) news cards / chat lines shown since start. */
     public static int newsCards, newsChat;
@@ -55,9 +55,9 @@ public final class PopupFeed implements IGuiOverlay {
 
     public static void push(int style, UUID subject, int type, int pet, String title, String text, String face) {
         long now = Util.getMillis();
-        if (style == PopupPacket.NEWS) {
+        if (style == PopupPacket.NEWS || style == PopupPacket.MSG) {
             Minecraft mc = Minecraft.getInstance();
-            if (ClientSettings.dmzNewsInChat()) {             // (the setting: in chat, as it used to be)
+            if (style == PopupPacket.NEWS && ClientSettings.dmzNewsInChat() || style == PopupPacket.MSG && ClientSettings.modMessagesInChat()) {             // (the setting: in chat, as it used to be)
                 net.minecraft.ChatFormatting c = net.minecraft.ChatFormatting.getByName(face);
                 mc.gui.getChat().addMessage(net.minecraft.network.chat.Component.literal(text).withStyle(c == null || !c.isColor() ? net.minecraft.ChatFormatting.AQUA : c));
                 newsChat++;
@@ -155,24 +155,27 @@ public final class PopupFeed implements IGuiOverlay {
         }
         // the news cards: smaller and see-through, stacked above the alerts
         int top = Math.round(baseY - POPS.size() * (h + gap)) - 4;
-        int nh = 17, ngap = 3, nw = 168;
-        int m = NEWS.size();
+        int ngap = 3, nw = 168;
+        int m = NEWS.size(), y = top;
         for (int i = m - 1; i >= 0; i--) {
             Pop p = NEWS.get(i);
+            boolean msg = p.style == PopupPacket.MSG;
+            int nh = msg ? 27 : 17, w = msg ? 196 : nw;
             int age = (int) (now - p.born), depth = m - 1 - i;
-            long life = NEWS_LIFE - depth * 900L;
+            long life = (msg ? 4500 + p.text.length() * 45L : NEWS_LIFE) - depth * 900L;
             if (age > life) { NEWS.remove(i); continue; }
-            float alpha = Mth.clamp((life - age) / (float) FADE, 0F, 1F) * (depth == 0 ? 0.62F : 0.5F);
+            float alpha = Mth.clamp((life - age) / (float) FADE, 0F, 1F) * (msg ? (depth == 0 ? 0.85F : 0.7F) : depth == 0 ? 0.62F : 0.5F);
             float slide = ease(Mth.clamp(age / (float) SLIDE, 0F, 1F));
-            int x = Math.round(4 - (1F - slide) * (nw + 10));
-            int y = top - (m - i) * (nh + ngap);
+            int x = Math.round(4 - (1F - slide) * (w + 10));
+            y -= nh + ngap;
             if (y < 2) continue;
-            drawNews(g, font, p, x, y, nw, nh, alpha);
+            drawNews(g, font, p, x, y, w, nh, alpha);
         }
     }
 
     /** A compact news card: thin translucent strip, a little face, the title and up to two small lines. */
     private static void drawNews(GuiGraphics g, Font font, Pop p, int x, int y, int w, int h, float a) {
+        if (p.style == PopupPacket.MSG) { drawMsg(g, font, p, x, y, w, h, a); return; }
         int back = Math.round(a * 0.7F * 255) << 24;
         g.fill(x, y, x + w, y + h, back | 0x0C1420);
         g.fill(x, y, x + 2, y + h, Math.round(a * 255) << 24 | 0x5FC8FF);
@@ -203,6 +206,38 @@ public final class PopupFeed implements IGuiOverlay {
             g.pose().popPose();
         }
     }
+
+    /** A message card: its colour down the side, a face, up to three lines of text a bit bigger than the news. */
+    private static void drawMsg(GuiGraphics g, Font font, Pop p, int x, int y, int w, int h, float a) {
+        net.minecraft.ChatFormatting f = net.minecraft.ChatFormatting.getByName(p.face);
+        int col = f != null && f.getColor() != null ? f.getColor() : 0x5FC8FF;
+        g.fill(x, y, x + w, y + h, Math.round(a * 0.75F * 255) << 24 | 0x0C1420);
+        g.fill(x, y, x + 2, y + h, Math.round(a * 255) << 24 | col);
+        int ta = Math.max(5, Math.round(a * 255)) << 24;
+        int tx = x + 5;
+        CharacterType t = CharacterType.values()[Mth.clamp(p.type, 0, CharacterType.values().length - 1)];
+        if (t != CharacterType.NONE && a > 0.25F) {
+            try {
+                if (HudFaces.hasArt(t)) KhHud.portrait(g, HudFaces.texture(t, "normal"), x + 4, y + 3, 14, false);
+                else HudHead.draw(g, HudHead.find(p.subject), t, x + 4, y + 3, 14, false);
+            } catch (Throwable ignored) {}
+            tx = x + 21;
+        }
+        float k = 0.68F;
+        int avail = x + w - 3 - tx;
+        var lines = font.getSplitter().splitLines(p.text, (int) (avail / k), net.minecraft.network.chat.Style.EMPTY);
+        for (int i = 0; i < Math.min(3, lines.size()); i++) {
+            String s = lines.get(i).getString();
+            if (i == 2 && lines.size() > 3) s = font.plainSubstrByWidth(s, (int) (avail / k) - font.width("\u2026")).stripTrailing() + "\u2026";
+            g.pose().pushPose();
+            g.pose().translate(tx, y + 3F + i * 7.5F, 0);
+            g.pose().scale(k, k, 1F);
+            g.drawString(font, s, 0, 0, ta | (i == 0 ? lighten(col) : 0xFFFFFF), false);
+            g.pose().popPose();
+        }
+    }
+
+    private static int lighten(int c) { return Math.min(255, (c >> 16 & 255) + 60) << 16 | Math.min(255, (c >> 8 & 255) + 60) << 8 | Math.min(255, (c & 255) + 60); }
 
     private static float ease(float t) { return 1F - (1F - t) * (1F - t) * (1F - t); }
 
