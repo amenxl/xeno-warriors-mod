@@ -57,6 +57,7 @@ public enum RepRules {
     /** Apply this rule (its own number of times {@code times}, e.g. 3 emeralds), respecting the daily cap. Returns what was added. */
     public int apply(ServerPlayer p, int times) {
         int d = delta * Math.max(1, times);
+        if (hurting()) d = Reputation.softened(p, faction, d);                    // (the tasks you've done for them: they forgive more)
         if (dailyCap > 0) {
             CompoundTag root = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
             long day = p.level().getDayTime() / 24000L;
@@ -74,12 +75,19 @@ public enum RepRules {
 
     public int apply(ServerPlayer p) { return apply(p, 1); }
 
+    /** A loss for hurting or killing the faction's own people (what doing tasks for them softens). */
+    public boolean hurting() { return delta < 0 && name().contains("_KILL_"); }
+
     /** "How to raise" (positive) or "How to lower" (negative) lines for a faction, for the Factions screen. */
     public static List<String> lines(Faction f, boolean raise) {
         List<String> out = new ArrayList<>();
         for (RepRules r : values()) {
             if (r.faction != f || (r.delta > 0) != raise) continue;
             out.add((r.delta > 0 ? "+" : "") + r.delta + (r == GOV_DONATE ? "+" : "") + "  " + r.how + (r.dailyCap > 0 ? "  (up to " + r.dailyCap + " a day)" : ""));
+        }
+        if (!raise) for (RepRules r : values()) if (r.faction == f && r.hurting()) {
+            out.add("Each task you do for them (requests, Side Mission jobs, bounties) takes " + Math.round(Reputation.FORGIVE_PER_TASK * 100) + "% off losses for hurting their people - down to " + Math.round(Reputation.FORGIVE_FLOOR * 100) + "%");
+            break;
         }
         return out;
     }

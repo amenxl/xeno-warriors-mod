@@ -261,11 +261,11 @@ public final class OffDutyTests {
             int bots = PartyBots.bots(p).size();
             cmd(p, "xeno partylimit 40");
             int lim3 = Parties.limit();
-            check("partylimit creative only + bigger party", lim1 == 4 && lim2 == 6 && bots == 5 && lim3 == 6, "survival 6 -> " + lim1 + ", creative 6 -> " + lim2 + ", bots added " + bots + " (cap 5), 40 -> " + lim3 + " (rejected by the 1-16 argument)");
+            check("partylimit creative only + bigger party", lim1 == 4 && lim2 == 6 && bots == 5 && lim3 == 6, "survival 6 -> " + lim1 + ", creative 6 -> " + lim2 + ", bots added " + bots + " (cap 5), 40 -> " + lim3 + " (rejected by the 1-30 argument)");
             OffDuty.setPartyLimit(p.server, 99);
             int lim4 = Parties.limit();
             OffDuty.setPartyLimit(p.server, 6);
-            check("partylimit clamp", lim4 == 16, "99 -> " + lim4);
+            check("partylimit clamp", lim4 == 30, "99 -> " + lim4);
         }), 40));
         l.add(new Step("offduty_party_hud", () -> mc.setScreen(null), 30));
 

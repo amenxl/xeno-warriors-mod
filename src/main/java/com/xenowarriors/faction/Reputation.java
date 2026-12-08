@@ -108,6 +108,37 @@ public final class Reputation {
         set(p, f, get(p, f) + delta);
     }
 
+    // ---------------------------------------------------------------- tasks done for them: they forgive more
+
+    /** Each task done for a faction (a request, a job, a bounty) takes this much off what hurting their people costs you... */
+    public static final float FORGIVE_PER_TASK = 0.10F;
+    /** ...down to this share of it. */
+    public static final float FORGIVE_FLOOR = 0.25F;
+
+    /** How many tasks you've done for this faction. */
+    public static int tasks(net.minecraft.world.entity.player.Player p, Faction f) {
+        return p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getInt("xw_tasks_" + f.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** A task done for this faction (counts towards their forgiving you). */
+    public static void taskDone(ServerPlayer p, Faction f) {
+        var root = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        String k = "xw_tasks_" + f.name().toLowerCase(java.util.Locale.ROOT);
+        root.putInt(k, root.getInt(k) + 1);
+        p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, root);
+    }
+
+    /** The share of a loss for hurting this faction's people you still take (1 = all of it). */
+    public static float lossShare(net.minecraft.world.entity.player.Player p, Faction f) {
+        return Math.max(FORGIVE_FLOOR, 1F - FORGIVE_PER_TASK * tasks(p, f));
+    }
+
+    /** A loss for hurting / killing their people, made smaller by the tasks you've done for them (never below 1). */
+    public static int softened(net.minecraft.world.entity.player.Player p, Faction f, int delta) {
+        if (delta >= 0) return delta;
+        return Math.min(-1, Math.round(delta * lossShare(p, f)));
+    }
+
     // ---------------------------------------------------------------- what it changes
 
     /** Price change for a group's shop, in percent (negative = cheaper); null = they won't serve you. */
@@ -158,7 +189,7 @@ public final class Reputation {
         if (mission(p, dead)) { missionKills++; return; }                       // (story and side missions: the story's fights, not the real factions')
         if (dead instanceof com.xenowarriors.gov.GovAgentEntity) { RepRules.GOV_KILL_AGENT.apply(p); RepRules.SR_KILL_AGENT.apply(p); }
         else if (dead instanceof com.xenowarriors.sr.SrMemberEntity) { RepRules.SR_KILL_MEMBER.apply(p); RepRules.GOV_KILL_SR.apply(p); RepRules.SKY_KILL_SR.apply(p); }
-        else if (dead instanceof com.xenowarriors.npc.SkylanderEntity s) add(p, Faction.SKY, s.guardian() ? RepRules.SKY_KILL_SKYLANDER.delta * 3 / 2 : RepRules.SKY_KILL_SKYLANDER.delta);
+        else if (dead instanceof com.xenowarriors.npc.SkylanderEntity s) add(p, Faction.SKY, softened(p, Faction.SKY, s.guardian() ? RepRules.SKY_KILL_SKYLANDER.delta * 3 / 2 : RepRules.SKY_KILL_SKYLANDER.delta));
         else if (dead instanceof com.xenowarriors.npc.HumanNpcEntity h) {
             if (h.raider() || (h.skyHater() && h.getTarget() instanceof com.xenowarriors.npc.SkylanderEntity)) { RepRules.TOWN_RAIDER.apply(p); RepRules.SKY_RAIDER.apply(p); }
             else if (h.carriesSoul()) RepRules.TOWN_SOUL.apply(p);

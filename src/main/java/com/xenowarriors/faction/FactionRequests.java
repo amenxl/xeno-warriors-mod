@@ -155,6 +155,7 @@ public final class FactionRequests {
         q.remove("item");
         q.putLong("until", now(p) + NEXT_REQUEST);
         Reputation.add(p, f, REP[tier]);
+        Reputation.taskDone(p, f);
         com.xenowarriors.economy.Money.add(p, MONEY[tier], true);
         p.displayClientMessage(Component.literal("The " + f.title + " thank you: +" + REP[tier] + " standing").withStyle(ChatFormatting.GREEN), false);
         given++;
@@ -217,6 +218,7 @@ public final class FactionRequests {
             q.putBoolean("job", false); q.remove("kills");
             q.putLong("jobUntil", now(p) + NEXT_JOB);
             Reputation.add(p, f, JOB_REP);
+            Reputation.taskDone(p, f);
             com.xenowarriors.economy.Money.add(p, JOB_MONEY, true);
             p.displayClientMessage(Component.literal(f.title + ": " + j.title + " done! +" + JOB_REP + " standing").withStyle(ChatFormatting.GREEN), false);
             jobsDone++;

@@ -89,7 +89,9 @@ public final class OffDuty {
 
     private static MinecraftServer server() { return net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer(); }
 
-    public static int clampLimit(int n) { return Math.max(1, Math.min(16, n)); }
+    public static int clampLimit(int n) { return Math.max(1, Math.min(MAX_LIMIT, n)); }
+    /** The most /xeno partylimit allows. */
+    public static final int MAX_LIMIT = 30;
 
     /** The party size limit (players + bots) for this world: 4 unless changed with /xeno partylimit. */
     public static int partyLimit() {
@@ -920,7 +922,7 @@ public final class OffDuty {
                     p.sendSystemMessage(Component.literal(sendSearching(p, b)).withStyle(ChatFormatting.GOLD));
                     return 1;
                 })))
-                .then(Commands.literal("partylimit").then(Commands.argument("n", IntegerArgumentType.integer(1, 16))
+                .then(Commands.literal("partylimit").then(Commands.argument("n", IntegerArgumentType.integer(1, MAX_LIMIT))
                         .executes(c -> { if (!creative(c.getSource())) return 0; String m = runLimit((ServerPlayer) c.getSource().getEntity(), IntegerArgumentType.getInteger(c, "n")); c.getSource().sendSuccess(() -> Component.literal(m), true); return 1; }))));
     }
 }

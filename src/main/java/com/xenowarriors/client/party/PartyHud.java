@@ -46,7 +46,10 @@ public class PartyHud implements IGuiOverlay {
         float tier = members <= 3 ? 0.7F : members <= 5 ? 0.46F : members <= 8 ? 0.38F : 0.32F;   // (more than 4 in the party: a good deal smaller)
         int cols = 1;
         float fit = (height - 150F - minTop) / Math.max(1, members * rowH);
-        if (fit < 0.35F && members > 4) { cols = 2; fit = (height - 150F - minTop) / Math.max(1, ((members + 1) / 2) * rowH); }
+        while (fit < (cols == 1 ? 0.35F : 0.3F) && members > 4 && cols < 4) {   // (a big party - up to 30 - gets more columns)
+            cols++;
+            fit = (height - 150F - minTop) / Math.max(1, ((members + cols - 1) / cols) * rowH);
+        }
         float sc = Mth.clamp(Math.min(tier, fit), 0.3F, 0.7F);
         int perCol = (members + cols - 1) / cols;
         g.pose().pushPose();
