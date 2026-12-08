@@ -163,7 +163,7 @@ public final class TeamUltimate {
     public static boolean foe(LivingEntity r, LivingEntity m, LivingEntity e) {
         if (!e.isAlive() || e == r || e == m || e instanceof Player || e instanceof PartyBotEntity || Parties.petOwner(e) != null) return false;
         if (com.xenowarriors.combat.Allies.isAlly(r, e) || com.xenowarriors.combat.Allies.isAlly(m, e)) return false;
-        return e instanceof Enemy || com.xenowarriors.karma.KarmaSensing.corrupted(e)
+        return e instanceof Enemy || com.xenowarriors.gov.GovAgentEntity.hostileGov(e) || com.xenowarriors.karma.KarmaSensing.corrupted(e)
                 || e instanceof Mob mob && mob.getTarget() != null && com.xenowarriors.combat.Allies.isAlly(r, mob.getTarget());
     }
 

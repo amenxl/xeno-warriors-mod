@@ -43,6 +43,8 @@ public class GovAgentEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(GovAgentEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MODS = SynchedEntityData.defineId(GovAgentEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> GUARD = SynchedEntityData.defineId(GovAgentEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Out to fight: a story mission's soldier or a raid's (not in Aurora City) - they go for you and count as enemies. */
+    private static final EntityDataAccessor<Boolean> HOSTILE = SynchedEntityData.defineId(GovAgentEntity.class, EntityDataSerializers.BOOLEAN);
     private BlockPos post;
     private int phaseHits, dashCd, attackModeAt = -1;
     /** Panic (its Karma Scanner broke): runs from `panicFrom` until this game time. */
@@ -73,6 +75,25 @@ public class GovAgentEntity extends PathfinderMob {
         entityData.define(VARIANT, 0);
         entityData.define(MODS, 0);
         entityData.define(GUARD, true);
+        entityData.define(HOSTILE, false);
+    }
+
+    /**
+     * Hostile: soldiers in a story mission or a raid attack players on sight and are enemies to everyone's targeting
+     * (combos, skills, bots). The ones that spawn on their own - and anyone in Aurora City - stay peaceful unless provoked.
+     */
+    public boolean hostile() { return guard() && entityData.get(HOSTILE); }
+
+    /** Anything that's a hostile Government soldier (see hostile()). */
+    public static boolean hostileGov(net.minecraft.world.entity.Entity e) { return e instanceof GovAgentEntity g && g.hostile() && !g.panicking(); }
+
+    /** Hostile or not, as things are now (server; once a second on its own). */
+    public void refreshHostile() { boolean h = shouldBeHostile(); if (h != entityData.get(HOSTILE)) entityData.set(HOSTILE, h); }
+
+    /** Should be hostile now (server): from a story mission or a raid, and not in Aurora City. */
+    boolean shouldBeHostile() {
+        boolean fighter = getTags().contains(com.xenowarriors.story.StoryRun.FOE_TAG) || com.xenowarriors.raid.FactionRaids.isRaider(this);
+        return fighter && !com.xenowarriors.recarnet.Recarnet.inAurora(level(), blockPosition());
     }
 
     public boolean guard() { return entityData.get(GUARD); }
@@ -100,7 +121,7 @@ public class GovAgentEntity extends PathfinderMob {
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this) { @Override public boolean canUse() { return guard() && !panicking() && super.canUse(); } }.setAlertOthers(GovAgentEntity.class));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                p -> guard() && !panicking() && (GovFacilities.wanted((Player) p) || com.xenowarriors.faction.Reputation.hostile((Player) p, com.xenowarriors.faction.Faction.GOV) && !com.xenowarriors.item.IdCards.govCleared((Player) p))
+                p -> guard() && !panicking() && (hostile() && !((Player) p).isCreative() || GovFacilities.wanted((Player) p) || com.xenowarriors.faction.Reputation.hostile((Player) p, com.xenowarriors.faction.Faction.GOV) && !com.xenowarriors.item.IdCards.govCleared((Player) p))
                         && !com.xenowarriors.race.RacePassives.govIgnores((Player) p, this)));    // (Modified Humans: Government ID)
     }
 
@@ -306,6 +327,7 @@ public class GovAgentEntity extends PathfinderMob {
     @Override
     public void aiStep() {
         super.aiStep();
+        if (!level().isClientSide && tickCount % 20 == 3) refreshHostile();
         if (level().isClientSide) return;
         ServerLevel l = (ServerLevel) level();
         if (tickCount == 10) armWithGun();

@@ -1188,6 +1188,10 @@ public final class StoryRun {
                     if (w != null) h.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(w.get()));
                 }
                 en = h;
+            } else if (e.startsWith("elementalist@")) {                                // a spell caster who looks like someone ("elementalist@char_zane": Chipped Zane)
+                var m = com.xenowarriors.foes.Foes.ELEMENTALIST.get().create(l);
+                if (m != null) { m.moveTo(c.getX(), c.getY() + 1, c.getZ()); m.setLookKey(e.substring(e.indexOf('@') + 1)); }
+                en = m;
             } else if (e.startsWith("sr:")) {
                 var m = com.xenowarriors.sr.SrEntities.SR_MEMBER.get().create(l);
                 String who = e.substring(3), host = "";                                    // "sr:ava@kyrie": Ava, in Kyrie's body

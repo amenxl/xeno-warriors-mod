@@ -289,7 +289,7 @@
           "waves": [
             [
               {
-                "e": "elementalist",
+                "e": "elementalist@char_zane",
                 "boss": true,
                 "name": "Zane (Chipped)",
                 "escape": 0.4

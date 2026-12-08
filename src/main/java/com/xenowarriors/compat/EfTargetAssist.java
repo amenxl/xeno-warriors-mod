@@ -95,9 +95,9 @@ public final class EfTargetAssist {
 
     private static boolean foe(Player p, LivingEntity e) {
         if (e instanceof Player o && !p.canHarmPlayer(o)) return false;
-        if (p.level().isClientSide) return (e instanceof Enemy || e == p.getLastHurtMob()) && clientFoe.test(e);
+        if (p.level().isClientSide) return (e instanceof Enemy || com.xenowarriors.gov.GovAgentEntity.hostileGov(e) || e == p.getLastHurtMob()) && clientFoe.test(e);
         if (e instanceof Player o && o != p) return com.xenowarriors.party.Duels.inDuel(p) || p.getLastHurtMob() == o;
         if (e instanceof com.xenowarriors.bot.PartyBotEntity b && p.getUUID().equals(b.ownerId())) return false;
-        return e instanceof Enemy || e == p.getLastHurtMob() || e.getLastHurtByMob() == p || (e instanceof Mob m && m.getTarget() == p);
+        return e instanceof Enemy || com.xenowarriors.gov.GovAgentEntity.hostileGov(e) || e == p.getLastHurtMob() || e.getLastHurtByMob() == p || (e instanceof Mob m && m.getTarget() == p);
     }
 }

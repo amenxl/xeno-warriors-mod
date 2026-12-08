@@ -79,7 +79,7 @@ public final class SkillTargeting {
         if (t == null) t = aimed(player, range, 35);
         if (t == null) {
             t = around(player, player.position(), range * 0.5, 8, 16).stream()
-                    .filter(e -> e instanceof net.minecraft.world.entity.monster.Enemy)
+                    .filter(e -> e instanceof net.minecraft.world.entity.monster.Enemy || com.xenowarriors.gov.GovAgentEntity.hostileGov(e))
                     .filter(e -> hasLineOfSight(player, player.getEyePosition(), e.getBoundingBox().getCenter()))
                     .findFirst().orElse(null);
         }

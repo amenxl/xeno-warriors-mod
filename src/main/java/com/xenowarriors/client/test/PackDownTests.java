@@ -608,6 +608,22 @@ final class PackDownTests {
                         com.xenowarriors.story.StoryRun.inSceneForTest("rhalix", "r1", 0, "rhalix") && !com.xenowarriors.story.StoryRun.inSceneForTest("rhalix", "r1", 0, "kyle")
                                 && !com.xenowarriors.story.StoryRun.inSceneForTest("rhalix", "r1", 0, "you") && com.xenowarriors.story.StoryRun.inSceneForTest("rhalix", "r2", 9, "kyle"), "");
             }
+            {
+                var z = com.xenowarriors.story.StoryRun.makeFoe(p.serverLevel(), new com.xenowarriors.story.StoryDefs.Spawn("elementalist@char_zane", 1, true, "Zane (Chipped)", 0F, false), p.blockPosition().offset(3, 0, 0));
+                PackTests.check("story: Chipped Zane looks like Zane", z instanceof com.xenowarriors.foes.ElementalistEntity el && "char_zane".equals(el.look()), String.valueOf(z));
+                if (z != null) z.discard();
+            }
+            {
+                var g = com.xenowarriors.gov.GovEntities.GOV_AGENT.get().create(p.serverLevel());
+                boolean calm = false, mad = false;
+                if (g != null) {
+                    g.moveTo(p.getX() + 3, p.getY(), p.getZ()); g.setup(true, 1, p.blockPosition());
+                    g.refreshHostile(); calm = !g.hostile();
+                    g.addTag(com.xenowarriors.story.StoryRun.FOE_TAG); g.refreshHostile(); mad = com.xenowarriors.gov.GovAgentEntity.hostileGov(g);
+                    g.discard();
+                }
+                PackTests.check("gov: soldiers are peaceful on their own, hostile (and enemies) in a story mission", calm && mad, "calm " + calm + " mad " + mad);
+            }
             PackTests.check("story: no choices when nobody's playing their own character (it goes the first way)", com.xenowarriors.story.StoryRun.autoChoiceForTest(p), "auto " + com.xenowarriors.story.StoryRun.autoChoices);
             com.xenowarriors.story.StoryRun.quit(p, null);
         }), 30));

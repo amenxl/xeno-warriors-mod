@@ -30,6 +30,8 @@ import net.minecraft.world.level.Level;
 public class ElementalistEntity extends PathfinderMob implements Enemy {
     private static final EntityDataAccessor<String> ELS = SynchedEntityData.defineId(ElementalistEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(ElementalistEntity.class, EntityDataSerializers.INT);
+    /** Someone's own look instead (the story: Chipped Zane looks like Zane - "char_zane"); "" for the spell caster's. */
+    private static final EntityDataAccessor<String> LOOK_KEY = SynchedEntityData.defineId(ElementalistEntity.class, EntityDataSerializers.STRING);
     /** The Spell Caster: hooded, a shadow face with glowing button eyes and a wide grin (tools/xw/npcs/foes.py). */
     public static final String[] LOOKS = {"spellcaster"};
     private long lastCd = -1;
@@ -41,9 +43,11 @@ public class ElementalistEntity extends PathfinderMob implements Enemy {
                 .add(Attributes.FOLLOW_RANGE, 32).add(Attributes.ARMOR, 4);
     }
 
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(ELS, ""); entityData.define(LOOK, 0); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(ELS, ""); entityData.define(LOOK, 0); entityData.define(LOOK_KEY, ""); }
 
-    public String look() { return LOOKS[Math.floorMod(entityData.get(LOOK), LOOKS.length)]; }
+    public void setLookKey(String key) { entityData.set(LOOK_KEY, key == null ? "" : key); }
+
+    public String look() { String k = entityData.get(LOOK_KEY); if (!k.isEmpty()) return k; return LOOKS[Math.floorMod(entityData.get(LOOK), LOOKS.length)]; }
 
     public Element first() { String[] a = entityData.get(ELS).split(","); return a.length > 0 ? Element.byId(a[0]) : null; }
     public Element second() { String[] a = entityData.get(ELS).split(","); return a.length > 1 ? Element.byId(a[1]) : null; }
@@ -99,9 +103,9 @@ public class ElementalistEntity extends PathfinderMob implements Enemy {
     @Override protected boolean shouldDespawnInPeaceful() { return true; }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag t) { super.addAdditionalSaveData(t); t.putString("Els", entityData.get(ELS)); t.putInt("Look", entityData.get(LOOK)); }
+    public void addAdditionalSaveData(CompoundTag t) { super.addAdditionalSaveData(t); t.putString("Els", entityData.get(ELS)); t.putInt("Look", entityData.get(LOOK)); t.putString("LookKey", entityData.get(LOOK_KEY)); }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag t) { super.readAdditionalSaveData(t); entityData.set(ELS, t.getString("Els")); entityData.set(LOOK, t.getInt("Look")); }
+    public void readAdditionalSaveData(CompoundTag t) { super.readAdditionalSaveData(t); entityData.set(ELS, t.getString("Els")); entityData.set(LOOK, t.getInt("Look")); entityData.set(LOOK_KEY, t.getString("LookKey")); }
 
 }

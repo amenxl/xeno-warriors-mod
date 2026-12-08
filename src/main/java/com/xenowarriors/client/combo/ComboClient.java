@@ -406,7 +406,7 @@ public final class ComboClient {
         double bestD = Double.MAX_VALUE;
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(reach + 1))) {
             if (e == p || !e.isAlive() || !in(p, e, reach)) continue;
-            boolean foe = e instanceof Enemy || e.getId() == lastTarget || (e instanceof Mob m && m.getTarget() == p)
+            boolean foe = e instanceof Enemy || com.xenowarriors.gov.GovAgentEntity.hostileGov(e) || e.getId() == lastTarget || (e instanceof Mob m && m.getTarget() == p)
                     || e == mc.crosshairPickEntity;
             if (!foe || !com.xenowarriors.client.LockOn.attackable(e)) continue;
             Vec3 to = e.position().subtract(p.position()).multiply(1, 0, 1);
@@ -504,7 +504,7 @@ public final class ComboClient {
         double bestD = Double.MAX_VALUE;
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(reach + 1))) {
             if (e == p || !e.isAlive() || !in(p, e, reach + 0.3)) continue;
-            boolean foe = e instanceof Enemy || e.getId() == lastTarget || (e instanceof Mob m && m.getTarget() == p);
+            boolean foe = e instanceof Enemy || com.xenowarriors.gov.GovAgentEntity.hostileGov(e) || e.getId() == lastTarget || (e instanceof Mob m && m.getTarget() == p);
             if (!foe || !com.xenowarriors.client.LockOn.attackable(e)) continue;
             Vec3 to = e.position().subtract(p.position()).multiply(1, 0, 1);
             double d = to.length();

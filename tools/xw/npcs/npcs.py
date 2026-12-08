@@ -422,11 +422,14 @@ def henery_fit(f):
     pants(f, HN_K, 6.6, HN_W, baggy=0.35)
     shoes(f, HN_T2, '#0e2222', 3.4)
     f.both('right_leg', [-0.5, 2.6, -2.7], [4.5, 3.6, 2.5], '#122e2e')                # boot cuffs
-    # little dark-brown wings, folded at his back
+    # little dark-brown wings, folded at his back. They stay inside the back's width (x within 4): Epic Fight skins anything
+    # wider than the chest at shoulder height to the arm bones, and the wings came out as a long pole off his arm.
     for s_ in (1, -1):
-        x0, x1 = (0.6, 7.6) if s_ > 0 else (-7.6, -0.6)
-        f.add('body', [x0, 16.0, 2.4], [x1, 22.6, 2.9], '#2a1810', rot=[0, s_ * 18, s_ * -12], origin=[s_ * 0.6, 21.0, 2.6])
-        f.add('body', [x0 + (0.8 if s_ > 0 else 0), 17.0, 2.95], [x1 - (0 if s_ > 0 else 0.8), 21.8, 3.2], '#3e2618', rot=[0, s_ * 18, s_ * -12], origin=[s_ * 0.6, 21.0, 2.6])
+        x0, x1 = (0.4, 3.7) if s_ > 0 else (-3.7, -0.4)
+        f.add('body', [x0, 13.4, 2.4], [x1, 22.8, 3.0], '#2a1810', rot=[0, s_ * 14, 0], origin=[s_ * 0.4, 21.0, 2.6])               # the wing
+        f.add('body', [x0 + (0.5 if s_ > 0 else 0), 14.6, 3.0], [x1 - (0 if s_ > 0 else 0.5), 22.0, 3.3], '#3e2618', rot=[0, s_ * 14, 0], origin=[s_ * 0.4, 21.0, 2.6])   # its feathers
+        f.add('body', [x0 + (0 if s_ > 0 else 0.8), 22.8, 2.4], [x1 - (0.8 if s_ > 0 else 0), 23.8, 3.0], '#2a1810', rot=[0, s_ * 14, 0], origin=[s_ * 0.4, 21.0, 2.6])   # the top joint
+        f.add('body', [x0 + (1.2 if s_ > 0 else 0), 11.8, 2.5], [x1 - (0 if s_ > 0 else 1.2), 13.4, 2.9], '#2a1810', rot=[0, s_ * 14, 0], origin=[s_ * 0.4, 21.0, 2.6])   # the tips, hanging low
 CH['henery']['fit'] = henery_fit
 
 # Minta Tenjo (the user's picture): long black hair with a side ponytail and a fringe, green eyes, a green halter top,

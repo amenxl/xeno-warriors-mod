@@ -911,7 +911,7 @@ public class PartyBotEntity extends PathfinderMob {
                 pick = null;
                 double best = Double.MAX_VALUE;
                 for (net.minecraft.world.entity.Mob m : level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, o.getBoundingBox().inflate(16),
-                        m -> m instanceof Enemy && m.isAlive() && !PartyBots.friendly(PartyBotEntity.this, m) && !untouchable(m))) {
+                        m -> (m instanceof Enemy || com.xenowarriors.gov.GovAgentEntity.hostileGov(m)) && m.isAlive() && !PartyBots.friendly(PartyBotEntity.this, m) && !untouchable(m))) {
                     if (!net.minecraft.world.entity.ai.targeting.TargetingConditions.forCombat().test(PartyBotEntity.this, m)) continue;
                     double score = distanceToSqr(m) + PartyBots.onIt(PartyBotEntity.this, m) * 100;   // (each bot already on it: as if 10 blocks further)
                     if (score < best) { best = score; pick = m; }
