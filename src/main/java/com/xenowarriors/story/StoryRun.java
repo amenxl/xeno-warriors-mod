@@ -191,13 +191,27 @@ public final class StoryRun {
         return t.getDisplayName().getString() + " isn't in \"" + r.mission.title() + "\"";
     }
 
-    /** The party's bots that don't belong in this mission wait at home till it's over. */
+    /** A protagonist's mission ("play as" someone): that character can be in the party only as a player - never a bot. */
+    static boolean protagonist(Run r, CharacterType t) {
+        return r != null && !r.hub && r.mission != null && r.mission.as() != null && t != null && t.getId().equals(r.mission.as());
+    }
+
+    /** (Story.botAllowed) why this character can't come as a bot on the mission you're on, or null. */
+    public static String notAsBot(Player p, CharacterType t) {
+        Run r = runOf(p);
+        if (protagonist(r, t)) return t.getDisplayName().getString() + " is played in \"" + r.mission.title() + "\" - only as a player, not a bot";
+        return notInMission(p, t);
+    }
+
+    /** The party's bots that don't belong in this mission wait at home till it's over (and a protagonist's own bot too: they're played). */
     private static void sendAwayBots(Run r, ServerPlayer p) {
         for (PartyBotEntity b : new ArrayList<>(com.xenowarriors.bot.PartyBots.bots(p))) {
-            if (b.getTags().contains(BOT_TAG) || allowed(r, b.character())) continue;
+            boolean lead = protagonist(r, b.character());
+            if (b.getTags().contains(BOT_TAG) || (allowed(r, b.character()) && !lead)) continue;
             String name = b.character().getDisplayName().getString();
             com.xenowarriors.bot.PartyBots.stashOne(p, b, STASH);
-            p.sendSystemMessage(Component.literal(name + " waits at home - they aren't in \"" + r.mission.title() + "\". They're back when it's over.").withStyle(ChatFormatting.GRAY));
+            p.sendSystemMessage(Component.literal(lead ? name + " waits at home - \"" + r.mission.title() + "\" is played as " + name + ", so they can't come as a bot. They're back when it's over."
+                    : name + " waits at home - they aren't in \"" + r.mission.title() + "\". They're back when it's over.").withStyle(ChatFormatting.GRAY));
             sentAway++;
         }
     }

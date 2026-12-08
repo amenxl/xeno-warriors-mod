@@ -24,7 +24,7 @@ import net.minecraftforge.fml.common.Mod;
  * bonus per kill), with the guns Mikiko and Rhalix summon from their weapons (no TACZ needed) and - when TACZ isn't
  * installed - with bows and crossbows (half XP). Each level adds a little gun damage (+0.2%, up to +150%), and at
  * level {@link #INFINITE} the magazine never runs dry. Technica is the Sky Patrol's gunsmith: her gun level starts at
- * {@link #TECHNICA_START} and her guns hit {@link #TECHNICA_BONUS} harder on top.
+ * {@link #TECHNICA_START} and her guns hit {@link #TECHNICA_BONUS} harder on top - and the same for Yuri, a natural with guns.
  * <p>Bots the same: a bot's gun level is its character's (kept in its owner's save - the one the owner gets playing
  * it), its TACZ shots (or bow shots without TACZ) get the same damage bonus and train it the same way. (Bots already
  * reload for free, so the unlimited-ammo perk changes nothing for them.)
@@ -52,7 +52,7 @@ public final class GunLevel {
         return k;
     }
 
-    public static int start(CharacterType t) { return t == CharacterType.TECHNICA ? TECHNICA_START : 1; }
+    public static int start(CharacterType t) { return t == CharacterType.TECHNICA || t == CharacterType.YURI ? TECHNICA_START : 1; }   // (Yuri too: a natural with guns)
 
     public static int level(Player p) {
         CompoundTag k = keep(p);
@@ -82,7 +82,7 @@ public final class GunLevel {
     /** Damage multiplier for this player's gun hits. */
     public static float multiplier(Player p) {
         float m = 1F + Math.min(MAX_BONUS, level(p) * PER_LEVEL);
-        if (ModCapabilities.getType(p) == CharacterType.TECHNICA) m += TECHNICA_BONUS;
+        if (ModCapabilities.getType(p) == CharacterType.TECHNICA || ModCapabilities.getType(p) == CharacterType.YURI) m += TECHNICA_BONUS;
         return m;
     }
 
@@ -104,7 +104,7 @@ public final class GunLevel {
 
     public static float multiplier(com.xenowarriors.bot.PartyBotEntity b) {
         float m = 1F + Math.min(MAX_BONUS, level(b) * PER_LEVEL);
-        if (b.character() == CharacterType.TECHNICA) m += TECHNICA_BONUS;
+        if (b.character() == CharacterType.TECHNICA || b.character() == CharacterType.YURI) m += TECHNICA_BONUS;
         return m;
     }
 
@@ -209,7 +209,7 @@ public final class GunLevel {
         CompoundTag tag = g.getOrCreateTag();
         int max = tag.getInt(MAG);
         if (ammo > max) { tag.putInt(MAG, ammo); return; }
-        if (ammo < max && level(p) >= INFINITE) TaczGuns.setAmmo(g, max);
+        if (ammo < max && (level(p) >= INFINITE || com.xenowarriors.forms.SignatureWeapons.isSummoned(g))) TaczGuns.setAmmo(g, max);   // (a summoned gun - Yuri's pistol - never runs dry)
     }
 
     @SubscribeEvent

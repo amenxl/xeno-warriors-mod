@@ -81,7 +81,8 @@ public final class SignatureWeapons {
     }
 
     public static boolean has(CharacterType t) { return t != null && t != CharacterType.NONE && switch (t) {
-        case MAX, SAM, LOGAN, KEITA, ZANE, GARRY, KYRIE, LEXY, SENJU, CHASE, ZACK, KAITLYN, DEMON_BARRY -> true;
+        case MAX, SAM, LOGAN, KEITA, ZANE, GARRY, KYRIE, LEXY, SENJU, CHASE, ZACK, KAITLYN, DEMON_BARRY, AIONI -> true;
+        case YURI -> com.xenowarriors.compat.TaczGuns.available();          // (her green pistol: a TACZ gun)
         default -> false;
     }; }
 
@@ -91,7 +92,19 @@ public final class SignatureWeapons {
     public static boolean isSummoned(ItemStack s) { return !s.isEmpty() && s.hasTag() && s.getTag().contains(TAG); }
 
     /** A fresh summoned copy for a character (unbreakable, tagged, with a line of lore). */
-    public static ItemStack make(CharacterType t) { return make(t, itemOf(t)); }
+    public static ItemStack make(CharacterType t) {
+        if (t == CharacterType.YURI) return yuriPistol();
+        return make(t, itemOf(t));
+    }
+
+    /** Yuri's green pistol (compat.YuriGunPack; the plain Glock if the pack isn't loaded), a full magazine. */
+    static ItemStack yuriPistol() {
+        String id = com.xenowarriors.compat.TaczGuns.exists(com.xenowarriors.compat.YuriGunPack.ID) ? com.xenowarriors.compat.YuriGunPack.ID : "tacz:glock_17";
+        ItemStack g = com.xenowarriors.compat.TaczGuns.gun(id, 17);
+        if (g.isEmpty()) return g;
+        tagSummoned(g, CharacterType.YURI);
+        return g;
+    }
 
     /** A fresh summoned copy of a pair's second weapon (for the off hand). */
     public static ItemStack makeOff(CharacterType t) { return make(t, offItemOf(t)); }
@@ -99,6 +112,11 @@ public final class SignatureWeapons {
     private static ItemStack make(CharacterType t, Item i) {
         if (i == null) return ItemStack.EMPTY;
         ItemStack st = new ItemStack(i);
+        tagSummoned(st, t);
+        return st;
+    }
+
+    private static void tagSummoned(ItemStack st, CharacterType t) {
         CompoundTag tag = st.getOrCreateTag();
         tag.putString(TAG, t.getId());
         tag.putBoolean("Unbreakable", true);
@@ -109,7 +127,6 @@ public final class SignatureWeapons {
         CompoundTag display = new CompoundTag();
         display.put("Lore", lore);
         tag.put("display", display);
-        return st;
     }
 
     private static boolean mine(ItemStack s, CharacterType t) {

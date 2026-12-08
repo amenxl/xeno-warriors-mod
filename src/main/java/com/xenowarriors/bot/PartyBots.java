@@ -316,8 +316,8 @@ public final class PartyBots {
                 p.sendSystemMessage(Component.literal("Ai-oni and Rhalix can never be in the same party.").withStyle(ChatFormatting.RED)); continue; }
             if (com.xenowarriors.character.Seasons.highest(p.server) < t.season()) { p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " is Season " + t.season() + " content.").withStyle(ChatFormatting.RED)); continue; }
             if (!com.xenowarriors.story.Story.botAllowed(p, t)) {
-                String nm = com.xenowarriors.story.StoryRun.notInMission(p, t);
-                p.sendSystemMessage(Component.literal(nm != null ? "Story mode: " + nm + " - they can't join this mission." : "Story mode: you haven't met " + t.getDisplayName().getString() + " yet.").withStyle(ChatFormatting.RED)); continue; }
+                String nm = com.xenowarriors.story.StoryRun.notAsBot(p, t);
+                p.sendSystemMessage(Component.literal(nm != null ? "Story mode: " + nm + " - they can't join this mission as a bot." : "Story mode: you haven't met " + t.getDisplayName().getString() + " yet.").withStyle(ChatFormatting.RED)); continue; }
             if (p.getPersistentData().getLong(REJOIN + id) > p.level().getGameTime()) {
                 p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " is still recovering - try again later.").withStyle(ChatFormatting.RED)); continue;
             }

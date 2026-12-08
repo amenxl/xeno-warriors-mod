@@ -321,7 +321,7 @@ public final class Story {
 
     /** Can they come along as a bot? (story: only once you've met them) */
     public static boolean botAllowed(Player p, CharacterType t) {
-        if (StoryRun.notInMission(p, t) != null) return false;
+        if (StoryRun.notAsBot(p, t) != null) return false;                    // (not in this mission - or it's played as them)
         if (t == CharacterType.DEMON_BARRY && !barry(p)) return false;
         if (!active(p) || finished(p) || t == CharacterType.YOU) return true;
         return met(p, t.getId()) || unlocked(p).contains(t.getId());

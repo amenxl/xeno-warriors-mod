@@ -2447,6 +2447,10 @@ final class PackDownTests {
                         o3 = com.xenowarriors.story.StoryRun.storyOutfitForTest("rhalix", "r4", "capital_arcade", "max"), o4 = com.xenowarriors.story.StoryRun.storyOutfitForTest("mikiko", "m1", "farm", "mikiko");
                 PackTests.check("story outfits: Kyrie in her Season 2 dress in Season 2 (not Season 1), Max's capital disguise, Mikiko as usual", "s2".equals(o1) && "".equals(o2) && "royal".equals(o3) && "".equals(o4),
                         o1 + "|" + o2 + "|" + o3 + "|" + o4);
+                PackTests.check("Yuri: a natural with guns (gun level starts at 100, like Technica's) and summons a pistol", com.xenowarriors.compat.GunLevel.start(CharacterType.YURI) == 100
+                        && com.xenowarriors.forms.SignatureWeapons.has(CharacterType.YURI) == com.xenowarriors.compat.TaczGuns.available()
+                        && (!com.xenowarriors.compat.TaczGuns.available() || com.xenowarriors.compat.TaczGuns.isGun(com.xenowarriors.forms.SignatureWeapons.make(CharacterType.YURI))),
+                        "pack gun " + com.xenowarriors.compat.TaczGuns.exists(com.xenowarriors.compat.YuriGunPack.ID));
                 var was = com.xenowarriors.character.ModCapabilities.getType(p);
                 com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.KYLE);
                 boolean without = com.xenowarriors.item.IdCards.govCleared(p);
