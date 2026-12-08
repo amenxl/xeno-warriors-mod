@@ -239,7 +239,7 @@ public class MainMenuScreen extends Screen {
         g.fill((int) bx, (int) by, (int) (bx + tw + 34 * bs / 1.5F), (int) (by + 13 * bs), 0xE0101018);
         g.fill((int) bx, (int) (by + 13 * bs), (int) (bx + tw + 34 * bs / 1.5F), (int) (by + 13 * bs + 2), 0xFF000000 | col);
         star(g, bx + 9 * bs / 1.5F, by + 6.5F * bs, 5.5F * bs / 1.5F, 1F, 1F, 1F, 1F);
-        outlined(g, title, bx + 18 * bs / 1.5F, by + 2.5F * bs, bs, light(col), 0x000000);
+        outlined(g, title, bx + 18 * bs / 1.5F, by + 0.1F * bs, bs, light(col), 0x000000);   // (the font's letters sit low in their line: up, so they're centred in the banner)
 
         // the menu
         float s = step(), sc = bigScale(), lx = listX();

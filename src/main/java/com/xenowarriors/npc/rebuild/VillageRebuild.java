@@ -112,10 +112,10 @@ public final class VillageRebuild {
     public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent e) { REJECTED.clear(); SCANS.clear(); JOBS.clear(); DATA.clear(); AFTERMATH.clear(); }
 
     /**
-     * Looked after closely - everything put back, players' digging too, and quickly, day or night: the Mountain Village
-     * (Pine Cone City), and Aurora City (where Government crews do it).
+     * Looked after closely - everything put back (the ground too), players' digging as well, and fast, day or night:
+     * every town in the Recarnet (the Mountain Village, Aurora City - where Government crews do it - and the rest).
      */
-    public static boolean mountain(ServerLevel l, RebuildData.Village v) { return com.xenowarriors.recarnet.Recarnet.inVillage(l, v.anchor) || aurora(l, v); }
+    public static boolean mountain(ServerLevel l, RebuildData.Village v) { return com.xenowarriors.recarnet.Recarnet.is(l); }
 
     /** Aurora City: the Government's own city - their soldiers put it back (a crew comes if none are about). */
     public static boolean aurora(ServerLevel l, RebuildData.Village v) { return com.xenowarriors.recarnet.Recarnet.inAurora(l, v.anchor); }
@@ -128,7 +128,7 @@ public final class VillageRebuild {
     public static int crewSent;
 
     /** Mountain Village crews: up to this many at once, from this far around it. */
-    private static final int MOUNTAIN_WORKERS = 12, MOUNTAIN_GATHER = 48;
+    private static final int MOUNTAIN_WORKERS = 16, MOUNTAIN_GATHER = 64;
 
     public static RebuildData data(ServerLevel l) { return DATA.get(l.dimension()); }
 
@@ -398,6 +398,7 @@ public final class VillageRebuild {
         if (w instanceof com.xenowarriors.gov.GovAgentEntity g) { if (!aurora(l, vil) || g.hostile() || g.panicking()) return false; }
         else if (aurora(l, vil)) return false;                                   // (Aurora: the Government's people do it)
         else if (w instanceof HumanNpcEntity h) { if (h.carriesSoul() || h.raider() || h.reaction() != 0) return false; }
+        else if (w instanceof com.xenowarriors.npc.SkylanderEntity sk) { if (!mountain(l, vil) || sk.missionFoe()) return false; }   // (the Recarnet's Skylanders help too)
         else if (w instanceof Villager v) {
             if (v.getType() != net.minecraft.world.entity.EntityType.VILLAGER || v.isSleeping() || v.isTrading() || v.getBrain().isActive(Activity.PANIC)) return false;
         } else return false;
@@ -408,13 +409,13 @@ public final class VillageRebuild {
         int working = 0;
         for (Job j : JOBS.values()) if (j.v == v) working++;
         boolean mtn = mountain(l, v);
-        int want = mtn ? Math.min(MOUNTAIN_WORKERS, Math.max(4, v.pendingCount() / 3)) : Math.min(MAX_WORKERS, Math.max(2, v.pendingCount() / 8));
+        int want = mtn ? Math.min(MOUNTAIN_WORKERS, Math.max(6, v.pendingCount() / 2)) : Math.min(MAX_WORKERS, Math.max(2, v.pendingCount() / 8));
         if (working >= want) return;
         int g = mtn ? MOUNTAIN_GATHER : 16;
         AABB area = new AABB(v.box.minX() - g, v.box.minY() - 8, v.box.minZ() - g, v.box.maxX() + g + 1, v.box.maxY() + 9, v.box.maxZ() + g + 1);
         boolean aur = aurora(l, v);
         List<Mob> cands = new ArrayList<>(l.getEntitiesOfClass(Mob.class, area, m -> (aur ? m instanceof com.xenowarriors.gov.GovAgentEntity
-                : m instanceof HumanNpcEntity || m instanceof Villager) && !JOBS.containsKey(m.getId())));
+                : m instanceof HumanNpcEntity || m instanceof Villager || mtn && m instanceof com.xenowarriors.npc.SkylanderEntity) && !JOBS.containsKey(m.getId())));
         if (aur && cands.size() < want - working && l.getGameTime() % CREW_EVERY < 2) {     // (not enough of them about: a crew comes in)
             long crew = l.getEntitiesOfClass(com.xenowarriors.gov.GovAgentEntity.class, area, m -> m.getTags().contains(CREW)).size();
             if (crew < CREW_MAX) { com.xenowarriors.gov.GovAgentEntity sent = sendCrew(l, v); if (sent != null) cands.add(sent); }
@@ -538,7 +539,7 @@ public final class VillageRebuild {
             Place r = place(l, j.v, j.idx, j.w);
             j.last = r == Place.WAIT ? "wait:" + why : r.name();
             if (r == Place.DONE) {
-                j.next = now + (mountain(l, j.v) ? 6 + l.random.nextInt(6) : 20 + l.random.nextInt(20)) / Math.max(1, speed);
+                j.next = now + (mountain(l, j.v) ? 2 + l.random.nextInt(3) : 20 + l.random.nextInt(20)) / Math.max(1, speed);   // (the Recarnet's: a block every few ticks)
                 if (!repick(j, now)) { stopWalking(j.w); return false; }
             } else if (r == Place.WAIT) {
                 j.v.skipUntil.put(j.idx, now + 30);

@@ -102,6 +102,7 @@ public class SkylanderEntity extends PathfinderMob {
         goalSelector.addGoal(2, new AvoidEntityGoal<>(this, HumanNpcEntity.class, 8F, 1.0, 1.3, e -> ((HumanNpcEntity) e).skyHater()) {
             @Override public boolean canUse() { return !flying() && wingless() && super.canUse(); }
         });
+        goalSelector.addGoal(3, new com.xenowarriors.npc.rebuild.RebuildGoal(this));   // (putting their town back together)
         goalSelector.addGoal(4, new SkylanderWorkGoal(this));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override public boolean canUse() { return !flying() && super.canUse(); }

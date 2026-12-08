@@ -204,7 +204,14 @@ final class VillageSnapshot {
     }
 
     private boolean take(BlockState s, BlockPos p) {
+        if (mode != Mode.BELL && mode != Mode.PIECES && com.xenowarriors.recarnet.Recarnet.is(l)) return !s.isAir() && ground(s) || !natural(s, l, p);   // (the Recarnet's towns: the ground too)
         return mode == Mode.BELL ? built(s, l, p) : !natural(s, l, p);
+    }
+
+    /** The ground itself (dirt, grass, stone, sand, gravel, clay...): put back too in the Recarnet's towns, so craters get filled. */
+    static boolean ground(BlockState s) {
+        return s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY)
+                || s.is(Tags.Blocks.ORES) || s.is(Blocks.SANDSTONE) || s.is(Blocks.CALCITE);
     }
 
     // ------------------------------------------------------------------ doing it

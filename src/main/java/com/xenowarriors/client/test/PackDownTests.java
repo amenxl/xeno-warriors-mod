@@ -579,7 +579,7 @@ final class PackDownTests {
                 PackTests.check("connect: a built place's fences and panes join up", ok, rec.getBlockState(o) + " " + rec.getBlockState(o.south()));
                 for (var q : new net.minecraft.core.BlockPos[]{o, o.east(), o.south(), o.south().east()}) rec.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
             }
-            var v = com.xenowarriors.npc.rebuild.VillageRebuild.villages(rec).stream().filter(x -> com.xenowarriors.npc.rebuild.VillageRebuild.mountain(rec, x) && !com.xenowarriors.npc.rebuild.VillageRebuild.aurora(rec, x)).findFirst().orElse(null);
+            var v = com.xenowarriors.npc.rebuild.VillageRebuild.villages(rec).stream().filter(x -> com.xenowarriors.recarnet.Recarnet.inVillage(rec, x.anchor)).findFirst().orElse(null);
             if (v == null) { PackTests.check("rebuild: the Mountain Village is looked after", false, "no village recorded there"); return; }
             for (int i = 0; i < v.size(); i++) {
                 var q = v.pos(i);

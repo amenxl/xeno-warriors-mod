@@ -42,6 +42,24 @@ public final class ModeRules {
     /** May blocks be broken in this level (by anyone or anything)? */
     /** (DragonMineZKiGriefMixin) may a ki attack break blocks here? */
     public static boolean kiGriefDenied(Level level) { return level != null && !level.isClientSide && !canGrief(level); }
+    /**
+     * In the Recarnet blocks are tougher against DragonMineZ's ki: most hold - the softer ground gives way more often than
+     * stone and the towns' buildings (a block breaks: 30% under 1 blast resistance, 20% under 4, 10% under 7, else 4%).
+     */
+    public static boolean kiHolds(Level l, net.minecraft.core.BlockPos p) {
+        if (l == null || l.isClientSide || p == null || !com.xenowarriors.recarnet.Recarnet.is(l)) return false;
+        var s = l.getBlockState(p);
+        if (s.isAir()) return false;
+        float res = s.getBlock().getExplosionResistance();
+        double breaks = res < 1F ? 0.30 : res < 4F ? 0.20 : res < 7F ? 0.10 : 0.04;
+        if (l.random.nextDouble() < breaks) return false;
+        kiHeld++;
+        return true;
+    }
+
+    /** (Tests) blocks that held against ki in the Recarnet. */
+    public static int kiHeld;
+
     /** (Tests) ki attacks stopped from breaking blocks. */
     public static int kiGriefStopped;
 
