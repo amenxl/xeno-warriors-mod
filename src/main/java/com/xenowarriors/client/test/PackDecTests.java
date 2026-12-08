@@ -24,6 +24,7 @@ final class PackDecTests {
         delivery(mc, l);
         autoFoxHeal(mc, l);
         newBaseKits(mc, l);
+        botsAtBase(mc, l);
     }
 
     static void factionsAndBits(Minecraft mc, List<Step> l) {
@@ -262,6 +263,83 @@ final class PackDecTests {
         }
         homeKey(mc, l, chest);
         l.add(new Step(null, () -> PackTests.server(p -> { if (chest[0] != null) p.serverLevel().setBlock(chest[0], Blocks.AIR.defaultBlockState(), 3); }), 5));
+    }
+
+    /** Bots at your base: spares into the Home Chest (and what they're missing out), crafting from the chests there, cooking the raw food in them. */
+    static void botsAtBase(Minecraft mc, List<Step> l) {
+        final BlockPos[] at = new BlockPos[3];                                        // the Home Chest, a chest, a furnace
+        final com.xenowarriors.bot.PartyBotEntity[] bot = new com.xenowarriors.bot.PartyBotEntity[1];
+        final int[] cooked0 = new int[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            var lv = p.serverLevel();
+            BlockPos base = p.blockPosition();
+            at[0] = base.offset(6, 0, 4); at[1] = base.offset(-6, 0, 6); at[2] = base.offset(-10, 0, 6);
+            lv.setBlock(at[0], com.xenowarriors.sky.ModBlocks.HOME_CHEST.get().defaultBlockState(), 3);
+            if (lv.getBlockEntity(at[0]) instanceof com.xenowarriors.home.HomeChestBlockEntity hc) hc.setOwner(p.getUUID());
+            boolean claimed = com.xenowarriors.home.HomeBases.claim(p.server, lv, at[0], p.getUUID());
+            var crowd = com.xenowarriors.home.HomeBases.crowding(lv, at[0], at[0]);
+            PackTests.check("bots at base: a base for the tests", claimed, "crowded by " + (crowd == null ? "-" : crowd.pos().toShortString()));
+            lv.setBlock(at[1], Blocks.CHEST.defaultBlockState(), 3);
+            lv.setBlock(at[2], Blocks.FURNACE.defaultBlockState(), 3);
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.STEVIE, new net.minecraft.nbt.CompoundTag());
+            bot[0] = b;
+            if (b == null || !(lv.getBlockEntity(at[0]) instanceof com.xenowarriors.home.HomeChestBlockEntity hc)) { PackTests.check("bots at base: a bot", false, ""); return; }
+            b.moveTo(base.getX() + 2.5, base.getY(), base.getZ() + 2.5, 0F, 0F);
+            for (int i = 0; i < b.inventory.getContainerSize(); i++) b.inventory.setItem(i, ItemStack.EMPTY);
+            // spares: two phones and three battery packs - one of each kept, the rest in the Home Chest
+            b.inventory.addItem(new ItemStack(com.xenowarriors.item.ModItems.PHONE.get()));
+            b.inventory.addItem(new ItemStack(com.xenowarriors.item.ModItems.PHONE.get()));
+            b.inventory.addItem(new ItemStack(com.xenowarriors.item.ModItems.BATTERY_PACK.get(), 3));
+            int s0 = com.xenowarriors.bot.BotSpares.stored;
+            com.xenowarriors.bot.BotSpares.atChestForTest(b, p, hc);
+            int phones = 0, packs = 0, inPhones = 0, inPacks = 0;
+            for (int i = 0; i < b.inventory.getContainerSize(); i++) { var s = b.inventory.getItem(i); if (s.is(com.xenowarriors.item.ModItems.PHONE.get())) phones += s.getCount(); if (s.is(com.xenowarriors.item.ModItems.BATTERY_PACK.get())) packs += s.getCount(); }
+            for (int i = 0; i < hc.getContainerSize(); i++) { var s = hc.getItem(i); if (s.is(com.xenowarriors.item.ModItems.PHONE.get())) inPhones += s.getCount(); if (s.is(com.xenowarriors.item.ModItems.BATTERY_PACK.get())) inPacks += s.getCount(); }
+            PackTests.check("bots at base: spares (a second phone, extra battery packs) go in the Home Chest, one of each kept",
+                    phones == 1 && packs == 1 && inPhones == 1 && inPacks == 2 && com.xenowarriors.bot.BotSpares.stored - s0 == 3,
+                    "bag " + phones + "/" + packs + " chest " + inPhones + "/" + inPacks);
+            // a Space Pod in the Home Chest: a bot without one takes it
+            var podId = net.minecraft.resources.ResourceLocation.tryParse("dragonminez:saiyan_ship");
+            var pod = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(podId);
+            if (pod != null && pod != Items.AIR) {
+                hc.insert(new ItemStack(pod));
+                int f0 = com.xenowarriors.bot.BotSpares.fetched;
+                com.xenowarriors.bot.BotSpares.atChestForTest(b, p, hc);
+                boolean has = false;
+                for (int i = 0; i < b.inventory.getContainerSize(); i++) has |= b.inventory.getItem(i).is(pod);
+                PackTests.check("bots at base: a bot without a Space Pod takes the one in the Home Chest", has && com.xenowarriors.bot.BotSpares.fetched == f0 + 1, "has " + has);
+            }
+            // crafting from a chest at the base: two sticks out of the chest into its bag
+            if (lv.getBlockEntity(at[1]) instanceof net.minecraft.world.Container c) {
+                c.setItem(0, new ItemStack(Items.STICK, 5));
+                boolean got = com.xenowarriors.bot.BotCrafting.takeFromBaseForTest(b, List.of(net.minecraft.world.item.crafting.Ingredient.of(Items.STICK), net.minecraft.world.item.crafting.Ingredient.of(Items.STICK)));
+                int bag = 0;
+                for (int i = 0; i < b.inventory.getContainerSize(); i++) if (b.inventory.getItem(i).is(Items.STICK)) bag += b.inventory.getItem(i).getCount();
+                PackTests.check("bots at base: a bot crafting takes what it's short of from the chests at your base", got && bag == 2 && c.getItem(0).getCount() == 3, "got " + got + " bag " + bag + " chest " + c.getItem(0).getCount());
+                // then raw food in that chest: a bot cooks it
+                c.setItem(0, ItemStack.EMPTY);
+                c.setItem(4, new ItemStack(Items.BEEF, 10));
+            }
+            for (int i = 0; i < b.inventory.getContainerSize(); i++) b.inventory.setItem(i, ItemStack.EMPTY);
+            cooked0[0] = com.xenowarriors.bot.BotCooking.cooked;
+            com.xenowarriors.bot.BotCooking.readyForTest(p);
+        }), 40));
+        // (a new bot waits 10 s before errands - 'hurt recently' - then walks, cooks, walks back)
+        for (int k = 0; k < 10; k++) l.add(new Step(null, () -> PackTests.server(p -> PackTests.log("bots at base: cooking " + com.xenowarriors.bot.BotCooking.stageForTest(p)
+                + (bot[0] == null ? "" : " bot at " + bot[0].blockPosition().toShortString() + " errand " + bot[0].errand))), 60));
+        l.add(new Step("dec_bot_cooking", () -> PackTests.server(p -> {
+            int beef = 0, steak = 0;
+            if (at[1] != null && p.serverLevel().getBlockEntity(at[1]) instanceof net.minecraft.world.Container c)
+                for (int i = 0; i < c.getContainerSize(); i++) { if (c.getItem(i).is(Items.BEEF)) beef += c.getItem(i).getCount(); if (c.getItem(i).is(Items.COOKED_BEEF)) steak += c.getItem(i).getCount(); }
+            PackTests.check("bots at base: raw food in a chest there - a bot cooks it (at the furnace) and puts it back",
+                    beef == 0 && steak == 10 && com.xenowarriors.bot.BotCooking.cooked - cooked0[0] == 10,
+                    "raw " + beef + " cooked " + steak + " stage " + com.xenowarriors.bot.BotCooking.stageForTest(p));
+        }), 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            for (BlockPos b : at) if (b != null) p.serverLevel().setBlock(b, Blocks.AIR.defaultBlockState(), 3);
+            PackTests.clear(p);
+        }), 5));
     }
 
     /** The Home Key, on the last kit's base: its list, a name, a trip there (and none without a key). */

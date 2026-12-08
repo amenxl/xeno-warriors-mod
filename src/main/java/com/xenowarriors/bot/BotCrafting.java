@@ -933,6 +933,9 @@ public final class BotCrafting {
         return sc;
     }
 
+    /** (Tests) */
+    public static boolean takeFromBaseForTest(PartyBotEntity b, List<Ingredient> ing) { return takeFromBase(b, ing); }
+
     /** Takes what it's short of for these ingredients out of the chests at your base into its bag. True if it has it all now. */
     static boolean takeFromBase(PartyBotEntity b, List<Ingredient> ing) {
         List<Ingredient> missing = match(b.inventory, ing, null);
