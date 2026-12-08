@@ -122,5 +122,23 @@
       "xenowarriors:stomach_growl"
     ],
     "subtitle": "subtitles.xenowarriors.stomach_growl"
+  },
+  "rhythm.jigg_in_ya_boots": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_jigg_in_ya_boots",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.tonight_its_goin_down": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_tonight_its_goin_down",
+        "stream": true
+      }
+    ]
   }
 }

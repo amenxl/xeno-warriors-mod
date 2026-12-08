@@ -32,6 +32,8 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class KamatsuNorio implements Skill {
     public static final String ID = "kamatsu_norio";
+    /** The songs it can be danced to once Season 7 is unlocked (sounds/rhythm_<id>.ogg, rhythm/<id>.json - tools/xw/rhythm/song_chart.py). */
+    public static final List<String> SONGS = List.of("jigg_in_ya_boots", "tonight_its_goin_down");
     public static final double SURROUND = 4.5, HOLD = 4.0;
     public static final float NOTE_HIT = 1.6F, MISS_HURT = 1.5F, FINISHER = 16F;
 
@@ -72,7 +74,10 @@ public class KamatsuNorio implements Skill {
             }
             com.xenowarriors.skill.ServerScheduler.later(14 + n * 8, () -> end(p, d, new com.xenowarriors.game.Rhythm.Result(true, hits[0] * 300, Math.round(1000F * hits[0] / n), false)));
             ok = true;
-        } else ok = com.xenowarriors.game.Rhythm.startFight(p, lv, p.getRandom().nextLong(), k -> note(p, d, k), r -> end(p, d, r));
+        } else {
+            String song = com.xenowarriors.character.Seasons.unlocked(p.server, 7) && !SONGS.isEmpty() ? SONGS.get(p.getRandom().nextInt(SONGS.size())) : null;   // (Season 7: real songs)
+            ok = com.xenowarriors.game.Rhythm.startFight(p, lv, p.getRandom().nextLong(), song, k -> note(p, d, k), r -> end(p, d, r));
+        }
         if (!ok) return false;
         DANCING.put(p.getUUID(), d);
         dances++;

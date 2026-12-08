@@ -38,7 +38,10 @@ public final class Rhythm {
     }
 
     /** A fighting game (Kamatsu Norio): short, no opponent's turns, every note judged live. */
-    public static boolean startFight(ServerPlayer p, int level, long seed, java.util.function.IntConsumer onNote, Consumer<Result> done) {
+    public static boolean startFight(ServerPlayer p, int level, long seed, java.util.function.IntConsumer onNote, Consumer<Result> done) { return startFight(p, level, seed, null, onNote, done); }
+
+    /** ... to a real song (Season 7 - its chart on its beat), or none (a made-up beat). */
+    public static boolean startFight(ServerPlayer p, int level, long seed, String song, java.util.function.IntConsumer onNote, Consumer<Result> done) {
         if (busy(p)) return false;
         int id = nextId++;
         int lv = Math.max(1, Math.min(5, level));
@@ -46,7 +49,7 @@ public final class Rhythm {
         Session s = new Session(id, p.getUUID(), until, done);
         s.onNote = onNote;
         SESSIONS.put(p.getUUID(), s);
-        ModNetwork.sendToPlayer(new RhythmStartPacket(id, "fight", lv, "", "", seed), p);
+        ModNetwork.sendToPlayer(new RhythmStartPacket(id, song == null ? "fight" : "fight:" + song, lv, "", "", seed), p);
         started++;
         return true;
     }

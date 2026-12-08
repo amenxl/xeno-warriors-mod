@@ -105,6 +105,7 @@ public class RhythmScreen extends Screen {
     // ------------------------------------------------------------------ the song
 
     void chart() {
+        if (songChart()) return;                                // (a real song: its own chart)
         int lv = m.level();
         bpm = 96 + lv * 12;
         double beat = 60000.0 / bpm;
@@ -142,7 +143,38 @@ public class RhythmScreen extends Screen {
     long now() { return Util.getMillis() - start; }
 
     /** Kamatsu Norio Style of Life: a fighting rhythm game - short, every bar yours, each note sent to the server. */
-    boolean fight() { return m.mode().equals("fight"); }
+    boolean fight() { return m.mode().startsWith("fight"); }
+
+    /** A real song to fight to ("fight:<id>", Season 7): its chart (notes on its beat) and its music. */
+    String song() { return m.mode().startsWith("fight:") ? m.mode().substring(6) : null; }
+    net.minecraft.client.resources.sounds.SoundInstance music;
+    boolean musicOn;
+
+    /** The song's chart: notes kept by how hard it is (the stronger the enemy, the more of them). False if it can't be read. */
+    boolean songChart() {
+        String id = song();
+        if (id == null || minecraft == null) return false;
+        try {
+            var res = minecraft.getResourceManager().getResource(XenoWarriors.id("rhythm/" + id + ".json"));
+            if (res.isEmpty()) return false;
+            JsonObject o;
+            try (var r = res.get().openAsReader()) { o = JsonParser.parseReader(r).getAsJsonObject(); }
+            bpm = (int) Math.round(o.get("bpm").getAsDouble());
+            float keep = new float[]{0.55F, 0.4F, 0.28F, 0.15F, 0F}[Math.max(0, Math.min(4, m.level() - 1))];
+            long lastT = -1;
+            for (var el : o.getAsJsonArray("notes")) {
+                var a = el.getAsJsonArray();
+                long t = a.get(0).getAsLong();
+                if (a.get(2).getAsFloat() < keep || t - lastT < 120) continue;   // (never two closer than a blink)
+                notes.add(new Note(t, a.get(1).getAsInt(), true));
+                lastT = t;
+            }
+            end = o.get("length").getAsLong();
+            return !notes.isEmpty();
+        } catch (Exception x) { XenoWarriors.LOGGER.warn("Rhythm song chart " + id, x); notes.clear(); return false; }
+    }
+
+    void stopMusic() { if (music != null && minecraft != null) minecraft.getSoundManager().stop(music); music = null; }
 
     void tellNote(int kind) { if (fight()) ModNetwork.sendToServer(new com.xenowarriors.network.RhythmNotePacket(m.id(), kind)); }
 
@@ -237,8 +269,14 @@ public class RhythmScreen extends Screen {
         if (phase != PLAY && phase != COUNT) return;
         long t = now();
         double beat = 60000.0 / bpm;
+        if (song() != null && !musicOn && t >= 0 && minecraft != null) {   // (the song starts on the count's last beat: its notes are on its beat)
+            musicOn = true;
+            music = new SimpleSoundInstance(XenoWarriors.id("rhythm." + song()), net.minecraft.sounds.SoundSource.RECORDS, 1F, 1F,
+                    net.minecraft.util.RandomSource.create(), false, 0, net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true);
+            minecraft.getSoundManager().play(music);
+        }
         while (t >= (nextBeat + 2) * beat) {                    // the beat: a hat every beat, a kick on 1 and 3
-            if (minecraft != null && nextBeat >= -2) {
+            if (minecraft != null && nextBeat >= -2 && (song() == null || t < 0)) {
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(nextBeat % 2 == 0 ? SoundEvents.NOTE_BLOCK_BASEDRUM.get() : SoundEvents.NOTE_BLOCK_HAT.get(), 1F, 0.45F));
             }
             nextBeat++;
@@ -278,6 +316,7 @@ public class RhythmScreen extends Screen {
 
     @Override
     public void removed() {
+        stopMusic();
         if (!sent) { sent = true; ModNetwork.sendToServer(new RhythmResultPacket(m.id(), false, score, accuracy(), true)); }   // (closed some other way: a loss)
         super.removed();
     }

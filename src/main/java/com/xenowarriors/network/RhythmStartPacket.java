@@ -15,10 +15,10 @@ public record RhythmStartPacket(int id, String mode, int level, String opponent,
     public static int fightSeconds(int level) { return 14 + level * 2; }
 
     public static void encode(RhythmStartPacket m, FriendlyByteBuf b) {
-        b.writeInt(m.id); b.writeUtf(m.mode, 16); b.writeVarInt(m.level); b.writeUtf(m.opponent, 64); b.writeUtf(m.opponentChar, 32); b.writeLong(m.seed);
+        b.writeInt(m.id); b.writeUtf(m.mode, 48); b.writeVarInt(m.level); b.writeUtf(m.opponent, 64); b.writeUtf(m.opponentChar, 32); b.writeLong(m.seed);
     }
     public static RhythmStartPacket decode(FriendlyByteBuf b) {
-        return new RhythmStartPacket(b.readInt(), b.readUtf(16), b.readVarInt(), b.readUtf(64), b.readUtf(32), b.readLong());
+        return new RhythmStartPacket(b.readInt(), b.readUtf(48), b.readVarInt(), b.readUtf(64), b.readUtf(32), b.readLong());
     }
     public static void handle(RhythmStartPacket m, Supplier<NetworkEvent.Context> ctx) {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.xenowarriors.client.rhythm.RhythmScreen.received(m));
