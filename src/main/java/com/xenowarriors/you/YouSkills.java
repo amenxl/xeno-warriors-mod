@@ -30,7 +30,7 @@ public final class YouSkills {
 
     public static Skill ultimate(YouSlot s) {
         return ULTS.computeIfAbsent(key(s), k -> s.demon() ? new com.xenowarriors.skill.ffr.SrSkills.HellclawRend()      // (Devil Unleashed: sneak + the transform key)
-                : s.angel() ? new YouSkillSet.Storm(s.element, 1.6F) : new YouSkillSet.Storm(s.element, 1F));
+                : s.angel() ? new YouSkillSet.Storm(s.element, 1.6F) : new YouDomains.Domain(s.element));   // (their element's own Domain - Dec 2026)
     }
 
     private static final Map<String, List<SkillPool.Entry>> ULT_LISTS = new ConcurrentHashMap<>();
@@ -48,6 +48,7 @@ public final class YouSkills {
                     e(new YouUltimates.Dragon(el), YouUltimates.DRAGON),
                     e(new YouUltimates.Avatar(el), YouUltimates.AVATAR),
                     e(new YouUltimates.Cataclysm(el), YouUltimates.CATACLYSM)));
+            if (!(ultimate(s) instanceof YouSkillSet.Storm)) l.add(e(new YouSkillSet.Storm(el, 1F), 0));   // (the old default, still there to pick)
             if (s.knows(YouLearn.BLAZING_WIND)) l.add(e(new com.xenowarriors.skill.mikiko.BlazingWindSkill(), 0));   // (taught by Mikiko - YouLearn)
             return List.copyOf(l);
         });

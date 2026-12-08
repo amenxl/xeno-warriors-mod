@@ -31,6 +31,7 @@ final class PackDecTests {
         danceFloor(mc, l);
         customFaces(mc, l);
         sidesLearnLunar(mc, l);
+        youDomains(mc, l);
         partyRequestsAndNeck(mc, l);
     }
 
@@ -201,6 +202,41 @@ final class PackDecTests {
             com.xenowarriors.skill.ServerScheduler.later(45, () -> PackTests.check("Moon Fall: a giant moon comes down", com.xenowarriors.lunar.MoonFall.fell > f0, "fell " + (com.xenowarriors.lunar.MoonFall.fell - f0)));
         }), 60));
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.MIKIKO)), 5));
+    }
+
+    /** A made character's own ultimate: its element's Domain - Smoke's choking cloud (coughing fits), Ice's frozen floor (put back after). */
+    static void youDomains(Minecraft mc, List<Step> l) {
+        final int[] n0 = new int[4];
+        final BlockPos[] under = new BlockPos[1];
+        final net.minecraft.world.level.block.state.BlockState[] was = new net.minecraft.world.level.block.state.BlockState[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            for (int i = 0; i < 3; i++) PackTests.husk(p, -2 + i * 2, 6);
+            p.setYRot(0F); p.setXRot(20F);
+            n0[0] = com.xenowarriors.you.YouDomains.opened; n0[1] = com.xenowarriors.you.YouDomains.pulsesHit; n0[2] = com.xenowarriors.you.YouDomains.coughs;
+            new com.xenowarriors.you.YouDomains.Domain(com.xenowarriors.ka.Element.SMOKE).use(p);
+        }), 20 + 10 + 20 * 6));
+        l.add(new Step("dec_domain_smoke", () -> PackTests.server(p -> {
+            PackTests.check("custom ultimates: Smoke's Domain - a choking cloud that hurts over time, and they double over coughing (stunned)",
+                    com.xenowarriors.you.YouDomains.opened > n0[0] && com.xenowarriors.you.YouDomains.pulsesHit - n0[1] >= 4 && com.xenowarriors.you.YouDomains.coughs > n0[2],
+                    "opened " + (com.xenowarriors.you.YouDomains.opened - n0[0]) + " pulses " + (com.xenowarriors.you.YouDomains.pulsesHit - n0[1]) + " coughs " + (com.xenowarriors.you.YouDomains.coughs - n0[2]));
+            PackTests.clear(p);
+            PackTests.husk(p, 0, 6);
+            under[0] = p.blockPosition().offset(0, -1, 6);
+            was[0] = p.serverLevel().getBlockState(under[0]);
+            n0[3] = com.xenowarriors.you.YouDomains.iceTiles;
+            new com.xenowarriors.you.YouDomains.Domain(com.xenowarriors.ka.Element.ICE).use(p);
+        }), 50));
+        l.add(new Step("dec_domain_ice", () -> PackTests.server(p -> {
+            var now = p.serverLevel().getBlockState(under[0]);
+            PackTests.check("custom ultimates: Ice's Domain - the floor turns to solid ice (frostbite on them)", com.xenowarriors.you.YouDomains.iceTiles - n0[3] > 50 && now.is(Blocks.PACKED_ICE),
+                    "tiles " + (com.xenowarriors.you.YouDomains.iceTiles - n0[3]) + " under them " + now);
+        }), 20 * 12));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var now = p.serverLevel().getBlockState(under[0]);
+            PackTests.check("custom ultimates: ...and when it's over the ground's put back as it was", was[0] != null && was[0].equals(now), "was " + was[0] + " now " + now);
+            PackTests.clear(p);
+        }), 5));
     }
 
     /** Asking for a party game yourself; a head never tipped past what a neck can do. */

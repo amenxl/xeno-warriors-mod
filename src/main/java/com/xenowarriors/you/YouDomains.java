@@ -1,0 +1,275 @@
+package com.xenowarriors.you;
+
+import com.xenowarriors.ka.Element;
+import com.xenowarriors.skill.ServerScheduler;
+import com.xenowarriors.skill.Skill;
+import com.xenowarriors.skill.SkillEvents;
+import com.xenowarriors.skill.TempTerrain;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.*;
+
+/**
+ * Element Domains: a made character's own ultimate (their default one) - every element takes over an area its own way
+ * for a while, where you aim (or round you). The cast: arms raised, the element spiralling up round you, then the
+ * domain opens with a ring rolling out. A pulse every second hurts and does the element's thing to the enemies inside:
+ * <ul>
+ * <li>Fire - Inferno: the ground burns; everyone inside catches fire.</li>
+ * <li>Water - Tidal Prison: a whirlpool drags them to the middle, slows them and half-drowns them.</li>
+ * <li>Earth - Quake Field: the ground heaves - every other pulse throws them up hard.</li>
+ * <li>Ice - Permafrost: the floor turns to solid ice (they slide); frostbite - slowed, frozen and hurt - and now and
+ * then one is frozen solid for a moment.</li>
+ * <li>Lightning - Storm Cell: lightning strikes one or two of them each second; the rest are shocked.</li>
+ * <li>Wind - Cyclone: a whirlwind spins them round and in, lifting them off their feet.</li>
+ * <li>Sound - Bass Drop: a beat that knocks them back and leaves them dizzy.</li>
+ * <li>Light - Sanctum: blinding light on them, healing for you and your side.</li>
+ * <li>Crystal - Crystal Garden: crystals grow from the ground; they're weakened and cut.</li>
+ * <li>Cloud - Fogbank: thick fog - blinded, slowed, losing track of who they were after.</li>
+ * <li>Plant - Overgrowth: roots hold them, thorns poison them; your side regrows.</li>
+ * <li>Metal - Iron Maiden: crushing weight - heavy hits, barely moving.</li>
+ * <li>Smoke - Choking Smoke: a big smoke cloud that lasts; blinded, hurt over time, and now and then one doubles over
+ * coughing - stunned.</li>
+ * <li>Shadow - Umbral Void: darkness that drains them into you.</li>
+ * <li>Corruption - Corruption Zone: they wither and their Karma bleeds away.</li>
+ * <li>Poison - Toxic Swamp: strong poison, nausea.</li>
+ * <li>Void - Event Horizon: a black hole in the middle drags everything to it.</li>
+ * <li>Gravity - Crush Zone: gravity slams them down - they can't jump and can hardly move.</li>
+ * <li>Moon - Lunar Eclipse: the light dies, then moonlight pulses - drained, marked, and your side mends.</li>
+ * </ul>
+ * Blocks it changes (the ice floor, the crystals) are put back afterwards (TempTerrain); nothing breaks them meanwhile.
+ */
+public final class YouDomains {
+    private YouDomains() {}
+
+    public static final double RADIUS = 8;
+    public static final int SECONDS = 10, SMOKE_SECONDS = 14, CAST = 20;
+    /** A pulse's damage (before the element's own extras). */
+    public static final float PULSE = 5F;
+    /** (Tests) domains opened, pulses that hit someone, coughing fits, ice tiles laid. */
+    public static int opened, pulsesHit, coughs, iceTiles;
+
+    public static String title(Element el) {
+        return switch (el) {
+            case FIRE -> "Inferno"; case WATER -> "Tidal Prison"; case EARTH -> "Quake Field"; case ICE -> "Permafrost"; case LIGHTNING -> "Storm Cell";
+            case WIND -> "Cyclone"; case SOUND -> "Bass Drop"; case LIGHT -> "Sanctum"; case CRYSTAL -> "Crystal Garden"; case CLOUD -> "Fogbank";
+            case PLANT -> "Overgrowth"; case METAL -> "Iron Maiden"; case SMOKE -> "Choking Smoke"; case SHADOW -> "Umbral Void"; case CORRUPTION -> "Corruption Zone";
+            case POISON -> "Toxic Swamp"; case VOID -> "Event Horizon"; case GRAVITY -> "Crush Zone"; case MOON -> "Lunar Eclipse";
+        };
+    }
+
+    static int seconds(Element el) { return el == Element.SMOKE ? SMOKE_SECONDS : SECONDS; }
+
+    public static final class Domain implements Skill {
+        private final Element el;
+        public Domain(Element el) { this.el = el; }
+        @Override public String getId() { return "you_domain"; }
+        @Override public Component getName() { return Component.literal(title(el)); }
+        @Override public int getCooldownTicks() { return 90 * 20; }
+        @Override public int getKarmaCost() { return 60; }
+        @Override public float baseDamage() { return PULSE * SECONDS; }
+        @Override public boolean use(ServerPlayer p) { return open(p, el); }
+    }
+
+    /** Opens it: the cast, then the domain where they aim (close enough) - or round them. */
+    public static boolean open(ServerPlayer p, Element el) {
+        ServerLevel l = p.serverLevel();
+        Vec3 aim = YouElementSkills.aimPoint(p);
+        Vec3 c = aim.distanceTo(p.position()) <= 24 ? aim : p.position();
+        p.getPersistentData().putLong(SkillEvents.ULT_UNTIL, l.getGameTime() + CAST + 10);   // (untouchable while casting)
+        com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_RAISE, CAST + 6);
+        p.displayClientMessage(Component.literal(title(el).toUpperCase(Locale.ROOT) + "!").withStyle(s -> s.withColor(el.color).withBold(true)), true);
+        l.playSound(null, p.blockPosition(), YouElementSkills.sound(el), SoundSource.PLAYERS, 1.2F, 0.7F);
+        for (int t = 0; t < CAST; t += 2) {                                         // the cast: the element spiralling up round them
+            int tt = t;
+            ServerScheduler.later(t, () -> {
+                if (!p.isAlive()) return;
+                for (int k = 0; k < 3; k++) {
+                    double a = tt * 0.45 + k * Math.PI * 2 / 3, r = 1.4 - tt * 0.03;
+                    l.sendParticles(YouElementSkills.dust(el, 1.6F), p.getX() + Math.cos(a) * r, p.getY() + tt * 0.1, p.getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
+                }
+                l.sendParticles(YouElementSkills.spark(el), p.getX(), p.getY() + 1, p.getZ(), 2, 0.4, 0.6, 0.4, 0.02);
+            });
+        }
+        ServerScheduler.later(CAST, () -> {
+            if (!p.isAlive()) return;
+            com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_STOMP, 12);
+            opened++;
+            begin(p, l, el, c);
+        });
+        return true;
+    }
+
+    private static void begin(ServerPlayer p, ServerLevel l, Element el, Vec3 c) {
+        int secs = seconds(el);
+        l.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1F, 0.8F);
+        l.playSound(null, c.x, c.y, c.z, YouElementSkills.sound(el), SoundSource.PLAYERS, 1.5F, 0.6F);
+        for (int r = 1; r <= 4; r++) { int rr = r; ServerScheduler.later(r * 2, () -> ring(l, el, c, RADIUS * rr / 4, 2F)); }   // (the ring rolling out)
+        terrain(p, l, el, c, secs * 20 + 10);
+        for (int s = 0; s < secs; s++) {
+            int ss = s;
+            ServerScheduler.later(10 + s * 20, () -> pulse(p, l, el, c, ss));
+            for (int f = 0; f < 20; f += 5) ServerScheduler.later(10 + s * 20 + f, () -> look(l, el, c));
+        }
+        ServerScheduler.later(10 + secs * 20, () -> ring(l, el, c, RADIUS, 1.4F));
+    }
+
+    private static void ring(ServerLevel l, Element el, Vec3 c, double r, float size) {
+        int n = (int) (r * 8);
+        for (int a = 0; a < n; a++) {
+            double ang = a * Math.PI * 2 / n;
+            l.sendParticles(YouElementSkills.dust(el, size), c.x + Math.cos(ang) * r, c.y + 0.2, c.z + Math.sin(ang) * r, 1, 0.05, 0.05, 0.05, 0);
+        }
+    }
+
+    /** What it looks like, a few times a second. */
+    private static void look(ServerLevel l, Element el, Vec3 c) {
+        var r = l.random;
+        double R = RADIUS;
+        switch (el) {
+            case SMOKE -> l.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, c.x, c.y + 0.5, c.z, 14, R * 0.45, 0.8, R * 0.45, 0.01);   // (a thick cloud)
+            case CLOUD -> l.sendParticles(ParticleTypes.CLOUD, c.x, c.y + 1, c.z, 20, R * 0.45, 0.8, R * 0.45, 0.01);
+            case FIRE -> l.sendParticles(ParticleTypes.FLAME, c.x, c.y + 0.2, c.z, 18, R * 0.45, 0.1, R * 0.45, 0.02);
+            case ICE -> l.sendParticles(ParticleTypes.SNOWFLAKE, c.x, c.y + 2, c.z, 16, R * 0.45, 1, R * 0.45, 0.02);
+            case WATER -> l.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, c.x, c.y + 0.5, c.z, 16, R * 0.4, 0.4, R * 0.4, 0.05);
+            case WIND -> { for (int k = 0; k < 6; k++) { double a = r.nextDouble() * Math.PI * 2, rr = r.nextDouble() * R; l.sendParticles(ParticleTypes.CLOUD, c.x + Math.cos(a) * rr, c.y + r.nextDouble() * 4, c.z + Math.sin(a) * rr, 1, 0, 0, 0, 0.05); } }
+            case VOID, GRAVITY -> l.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y + 1, c.z, 20, R * 0.4, 0.8, R * 0.4, 0.05);
+            case SHADOW, CORRUPTION -> l.sendParticles(ParticleTypes.SQUID_INK, c.x, c.y + 0.5, c.z, 10, R * 0.4, 0.3, R * 0.4, 0.01);
+            case POISON -> l.sendParticles(ParticleTypes.ITEM_SLIME, c.x, c.y + 0.3, c.z, 12, R * 0.45, 0.2, R * 0.45, 0.02);
+            case LIGHT, MOON -> l.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 3, c.z, 10, R * 0.4, 1.5, R * 0.4, 0.01);
+            case PLANT -> l.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.x, c.y + 0.3, c.z, 10, R * 0.45, 0.2, R * 0.45, 0.01);
+            case SOUND -> l.sendParticles(ParticleTypes.NOTE, c.x, c.y + 1, c.z, 8, R * 0.4, 0.6, R * 0.4, 1);
+            case LIGHTNING -> l.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y + 1, c.z, 14, R * 0.45, 0.8, R * 0.45, 0.1);
+            default -> l.sendParticles(YouElementSkills.dust(el, 1.4F), c.x, c.y + 0.6, c.z, 14, R * 0.45, 0.4, R * 0.45, 0.01);
+        }
+        if (el == Element.SMOKE) l.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y + 1.2, c.z, 18, R * 0.45, 0.8, R * 0.45, 0.005);
+    }
+
+    /** The blocks it changes for a while: Ice's floor, Crystal's crystals. */
+    private static void terrain(ServerPlayer p, ServerLevel l, Element el, Vec3 c, int ticks) {
+        if (el != Element.ICE && el != Element.CRYSTAL) return;
+        BlockPos mid = BlockPos.containing(c.x, c.y - 0.5, c.z);
+        Map<BlockPos, BlockState> to = new LinkedHashMap<>();
+        int R = (int) RADIUS;
+        for (int dx = -R; dx <= R; dx++) for (int dz = -R; dz <= R; dz++) {
+            if (dx * dx + dz * dz > R * R) continue;
+            for (int dy : new int[]{0, 1, -1, 2, -2}) {
+                BlockPos q = mid.offset(dx, dy, dz);
+                if (!TempTerrain.ground(l, q, p)) continue;
+                if (el == Element.ICE) { to.put(q, Blocks.PACKED_ICE.defaultBlockState()); iceTiles++; }
+                else if (l.random.nextInt(6) == 0 && l.getBlockState(q.above()).isAir()) to.put(q.above(), Blocks.AMETHYST_CLUSTER.defaultBlockState());
+                break;
+            }
+        }
+        TempTerrain.place(l, to, ticks);
+    }
+
+    /** Enemies inside: monsters, anything after you or your side, other players who can be hit. */
+    static List<LivingEntity> inside(ServerPlayer p, Vec3 c) {
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity e : com.xenowarriors.skill.sp.SpUtil.around(p, c, RADIUS))
+            if (e instanceof net.minecraft.world.entity.monster.Enemy || e instanceof Player || e instanceof Mob m && m.getTarget() != null
+                    && (m.getTarget() == p || com.xenowarriors.ka.Elements.allyOf(p, m.getTarget()))) out.add(e);
+        return out;
+    }
+
+    /** Your side inside (you, your party, your bots): for the healing ones. */
+    static List<LivingEntity> friends(ServerPlayer p, Vec3 c) {
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity e : p.serverLevel().getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(c, c).inflate(RADIUS)))
+            if (e.isAlive() && e.position().distanceTo(c) <= RADIUS && (e == p || com.xenowarriors.ka.Elements.allyOf(p, e))) out.add(e);
+        return out;
+    }
+
+    private static void hurt(ServerPlayer p, LivingEntity t, float dmg) {
+        t.invulnerableTime = 0;
+        t.hurt(p.damageSources().indirectMagic(p, p), dmg);
+    }
+
+    /** A second's pulse: hurt and the element's touch on everyone inside. */
+    private static void pulse(ServerPlayer p, ServerLevel l, Element el, Vec3 c, int s) {
+        if (!p.isAlive() || p.level() != l) return;
+        var r = l.random;
+        List<LivingEntity> in = inside(p, c);
+        if (!in.isEmpty()) pulsesHit++;
+        if (el == Element.LIGHTNING) {                                              // one or two struck hard, the rest shocked
+            List<LivingEntity> sh = new ArrayList<>(in);
+            Collections.shuffle(sh, new Random(r.nextLong()));
+            for (int k = 0; k < Math.min(2, sh.size()); k++) {
+                LivingEntity t = sh.get(k);
+                var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(l);
+                if (bolt != null) { bolt.moveTo(t.getX(), t.getY(), t.getZ()); bolt.setVisualOnly(true); l.addFreshEntity(bolt); }
+                hurt(p, t, PULSE * 1.8F);
+            }
+            for (int k = 2; k < sh.size(); k++) { hurt(p, sh.get(k), PULSE * 0.4F); sh.get(k).addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 3)); }
+            return;
+        }
+        for (LivingEntity t : in) {
+            Vec3 toMid = c.subtract(t.position()).multiply(1, 0, 1);
+            switch (el) {
+                case FIRE -> { hurt(p, t, PULSE); t.setSecondsOnFire(4); }
+                case WATER -> { hurt(p, t, PULSE * 0.8F); t.clearFire(); pull(t, toMid, 0.3); t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 2)); t.setAirSupply(Math.max(0, t.getAirSupply() - 60)); }
+                case EARTH -> { if (s % 2 == 0) { hurt(p, t, PULSE * 1.5F); t.push(0, 0.75, 0); t.hurtMarked = true; } else hurt(p, t, PULSE * 0.5F);
+                    l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DIRT.defaultBlockState()), t.getX(), t.getY() + 0.2, t.getZ(), 10, 0.4, 0.1, 0.4, 0.05); }
+                case ICE -> {                                                       // frostbite
+                    hurt(p, t, PULSE * 0.8F);
+                    t.setTicksFrozen(Math.max(t.getTicksFrozen(), t.getTicksRequiredToFreeze() + 60));
+                    t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3));
+                    if (r.nextFloat() < 0.2F) { com.xenowarriors.bot.ReviveAftermath.stun(t, 30); l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState()), t.getX(), t.getY() + 1, t.getZ(), 20, 0.4, 0.6, 0.4, 0.1); }   // (frozen solid)
+                }
+                case WIND -> { hurt(p, t, PULSE * 0.6F); Vec3 side = new Vec3(-toMid.z, 0, toMid.x).normalize(); Vec3 v = side.scale(0.5).add(toMid.normalize().scale(0.25)); t.push(v.x, 0.35, v.z); t.hurtMarked = true; }
+                case SOUND -> { hurt(p, t, PULSE); t.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 0)); Vec3 out = toMid.normalize().scale(-0.6); t.push(out.x, 0.2, out.z); t.hurtMarked = true; }
+                case LIGHT -> { hurt(p, t, PULSE * 0.8F); t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0)); t.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0)); }
+                case CRYSTAL -> { hurt(p, t, PULSE); t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 1)); }
+                case CLOUD -> { hurt(p, t, PULSE * 0.6F); t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0)); t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+                    if (t instanceof Mob m && r.nextFloat() < 0.3F) m.setTarget(null); }
+                case PLANT -> { hurt(p, t, PULSE * 0.6F); Vec3 at = t.position(); for (int k = 0; k < 20; k++) ServerScheduler.later(k, () -> { if (t.isAlive()) com.xenowarriors.skill.Rooting.hold(t, at); });
+                    t.addEffect(new MobEffectInstance(MobEffects.POISON, 40, 0)); }
+                case METAL -> { hurt(p, t, PULSE * 1.2F); t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 3)); }
+                case SMOKE -> {                                                     // hurt over time, blinded - now and then a coughing fit
+                    hurt(p, t, PULSE * 0.6F);
+                    t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0));
+                    if (r.nextFloat() < 0.3F) {
+                        coughs++;
+                        com.xenowarriors.bot.ReviveAftermath.stun(t, 30);
+                        l.playSound(null, t.blockPosition(), SoundEvents.PLAYER_HURT_DROWN, SoundSource.HOSTILE, 0.8F, 1.5F);
+                        l.sendParticles(ParticleTypes.LARGE_SMOKE, t.getX(), t.getEyeY(), t.getZ(), 10, 0.2, 0.1, 0.2, 0.03);
+                        if (t instanceof ServerPlayer tp) tp.displayClientMessage(Component.literal("*cough* *cough*").withStyle(s2 -> s2.withColor(0x9A9A9A)), true);
+                    }
+                }
+                case SHADOW -> { hurt(p, t, PULSE * 0.8F); t.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0)); p.heal(1F); }
+                case CORRUPTION -> { hurt(p, t, PULSE * 0.8F); com.xenowarriors.ka.Elements.status(p, t, Element.CORRUPTION, 1F); }
+                case POISON -> { hurt(p, t, PULSE * 0.6F); t.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 1)); if (r.nextFloat() < 0.3F) t.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 0)); }
+                case VOID -> { hurt(p, t, PULSE); pull(t, toMid, 0.45); }
+                case GRAVITY -> { hurt(p, t, PULSE); t.setDeltaMovement(t.getDeltaMovement().multiply(0.3, 0, 0.3).add(0, -1.0, 0)); t.hurtMarked = true;
+                    t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 4)); t.addEffect(new MobEffectInstance(MobEffects.JUMP, 30, 250)); }
+                case MOON -> { if (s >= 1) { hurt(p, t, PULSE * 1.2F); t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0)); t.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0)); }
+                    else t.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0)); }   // (the eclipse first: the light dies)
+                default -> hurt(p, t, PULSE);
+            }
+        }
+        if (el == Element.LIGHT || el == Element.PLANT || el == Element.MOON)        // your side mends inside it
+            for (LivingEntity f : friends(p, c)) { f.heal(el == Element.MOON ? 1F : 2F); if (el == Element.PLANT) f.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 40, 0)); }
+    }
+
+    private static void pull(LivingEntity t, Vec3 toMid, double k) {
+        if (toMid.lengthSqr() < 0.25) return;
+        Vec3 v = toMid.normalize().scale(k);
+        t.push(v.x, 0.05, v.z);
+        t.hurtMarked = true;
+    }
+}
