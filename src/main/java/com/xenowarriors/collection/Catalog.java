@@ -21,6 +21,8 @@ public final class Catalog {
     private static final Set<String> NOT_IN_TOWER = Set.of("minecraft:ender_dragon", "minecraft:wither", "minecraft:elder_guardian", "minecraft:guardian",
             "minecraft:giant", "minecraft:shulker", "minecraft:ghast", "minecraft:warden", "minecraft:phantom", "xenowarriors:distortion", "xenowarriors:c_soul");
     private static List<String> all;
+    /** Kept out of every Xeno Warriors mode and list (the Tower, Journeys, the Collection): other mods' mobs that don't belong - EpicFight Nightfall's guardian and doppelganger have no names of their own (they show as "entity.efn.guardian"). */
+    private static final Set<String> LEFT_OUT = Set.of("efn:guardian", "efn:doppelganger");
 
     private Catalog() {}
 
@@ -39,6 +41,7 @@ public final class Catalog {
             ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(t);
             if (id == null) continue;
             String s = id.toString();
+            if (LEFT_OUT.contains(s)) continue;
             if (t.getCategory() == MobCategory.MONSTER || EXTRA.contains(s)) { out.add(s); continue; }
             if (id.getNamespace().equals("dragonminez") && t.getCategory() != MobCategory.MISC) {
                 try {                                                     // DragonMineZ: check each one is really an enemy
@@ -76,7 +79,7 @@ public final class Catalog {
     }
 
     public static boolean inTower(String id) {
-        if (NOT_IN_TOWER.contains(id)) return false;
+        if (NOT_IN_TOWER.contains(id) || LEFT_OUT.contains(id)) return false;
         if (sagaCharacter(id)) return false;          // (Broly, Vegetto... on floor 1 was impossible: they only come in Journey's Dragon Ball battles)
         return ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(id)) != null;
     }
