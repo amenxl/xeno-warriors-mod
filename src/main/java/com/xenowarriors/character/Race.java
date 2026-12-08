@@ -84,7 +84,7 @@ public enum Race {
 
     public static Race of(CharacterType t) {
         return switch (t) {
-            case MIKIKO, KAERU -> REBRINGER;
+            case MIKIKO, KAERU, CHASE -> REBRINGER;                   // (Chase too - from the user)
             case ULTIMA -> MODIFIED_HUMAN;
             case TECHNICA -> ARTIFICIAL_SKYLANDER;
             case LEXY, KILL -> DEMON_SKYLANDER;

@@ -688,6 +688,12 @@ public final class NcSkills {
         @Override public boolean use(ServerPlayer p) {
             LivingEntity t = aim(p, 8);
             if (t == null) return false;
+            // the soul pulled out: the body lies there, the soul fights on at half strength and tries to get back to it
+            if (t instanceof net.minecraft.world.entity.Mob m && com.xenowarriors.soul.SoulSnatches.snatch(p, m)) {
+                sound(p, SoundEvents.SOUL_ESCAPE, 1.2F, 0.8F);
+                return true;
+            }
+            // a player, a boss, a soul already out: the old snatch - a piece of it torn away
             float before = t.getHealth();
             hit(p, t, 7F, true);
             p.heal(Math.max(2F, before - t.getHealth()));

@@ -200,11 +200,12 @@ public class CorruptedSoulEntity extends Monster {
             LivingEntity target = soul.getTarget();
             if (target != null && soul.distanceToSqr(target) < 36) return false;
             List<Mob> bodies = soul.level().getEntitiesOfClass(Mob.class, soul.getBoundingBox().inflate(16),
-                    m -> m.isAlive() && ((m instanceof Animal a && CorruptedAnimals.canPossess(a))
+                    m -> m.isAlive() && !com.xenowarriors.soul.SoulSnatches.empty(m) && ((m instanceof Animal a && CorruptedAnimals.canPossess(a))
                             || (m instanceof Villager && m.getClass() == Villager.class && !HiddenSouls.hidden(m))
                             || (m instanceof com.xenowarriors.npc.HumanNpcEntity h && !h.carriesSoul())
                             || (m instanceof Monster mon && m != soul && CorruptedAnimals.canPossess(mon))
-                            || (m instanceof net.minecraft.world.entity.PathfinderMob pm && CorruptedAnimals.canPossessOther(pm))));
+                            || (m instanceof net.minecraft.world.entity.PathfinderMob pm && CorruptedAnimals.canPossessOther(pm))
+                            || com.xenowarriors.soul.SoulSnatches.corpse(m)));             // (a body whose soul was killed: free for the taking)
             host = null;
             double best = Double.MAX_VALUE;
             for (Mob m : bodies) {
@@ -234,6 +235,14 @@ public class CorruptedSoulEntity extends Monster {
             soul.getNavigation().moveTo(host.getX(), host.getY() + host.getBbHeight() * 0.6, host.getZ(), 1.3);
             if (soul.distanceToSqr(host.getX(), host.getY() + host.getBbHeight() * 0.5, host.getZ()) < 2.5) {
                 boolean took = false;
+                if (com.xenowarriors.soul.SoulSnatches.corpse(host)) {                    // a corpse: it gets up again, corrupted
+                    if (com.xenowarriors.soul.SoulSnatches.possessCorpse(host)) {
+                        soul.playSound(SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.6F, 1.6F);
+                        soul.discard();
+                    }
+                    host = null;
+                    return;
+                }
                 if (host instanceof com.xenowarriors.npc.HumanNpcEntity h) {
                     // people fight back: an armed one can drive it off
                     if (h.fighter() && soul.getRandom().nextFloat() < 0.5F) {

@@ -71,6 +71,7 @@ final class PackDownTests {
         hubAndMilk(mc, l);
         ssjSight(mc, l);
         bases(mc, l);
+        soulSnatch(mc, l);
     }
 
     /** Skills that only boosted you are passive forms now: off the slots, on the toggle wheel, kept up for Karma, off when it runs out. */
@@ -2512,5 +2513,41 @@ final class PackDownTests {
             if (at[1] != null) p.serverLevel().setBlock(at[1], net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             PackTests.check("base kits: the shop sells them", com.xenowarriors.shop.Shopkeepers.offers().stream().anyMatch(o -> o.item().get().getItem() instanceof com.xenowarriors.home.BaseKitItem), "");
         }), 10));
+    }
+
+    /** Soul Snatch: the soul out (half strength), the body lying empty; back to its body, whole again; killed, the body's done for. Chase is a Rebringer. */
+    static void soulSnatch(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("Chase is a Rebringer", com.xenowarriors.character.Race.of(CharacterType.CHASE) == com.xenowarriors.character.Race.REBRINGER, "");
+            PackTests.check("Rhalix has Soul Snatch", com.xenowarriors.skill.SkillPool.of(CharacterType.RHALIX).stream().anyMatch(e -> e.skill().getId().equals("soul_snatch")), "");
+            var lv = p.serverLevel();
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(lv);
+            if (z == null) return;
+            z.moveTo(p.getX() + 4, p.getY(), p.getZ(), 0, 0);
+            z.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 20 * 120));
+            lv.addFreshEntity(z);
+            float hp = z.getHealth();
+            boolean ok = com.xenowarriors.soul.SoulSnatches.snatch(p, z);
+            var soul = lv.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, z.getBoundingBox().inflate(6), com.xenowarriors.soul.SoulSnatches::soul).stream().findFirst().orElse(null);
+            PackTests.check("soul snatch: the soul's out at half strength, the body lies there empty", ok && soul != null && z.isNoAi() && z.isInvulnerable() && z.getPose() == net.minecraft.world.entity.Pose.SLEEPING
+                    && Math.abs(soul.getMaxHealth() - z.getMaxHealth() / 2) < 0.01 && soul.getHealth() <= hp / 2 + 0.01, ok + " soul " + soul + " body ai " + !z.isNoAi());
+            if (soul == null) return;
+            soul.moveTo(z.getX(), z.getY(), z.getZ());
+            soul.setNoAi(true);
+        }), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var lv = p.serverLevel();
+            var z = lv.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, p.getBoundingBox().inflate(12), x -> !com.xenowarriors.soul.SoulSnatches.soul(x)).stream().findFirst().orElse(null);
+            PackTests.check("soul snatch: the soul reaches its body - whole again", z != null && !z.isNoAi() && !com.xenowarriors.soul.SoulSnatches.empty(z) && com.xenowarriors.soul.SoulSnatches.rejoined > 0
+                    && lv.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, p.getBoundingBox().inflate(12), com.xenowarriors.soul.SoulSnatches::soul).isEmpty(), "body " + z);
+            if (z == null) return;
+            com.xenowarriors.soul.SoulSnatches.snatch(p, z);
+            var soul = lv.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, z.getBoundingBox().inflate(6), com.xenowarriors.soul.SoulSnatches::soul).stream().findFirst().orElse(null);
+            int c0 = com.xenowarriors.soul.SoulSnatches.corpses + com.xenowarriors.soul.SoulSnatches.fellApart;
+            if (soul != null) soul.hurt(p.damageSources().playerAttack(p), 1000F);
+            boolean done = com.xenowarriors.soul.SoulSnatches.corpses + com.xenowarriors.soul.SoulSnatches.fellApart > c0;
+            PackTests.check("soul snatch: the soul killed - the body falls apart or lies there a corpse", done && (!z.isAlive() || com.xenowarriors.soul.SoulSnatches.corpse(z)), "corpse " + com.xenowarriors.soul.SoulSnatches.corpse(z) + " alive " + z.isAlive());
+            z.discard();
+        }), 20));
     }
 }

@@ -31,6 +31,7 @@ public final class ServerReset {
         run(com.xenowarriors.skill.ffr.DiscoDojo::serverReset);
         run(com.xenowarriors.story.MissionBounds::serverReset);
         run(com.xenowarriors.home.HomeBases::serverReset);
+        run(com.xenowarriors.soul.SoulSnatches::serverReset);
         run(com.xenowarriors.compat.PartyMissionItems::serverReset);
         run(com.xenowarriors.bot.BotPicnic::serverReset);
         run(com.xenowarriors.bot.PartyCrowd::serverReset);
