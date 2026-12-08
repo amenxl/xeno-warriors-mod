@@ -384,8 +384,9 @@ final class PackDownTests {
     /** The rhythm game: its screen (keys picked, then the song), a win reaching the server, the story's rap battle step. */
     static void rhythmGame(Minecraft mc, List<Step> l) {
         int[] w0 = {0, 0};
+        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.quit(p, null)), 40));   // (out of the last story first: leaving it closes screens)
+        l.add(new Step(null, () -> mc.setScreen(null), 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
-            com.xenowarriors.story.StoryRun.quit(p, null);
             w0[0] = com.xenowarriors.game.Rhythm.wins;
             com.xenowarriors.game.Rhythm.start(p, "rap", 2, "Purple Stevie", "stevie", 1234L, r -> {});
         }), 30));
