@@ -26,8 +26,48 @@ public final class PartyGameScreens {
     static ResourceLocation portrait(String id) { return XenoWarriors.id("textures/gui/hud/portrait_" + id + "_normal.png"); }
 
     static void frame(GuiGraphics g, int x, int y, int w, int h, int edge) {
+        g.fill(x - 3, y - 3, x + w + 3, y + h + 3, 0xFF000000);
         g.fill(x - 2, y - 2, x + w + 2, y + h + 2, edge);
-        g.fill(x, y, x + w, y + h, 0xF0141420);
+        g.fillGradient(x, y, x + w, y + h, 0xF01C1C2A, 0xF00E0E16);
+    }
+
+    /** A card table: green felt in a wooden rim. */
+    static void felt(GuiGraphics g, int x, int y, int w, int h) {
+        g.fill(x - 5, y - 5, x + w + 5, y + h + 5, 0xFF3A2410);
+        g.fill(x - 3, y - 3, x + w + 3, y + h + 3, 0xFF6A4424);
+        g.fillGradient(x, y, x + w, y + h, 0xFF1F6A3A, 0xFF0F4024);
+        for (int yy = y + 3; yy < y + h; yy += 4) g.fill(x, yy, x + w, yy + 1, 0x0A000000);   // (the weave)
+    }
+
+    /** A rounded pill (a score, a label). */
+    static void pill(GuiGraphics g, int x, int y, int w, int h, int col) {
+        g.fill(x + 1, y, x + w - 1, y + h, col);
+        g.fill(x, y + 1, x + w, y + h - 1, col);
+    }
+
+    /** A card's back: deep blue with a gold XW and a border. */
+    static void cardBack(GuiGraphics g, net.minecraft.client.gui.Font font, int x, int y, int w, int h) {
+        g.fill(x, y, x + w, y + h, 0xFFF0EEE8);
+        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFF22346A);
+        for (int k = 0; k < w + h; k += 6) {                                    // (a diagonal pattern)
+            int x1 = x + 3 + Math.max(0, k - h + 5), y1 = y + 3 + Math.min(k, h - 6);
+            g.fill(Math.min(x1, x + w - 4), y1, Math.min(x1 + 1, x + w - 3), y1 + 1, 0x403A5AAA);
+        }
+        g.fill(x + 4, y + 4, x + w - 4, y + h - 4, 0x30000000);
+        g.drawCenteredString(font, "XW", x + w / 2, y + h / 2 - 4, 0xFFFFD24A);
+    }
+
+    /** A face-up character card: their portrait and name. */
+    static void cardFace(GuiGraphics g, net.minecraft.client.gui.Font font, String who, int x, int y, int w, int h, int edge) {
+        g.fill(x, y, x + w, y + h, 0xFFF6F2E8);
+        g.fill(x + 2, y + 2, x + w - 2, y + 2 + (w - 4), 0xFFDCD6C8);
+        g.blit(portrait(who), x + 2, y + 2, 0, 0, w - 4, w - 4, w - 4, w - 4);
+        String nm = com.xenowarriors.character.CharacterType.byId(who).getDisplayName().getString();
+        float k = Math.min(0.6F, (w - 2) / (float) Math.max(1, font.width(nm)));
+        g.pose().pushPose(); g.pose().translate(x + w / 2F, y + w + 0.5F, 0); g.pose().scale(k, k, 1F);
+        g.drawCenteredString(font, nm, 0, 0, 0xFF203040);
+        g.pose().popPose();
+        if (edge != 0) { g.fill(x, y, x + w, y + 1, edge); g.fill(x, y + h - 1, x + w, y + h, edge); g.fill(x, y, x + 1, y + h, edge); g.fill(x + w - 1, y, x + w, y + h, edge); }
     }
 
     // ================================================================ arm wrestling
@@ -42,6 +82,7 @@ public final class PartyGameScreens {
         /** 0: their arm is down (you win) .. 1: yours is. */
         float bar = 0.5F, shown = 0.5F;
         int ticks, clicks, closeIn = -1, countdown = 40, outcome = -1;
+        long pushedAt;
         public static int seen;
 
         Arm(PartyGamePacket m) {
@@ -62,6 +103,7 @@ public final class PartyGameScreens {
         public void mash() {
             if (countdown > 0 || outcome >= 0) return;
             clicks++;
+            pushedAt = net.minecraft.Util.getMillis();
             bar = Math.max(0F, bar - 0.045F);
         if (bar <= 0F) { finish(1); return; }                                       // (pinned: you win - the bot's push used to lift it back off 0 before it was checked)
             if (minecraft != null && minecraft.player != null && clicks % 3 == 0)
@@ -113,7 +155,11 @@ public final class PartyGameScreens {
             g.drawCenteredString(font, name, x + W - 34, y + 92, 0xFFFFFF);
             // the arms: two forearms clasped over the table, tilted toward whoever's losing
             int cx = width / 2, cy = y + 100;
-            g.fill(cx - 60, cy + 8, cx + 60, cy + 14, 0xFF6A4A2A);                  // (the table)
+            g.fill(cx - 70, cy + 8, cx + 70, cy + 18, 0xFF3A2410);                  // (the table, with a pad for each elbow)
+            g.fillGradient(cx - 68, cy + 8, cx + 68, cy + 16, 0xFF9A6A3A, 0xFF6A4424);
+            g.fill(cx - 12, cy + 5, cx + 12, cy + 9, 0xFF2A2A34);
+            float flash = Math.max(0F, 1F - (net.minecraft.Util.getMillis() - pushedAt) / 150F);   // (a push: a flash round the hands)
+            if (flash > 0F && outcome < 0) { int a = (int) (0x70 * flash); g.fill(cx - 22, cy - 60, cx + 22, cy - 20, a << 24 | 0xFFF0A0); }
             float ang = (shown - 0.5F) * 2F * 1.2F;                                 // -1.2 (theirs down) .. 1.2 (yours down)
             var ps = g.pose();
             ps.pushPose();
@@ -125,11 +171,14 @@ public final class PartyGameScreens {
             ps.popPose();
             // the bar
             int bx = x + 20, bw = W - 40, by = y + H - 34;
-            g.fill(bx, by, bx + bw, by + 10, 0xFF20262E);
+            g.fill(bx - 2, by - 2, bx + bw + 2, by + 12, 0xFF000000);
             int split = bx + Math.round(bw * shown);
-            g.fill(bx, by, split, by + 10, 0xFF40C060);
-            g.fill(split, by, bx + bw, by + 10, 0xFFC04040);
-            g.fill(bx + bw / 2, by - 2, bx + bw / 2 + 1, by + 12, 0xFFFFFFFF);
+            g.fillGradient(bx, by, split, by + 10, 0xFF70F090, 0xFF2A9A4A);
+            g.fillGradient(split, by, bx + bw, by + 10, 0xFFF07070, 0xFF9A2A2A);
+            g.fill(split - 1, by - 3, split + 1, by + 13, 0xFFFFFFFF);
+            g.fill(bx + bw / 2, by - 2, bx + bw / 2 + 1, by + 12, 0x80FFFFFF);
+            g.drawString(font, "YOU", bx, by - 11, 0xFF70F090, false);
+            g.drawString(font, "THEM", bx + bw - font.width("THEM"), by - 11, 0xFFF07070, false);
             int left = Math.max(0, TIME - Math.max(0, ticks - 40) / 20);
             g.drawCenteredString(font, outcome < 0 && countdown <= 0 ? left + "s  -  " + clicks + " pushes" : "", width / 2, y + H - 18, 0xA0A8B0);
         }
@@ -152,6 +201,7 @@ public final class PartyGameScreens {
         final String[] faces = new String[COLS * ROWS];
         final boolean[] up = new boolean[COLS * ROWS], taken = new boolean[COLS * ROWS];
         final int[] owner = new int[COLS * ROWS];          // 1 you, 2 the bot
+        final long[] flipAt = new long[COLS * ROWS];        // (when each card last turned: the flip animation)
         final Set<Integer> seenByBot = new HashSet<>();
         final Random rnd;
         int first = -1, second = -1, wait, mine, theirs, closeIn = -1;
@@ -198,6 +248,7 @@ public final class PartyGameScreens {
 
         private void turn(int i) {
             up[i] = true;
+            flipAt[i] = net.minecraft.Util.getMillis();
             seenByBot.add(i);
             if (minecraft != null && minecraft.player != null) minecraft.player.playSound(net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 0.6F, 1.2F);
             if (first < 0) { first = i; return; }
@@ -217,7 +268,7 @@ public final class PartyGameScreens {
                     owner[first] = owner[second] = botTurn ? 2 : 1;
                     if (botTurn) theirs++; else mine++;
                     if (minecraft != null && minecraft.player != null) minecraft.player.playSound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6F, 1.3F);
-                } else { up[first] = up[second] = false; botTurn = !botTurn; }
+                } else { up[first] = up[second] = false; flipAt[first] = flipAt[second] = net.minecraft.Util.getMillis(); botTurn = !botTurn; }
                 first = second = -1;
                 if (mine + theirs >= faces.length / 2) { done = true; closeIn = 70; lastResult[0] = mine; lastResult[1] = theirs; ModNetwork.sendToServer(new PartyGameResultPacket(botId, mine, theirs)); return; }
                 if (botTurn) wait = -12;                                         // (the bot thinks a moment)
@@ -247,24 +298,38 @@ public final class PartyGameScreens {
         public void render(GuiGraphics g, int mx, int my, float pt) {
             com.xenowarriors.client.menu.Flat.background(this, g);
             int gw = COLS * CW + (COLS - 1) * GAP, gh = ROWS * CH + (ROWS - 1) * GAP;
-            frame(g, x0() - 10, y0() - 34, gw + 20, gh + 44, 0xFF60D0FF);
-            g.drawCenteredString(font, "MEMORY vs " + name.toUpperCase(), width / 2, y0() - 28, 0x9AE8FF);
-            String turn = done ? (mine > theirs ? "YOU WIN!" : mine == theirs ? "A DRAW!" : name + " wins!") : botTurn ? name + "'s turn..." : "Your turn - flip two cards";
-            g.drawCenteredString(font, "You " + mine + "  -  " + theirs + " " + name + "     " + turn, width / 2, y0() - 16, done && mine > theirs ? 0x60FF60 : 0xE0E8F0);
+            felt(g, x0() - 12, y0() - 40, gw + 24, gh + 52);
+            g.drawCenteredString(font, "MEMORY", width / 2, y0() - 34, 0xFFFFE8A0);
+            // the score: you on the left, them on the right; the one whose turn it is lit up
+            boolean yours = !botTurn && !done;
+            pill(g, x0() - 8, y0() - 22, 70, 14, yours ? 0xFF2E8A4A : 0x80000000);
+            g.drawString(font, "You  " + mine, x0() - 2, y0() - 19, 0xFFFFFFFF, false);
+            pill(g, x0() + gw - 62, y0() - 22, 70, 14, botTurn && !done ? 0xFF8A3A3A : 0x80000000);
+            String them = theirs + "  " + (font.width(name) > 40 ? font.plainSubstrByWidth(name, 38) + "." : name);
+            g.drawString(font, them, x0() + gw + 2 - font.width(them), y0() - 19, 0xFFFFFFFF, false);
+            long now = net.minecraft.Util.getMillis();
             for (int i = 0; i < faces.length; i++) {
                 int cx = x0() + (i % COLS) * (CW + GAP), cy = y0() + (i / COLS) * (CH + GAP);
                 boolean show = up[i] || taken[i];
-                int edge = taken[i] ? (owner[i] == 1 ? 0xFF60D060 : 0xFFD06060) : !botTurn && !done && mx >= cx && mx < cx + CW && my >= cy && my < cy + CH ? 0xFFFFFFFF : 0xFF3A4A5A;
-                g.fill(cx - 1, cy - 1, cx + CW + 1, cy + CH + 1, edge);
-                if (show) {
-                    g.fill(cx, cy, cx + CW, cy + CH, 0xFFF0EEE8);
-                    g.blit(portrait(faces[i]), cx + 2, cy + 6, 0, 0, CW - 4, CW - 4, CW - 4, CW - 4);
-                } else {
-                    g.fill(cx, cy, cx + CW, cy + CH, 0xFF2A3A6A);
-                    g.fill(cx + 4, cy + 4, cx + CW - 4, cy + CH - 4, 0xFF3A4E8A);
-                    g.drawCenteredString(font, "XW", cx + CW / 2, cy + CH / 2 - 4, 0xFFD24A);
-                }
+                float age = (now - flipAt[i]) / 160F;                                // (turning over: it narrows, then widens showing the other side)
+                float sx = age >= 1F ? 1F : Math.abs(1F - 2F * age);
+                boolean face = age >= 0.5F ? show : !show;
+                boolean hov = !botTurn && !done && !show && mx >= cx && mx < cx + CW && my >= cy && my < cy + CH;
+                int lift = hov ? 2 : 0;
+                g.fill(cx + 2, cy + 3, cx + CW + 2, cy + CH + 3, 0x50000000);         // (its shadow)
+                g.pose().pushPose();
+                g.pose().translate(cx + CW / 2F, cy - lift, 0);
+                g.pose().scale(Math.max(0.05F, sx), 1F, 1F);
+                g.pose().translate(-CW / 2F, 0, 0);
+                int edge = taken[i] ? (owner[i] == 1 ? 0xFF60E070 : 0xFFE06060) : hov ? 0xFFFFFFFF : 0;
+                if (face) cardFace(g, font, faces[i], 0, 0, CW, CH, edge);
+                else { cardBack(g, font, 0, 0, CW, CH); if (hov) { g.fill(0, 0, CW, 1, 0xFFFFFFFF); g.fill(0, CH - 1, CW, CH, 0xFFFFFFFF); g.fill(0, 0, 1, CH, 0xFFFFFFFF); g.fill(CW - 1, 0, CW, CH, 0xFFFFFFFF); } }
+                g.pose().popPose();
             }
+            String turn = done ? (mine > theirs ? "YOU WIN!" : mine == theirs ? "A DRAW!" : name + " wins!") : botTurn ? name + " is thinking..." : "Your turn - flip two cards";
+            int tw = font.width(turn) + 16;
+            pill(g, width / 2 - tw / 2, y0() + gh + 4, tw, 13, done ? (mine > theirs ? 0xFF2E8A4A : mine == theirs ? 0xFF6A6A30 : 0xFF8A3A3A) : 0xA0000000);
+            g.drawCenteredString(font, turn, width / 2, y0() + gh + 7, 0xFFFFFFFF);
         }
 
         /** (Tests) where the pair of card {@code i} is (-1: none). */
@@ -335,7 +400,7 @@ public final class PartyGameScreens {
         int cardW() { return 34; }
         int cardH() { return 44; }
         int handX(int i, int n) { int gap = 4, w = n * cardW() + (n - 1) * gap; return (width - w) / 2 + i * (cardW() + gap); }
-        int handY() { return height / 2 + 30; }
+        int handY() { return height / 2 + 72; }
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
@@ -445,39 +510,63 @@ public final class PartyGameScreens {
         @Override
         public void render(GuiGraphics g, int mx, int my, float pt) {
             com.xenowarriors.client.menu.Flat.background(this, g);
-            int w = Math.min(width - 20, 400), x0 = (width - w) / 2, top = height / 2 - 110;
-            frame(g, x0, top, w, 225, 0xFF40B0A0);
-            g.drawCenteredString(font, "GO FISH vs " + name.toUpperCase(), width / 2, top + 6, 0x9AF0E0);
-            g.drawCenteredString(font, "Your books " + myBooks.size() + "   -   " + theirBooks.size() + " " + name + "'s books      Pond: " + pond.size(), width / 2, top + 18, 0xE0E8F0);
-            // the bot's hand: face down
+            int w = Math.min(width - 20, 400), x0 = (width - w) / 2, top = height / 2 - 120;
+            felt(g, x0, top, w, 252);
+            g.drawCenteredString(font, "GO FISH", width / 2, top + 4, 0xFFFFE8A0);
+            long now = net.minecraft.Util.getMillis();
+            // them: their face, their hand fanned out face down, their books
             int n = theirHand.size();
             for (int i = 0; i < n; i++) {
-                int cx = width / 2 - n * 7 + i * 14, cy = top + 32;
-                g.fill(cx - 1, cy - 1, cx + 21, cy + 29, 0xFF3A4A5A);
-                g.fill(cx, cy, cx + 20, cy + 28, 0xFF2A3A6A);
-                g.drawCenteredString(font, "XW", cx + 10, cy + 10, 0xFFD24A);
+                float a = (i - (n - 1) / 2F) * 0.08F;
+                int cx = width / 2 - 9, cy = top + 22;
+                g.pose().pushPose();
+                g.pose().translate(cx + 9, cy + 40, 0);
+                g.pose().mulPose(com.mojang.math.Axis.ZP.rotation(a));
+                g.pose().translate(-9, -40, 0);
+                cardBack(g, font, 0, 0, 18, 26);
+                g.pose().popPose();
             }
-            // books laid down (small portraits)
-            for (int i = 0; i < theirBooks.size(); i++) g.blit(portrait(faces[theirBooks.get(i)]), x0 + 8 + i * 14, top + 66, 0, 0, 12, 12, 12, 12);
-            for (int i = 0; i < myBooks.size(); i++) g.blit(portrait(faces[myBooks.get(i)]), x0 + 8 + i * 14, handY() - 18, 0, 0, 12, 12, 12, 12);
-            // the pond
-            int px = width / 2 - 14, py = top + 72;
-            for (int k = Math.min(3, pond.size()) - 1; k >= 0; k--) { g.fill(px + k * 2, py - k * 2, px + 28 + k * 2, py + 36 - k * 2, 0xFF1E4A6A); g.fill(px + 1 + k * 2, py + 1 - k * 2, px + 27 + k * 2, py + 35 - k * 2, 0xFF2A6A8A); }
-            g.drawCenteredString(font, pond.isEmpty() ? "empty" : "~ pond ~", width / 2, py + 40, 0x80C0E0);
-            g.drawCenteredString(font, log, width / 2, py + 54, 0xFFFFFF);
-            g.drawCenteredString(font, log2, width / 2, py + 64, done ? (myBooks.size() > theirBooks.size() ? 0x60FF60 : 0xFFD070) : 0xB0C0D0);
-            // your hand: one card for each character, with how many
+            pill(g, x0 + w - 98, top + 20, 92, 13, botTurn && !done ? 0xFF8A3A3A : 0xA0000000);
+            g.drawString(font, font.plainSubstrByWidth(name, 56) + ": " + theirBooks.size() + " bk", x0 + w - 94, top + 23, 0xFFFFFFFF, false);
+            for (int i = 0; i < theirBooks.size(); i++) cardFace(g, font, faces[theirBooks.get(i)], x0 + w - 8 - (i + 1) * 15, top + 36, 13, 18, 0xFFE06060);
+            // the pond: water with ripples, a stack of cards in it
+            int pcx = width / 2, pcy = top + 92;
+            for (int r = 30; r > 0; r -= 2) {
+                int col = r > 26 ? 0xFF1A4A6A : r > 14 ? 0xFF2A6A90 : 0xFF3A86B0;
+                g.fill(pcx - r * 2, pcy - r / 2, pcx + r * 2, pcy + r / 2, col);
+            }
+            float rip = (now % 2000) / 2000F;
+            int rw = (int) (20 + rip * 36), ra = (int) (0x80 * (1F - rip));
+            g.fill(pcx - rw, pcy - rw / 5, pcx + rw, pcy - rw / 5 + 1, ra << 24 | 0xFFFFFF);
+            g.fill(pcx - rw, pcy + rw / 5, pcx + rw, pcy + rw / 5 + 1, ra << 24 | 0xFFFFFF);
+            for (int k = Math.min(3, pond.size()) - 1; k >= 0; k--) cardBack(g, font, pcx - 9 + k * 2, pcy - 13 - k * 2, 18, 26);
+            pill(g, pcx - 22, pcy + 18, 44, 11, 0xA0000000);
+            g.drawCenteredString(font, pond.isEmpty() ? "empty" : pond.size() + " left", pcx, pcy + 20, 0xFF9AD8F0);
+            // what just happened, in a speech box
+            int lw = Math.min(w - 20, Math.max(font.width(log), font.width(log2)) + 16), ly = top + 132;
+            pill(g, width / 2 - lw / 2, ly, lw, 24, 0xD0F4F0E4);
+            g.drawCenteredString(font, log, width / 2, ly + 3, 0xFF202830);
+            g.drawCenteredString(font, log2, width / 2, ly + 13, done ? (myBooks.size() > theirBooks.size() ? 0xFF208A30 : 0xFFA06010) : 0xFF4A5A70);
+            // your books
+            pill(g, x0 + 6, top + 160, 76, 13, !botTurn && !done ? 0xFF2E8A4A : 0xA0000000);
+            g.drawString(font, "Your books: " + myBooks.size(), x0 + 10, top + 163, 0xFFFFFFFF, false);
+            for (int i = 0; i < myBooks.size(); i++) cardFace(g, font, faces[myBooks.get(i)], x0 + 88 + i * 15, top + 157, 13, 18, 0xFF60E070);
+            // your hand: one card per character, how many in a badge; hovering lifts it
             List<Integer> rs = myRanks();
             for (int i = 0; i < rs.size(); i++) {
                 int r = rs.get(i), x = handX(i, rs.size()), y = handY();
                 boolean over = !botTurn && !done && wait == 0 && mx >= x && mx < x + cardW() && my >= y && my < y + cardH();
-                g.fill(x - 1, y - 1 - (over ? 3 : 0), x + cardW() + 1, y + cardH() + 1 - (over ? 3 : 0), over ? 0xFFFFFFFF : 0xFF3A4A5A);
-                int yy = y - (over ? 3 : 0);
-                g.fill(x, yy, x + cardW(), yy + cardH(), 0xFFF0EEE8);
-                g.blit(portrait(faces[r]), x + 3, yy + 3, 0, 0, cardW() - 6, cardW() - 6, cardW() - 6, cardW() - 6);
-                g.drawCenteredString(font, "x" + count(mineHand, r), x + cardW() / 2, yy + cardH() - 10, 0x203040);
+                int yy = y - (over ? 5 : 0);
+                g.fill(x + 2, y + 3, x + cardW() + 2, y + cardH() + 3, 0x60000000);
+                cardFace(g, font, faces[r], x, yy, cardW(), cardH(), over ? 0xFFFFFFFF : 0xFF8A8070);
+                int c = count(mineHand, r);
+                g.fill(x + cardW() - 10, yy - 3, x + cardW() + 2, yy + 9, 0xFFD04030);
+                g.drawCenteredString(font, String.valueOf(c), x + cardW() - 4, yy - 1, 0xFFFFFFFF);
             }
-            if (!done) g.drawCenteredString(font, botTurn ? name + "'s turn..." : wait == 0 ? "Your turn - click a character to ask for it" : "", width / 2, handY() + cardH() + 6, botTurn ? 0xC0C0C0 : 0x9AF0E0);
+            if (!done) {
+                String t = botTurn ? name + " is thinking..." : wait == 0 ? "Your turn - click a character to ask for it" : "";
+                if (!t.isEmpty()) { int tw = font.width(t) + 14; pill(g, width / 2 - tw / 2, handY() + cardH() + 4, tw, 12, botTurn ? 0xA0000000 : 0xFF2E8A4A); g.drawCenteredString(font, t, width / 2, handY() + cardH() + 6, 0xFFFFFFFF); }
+            }
         }
 
         /** (Tests) */

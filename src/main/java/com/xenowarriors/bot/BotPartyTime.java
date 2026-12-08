@@ -219,6 +219,7 @@ public final class BotPartyTime {
         boolean far = o.position().distanceTo(Vec3.atCenterOf(pt.center)) > 48;
         pt.away = far ? pt.away + 1 : 0;                                        // (a few seconds' slack: a knockback, a quick hop off)
         boolean fight = pt.trouble >= TROUBLE_TICKS;
+        if (now >= pt.end && !fight && o.isAlive() && pt.away < AWAY_TICKS && BotPartyGames.gameOn(o)) pt.end = now + 20;   // (a game's on: the party waits for it)
         if (now >= pt.end || fight || !o.isAlive() || pt.away >= AWAY_TICKS) { end(o, pt, !fight && now >= pt.end); return; }
         List<LivingEntity> gs = guests(o, pt);
         if (o.tickCount % 20 == 0) {                                          // hats on (and the confetti) for everyone near

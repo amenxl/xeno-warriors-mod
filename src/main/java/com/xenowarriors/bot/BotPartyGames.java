@@ -54,6 +54,16 @@ public final class BotPartyGames {
     public static final float FISH_BOND = 12F;
     public static Integer forceKind;    // 0 arm (bots), 1 arm (you), 2 memory (you), 3 Go Fish (you)
 
+    /** A game on (a bot's with you, rock-paper-scissors, a rhythm game, a player game) for you or anyone in your party: the event waits for it. */
+    public static boolean gameOn(ServerPlayer o) {
+        for (ServerPlayer m : com.xenowarriors.party.Parties.members(o)) {
+            Games g = GAMES.get(m.getUUID());
+            if (g != null && g.bot != null && g.playing) return true;
+            if (BotRps.waitingForTest(m) || com.xenowarriors.game.PvpGames.inGame(m)) return true;
+        }
+        return false;
+    }
+
     /** A challenge waiting for you or a game on with you (rock, paper, scissors waits till it's over). */
     public static boolean busyWithYou(ServerPlayer o) { Games g = GAMES.get(o.getUUID()); return g != null && g.bot != null; }
 
