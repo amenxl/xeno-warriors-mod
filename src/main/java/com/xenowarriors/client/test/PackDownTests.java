@@ -2483,8 +2483,9 @@ final class PackDownTests {
             com.xenowarriors.story.StoryRun.testPlace(p, "night_sky", List.of("rhalix"));
         }), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {
-            PackTests.check("hub visit: your bot teammates wait at home", com.xenowarriors.story.StoryRun.hubDisbanded > d0[0] && com.xenowarriors.bot.PartyBots.bots(p).isEmpty(),
-                    "sent " + (com.xenowarriors.story.StoryRun.hubDisbanded - d0[0]) + " still " + com.xenowarriors.bot.PartyBots.bots(p).size());
+            long mine = com.xenowarriors.bot.PartyBots.bots(p).stream().filter(x -> !x.getTags().contains(com.xenowarriors.story.StoryRun.BOT_TAG)).count();   // (the people there are copies of your bots - not your team)
+            PackTests.check("hub visit: your bot teammates wait at home", com.xenowarriors.story.StoryRun.hubDisbanded > d0[0] && mine == 0,
+                    "sent " + (com.xenowarriors.story.StoryRun.hubDisbanded - d0[0]) + " still " + mine);
             var npcs = com.xenowarriors.story.StoryRun.testNpcs(p);
             if (npcs.isEmpty()) { PackTests.check("hub visit: someone there", false, ""); return; }
             var b = npcs.get(0);
@@ -2492,6 +2493,7 @@ final class PackDownTests {
             if (z == null) return;
             z.moveTo(b.getX() + 4, b.getY(), b.getZ(), 0, 0);
             z.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 20 * 60));
+            z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(2000); z.setHealth(2000);   // (they're your bots' copies now - strong: it has to last till the check)
             z.addTag("xw_test_hub_foe");
             p.serverLevel().addFreshEntity(z);
         }), 40));

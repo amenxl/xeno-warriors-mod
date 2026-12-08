@@ -88,7 +88,7 @@ public record PartyCardsPacket(List<Card> cards, boolean inParty, boolean leader
                     p == me ? -1 : com.xenowarriors.party.Bonds.level(me, pc), p == me ? 0F : com.xenowarriors.party.Bonds.progress(me, pc)));
         }
         for (ServerPlayer p : people)
-            for (PartyBotEntity b : PartyBots.bots(p))
+            for (PartyBotEntity b : PartyBots.bots(p)) if (!b.getTags().contains(com.xenowarriors.story.StoryRun.NPC_TAG))   // (a story place's people - copies of your bots - aren't your team)
                 cards.add(new Card(b.getUUID(), b.getId(), b.ownCharacter() && b.you() != null ? b.you().name : b.character().getDisplayName().getString(), p.getName().getString(), b.character().ordinal(),
                         0, b.botLevel(), true, false, p == me, List.of(), com.xenowarriors.party.Bonds.level(me, b.charKey()), com.xenowarriors.party.Bonds.progress(me, b.charKey())));
         return new PartyCardsPacket(cards, Parties.inParty(me), amLeader, synergies(me), com.xenowarriors.party.Bonds.hearts(com.xenowarriors.party.Bonds.best(me)), com.xenowarriors.party.Bonds.best(me));
