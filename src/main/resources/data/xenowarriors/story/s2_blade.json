@@ -360,6 +360,14 @@
           ],
           "lines": [
             {
+              "s": "narrator",
+              "t": "A park at the edge of the city. Under the full moon he floats cross-legged, wings spread wide - and a crescent sign glows on the moon."
+            },
+            {
+              "s": "narrator",
+              "t": "When he opens his eyes, she's standing behind him: glasses, two great crescents at her back, a dress like the night sky."
+            },
+            {
               "s": "moon_goddess",
               "n": "Khonsu",
               "t": "So you finally sat still long enough to hear me, Rhalix Murasaki."
@@ -386,6 +394,19 @@
               "s": "moon_goddess",
               "n": "Khonsu",
               "t": "Three trials. Fear, the dark, and the past you lost. Fail one and you wake up with nothing. Begin."
+            },
+            {
+              "s": "narrator",
+              "t": "The first trial. A butterfly drifts down out of the dark... and lands right on the end of his nose."
+            },
+            {
+              "s": "rhalix",
+              "t": "(dead still) ...Get it off. Get it off. Get it off."
+            },
+            {
+              "s": "moon_goddess",
+              "n": "Khonsu",
+              "t": "(trying very hard not to laugh) Trial one: fear. You're doing... wonderfully."
             }
           ]
         },
