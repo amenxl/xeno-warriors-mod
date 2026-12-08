@@ -1080,17 +1080,25 @@ public class CharacterCustomScreen extends Screen {
     private static final int AB_ROWS = (VH - 16 - AB_Y) / (AB_H + 1);
     private int abScroll;
     private int abY(int i) { return AB_Y + i * (AB_H + 1); }
-    private int abMaxScroll() { return Math.max(0, com.xenowarriors.apl.Apl.Ability.values().length - AB_ROWS); }
+    private int abMaxScroll() { return Math.max(0, abShown().size() - AB_ROWS); }
+
+    /** The abilities this character can learn (the server sends -1 for one it can't: Auto Fox Heal without Fox Heal). */
+    private static List<com.xenowarriors.apl.Apl.Ability> abShown() {
+        var st = com.xenowarriors.network.AplPacket.CLIENT;
+        List<com.xenowarriors.apl.Apl.Ability> l = new ArrayList<>();
+        for (var a : com.xenowarriors.apl.Apl.Ability.values()) if (a.ordinal() >= st.ranks().length || st.ranks()[a.ordinal()] >= 0) l.add(a);
+        return l;
+    }
 
     private List<String> abilTab(GuiGraphics g, int col, double mx, double my) {
         List<String> tip = null;
         var st = com.xenowarriors.network.AplPacket.CLIENT;
-        var all = com.xenowarriors.apl.Apl.Ability.values();
+        var all = abShown();
         int avail = Math.max(0, st.earned() - st.spent());
         abScroll = Mth.clamp(abScroll, 0, abMaxScroll());
-        for (int i = abScroll; i < Math.min(all.length, abScroll + AB_ROWS); i++) {
-            var a = all[i];
-            int rank = i < st.ranks().length ? st.ranks()[i] : 0;
+        for (int i = abScroll; i < Math.min(all.size(), abScroll + AB_ROWS); i++) {
+            var a = all.get(i);
+            int rank = a.ordinal() < st.ranks().length ? Math.max(0, st.ranks()[a.ordinal()]) : 0;
             boolean max = rank >= a.max(), afford = !max && (avail >= a.costs[rank] || creative());
             int x = 4 + Math.round((1F - rowIn(i - abScroll)) * 18F), y = abY(i - abScroll), w = VW - 8;
             boolean over = inBox(mx, my, x, y, w, AB_H);
@@ -1143,15 +1151,16 @@ public class CharacterCustomScreen extends Screen {
 
     private boolean abilClick(double vx, double vy) {
         var st = com.xenowarriors.network.AplPacket.CLIENT;
-        var all = com.xenowarriors.apl.Apl.Ability.values();
-        for (int i = abScroll; i < Math.min(all.length, abScroll + AB_ROWS); i++) {
+        var all = abShown();
+        for (int i = abScroll; i < Math.min(all.size(), abScroll + AB_ROWS); i++) {
             int x = 4, y = abY(i - abScroll), w = VW - 8;
-            int rank = i < st.ranks().length ? st.ranks()[i] : 0;
-            if (all[i] == com.xenowarriors.apl.Apl.Ability.AUTO_POTION && rank >= 2 && inBox(vx, vy, x + w - 66, y + 2, 22, 11)) {
-                ModNetwork.sendToServer(com.xenowarriors.network.AplPacket.action(com.xenowarriors.network.AplPacket.POTION, i)); click(); return true;
+            var a = all.get(i);
+            int rank = a.ordinal() < st.ranks().length ? Math.max(0, st.ranks()[a.ordinal()]) : 0;
+            if (a == com.xenowarriors.apl.Apl.Ability.AUTO_POTION && rank >= 2 && inBox(vx, vy, x + w - 66, y + 2, 22, 11)) {
+                ModNetwork.sendToServer(com.xenowarriors.network.AplPacket.action(com.xenowarriors.network.AplPacket.POTION, a.ordinal())); click(); return true;
             }
             if (inBox(vx, vy, x + w - 40, y + 2, 36, 11)) {
-                if (rank < all[i].max()) ModNetwork.sendToServer(com.xenowarriors.network.AplPacket.action(com.xenowarriors.network.AplPacket.BUY, i));
+                if (rank < a.max()) ModNetwork.sendToServer(com.xenowarriors.network.AplPacket.action(com.xenowarriors.network.AplPacket.BUY, a.ordinal()));
                 click();
                 return true;
             }

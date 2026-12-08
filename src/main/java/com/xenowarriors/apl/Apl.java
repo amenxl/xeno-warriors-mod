@@ -68,7 +68,10 @@ public final class Apl {
         CRAWL("crawl", "Crawl", new int[]{10, 15}, null,
                 "Downed, you can crawl along the ground (no jumping) - to cover, or to your team", new String[]{"at a quarter of walking speed", "at 40% of walking speed"}),
         AUTO_RELOAD("auto_reload", "Auto Reload", new int[]{8}, "auto_reload",
-                "Your gun reloads by itself the moment its magazine runs dry - if you're carrying more ammo for it (client/AutoReload)", new String[]{"on"});
+                "Your gun reloads by itself the moment its magazine runs dry - if you're carrying more ammo for it (client/AutoReload)", new String[]{"on"}),
+        AUTO_FOX_HEAL("auto_fox_heal", "Auto Fox Heal", new int[]{50}, "auto_fox_heal",
+                "Fox Heal goes off by itself when you or a teammate near you is hurt or down - even when it isn't in your skill slots (its usual cooldown and Karma, and it still levels up). Only characters who have Fox Heal",
+                new String[]{"under half health, or someone down within 8 blocks"});
 
         /** Orb Luck: the drop chance at each rank (none: the usual 5%). */
         public static final float[] ORB_CHANCE = {0.05F, 0.08F, 0.12F, 0.16F};
@@ -112,6 +115,19 @@ public final class Apl {
 
     /** (Tests) sets a rank of the character this player is playing. */
     public static void setForTest(Player p, Ability a, int rank) { data(p, key(p), true).putInt(a.id, rank); }
+
+    /** Can this character learn it (Auto Fox Heal: only characters who have Fox Heal)? */
+    public static boolean availableTo(Player p, Ability a) {
+        return a != Ability.AUTO_FOX_HEAL || foxHeal(p) != null;
+    }
+
+    /** This character's Fox Heal (in its skill list, unlocked), or null. */
+    public static com.xenowarriors.skill.Skill foxHeal(Player p) {
+        int lvl = p instanceof ServerPlayer sp ? com.xenowarriors.stats.Stats.characterLevel(sp) : 999;
+        for (var en : com.xenowarriors.skill.SkillPool.of(p))
+            if (en.skill().getId().equals("fox_heal") && (p.isCreative() || com.xenowarriors.skill.SkillPool.unlocked(en, lvl, p.isCreative()))) return en.skill();
+        return null;
+    }
 
     /** A rank of the character this player is playing. */
     public static int rank(Player p, Ability a) {
@@ -164,6 +180,7 @@ public final class Apl {
 
     /** Buys the next rank. Returns a message (null = done). */
     public static String buy(ServerPlayer p, Ability a) {
+        if (!availableTo(p, a)) return "Only characters who have Fox Heal can learn " + a.title + ".";
         int r = rank(p, a);
         if (r >= a.max()) return a.title + " is at its top rank.";
         int cost = a.costs[r];
@@ -197,7 +214,7 @@ public final class Apl {
 
     public static void sync(ServerPlayer p) {
         int[] ranks = new int[Ability.values().length];
-        for (Ability a : Ability.values()) ranks[a.ordinal()] = rank(p, a);
+        for (Ability a : Ability.values()) ranks[a.ordinal()] = availableTo(p, a) ? rank(p, a) : -1;   // (-1: not for this character - not listed)
         ModNetwork.sendToPlayer(new com.xenowarriors.network.AplPacket(com.xenowarriors.network.AplPacket.STATE, -1, earned(p), spent(p), resetCost(p), potionAt(p), ranks), p);
     }
 
@@ -296,10 +313,35 @@ public final class Apl {
             for (int k = 0; k < 64 && hungerLeft(p) > 0; k++) if (!eatBest(p)) break;   // (eats till the whole bar is full - every layer of it)
         }
         if (live(p, Ability.AUTO_BOOST) > 0) com.xenowarriors.statboost.BoostBag.autoUse(p);
+        if (live(p, Ability.AUTO_FOX_HEAL) > 0) autoFoxHeal(p);
         if (live(p, Ability.AUTO_KARMA) > 0 && !p.isCreative() && p.level().getGameTime() >= p.getPersistentData().getLong("xw_auto_karma_cd")) {
             float max = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).map(d -> d.karmaMax).orElse(com.xenowarriors.karma.Karma.MAX);
             if (com.xenowarriors.karma.Karma.get(p) < max * 0.25F) drinkKarma(p);
         }
+    }
+
+    /** (Tests) Fox Heals Auto Fox Heal set off. */
+    public static int autoFoxHeals;
+
+    /**
+     * Auto Fox Heal: Fox Heal, as if used, when it's ready and someone needs it - a teammate down (a player or a bot)
+     * within its 8 blocks, or you or a teammate there under half health. Its own cooldown and Karma (SkillManager.useFree,
+     * shared with its slot if it's in one), and it levels up as usual.
+     */
+    static void autoFoxHeal(ServerPlayer p) {
+        com.xenowarriors.skill.Skill s = foxHeal(p);
+        if (s == null || p.isSpectator() || com.xenowarriors.skill.SkillManager.freeCooldownLeft(p, s) > 0) return;
+        int cost = com.xenowarriors.skill.SkillLevels.costFor(p, s.getId(), s.getKarmaCost(p));
+        if (!p.isCreative() && !com.xenowarriors.karma.Karma.has(p, cost)) return;
+        boolean need = p.getHealth() < p.getMaxHealth() * 0.5F;
+        if (!need) for (ServerPlayer o : p.serverLevel().players())
+            if (o != p && o.distanceToSqr(p) <= 8 * 8 && com.xenowarriors.combat.Allies.isAlly(p, o)
+                    && (com.xenowarriors.party.Duels.isDowned(o) || o.getHealth() < o.getMaxHealth() * 0.5F)) { need = true; break; }
+        if (!need) for (LivingEntity e : p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(8),
+                e -> e != p && e.isAlive() && e.distanceToSqr(p) <= 8 * 8 && com.xenowarriors.skill.SkillTargeting.isFriend(p, e)))
+            if (e instanceof PartyBotEntity b && b.downed() || e.getHealth() < e.getMaxHealth() * 0.5F) { need = true; break; }
+        if (!need) return;
+        if (com.xenowarriors.skill.SkillManager.useFree(p, s, 1F)) autoFoxHeals++;
     }
 
     /** (Tests) Karma Potions drunk by Auto Karma Potion. */

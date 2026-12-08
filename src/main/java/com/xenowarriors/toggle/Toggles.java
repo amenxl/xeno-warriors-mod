@@ -88,6 +88,7 @@ public final class Toggles {
         ORB_MAGNET("orb_magnet", "Orb Magnet", Kind.PASSIVE, 0xFF7090, true),
         KARMA_ORBS("karma_orbs", "Karma Orbs", Kind.PASSIVE, 0x60A8FF, true),
         AUTO_RELOAD("auto_reload", "Auto Reload", Kind.PASSIVE, 0xD0B070, true),
+        AUTO_FOX_HEAL("auto_fox_heal", "Auto Fox Heal", Kind.PASSIVE, 0xFF9A3A, true),
         // passive forms (Stances): the skills that only boosted you - switched on, a lighter boost stays up for a Karma upkeep
         MANIFEST_GREATNESS("manifest_greatness", "Manifest Greatness", Kind.PASSIVE, 0xE03A2A),
         BOXING_STANCE("boxing_stance", "Boxing Stance", Kind.PASSIVE, 0xC890FF),

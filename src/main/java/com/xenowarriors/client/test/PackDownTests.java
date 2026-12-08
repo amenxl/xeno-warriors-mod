@@ -1894,7 +1894,7 @@ final class PackDownTests {
             com.xenowarriors.apl.Apl.testEarned = 100000;
             com.xenowarriors.apl.Apl.botSpend(b);
             boolean all = true;
-            for (var a : com.xenowarriors.apl.Apl.Ability.values()) all &= com.xenowarriors.apl.Apl.rankOf(b, a) == a.max();
+            for (var a : com.xenowarriors.apl.Apl.Ability.values()) all &= a == com.xenowarriors.apl.Apl.Ability.AUTO_FOX_HEAL || com.xenowarriors.apl.Apl.rankOf(b, a) == a.max();   // (bots don't take Auto Fox Heal: it's yours)
             PackTests.check("apl bot: with plenty of APL, every ability at its top rank", all, "");
             com.xenowarriors.apl.Apl.testEarned = 0;
             for (var a : com.xenowarriors.apl.Apl.Ability.values()) com.xenowarriors.apl.Apl.setForTest(p, b.charKey(), a, 0);
