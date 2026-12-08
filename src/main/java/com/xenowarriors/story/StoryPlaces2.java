@@ -1492,4 +1492,124 @@ final class StoryPlaces2 {
         }
         for (int x = -10; x <= 10; x += 5) set(l, c.offset(x, h, 0), hanging(Blocks.SOUL_LANTERN));
     }
+
+    /**
+     * The Sky Patrol's new hideout after Season 2, part of the Royal Capital (the user's picture, Dec 2026): warm brown
+     * walls and a dark wood floor, a great tree trunk growing up through it, wooden stairs up the left wall to a loft,
+     * the grey couch with its round pillows facing the big black TV over a cream rug, the black desk with its three
+     * purple monitors under the stained-glass window - the Sky Patrol's winged shield - between two black posts, string
+     * lights across the ceiling, a hanging plant and crossed spears on the wall, the popcorn machine on its cabinet with
+     * shelves above, and the foosball table.
+     */
+    static void spHideoutS2(ServerLevel l, BlockPos c, RandomSource r) {
+        int x0 = -14, x1 = 14, zb = -14, zf = 12, h = 10;
+        for (int x = x0; x <= x1; x++) for (int z = zb; z <= zf; z++) {
+            set(l, c.offset(x, 0, z), b(Blocks.DARK_OAK_PLANKS));
+            set(l, c.offset(x, h + 1, z), b(Blocks.SPRUCE_PLANKS));
+            if (x == x0 || x == x1 || z == zb || z == zf) for (int y = 1; y <= h; y++) set(l, c.offset(x, y, z), b(y == 1 ? Blocks.MUD_BRICKS : Blocks.PACKED_MUD));
+        }
+        fill(l, c, -1, 1, zf, 1, 3, zf, b(Blocks.AIR));                                     // the door way
+        // the stained-glass window: the winged shield, lit from behind, between two black posts
+        String[] win = {
+                "ww..SSSSSSS..ww",    // y 9
+                "wWW.SGGLGGS.WWw",
+                ".wWWSGLLLGSWWw.",
+                "..wWSLGLGLSWw..",
+                "...WSGGLGGSW...",
+                "....SGGLGGS....",
+                ".....SGLGS.....",
+                "......SGS......"};   // y 2
+        for (int row = 0; row < win.length; row++) for (int i = 0; i < 15; i++) {
+            int x = i - 7, y = 9 - row;
+            BlockState front, back;
+            switch (win[row].charAt(i)) {
+                case 'S' -> { front = b(Blocks.CYAN_TERRACOTTA); back = null; }
+                case 'G' -> { front = b(Blocks.WHITE_STAINED_GLASS); back = b(Blocks.SEA_LANTERN); }
+                case 'L' -> { front = b(Blocks.GRAY_STAINED_GLASS); back = b(Blocks.SEA_LANTERN); }
+                case 'W' -> { front = b(Blocks.LIGHT_BLUE_STAINED_GLASS); back = b(Blocks.WHITE_CONCRETE); }
+                case 'w' -> { front = b(Blocks.WHITE_STAINED_GLASS); back = b(Blocks.WHITE_CONCRETE); }
+                default -> { continue; }
+            }
+            set(l, c.offset(x, y, zb), front);
+            if (back != null) set(l, c.offset(x, y, zb - 1), back);
+        }
+        for (int x : new int[]{-8, 8}) fill(l, c, x, 1, zb + 1, x, h, zb + 1, b(Blocks.BLACK_CONCRETE));
+        // the black desk under it, and its three purple monitors (two up top, one below)
+        for (int x : new int[]{-2, 2}) set(l, c.offset(x, 1, zb + 2), b(Blocks.POLISHED_BLACKSTONE_WALL));
+        fill(l, c, -1, 1, zb + 2, 1, 1, zb + 2, slab(Blocks.POLISHED_BLACKSTONE_SLAB, true));
+        BlockState screen = b(Blocks.PURPLE_GLAZED_TERRACOTTA);
+        set(l, c.offset(0, 2, zb + 2), screen);
+        set(l, c.offset(-1, 3, zb + 2), screen);
+        set(l, c.offset(1, 3, zb + 2), screen);
+        // the big black TV on its stand, facing the couch
+        set(l, c.offset(4, 1, -6), b(Blocks.POLISHED_BLACKSTONE_WALL));
+        fill(l, c, 4, 2, -7, 4, 3, -5, b(Blocks.BLACK_CONCRETE));
+        // the grey couch with its round pillows, facing the TV, and the cream rug between them
+        for (int z = -8; z <= -5; z++) {
+            set(l, c.offset(-8, 1, z), b(Blocks.GRAY_WOOL));
+            set(l, c.offset(-8, 2, z), b(Blocks.LIGHT_GRAY_WOOL));                       // (the pillows)
+            set(l, c.offset(-7, 1, z), stair(Blocks.POLISHED_ANDESITE_STAIRS, Direction.WEST, false));
+        }
+        for (int z : new int[]{-9, -4}) { set(l, c.offset(-8, 1, z), b(Blocks.GRAY_WOOL)); set(l, c.offset(-7, 1, z), b(Blocks.GRAY_WOOL)); }
+        for (int x = -6; x <= 2; x++) for (int z = -9; z <= -3; z++)
+            set(l, c.offset(x, 1, z), b((x == -6 || x == 2) && (z == -9 || z == -3) ? Blocks.BROWN_CARPET : Blocks.WHITE_CARPET));
+        // the great tree trunk, growing up through the floor and the roof
+        for (int x = -13; x <= -11; x++) for (int z = 2; z <= 4; z++) for (int y = 1; y <= h + 3; y++)
+            if (!(Math.abs(x + 12) == 1 && Math.abs(z - 3) == 1) || y <= h + 1) set(l, c.offset(x, y, z), b(Blocks.MANGROVE_LOG));
+        for (int[] p : new int[][]{{-10, 3}, {-12, 5}, {-11, 1}, {-10, 2}}) set(l, c.offset(p[0], 1, p[1]), b(Blocks.MANGROVE_ROOTS));
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) for (int dy = 0; dy <= 2; dy++)   // (its crown, over the roof)
+            if (dx * dx + dz * dz + dy * dy * 2 <= 10 && !(Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && dy == 0)) set(l, c.offset(-12 + dx, h + 3 + dy, 3 + dz), leaves(Blocks.MANGROVE_LEAVES));
+        // wooden stairs up the left wall to the loft
+        for (int i = 0; i <= 4; i++) for (int x = -13; x <= -12; x++) {
+            int z = -i;
+            fill(l, c, x, 1, z, x, i, z, b(Blocks.OAK_PLANKS));
+            set(l, c.offset(x, 1 + i, z), stair(Blocks.OAK_STAIRS, Direction.NORTH, false));
+        }
+        fill(l, c, -13, 5, zb + 1, -9, 5, -5, slab(Blocks.OAK_SLAB, true));               // the loft
+        fill(l, c, -9, 1, -5, -9, 4, -5, b(Blocks.STRIPPED_OAK_LOG));
+        fill(l, c, -9, 6, zb + 1, -9, 6, -5, b(Blocks.OAK_FENCE));                           // its rail
+        fill(l, c, -11, 6, -5, -10, 6, -5, b(Blocks.OAK_FENCE));
+        set(l, c.offset(-13, 6, zb + 1), b(Blocks.BARREL));
+        set(l, c.offset(-12, 6, zb + 1), b(Blocks.BARREL));
+        set(l, c.offset(-10, 6, zb + 1), b(Blocks.BOOKSHELF));
+        // the hanging plant and the crossed spears on the left wall
+        set(l, c.offset(-11, h, -1), b(Blocks.CHAIN));
+        set(l, c.offset(-11, h - 1, -1), b(Blocks.MOSS_BLOCK));
+        set(l, c.offset(-11, h - 2, -1), b(Blocks.CAVE_VINES_PLANT));
+        set(l, c.offset(-11, h - 3, -1), b(Blocks.CAVE_VINES).setValue(net.minecraft.world.level.block.GrowingPlantHeadBlock.AGE, 25));   // (grown: it stays this long)
+        var room = new net.minecraft.world.phys.AABB(c.offset(x0, 0, zb)).expandTowards(x1 - x0 + 1, h + 1, zf - zb + 1);
+        for (var f : l.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, room)) f.discard();   // (built again: no doubles)
+        for (int rot : new int[]{0, 2}) {
+            var frame = new net.minecraft.world.entity.decoration.ItemFrame(l, c.offset(-13, 7, -2), Direction.EAST);
+            frame.setItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TRIDENT), false);
+            frame.setRotation(rot);
+            net.minecraft.nbt.CompoundTag t = frame.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            t.putBoolean("Fixed", true); t.putBoolean("Invisible", true); t.putBoolean("Invulnerable", true);
+            frame.load(t);
+            l.addFreshEntity(frame);
+        }
+        // the cabinet on the right wall: the popcorn machine and the drinks on it, shelves above
+        for (int z = -9; z <= -6; z++) set(l, c.offset(13, 1, z), z == -9 || z == -6
+                ? b(Blocks.BARREL).setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.WEST) : b(Blocks.SPRUCE_PLANKS));
+        set(l, c.offset(13, 2, -8), b(Blocks.YELLOW_STAINED_GLASS));
+        set(l, c.offset(13, 3, -8), b(Blocks.RED_CONCRETE));
+        for (int z : new int[]{-7, -6}) set(l, c.offset(13, 2, z), b(Blocks.RED_CANDLE).setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 4));
+        for (int y : new int[]{5, 7}) fill(l, c, 13, y, -10, 13, y, -6, slab(Blocks.SPRUCE_SLAB, true));
+        set(l, c.offset(13, 6, -9), b(Blocks.POTTED_FERN));
+        set(l, c.offset(13, 6, -7), b(Blocks.RED_CANDLE).setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 2));
+        set(l, c.offset(13, 8, -8), b(Blocks.POTTED_AZALEA));
+        // the foosball table (green, its rods across)
+        for (int x : new int[]{6, 10}) for (int z : new int[]{4, 6}) set(l, c.offset(x, 1, z), b(Blocks.DARK_OAK_FENCE));
+        for (int x = 6; x <= 10; x++) for (int z = 4; z <= 6; z++) set(l, c.offset(x, 2, z), b(z == 5 && x > 6 && x < 10 ? Blocks.GREEN_CONCRETE : Blocks.GREEN_TERRACOTTA));
+        for (int x : new int[]{7, 9}) for (int z = 4; z <= 6; z++)
+            set(l, c.offset(x, 3, z), b(Blocks.CHAIN).setValue(net.minecraft.world.level.block.ChainBlock.AXIS, Direction.Axis.Z));
+        sign(l, c.offset(8, 2, 7), Blocks.DARK_OAK_WALL_SIGN, Direction.SOUTH, "", "Foosball", "", "");
+        // string lights across the ceiling (they sag in the middle)
+        for (int z : new int[]{-10, -4, 2, 8}) for (int x = -12; x <= 12; x += 2) {
+            boolean sag = Math.abs(x) <= 6;
+            if (!l.getBlockState(c.offset(x, h, z)).isAir() || !l.getBlockState(c.offset(x, h - 1, z)).isAir()) continue;
+            if (sag) { set(l, c.offset(x, h, z), b(Blocks.CHAIN)); set(l, c.offset(x, h - 1, z), hanging(Blocks.LANTERN)); }
+            else set(l, c.offset(x, h, z), hanging(Blocks.LANTERN));
+        }
+    }
 }

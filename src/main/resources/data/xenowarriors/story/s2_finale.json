@@ -72,7 +72,7 @@
       "id": "e4", "title": "A New Hideout", "karma": 36000, "lvl": 14,
       "desc": "Five days later. The Sky Patrol moves into the Royal Capital - and Fox Girl has a cure for Mikiko.",
       "steps": [
-        {"type": "scene", "place": "royal_capital", "npcs": ["sam", "max", "rhalix"], "lines": [
+        {"type": "scene", "place": "sp_hideout_s2", "npcs": ["sam", "max", "rhalix"], "lines": [
           {"s": "sam", "t": "Check it out! Our new hideout - and it's part of the Royal Capital!"},
           {"s": "max", "t": "Good job buying it, Samantha."},
           {"s": "sam", "t": "No problem, Maxine."},

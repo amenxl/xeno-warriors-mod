@@ -1320,6 +1320,28 @@ final class PackNov20dTests {
             p.teleportTo(tower, c.getX() + 0.5, c.getY() + 2.2, c.getZ() + 0.5, 180F, 8F);
         }), 80));
         l.add(new Step("sp_hideout", () -> {}, 5));
+        // ---- the new one (after Season 2, in the Royal Capital), from the door
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var tower = p.server.getLevel(com.xenowarriors.tower.Tower.LEVEL);
+            if (tower == null) return;
+            com.xenowarriors.story.StoryScenes.ensure(tower, 7, "sp_hideout_s2");
+            BlockPos c = com.xenowarriors.story.StoryScenes.center(7, "sp_hideout_s2");
+            boolean tree = tower.getBlockState(c.offset(-12, 5, 3)).is(net.minecraft.world.level.block.Blocks.MANGROVE_LOG),
+                    window = tower.getBlockState(c.offset(0, 5, -14)).is(net.minecraft.world.level.block.Blocks.WHITE_STAINED_GLASS),
+                    couch = tower.getBlockState(c.offset(-7, 1, -6)).is(net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE_STAIRS),
+                    foos = tower.getBlockState(c.offset(8, 2, 5)).is(net.minecraft.world.level.block.Blocks.GREEN_CONCRETE),
+                    clear = tower.getBlockState(c.offset(0, 1, 3)).isAir() && tower.getBlockState(c.offset(0, 2, 8)).isAir();
+            int spears = tower.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, new net.minecraft.world.phys.AABB(c).inflate(20)).size();
+            PackTests.check("story: the new Sky Patrol hideout - tree, window, couch, foosball, spears, room to stand", tree && window && couch && foos && clear && spears == 2,
+                    tree + " " + window + " " + couch + " " + foos + " " + clear + " frames " + spears);
+            p.teleportTo(tower, c.getX() + 0.5, c.getY() + 3.2, c.getZ() + 10.5, 180F, 12F);
+        }), 80));
+        l.add(new Step("sp_hideout_s2", () -> {}, 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            BlockPos c = com.xenowarriors.story.StoryScenes.center(7, "sp_hideout_s2");
+            p.teleportTo(p.serverLevel(), c.getX() + 5.5, c.getY() + 3.2, c.getZ() + 8.5, 145F, 12F);
+        }), 30));
+        l.add(new Step("sp_hideout_s2_b", () -> {}, 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
             p.teleportTo(p.server.overworld(), PackTests.HOME[0], PackTests.HOME[1], PackTests.HOME[2], 0F, 0F);
             p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);

@@ -281,7 +281,7 @@
           {"s": "lexy", "t": "...I'm going."},
           {"s": "notad", "n": "Notad", "t": "(Outside.) Sis. Look - the paper. There's a new King. Rhalix."}
         ]},
-        {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "max", "kyrie", "technica"], "lines": [
+        {"type": "scene", "place": "sp_hideout_s2", "npcs": ["rhalix", "max", "kyrie", "technica"], "lines": [
           {"s": "narrator", "t": "Meanwhile at the Sky Patrol: arm wrestling. Rhalix versus Sintrie."},
           {"s": "technica", "t": "Loser does the dishes for a month!"},
           {"s": "narrator", "t": "The dust clears. Rhalix wins. Kyrie gulps."}
@@ -293,7 +293,7 @@
       "id": "k9", "title": "SP Stealth Mission", "karma": 41000, "lvl": 16,
       "desc": "Skylanders are being sold at an auction on the ground. The Sky Patrol goes in - as waiters.",
       "steps": [
-        {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "kyrie", "sam", "max", "technica", "npc:ongaku"], "lines": [
+        {"type": "scene", "place": "sp_hideout_s2", "npcs": ["rhalix", "kyrie", "sam", "max", "technica", "npc:ongaku"], "lines": [
           {"s": "rhalix", "t": "A Cyber Auction. Every Friday at midnight. They sell Skylanders."},
           {"s": "narrator", "t": "The door opens. Ongaku falls in - she was listening."},
           {"s": "ongaku", "n": "Ongaku", "t": "I'm coming. I can see what people are about to do. ...It's called Angel Eye."},
@@ -317,7 +317,7 @@
           [{"e": "sky_hater", "n": 3}]
         ]},
         {"type": "run", "place": "run_rooftops", "seconds": 50, "obj": "Get the freed Skylanders out of the ground levels"},
-        {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "npc:ongaku"], "lines": [
+        {"type": "scene", "place": "sp_hideout_s2", "npcs": ["rhalix", "npc:ongaku"], "lines": [
           {"s": "narrator", "t": "Rhalix unfolds the paper."},
           {"s": "narrator", "t": "\"I know you are a Skylander. Meet me at your old hideout if you want any help.\""},
           {"s": "ongaku", "n": "Ongaku", "t": "...We didn't save Henry."},
@@ -330,7 +330,7 @@
       "id": "k10", "as": "kyrie", "title": "The Rescue Mission", "karma": 41500, "lvl": 16,
       "desc": "Henry's been sold to the Servitude family. The boys go in angry - and don't come out.",
       "steps": [
-        {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "kyrie", "technica", "sam", "max", "npc:ongaku"], "lines": [
+        {"type": "scene", "place": "sp_hideout_s2", "npcs": ["rhalix", "kyrie", "technica", "sam", "max", "npc:ongaku"], "lines": [
           {"s": "technica", "t": "Servitude mansion. Past the Mountain Village. They chain Skylanders' wings and make them work."},
           {"s": "narrator", "t": "Rhalix's eyes glow red. Dark karma pours off him."},
           {"s": "narrator", "t": "(Far away, at Kitsune's farm, Mikiko sneezes.)"}
@@ -356,7 +356,7 @@
         {"type": "fight", "place": "village_city", "obj": "Knock Kiara out (her touch drains karma)", "allies": ["technica"], "waves": [
           [{"e": "look:kiara", "n": 1, "boss": true, "name": "Kiara"}]
         ]},
-        {"type": "scene", "place": "sp_hideout", "npcs": ["rhalix", "kyrie", "technica", "sam", "max", "npc:kiara", "npc:ongaku"], "lines": [
+        {"type": "scene", "place": "sp_hideout_s2", "npcs": ["rhalix", "kyrie", "technica", "sam", "max", "npc:kiara", "npc:ongaku"], "lines": [
           {"s": "narrator", "t": "As Kiara goes down, everyone's karma comes back. Fifty Skylanders are free."},
           {"s": "kiara", "n": "Kiara", "t": "Karma Dampener. I touch you, it's gone. ...Can I join the army? I have the SP logo on my door."},
           {"s": "rhalix", "t": "...Fine. Stay off my lap."},
