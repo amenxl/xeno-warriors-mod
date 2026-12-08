@@ -387,13 +387,13 @@ public class PhoneScreen extends Screen {
             var e = list.get(i);
             int yy = y0 + (i - start) * 26, idx = i;
             boolean fac = e.ch().startsWith("fac:");
-            String label = e.status() == 0 ? (fac ? "Take" : "Go") : e.status() == 1 ? Math.max(1, e.waitTicks() / 1200 + 1) + "m" : e.status() == 3 ? "On" : "?";
+            String label = e.status() == 0 ? (fac ? "Take" : "Go") : e.status() == 1 ? Math.max(1, e.waitTicks() / 1200 + 1) + "m" : e.status() == 3 ? "On" : e.status() == 4 ? "\u2714" : "?";
             Button b = addRenderableWidget(Button.builder(Component.literal(label), btn -> {
                 ModNetwork.sendToServer(new PhoneActionPacket(7, new UUID(0, idx)));
                 onClose();
             }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(fac && e.status() == 0 ? "Take the job - beat them out in the world (not on missions); the standing comes when it's done"
                     : fac && e.status() == 3 ? "On it: " + e.what() : e.status() == 0 ? "Start it now - you (and whoever's with you at a hub) go to its arena"
-                    : e.status() == 1 ? "They'll have something for you in about " + Math.max(1, e.waitTicks() / 1200 + 1) + " min" : "Meet them in the story first")))
+                    : e.status() == 1 ? "They'll have something for you in about " + Math.max(1, e.waitTicks() / 1200 + 1) + " min" : e.status() == 4 ? "Done - completed" : "Meet them in the story first")))
                     .bounds(x + bw - 22, yy + 4, 22, 14).build());
             b.active = e.status() == 0 && (fac || sides.current().isEmpty());
         }

@@ -182,6 +182,8 @@ public final class Elements {
             }
             case POISON -> t.addEffect(new MobEffectInstance(MobEffects.POISON, 4 * d, 0));
             case VOID -> { Vec3 in = m.position().subtract(t.position()).normalize().scale(0.6 * power); t.push(in.x, 0.1, in.z); t.hurtMarked = true; t.addEffect(new MobEffectInstance(MobEffects.WITHER, 2 * d, 0)); }
+            case GRAVITY -> { t.push(0, -0.8 * Math.min(1.5, power), 0); t.hurtMarked = true; t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 3 * d, 2)); }   // (crushed down, heavy)
+            case MOON -> { t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 4 * d, 0)); t.addEffect(new MobEffectInstance(MobEffects.GLOWING, 4 * d, 0)); }   // (moonlit: marked and drained)
         }
     }
 
@@ -358,6 +360,21 @@ public final class Elements {
                     });
                 }
                 sound(l, t, SoundEvents.END_PORTAL_SPAWN, 1.8F);
+            }
+            case GRAVITY -> {                                // crushed into the ground (like Kishi)
+                line(l, m, t, ParticleTypes.REVERSE_PORTAL, 18);
+                hit(m, t, 5F);
+                t.setDeltaMovement(t.getDeltaMovement().multiply(0.2, 0, 0.2).add(0, -1.2, 0)); t.hurtMarked = true;
+                t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 3));
+                l.sendParticles(ParticleTypes.CLOUD, t.getX(), t.getY() + 0.1, t.getZ(), 14, 0.6, 0.05, 0.6, 0.05);
+                sound(l, t, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 0.7F);
+            }
+            case MOON -> {                                   // a beam of moonlight: it burns and drains
+                line(l, m, t, ParticleTypes.END_ROD, 22);
+                hit(m, t, 5F);
+                t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
+                t.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0));
+                sound(l, t, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.6F);
             }
         }
     }

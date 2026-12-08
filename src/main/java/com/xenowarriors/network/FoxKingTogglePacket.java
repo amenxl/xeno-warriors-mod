@@ -25,6 +25,11 @@ public record FoxKingTogglePacket() {
             com.xenowarriors.you.YouRaces.toggleHumanForm(p);
             return;
         }
+        if (com.xenowarriors.character.ModCapabilities.getType(p) == com.xenowarriors.character.CharacterType.RHALIX && !p.isShiftKeyDown()
+                && com.xenowarriors.lunar.LunarForm.unlocked(p) && com.xenowarriors.toggle.Toggles.enabled(p, com.xenowarriors.toggle.Toggles.Entry.LUNAR_FORM)) {   // (Rhalix: Lunar Form - sneak + tap for Demon's Remnants)
+            com.xenowarriors.lunar.LunarForm.toggle(p);
+            return;
+        }
         if (!com.xenowarriors.toggle.Toggles.transformAllowed(p)) return;          // (switched off in Character Customization > Passives)
         if (com.xenowarriors.toggle.Passives.livingWeapon(p)) return;             // Ultima: Living Weapon
         if (com.xenowarriors.skill.UltForms.press(p)) return;    // Kill / Lexy / You (Demon, sneaking): their transformations

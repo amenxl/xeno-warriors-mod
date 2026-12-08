@@ -27,7 +27,9 @@ import java.util.*;
 /**
  * Side missions: talk to someone you've met at a story hub and they ask for a hand. Out in your own world, their kind of
  * trouble shows up around you (more for a bigger party); beat it all and your bond with them grows - the way a full
- * party of 4 (no room for bots) grows bonds. One per character, again after a day.
+ * party of 4 (no room for bots) grows bonds. Each one once: done, it's marked completed (the phone ticks it off) and
+ * isn't offered again. Some characters have more than one: their own mission (played as them), or - Garry and Stevie -
+ * rap battle practice (the rhythm game: win its rounds).
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class StorySides {
@@ -66,7 +68,22 @@ public final class StorySides {
 
     public static String objective(Player p) {
         Side s = sideOf(p);
-        return s == null ? null : "Side mission - " + s.def.title() + ": " + s.killed + "/" + s.total;
+        return s == null ? null : s.def.rap() ? "Rap practice - " + s.def.title() + ": rounds won " + s.killed + "/" + s.total : "Side mission - " + s.def.title() + ": " + s.killed + "/" + s.total;
+    }
+
+    /** A character's side missions (their usual one, their own - played as them - and rap practice), in that order. */
+    static List<StoryDefs.Side> sidesOf(String ch) {
+        List<StoryDefs.Side> l = new ArrayList<>();
+        for (String id : new String[]{ch, ch + ":as", ch + ":rap"}) { StoryDefs.Side d = StoryDefs.SIDES.get(id); if (d != null) l.add(d); }
+        return l;
+    }
+
+    /** What a side mission is, in a line. */
+    static String describe(StoryDefs.Side d) {
+        String name = CharacterType.byId(d.ch()).getDisplayName().getString();
+        if (d.rap()) return "Rap practice: " + d.title() + " - win " + d.n() + " rap battles against " + name + " (the rhythm game).";
+        if (d.as()) return "Their own mission: " + d.title() + " - you (and everyone with you) play as " + name + ".";
+        return "Side mission: " + d.title() + " - beat " + d.n() + " " + what(d.e()) + " in " + place(d.e()) + ".";
     }
 
     private static void send(ServerPlayer p, List<StoryDefs.Line> lines, String ctx, List<String> choices) {
@@ -114,7 +131,8 @@ public final class StorySides {
             offer(p, ch, l, kinds, labels);
             return;
         }
-        StoryDefs.Side d = StoryDefs.SIDES.get(ch);
+        List<StoryDefs.Side> all = sidesOf(ch), open = new ArrayList<>();
+        for (StoryDefs.Side x : all) if (!doneOnce(p, x.id())) open.add(x);
         CharacterType t = CharacterType.byId(ch);
         String name = t.getDisplayName().getString();
         int bond = Story.bond(p, t), need = Story.need(t);
@@ -122,24 +140,23 @@ public final class StorySides {
         boolean race = canRace(p, ch);
         long topWait = StoryRaces.racer(ch) ? StoryRaces.topWait(p, ch) : 0;
         if (topWait > 0) status += " (Race rematch in " + (topWait / 1200 + 1) + " min.)";
-        if (d == null) {
+        if (all.isEmpty()) {
             if (race) { offer(p, ch, List.of(line(ch, "Hey. ...You look fast. Wanna race?"), line("narrator", status)), List.of("race"), List.of(raceLabel(p, ch, name), "Not now")); return; }
             send(p, List.of(line(ch, "Hey."), line("narrator", status)), "side:" + ch, null); return;
         }
         if (sideOf(p) != null) { send(p, List.of(line(ch, "You're already helping someone. Finish that first."), line("narrator", status)), "side:" + ch, null); return; }
-        long wait = readyIn(p, ch);
-        if (wait > 0) {
-            if (race) { offer(p, ch, List.of(line(ch, "Thanks for earlier. Nothing else right now... but I'll race you."), line("narrator", status + " (" + (wait / 1200 + 1) + " min until their next request)")),
+        if (open.isEmpty()) {                                                      // (every one of theirs done: completed - none come round again)
+            if (race) { offer(p, ch, List.of(line(ch, "Thanks for everything. Nothing else I need... but I'll race you."), line("narrator", status + " (their side missions: all done)")),
                     List.of("race"), List.of(raceLabel(p, ch, name), "Not now")); return; }
-            send(p, List.of(line(ch, "Thanks for earlier. Come back later, I might need you again."), line("narrator", status + " (" + (wait / 1200 + 1) + " min until their next request)")), "side:" + ch, null); return;
+            send(p, List.of(line(ch, "Thanks for everything you did for me."), line("narrator", status + " (their side missions: all done)")), "side:" + ch, null); return;
         }
+        StoryDefs.Side d = open.get(0);
         List<StoryDefs.Line> l = new ArrayList<>(d.start());
-        l.add(line("narrator", "Side mission: " + d.title() + " - beat " + d.n() + " " + what(d.e()) + " in " + place(d.e()) + ". " + status));
-        StoryDefs.Side own = StoryDefs.SIDES.get(ch + ":as");
-        List<String> kinds = new ArrayList<>(List.of("side")), labels = new ArrayList<>(List.of("Accept (" + d.title() + ")"));
-        if (own != null && readyIn(p, own.id()) <= 0) {                           // their own mission: played as them
-            l.add(line("narrator", "Or their own mission: " + own.title() + " - you (and everyone with you) play as " + name + "."));
-            kinds.add("side_as"); labels.add("Play as " + name + " (" + own.title() + ")");
+        l.add(line("narrator", describe(d) + " " + status));
+        List<String> kinds = new ArrayList<>(List.of("go:" + d.id())), labels = new ArrayList<>(List.of((d.rap() ? "Practise (" : d.as() ? "Play as " + name + " (" : "Accept (") + d.title() + ")"));
+        for (StoryDefs.Side x : open.subList(1, open.size())) {                   // (the others they have for you)
+            l.add(line("narrator", "Or - " + describe(x)));
+            kinds.add("go:" + x.id()); labels.add((x.rap() ? "Practise (" : x.as() ? "Play as " + name + " (" : "Accept (") + x.title() + ")");
         }
         if (race) { kinds.add("race"); labels.add(raceLabel(p, ch, name)); }
         labels.add("Not now");
@@ -252,7 +269,15 @@ public final class StorySides {
             else FoxGirlFarm.choose(p, kind);
             return;
         }
-        if (kind.equals("side_as")) { StoryDefs.Side own = StoryDefs.SIDES.get(ch + ":as"); if (own != null && start(p, own.id())) send(p, own.start(), "side:end", null); return; }
+        if (kind.startsWith("go:")) {
+            String id = kind.substring(3);
+            StoryDefs.Side x = StoryDefs.SIDES.get(id);
+            List<StoryDefs.Side> open = new ArrayList<>();
+            for (StoryDefs.Side y : sidesOf(ch)) if (!doneOnce(p, y.id())) open.add(y);
+            boolean first = !open.isEmpty() && open.get(0).id().equals(id);           // (its own lines were the ones they just heard)
+            if (x != null && start(p, id) && !first && !x.rap()) send(p, x.start(), "side:end", null);
+            return;
+        }
         if (!kind.equals("side")) return;
         start(p, ch);
     }
@@ -260,7 +285,8 @@ public final class StorySides {
     /** Starts this character's side mission for the player (and whoever's in their hub with them). */
     static boolean start(ServerPlayer p, String id) {
         StoryDefs.Side d = StoryDefs.SIDES.get(id);
-        if (d == null || sideOf(p) != null || readyIn(p, id) > 0) return false;
+        if (d == null || sideOf(p) != null || doneOnce(p, id)) return false;
+        if (d.rap()) return startRap(p, d);
         String ch = d.ch();
         // the whole party comes along: out of the hub, back into the world
         StoryRun.Run r = StoryRun.runOf(p);
@@ -290,6 +316,54 @@ public final class StorySides {
         return true;
     }
 
+    // ------------------------------------------------------------------ rap battle practice (Garry, Stevie)
+
+    /** (Tests) rap practice rounds played, won. */
+    public static int rapRounds, rapWins;
+    /** (Tests) every round of rap practice won at once (no rhythm game shown). */
+    public static boolean testRapWin;
+
+    /** Rap practice: you, right where you are, round after round against them - win them all and it's done; lose one and try again later. */
+    static boolean startRap(ServerPlayer p, StoryDefs.Side d) {
+        if (com.xenowarriors.game.Rhythm.busy(p)) { p.displayClientMessage(Component.literal("You're already in a rhythm game").withStyle(ChatFormatting.RED), true); return false; }
+        Side s = new Side(p.getUUID(), d);
+        s.members.add(p.getUUID());
+        MEMBER.put(p.getUUID(), s.host);
+        s.total = d.n();
+        s.until = p.level().getGameTime() + TIME_LIMIT;
+        SIDES.put(s.host, s);
+        p.sendSystemMessage(Component.literal("Rap practice: " + d.title() + " (" + CharacterType.byId(d.ch()).getDisplayName().getString() + ") - win " + s.total + " rap battles.").withStyle(ChatFormatting.AQUA));
+        Story.sync(p);
+        rapRound(p, s);
+        return true;
+    }
+
+    private static void rapRound(ServerPlayer p, Side s) {
+        if (SIDES.get(s.host) != s) return;
+        rapRounds++;
+        if (testRapWin) { rapDone(p, s, true); return; }
+        CharacterType t = CharacterType.byId(s.def.ch());
+        int lv = net.minecraft.util.Mth.clamp(2 + s.killed, 1, 5);                // (each round a little harder)
+        boolean ok = com.xenowarriors.game.Rhythm.start(p, "rap", lv, t.getDisplayName().getString(), s.def.ch(), p.getRandom().nextLong(), r -> rapDone(p, s, r.won()));
+        if (!ok) end(p.server, s, false);
+    }
+
+    private static void rapDone(ServerPlayer p, Side s, boolean won) {
+        if (SIDES.get(s.host) != s) return;
+        String name = CharacterType.byId(s.def.ch()).getDisplayName().getString();
+        if (!won) {
+            p.sendSystemMessage(Component.literal(name + " takes that round - practise again any time.").withStyle(ChatFormatting.GRAY));
+            end(p.server, s, false);
+            return;
+        }
+        rapWins++;
+        s.killed++;
+        if (s.killed >= s.total) { end(p.server, s, true); return; }
+        p.sendSystemMessage(Component.literal("Round " + s.killed + " to you! Next round - " + name + "'s turning it up...").withStyle(ChatFormatting.AQUA));
+        if (testRapWin) { rapRound(p, s); return; }
+        com.xenowarriors.skill.ServerScheduler.later(40, () -> { if (!p.hasDisconnected()) rapRound(p, s); });
+    }
+
     // ------------------------------------------------------------------ the phone's Side Missions app
 
     /** Done at least once (it was on its cooldown once - older saves - or marked done). */
@@ -304,15 +378,16 @@ public final class StorySides {
         return new int[]{done, StoryDefs.SIDES.size()};
     }
 
-    /** The app's list: each side mission, whose, and where it stands (0 ready, 1 waiting, 2 not met yet). */
+    /** The app's list: each side mission, whose, and where it stands (0 ready, 1 waiting, 2 not met yet, 4 done - completed). */
     public static com.xenowarriors.network.PhoneSidesPacket phoneList(ServerPlayer p) {
         List<com.xenowarriors.network.PhoneSidesPacket.Entry> l = new ArrayList<>();
         for (StoryDefs.Side d : StoryDefs.SIDES.values()) {
-            boolean met = Story.met(p, d.ch());
-            long wait = readyIn(p, d.id());
-            int st = !met ? 2 : wait > 0 ? 1 : 0;
-            l.add(new com.xenowarriors.network.PhoneSidesPacket.Entry(d.ch(), met ? d.title() : "???", CharacterType.byId(d.ch()).getDisplayName().getString(),
-                    st, (int) Math.min(Integer.MAX_VALUE, wait), doneOnce(p, d.id()), met ? (d.as() ? "As " + CharacterType.byId(d.ch()).getDisplayName().getString() + ": " : "") + what(d.e()) + " (" + d.n() + ") in " + place(d.e()) : "Meet them in the story first"));
+            boolean met = Story.met(p, d.ch()), done = doneOnce(p, d.id());
+            int st = !met ? 2 : done ? 4 : 0;
+            String nm = CharacterType.byId(d.ch()).getDisplayName().getString();
+            String what = !met ? "Meet them in the story first" : d.rap() ? "Rap practice: win " + d.n() + " rap battles against " + nm
+                    : (d.as() ? "As " + nm + ": " : "") + what(d.e()) + " (" + d.n() + ") in " + place(d.e());
+            l.add(new com.xenowarriors.network.PhoneSidesPacket.Entry(d.ch(), met ? d.title() : "???", nm, st, 0, done, done ? "Done - completed" : what));
         }
         l.addAll(com.xenowarriors.faction.FactionRequests.sides(p));               // (the factions' jobs, after the story's)
         return new com.xenowarriors.network.PhoneSidesPacket(l, inSide(p) ? "On a side mission: " + objective(p) : "");
@@ -331,12 +406,12 @@ public final class StorySides {
         StoryRun.Run r = StoryRun.runOf(p);
         if (r != null && !r.hub) return "Finish your story mission first.";
         if (StoryRaces.busy(p) || com.xenowarriors.story.StoryVehicles.busy(p)) return "Not in the middle of a race.";
-        long wait = readyIn(p, id);
-        if (wait > 0) return CharacterType.byId(ch).getDisplayName().getString() + " has nothing for you yet - " + (wait / 1200 + 1) + " min.";
+        if (doneOnce(p, id)) return "Done already - " + d.title() + " is completed.";
         if (!com.xenowarriors.item.PhoneBattery.use(p, com.xenowarriors.item.PhoneBattery.SIDE)) return "Your phone's battery is dead.";
+        if (d.rap()) send(p, d.start(), "side:end", null);                                // (rap practice: they say what's up first - the game opens after)
         if (!start(p, id)) return "Couldn't start it.";
         phoneStarts++;
-        send(p, d.start(), "side:end", null);                                            // (they tell you what's up, on the phone)
+        if (!d.rap()) send(p, d.start(), "side:end", null);                               // (they tell you what's up, on the phone)
         return null;
     }
 
@@ -352,7 +427,10 @@ public final class StorySides {
     /** (Tests) starts this side mission (its id) now. */
     public static boolean startForTest(ServerPlayer p, String id) { return start(p, id); }
     /** (Tests) this character's side mission can be taken again now. */
-    public static void readyNowForTest(ServerPlayer p, String ch) { CompoundTag cd = Story.root(p).getCompound("sideCd"); cd.remove(ch); Story.root(p).put("sideCd", cd); }
+    public static void readyNowForTest(ServerPlayer p, String ch) {
+        CompoundTag cd = Story.root(p).getCompound("sideCd"); cd.remove(ch); Story.root(p).put("sideCd", cd);
+        CompoundTag dn = Story.root(p).getCompound("sideDone"); dn.remove(ch); Story.root(p).put("sideDone", dn);
+    }
 
     /** (Tests) the side mission's counts, and where its foes are. */
     public static String debugForTest(ServerPlayer p) {
@@ -392,13 +470,11 @@ public final class StorySides {
                 CharacterType t = CharacterType.byId(s.def.ch());
                 int lv = com.xenowarriors.party.Bonds.level(m, s.def.ch());
                 com.xenowarriors.party.Bonds.set(m, s.def.ch(), lv + s.def.bond(), 0);
-                CompoundTag cd = Story.root(m).getCompound("sideCd");
-                cd.putLong(s.def.id(), m.level().getGameTime() + COOLDOWN);
-                Story.root(m).put("sideCd", cd);
                 CompoundTag dn = Story.root(m).getCompound("sideDone");            // (done once: the phone's progress bar)
                 dn.putBoolean(s.def.id(), true);
                 Story.root(m).put("sideDone", dn);
-                m.sendSystemMessage(Component.literal("Side mission done! Bond with " + t.getDisplayName().getString() + " +" + s.def.bond() + " (now " + Story.bond(m, t) + ")").withStyle(ChatFormatting.GOLD));
+                m.sendSystemMessage(Component.literal("Side mission completed! Bond with " + t.getDisplayName().getString() + " +" + s.def.bond() + " (now " + Story.bond(m, t) + ")").withStyle(ChatFormatting.GOLD));
+                SideRewards.completed(m, s.def);                                     // (some teach a custom character something)
                 send(m, s.def.end(), "side:end", null);
             } else m.displayClientMessage(Component.literal("Side mission over: " + s.def.title()).withStyle(ChatFormatting.GRAY), false);
             Story.sync(m);
@@ -424,6 +500,7 @@ public final class StorySides {
                 if (en == null || !en.isAlive() || far) { s.spawned = Math.max(0, s.spawned - 1); respawned++; return true; }
                 return false;
             });
+            if (s.def.rap()) continue;                                              // (rap practice: rounds, no foes)
             if (s.killed >= s.total) { end(server, s, true); continue; }
             while (s.alive.size() < 4 && s.spawned < s.total) {
                 ServerPlayer m = ps.get(host.getRandom().nextInt(ps.size()));

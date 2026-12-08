@@ -83,6 +83,27 @@
      "end": [{"s": "zack", "t": "Smooth. Kate would've cried halfway through. On purpose."}]},
     {"char": "kaitlyn", "as": true, "title": "Ai's Training", "e": "dark_possessed", "n": 6, "bond": 10,
      "start": [{"s": "kaitlyn", "t": "Ai says I'm a build-a-bear demon. Be me and prove her wrong!"}],
-     "end": [{"s": "kaitlyn", "t": "She has to train us now. She HAS to. ...Right?"}]}
+     "end": [{"s": "kaitlyn", "t": "She has to train us now. She HAS to. ...Right?"}]},
+    {"char": "garry", "rap": true, "title": "Bar Practice", "e": "rap", "n": 2, "bond": 8,
+     "start": [{"s": "garry", "t": "Yo! Stevie keeps stealin' my bars, so I need a REAL opponent. Rap battle practice - you and me, two rounds!"}],
+     "end": [{"s": "garry", "t": "Okay, okay, you got bars. Don't tell Stevie I said that. RARRRR!!!"}]},
+    {"char": "stevie", "rap": true, "title": "Freestyle Drills", "e": "rap", "n": 2, "bond": 8,
+     "start": [{"s": "stevie", "t": "Rap battle practice! I'm gonna win one round, then... uh... what comes after one? Whatever - let's go!"}],
+     "end": [{"s": "stevie", "t": "You beat me one... uh... ALL the times! I'm totally using your bars on Garry."}]},
+    {"char": "ultima", "title": "Capsule Chase", "e": "gov", "n": 6, "bond": 8,
+     "start": [{"s": "ultima", "t": "Tch. Government goons are carrying around stuff that's MINE. Data capsules. Take 'em down with me - and don't slow me down."}],
+     "end": [{"s": "ultima", "t": "...Not bad. Don't get used to me saying that."}]},
+    {"char": "kaeru", "title": "Guardian's Duty", "e": "corrupted_soul", "n": 6, "bond": 8,
+     "start": [{"s": "kaeru", "t": "Master says a guardian trains every single day. C-Souls showed up near you - help me clear them out!"}],
+     "end": [{"s": "kaeru", "t": "Heh. Mikiko-senpai would've taken twice as long, the dum dum. Don't tell him I said that."}]},
+    {"char": "athrea", "title": "Mall Security", "e": "sr", "n": 6, "bond": 8,
+     "start": [{"s": "athrea", "t": "Ugh. SR thugs are scaring the customers away from Athrea Mall - and their outfits are a crime. Deal with them for me?"}],
+     "end": [{"s": "athrea", "t": "Perfect. A future Queen never forgets who helped her. ...Nice outfit, by the way. Mostly."}]},
+    {"char": "ranrea", "title": "Queen Training", "e": "knight", "n": 6, "bond": 8,
+     "start": [{"s": "ranrea", "t": "Ada! Queen training says I have to spar with the knights... but I want a nap. Help me finish fast? Comer, dormir y repetir!"}],
+     "end": [{"s": "ranrea", "t": "Listo! Now... dormir. Gracias, amigo."}]},
+    {"char": "aioni", "title": "Demon Discipline", "e": "dark_possessed", "n": 6, "bond": 8,
+     "start": [{"s": "aioni", "t": "My students have been careless. The possessed are spreading near you. End them, and I'll see what you're made of."}],
+     "end": [{"s": "aioni", "t": "Hm. Acceptable. Zack and Kaitlyn could learn something from you."}]}
   ]
 }

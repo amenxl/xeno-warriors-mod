@@ -41,7 +41,7 @@ public enum Race {
     /** Elements a You character of this race may pick. */
     public com.xenowarriors.ka.Element[] elements() {
         return switch (this) {
-            case SKYLANDER, ANGEL -> com.xenowarriors.ka.Element.SKYLANDER;
+            case SKYLANDER, ANGEL -> com.xenowarriors.ka.Element.SKYLANDER_YOU;
             case DEMON -> new com.xenowarriors.ka.Element[]{com.xenowarriors.ka.Element.FIRE, com.xenowarriors.ka.Element.SHADOW, com.xenowarriors.ka.Element.SMOKE, com.xenowarriors.ka.Element.POISON, com.xenowarriors.ka.Element.LIGHTNING};
             case SEEDLING -> new com.xenowarriors.ka.Element[]{com.xenowarriors.ka.Element.PLANT, com.xenowarriors.ka.Element.WATER, com.xenowarriors.ka.Element.EARTH, com.xenowarriors.ka.Element.LIGHT, com.xenowarriors.ka.Element.POISON};
             case FOX_KIN -> new com.xenowarriors.ka.Element[]{com.xenowarriors.ka.Element.FIRE, com.xenowarriors.ka.Element.WIND, com.xenowarriors.ka.Element.SOUND, com.xenowarriors.ka.Element.LIGHTNING, com.xenowarriors.ka.Element.ICE};
@@ -52,7 +52,7 @@ public enum Race {
 
     /** Elements only Skylanders (and Angels) are born to: a Rebringer needs that blood for them. */
     public static final com.xenowarriors.ka.Element[] SKY_ONLY = {com.xenowarriors.ka.Element.LIGHT,
-            com.xenowarriors.ka.Element.CRYSTAL, com.xenowarriors.ka.Element.CLOUD};      // (Wind isn't: Fox Kin have it too, so a Rebringer can take it)
+            com.xenowarriors.ka.Element.CRYSTAL, com.xenowarriors.ka.Element.CLOUD, com.xenowarriors.ka.Element.GRAVITY, com.xenowarriors.ka.Element.MOON};      // (Wind isn't: Fox Kin have it too, so a Rebringer can take it)
     /** A Rebringer (a copy of Xeno, who has every race's traits): every element the other races have, except the Skylanders' own. */
     public static final com.xenowarriors.ka.Element[] REBRINGER_ELEMENTS = {com.xenowarriors.ka.Element.FIRE, com.xenowarriors.ka.Element.WATER,
             com.xenowarriors.ka.Element.EARTH, com.xenowarriors.ka.Element.ICE, com.xenowarriors.ka.Element.LIGHTNING, com.xenowarriors.ka.Element.SOUND,

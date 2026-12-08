@@ -35,17 +35,23 @@ import java.lang.reflect.Method;
 import java.util.UUID;
 
 /**
- * Rhalix's Lunar form (Season 2). Once he's passed the Lunar trial, the night turns him: white hair, crescent moons on
- * his cheeks, a crescent and stars hanging behind him, silver Karma. With DragonMineZ, looking at a Fake Moon (the
- * full-moon technique) turns him too, day or night, for a minute.
+ * Rhalix's Lunar form (Season 2): a transformation - tap the transform key (sneak + tap is Demon's Remnants), or pick
+ * it on the wheel; tap again to turn back. White hair, crescent moons on his cheeks, a crescent and stars hanging
+ * behind him, silver Karma. With DragonMineZ, looking at a Fake Moon (the full-moon technique) turns him too, for a
+ * minute.
  *
- * The trial: under a full moon, out in the open, crouch still for 30 seconds - meditating like he did with the moon
- * lady. In Lunar form: stronger, faster, tougher; Moon Reflect turns blows back; the super slot becomes Moon Fall.
+ * Unlocked when he does in the story - the Moon Goddess's training (s2_blade, mission b3m) - or once Season 3 (or
+ * later) is unlocked; or by the old Lunar trial: under a full moon, out in the open, crouch still for 30 seconds.
+ * In Lunar form: stronger, faster, tougher; Moon Reflect turns blows back; the super slot becomes Moon Fall.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class LunarForm {
     public static final String UNLOCKED = "xw_lunar_unlocked", ACTIVE = "xw_lunar_on", TRIAL = "xw_lunar_trial",
-            FAKE_MOON = "xw_lunar_fake", REFLECT = "xw_lunar_reflect";
+            FAKE_MOON = "xw_lunar_fake", REFLECT = "xw_lunar_reflect", WANT = "xw_lunar_want";
+    /** The story mission where the Moon Goddess trains him (finished: unlocked). */
+    public static final String STORY_PATH = "s2_blade", STORY_MISSION = "b3m";
+    /** (Tests) transformations into Lunar form by the key / wheel. */
+    public static int toggled;
     private static final UUID DMG = UUID.fromString("7c1e2a30-4b5d-4e6f-8a9b-1c2d3e4f5a61"), SPD = UUID.fromString("7c1e2a30-4b5d-4e6f-8a9b-1c2d3e4f5a62"),
             ARM = UUID.fromString("7c1e2a30-4b5d-4e6f-8a9b-1c2d3e4f5a63");
     public static final int TRIAL_TICKS = 30 * 20, FAKE_MOON_TICKS = 60 * 20;
@@ -59,13 +65,42 @@ public final class LunarForm {
         return root.getCompound(Player.PERSISTED_NBT_TAG);
     }
 
-    public static boolean unlocked(Player p) { return keep(p).getBoolean(UNLOCKED) || p.getPersistentData().getBoolean(UNLOCKED); }
+    /** Unlocked: the story's moment (or the trial) - or Season 3 or later is unlocked on this server. */
+    public static boolean unlocked(Player p) {
+        if (keep(p).getBoolean(UNLOCKED) || p.getPersistentData().getBoolean(UNLOCKED)) return true;
+        return p.getServer() != null && Seasons.unlocked(p.getServer(), 3);
+    }
+
+    /** The Moon Goddess's training is done (story mode): Lunar Form is his from now on. */
+    public static void unlockFromStory(ServerPlayer p) {
+        if (keep(p).getBoolean(UNLOCKED)) return;
+        setUnlocked(p, true);
+        p.sendSystemMessage(Component.literal("Rhalix's LUNAR FORM unlocked - as Rhalix, tap the transform key to transform (sneak + tap: Demon's Remnants).").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+    }
+
+    /** The transform key (or the wheel): into Lunar form, or back. False if he can't. */
+    public static boolean toggle(ServerPlayer p) {
+        if (ModCapabilities.getType(p) != CharacterType.RHALIX) return false;
+        if (!Seasons.unlocked(p.server, 2)) { p.displayClientMessage(Component.literal("Season 2 content").withStyle(ChatFormatting.GRAY), true); return false; }
+        if (!unlocked(p)) {
+            p.displayClientMessage(Component.literal("Lunar Form isn't unlocked yet (story: the Moon Goddess's training - or Season 3)").withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
+        boolean on = !p.getPersistentData().getBoolean(WANT);
+        p.getPersistentData().putBoolean(WANT, on);
+        if (!on) p.getPersistentData().remove(FAKE_MOON);
+        if (on) toggled++;
+        boolean want = shouldBeActive(p);
+        if (want != active(p)) setActive(p, want);
+        return true;
+    }
 
     public static boolean active(LivingEntity e) { return e.getPersistentData().getBoolean(ACTIVE); }
 
     public static void setUnlocked(ServerPlayer p, boolean on) {
         keep(p).putBoolean(UNLOCKED, on);
         p.getPersistentData().putBoolean(UNLOCKED, on);
+        if (!on) p.getPersistentData().remove(WANT);
         if (!on && active(p)) setActive(p, false);
     }
 
@@ -78,7 +113,7 @@ public final class LunarForm {
 
     private static boolean shouldBeActive(ServerPlayer p) {
         if (ModCapabilities.getType(p) != CharacterType.RHALIX || !unlocked(p) || !Seasons.unlocked(p.server, 2)) return false;
-        return night(p.serverLevel()) || p.getPersistentData().getLong(FAKE_MOON) > p.level().getGameTime();
+        return p.getPersistentData().getBoolean(WANT) || p.getPersistentData().getLong(FAKE_MOON) > p.level().getGameTime();
     }
 
     private static void setActive(ServerPlayer p, boolean on) {
@@ -92,7 +127,7 @@ public final class LunarForm {
             s.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1.5, p.getZ(), 20, 0.8, 0.8, 0.8, 0.02);
             com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.KA_BREAK, 14);
         } else {
-            p.displayClientMessage(Component.literal("The moon sets - Lunar Form fades").withStyle(ChatFormatting.GRAY), true);
+            p.displayClientMessage(Component.literal("Lunar Form - back to normal").withStyle(ChatFormatting.GRAY), true);
         }
         apply(p, on);
         sync(p);
@@ -136,7 +171,7 @@ public final class LunarForm {
 
     /** The Lunar trial: crouch still out in the open for 30 seconds under a full moon. */
     private static void trial(ServerPlayer p) {
-        if (unlocked(p) || ModCapabilities.getType(p) != CharacterType.RHALIX || !Seasons.unlocked(p.server, 2)) return;
+        if (unlocked(p) || ModCapabilities.getType(p) != CharacterType.RHALIX || !Seasons.unlocked(p.server, 2)) return;   // (the old way in: still there)
         ServerLevel s = p.serverLevel();
         boolean ok = night(s) && s.getMoonPhase() == 0 && p.isCrouching() && p.onGround()
                 && p.getDeltaMovement().horizontalDistanceSqr() < 1.0E-3 && s.canSeeSky(p.blockPosition().above());
@@ -158,8 +193,9 @@ public final class LunarForm {
         if (t >= TRIAL_TICKS) {
             p.getPersistentData().remove(TRIAL);
             setUnlocked(p, true);
-            p.sendSystemMessage(Component.literal("The full moon answers you. Lunar Form unlocked - it wakes every night.").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+            p.sendSystemMessage(Component.literal("The full moon answers you. Lunar Form unlocked - tap the transform key to transform.").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
             s.playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1F, 1.2F);
+            p.getPersistentData().putBoolean(WANT, true);
             setActive(p, true);
         }
     }

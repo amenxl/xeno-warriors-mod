@@ -244,6 +244,8 @@ public final class Story {
         StoryDefs.Path pd = StoryDefs.path(path);
         StoryDefs.Mission m = mission(p);
         if (pd == null || m == null || !m.id().equals(missionId)) return;
+        if (com.xenowarriors.lunar.LunarForm.STORY_PATH.equals(path) && com.xenowarriors.lunar.LunarForm.STORY_MISSION.equals(missionId))
+            com.xenowarriors.lunar.LunarForm.unlockFromStory(p);                 // (the Moon Goddess's training: Rhalix's Lunar Form, from now on)
         int next = missionIndex(p) + 1;
         root(p).putInt("mi", next);
         if (next >= pd.missions().size()) {

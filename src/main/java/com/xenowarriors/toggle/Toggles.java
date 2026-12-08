@@ -52,6 +52,8 @@ public final class Toggles {
         DARK_MODE("dark_mode", "Dark Mode", Kind.TRANSFORM, 0x9A1A28),
         FUSION("persephone_fusion", "Persephone Fusion", Kind.TRANSFORM, 0x7A1EA8),
         DEMONS_REMNANTS("demons_remnants", "Demon's Remnants", Kind.TRANSFORM, 0xC0303A),
+        // Rhalix's (Season 2): the transform key once it's unlocked (sneak + tap: Demon's Remnants)
+        LUNAR_FORM("lunar_form", "Lunar Form", Kind.TRANSFORM, 0xC8D8FF),
         DEVIL_UNLEASHED("devil_unleashed", "Devil Unleashed", Kind.TRANSFORM, 0x8A1A2A),
         PERSEPHONE("persephone", "Persephone", Kind.TRANSFORM, 0xE04A8A),
         DEMON_FORM("demon_form", "Demon Form", Kind.TRANSFORM, 0xC0202A),
@@ -192,7 +194,7 @@ public final class Toggles {
     private static List<Entry> own(CharacterType t) {
         return switch (t) {
             case MIKIKO -> List.of(Entry.FOX_KING, Entry.DARK_MODE, Entry.NETSU, Entry.TRUE_EMPATHY);
-            case RHALIX -> List.of(Entry.DEMONS_REMNANTS);
+            case RHALIX -> List.of(Entry.DEMONS_REMNANTS, Entry.LUNAR_FORM);
             case ULTIMA -> List.of(Entry.LIVING_WEAPON, Entry.ATTACK_PREDICTION);
             case MAX -> List.of(Entry.LUNAR_MIND);
             case TECHNICA -> List.of(Entry.GRAVITY_BOOTS, Entry.VISOR_SCAN, Entry.RESCUE_PLATFORM);
@@ -280,7 +282,7 @@ public final class Toggles {
 
     /** The skill behind a buff / passive (null for a transformation). */
     static Skill skill(Player p, Entry e) {
-        String id = e.kind == Kind.TRANSFORM && e != Entry.LIVING_WEAPON && e != Entry.DARK_MODE && e != Entry.FUSION ? null : e.id;
+        String id = e.kind == Kind.TRANSFORM && e != Entry.LIVING_WEAPON && e != Entry.DARK_MODE && e != Entry.FUSION || e == Entry.LUNAR_FORM ? null : e.id;
         if (id == null) return null;
         for (SkillPool.Entry en : SkillPool.of(p)) if (en.skill().getId().equals(id)) return en.skill();
         if (e == Entry.TRUE_EMPATHY) return EMPATHY;                                 // (Kaeru and Rebringers: the passive, not a slot skill)
@@ -303,6 +305,7 @@ public final class Toggles {
             case DARK_MODE -> com.xenowarriors.mikiko.DarkMode.on(p);
             case FUSION -> com.xenowarriors.skill.sp.SpState.fusion(p);
             case DEMONS_REMNANTS -> com.xenowarriors.rhalix.DemonsRemnants.active(p);
+            case LUNAR_FORM -> com.xenowarriors.lunar.LunarForm.active(p);
             case DEVIL_UNLEASHED, PERSEPHONE, DEMON_FORM, HEAVENLY_DEMON -> com.xenowarriors.skill.UltForms.activeNow(p);
             case MODIFICATION_SURGE -> com.xenowarriors.skill.nc.NcSkills.surge(p);
             case NETSU -> com.xenowarriors.mikiko.Netsu.active(p);
@@ -337,7 +340,7 @@ public final class Toggles {
 
     /** The transformation this character's transform key uses (null: none of these). */
     public static Entry transformOf(Player p) {
-        for (Entry e : of(p)) if (e.kind == Kind.TRANSFORM && e != Entry.DARK_MODE && e != Entry.FUSION) return e;
+        for (Entry e : of(p)) if (e.kind == Kind.TRANSFORM && e != Entry.DARK_MODE && e != Entry.FUSION && e != Entry.LUNAR_FORM) return e;
         return null;
     }
 
@@ -354,6 +357,11 @@ public final class Toggles {
         if (!of(p).contains(e)) return;
         switch (e.kind) {
             case TRANSFORM -> {
+                if (e == Entry.LUNAR_FORM) {                                         // (Rhalix's: its own toggle)
+                    if (!enabled(p, e)) { p.displayClientMessage(Component.literal(e.title + " is turned off (Character Customization > Passives)").withStyle(ChatFormatting.GRAY), true); return; }
+                    com.xenowarriors.lunar.LunarForm.toggle(p);
+                    break;
+                }
                 if (e == Entry.DARK_MODE) {                                          // (its own: not the transform key's Fox King)
                     if (!enabled(p, e)) { p.displayClientMessage(Component.literal(e.title + " is turned off (Character Customization > Passives)").withStyle(ChatFormatting.GRAY), true); return; }
                     String why = unavailable(p, e);

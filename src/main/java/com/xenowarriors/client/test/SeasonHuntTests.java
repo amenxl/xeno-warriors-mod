@@ -202,8 +202,9 @@ public final class SeasonHuntTests {
                     com.xenowarriors.forms.WeaponForms.style(p) == null);
             com.xenowarriors.lunar.LunarForm.setUnlocked(p, true);
             p.serverLevel().setDayTime(18000);
+            com.xenowarriors.lunar.LunarForm.toggle(p);                         // (the transform key: Season 1 only - refused)
         }), 50));
-        l.add(new Step(null, () -> UiTest.server(p -> check("S1 Lunar Form stays off at night (trial passed): active " + com.xenowarriors.lunar.LunarForm.active(p), !com.xenowarriors.lunar.LunarForm.active(p))), 2));
+        l.add(new Step(null, () -> UiTest.server(p -> check("S1 Lunar Form won't transform (Season 2 content): active " + com.xenowarriors.lunar.LunarForm.active(p), !com.xenowarriors.lunar.LunarForm.active(p))), 2));
         // the creative tab
         l.add(new Step(null, () -> {
             CreativeModeTabs.tryRebuildTabContents(mc.player.connection.enabledFeatures(), false, mc.level.registryAccess());
@@ -214,7 +215,8 @@ public final class SeasonHuntTests {
 
         // ---- unlocked: everything works
         l.add(new Step(null, () -> UiTest.server(p -> Seasons.set(p.server, 3)), 20));
-        l.add(new Step(null, () -> UiTest.server(p -> check("S3 Lunar Form turns on at night: active " + com.xenowarriors.lunar.LunarForm.active(p) + ", wires style " + com.xenowarriors.forms.WeaponForms.style(p),
+        l.add(new Step(null, () -> UiTest.server(p -> com.xenowarriors.lunar.LunarForm.toggle(p)), 20));   // (the transform key)
+        l.add(new Step(null, () -> UiTest.server(p -> check("S3 Lunar Form: the transform key turns him: active " + com.xenowarriors.lunar.LunarForm.active(p) + ", wires style " + com.xenowarriors.forms.WeaponForms.style(p),
                 com.xenowarriors.lunar.LunarForm.active(p) && com.xenowarriors.forms.WeaponForms.style(p) == com.xenowarriors.forms.Form.Style.WIRE)), 40));
         l.add(new Step(null, () -> {
             CreativeModeTabs.tryRebuildTabContents(mc.player.connection.enabledFeatures(), false, mc.level.registryAccess());

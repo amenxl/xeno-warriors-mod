@@ -31,6 +31,9 @@ public final class YouSlot {
     public Element element2;
     /** A born Skylander that ascended as an Angel (see YouAngel). */
     public boolean ascended;
+    /** Skills it was taught (YouLearn), comma-separated ids: "kamatsu_norio", "blazing_wind", "moonfall". */
+    public String learned = "";
+    public boolean knows(String id) { return ("," + learned + ",").contains("," + id + ","); }
     /** A Skylander's Lunar / Solar path mastery (forms used at their own time of day, see YouAngel). */
     public int lunarM, solarM;
     /** Its own look: "" = your skin, "p:<name>" = that Minecraft player's skin, "f:<sha1>" = a skin file you added (see YouSkins). */
@@ -124,6 +127,7 @@ public final class YouSlot {
         t.putInt("hunger", hunger);
         t.putString("element2", element2 == null ? "" : element2.id());
         t.putBoolean("ascended", ascended);
+        t.putString("learned", learned);
         t.putInt("lunar_m", lunarM);
         t.putInt("solar_m", solarM);
         t.putString("skin", skin);
@@ -155,6 +159,7 @@ public final class YouSlot {
         s.hunger = t.getInt("hunger");
         s.element2 = Element.byId(t.getString("element2"));
         s.ascended = t.getBoolean("ascended");
+        s.learned = t.getString("learned");
         s.lunarM = t.getInt("lunar_m");
         s.solarM = t.getInt("solar_m");
         s.skin = com.xenowarriors.you.YouSkins.valid(t.getString("skin")) ? t.getString("skin") : "";
@@ -204,6 +209,7 @@ public final class YouSlot {
         buf.writeUtf(look, 64);
         buf.writeBoolean(wingless);
         buf.writeUtf(blood, 32);
+        buf.writeUtf(learned, 256);
     }
 
     public static YouSlot read(FriendlyByteBuf buf) {
@@ -235,6 +241,7 @@ public final class YouSlot {
         s.look = buf.readUtf(64);
         s.wingless = buf.readBoolean();
         s.blood = buf.readUtf(32);
+        s.learned = buf.readUtf(256);
         return s;
     }
 

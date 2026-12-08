@@ -22,7 +22,7 @@ public final class YouSkills {
     private static final Map<String, List<SkillPool.Entry>> POOLS = new ConcurrentHashMap<>();
     private static final Map<String, Skill> ULTS = new ConcurrentHashMap<>();
 
-    private static String key(YouSlot s) { return s.race + ":" + s.element + ":" + s.form + ":" + s.path + ":" + s.devil + ":" + s.element2 + ":" + s.ascended; }
+    private static String key(YouSlot s) { return s.race + ":" + s.element + ":" + s.form + ":" + s.path + ":" + s.devil + ":" + s.element2 + ":" + s.ascended + ":" + s.learned; }
 
     public static List<SkillPool.Entry> pool(YouSlot s) {
         return POOLS.computeIfAbsent(key(s), k -> build(s));
@@ -42,12 +42,14 @@ public final class YouSkills {
     public static List<SkillPool.Entry> ultimates(YouSlot s) {
         return ULT_LISTS.computeIfAbsent(key(s), k -> {
             Element el = s.element;
-            return List.of(e(ultimate(s), 0),
+            List<SkillPool.Entry> l = new ArrayList<>(List.of(e(ultimate(s), 0),
                     e(new YouUltimates.Meteor(el), YouUltimates.METEOR),
                     e(new YouUltimates.Prison(el), YouUltimates.PRISON),
                     e(new YouUltimates.Dragon(el), YouUltimates.DRAGON),
                     e(new YouUltimates.Avatar(el), YouUltimates.AVATAR),
-                    e(new YouUltimates.Cataclysm(el), YouUltimates.CATACLYSM));
+                    e(new YouUltimates.Cataclysm(el), YouUltimates.CATACLYSM)));
+            if (s.knows(YouLearn.BLAZING_WIND)) l.add(e(new com.xenowarriors.skill.mikiko.BlazingWindSkill(), 0));   // (taught by Mikiko - YouLearn)
+            return List.copyOf(l);
         });
     }
 
@@ -98,6 +100,9 @@ public final class YouSkills {
         l.add(e(new YouElementSkills.Nova(el), YouElementSkills.NOVA_LEVEL));
         l.add(e(new YouElementSkills.Eruption(el), YouElementSkills.ERUPTION_LEVEL));
         l.add(e(new YouElementSkills.Mantle(el), YouElementSkills.MANTLE_LEVEL));
+        // what it's been taught (YouLearn) - last of all, so saved loadouts keep their skills
+        if (s.knows(YouLearn.STYLE_OF_LIFE)) l.add(new SkillPool.Entry(new com.xenowarriors.skill.ffr.KamatsuNorio(), 0, 3));
+        if (s.knows(YouLearn.MOONFALL)) l.add(e(new com.xenowarriors.lunar.MoonFallSkill(), 0));
         return List.copyOf(l);
     }
 

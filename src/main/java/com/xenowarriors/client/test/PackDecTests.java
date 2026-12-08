@@ -30,6 +30,7 @@ final class PackDecTests {
         styleOfLifeTeam(mc, l);
         danceFloor(mc, l);
         customFaces(mc, l);
+        sidesLearnLunar(mc, l);
         partyRequestsAndNeck(mc, l);
     }
 
@@ -128,6 +129,78 @@ final class PackDecTests {
             PackTests.check("custom menu: then the Skills pose's own face (determined)", "determined".equals(f) || "blink".equals(f), "face " + f);
             mc.setScreen(null);
         }, 5));
+    }
+
+    /** Side missions done once and for good; rap practice; your own character taught skills; Rhalix's Lunar Form on the transform key. */
+    static void sidesLearnLunar(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            var sides = com.xenowarriors.story.StoryDefs.SIDES;
+            boolean added = sides.containsKey("garry:rap") && sides.containsKey("stevie:rap") && sides.containsKey("ultima") && sides.containsKey("kaeru")
+                    && sides.containsKey("athrea") && sides.containsKey("ranrea") && sides.containsKey("aioni") && sides.get("garry:rap").rap();
+            PackTests.check("side missions: rap practice for Garry and Stevie, and new ones for Ultima, Kaeru, Athrea, Ranrea and Aioni", added, "sides " + sides.size());
+            // your own character: a Skylander, Gravity and Moon, on the Lunar path
+            var d = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).orElse(null);
+            var old = d.youSlots[2];
+            int season0 = com.xenowarriors.character.Seasons.highest(p.server);
+            var y = new com.xenowarriors.you.YouSlot(); y.name = "Luna"; y.race = com.xenowarriors.character.Race.SKYLANDER; y.element = com.xenowarriors.ka.Element.GRAVITY;
+            y.element2 = com.xenowarriors.ka.Element.MOON; y.form = com.xenowarriors.you.YouSlot.FORM_LUNAR;
+            d.youSlots[2] = y;
+            com.xenowarriors.character.CharacterManager.setYou(p, 2);
+            com.xenowarriors.you.YouRaces.apply(p);
+            // rap practice: won (both), done for good - and the brothers teach the Style of Life
+            for (String id : new String[]{"garry:rap", "stevie:rap"}) com.xenowarriors.story.StorySides.readyNowForTest(p, id);
+            com.xenowarriors.story.StorySides.testRapWin = true;
+            boolean g = com.xenowarriors.story.StorySides.startForTest(p, "garry:rap");
+            boolean st = com.xenowarriors.story.StorySides.startForTest(p, "stevie:rap");
+            com.xenowarriors.story.StorySides.testRapWin = false;
+            boolean again = com.xenowarriors.story.StorySides.startForTest(p, "garry:rap");
+            var you = com.xenowarriors.you.You.slot(p);
+            PackTests.check("side missions: rap practice won is done for good (not offered again)", g && st && !again && com.xenowarriors.story.StorySides.doneOnce(p, "garry:rap"),
+                    "garry " + g + " stevie " + st + " again " + again);
+            PackTests.check("custom characters: Garry's and Stevie's rap practice done - they teach Kamatsu Norio Style of Life", you != null && you.knows(com.xenowarriors.you.YouLearn.STYLE_OF_LIFE)
+                    && com.xenowarriors.skill.SkillPool.of(p).stream().anyMatch(e -> e.skill().getId().equals("kamatsu_norio")), "learned " + (you == null ? "-" : you.learned));
+            // Moon Fall: Gravity + Moon, Lunar, a Skylander - the moon answers
+            com.xenowarriors.you.YouLearn.check(p);
+            you = com.xenowarriors.you.You.slot(p);
+            PackTests.check("custom characters: a Lunar Skylander with Gravity and Moon learns Moon Fall", you != null && you.knows(com.xenowarriors.you.YouLearn.MOONFALL)
+                    && com.xenowarriors.skill.SkillPool.of(p).stream().anyMatch(e -> e.skill().getId().equals("moon_fall")), "learned " + (you == null ? "-" : you.learned));
+            // Blazing Wind: Wind and Fire, close to Mikiko
+            you.element = com.xenowarriors.ka.Element.WIND; you.element2 = com.xenowarriors.ka.Element.FIRE;
+            int b0 = com.xenowarriors.party.Bonds.level(p, "mikiko");
+            com.xenowarriors.party.Bonds.set(p, "mikiko", 10, 0);
+            com.xenowarriors.you.YouLearn.check(p);
+            boolean early = com.xenowarriors.you.You.slot(p).knows(com.xenowarriors.you.YouLearn.BLAZING_WIND);
+            com.xenowarriors.party.Bonds.set(p, "mikiko", com.xenowarriors.you.YouLearn.MIKIKO_BOND, 0);
+            com.xenowarriors.you.YouLearn.check(p);
+            you = com.xenowarriors.you.You.slot(p);
+            boolean ult = com.xenowarriors.you.YouSkills.ultimates(you).stream().anyMatch(e -> e.skill().getId().equals("blazing_wind"));
+            PackTests.check("custom characters: Wind and Fire, close to Mikiko - he teaches Blazing Wind (an ultimate); not before", !early && you.knows(com.xenowarriors.you.YouLearn.BLAZING_WIND) && ult,
+                    "early " + early + " learned " + you.learned + " in ultimates " + ult);
+            com.xenowarriors.party.Bonds.set(p, "mikiko", b0, 0);
+            // Moon Fall comes down
+            int f0 = com.xenowarriors.lunar.MoonFall.fell;
+            new com.xenowarriors.lunar.MoonFallSkill().use(p);
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.RHALIX);
+            d.youSlots[2] = old;
+            // Rhalix: the Moon Goddess's training done (story) - Lunar Form on the transform key
+            com.xenowarriors.lunar.LunarForm.setUnlocked(p, false);
+            com.xenowarriors.character.Seasons.set(p.server, 2);
+            boolean before = com.xenowarriors.lunar.LunarForm.unlocked(p);
+            com.xenowarriors.lunar.LunarForm.unlockFromStory(p);
+            com.xenowarriors.network.FoxKingTogglePacket.press(p);
+            boolean on = com.xenowarriors.lunar.LunarForm.active(p);
+            com.xenowarriors.network.FoxKingTogglePacket.press(p);
+            boolean off = !com.xenowarriors.lunar.LunarForm.active(p);
+            com.xenowarriors.lunar.LunarForm.setUnlocked(p, false);
+            com.xenowarriors.character.Seasons.set(p.server, 3);
+            boolean s3 = com.xenowarriors.lunar.LunarForm.unlocked(p);
+            com.xenowarriors.character.Seasons.set(p.server, season0);
+            PackTests.check("Rhalix: Lunar Form unlocks with the story's training (or Season 3) - the transform key turns him and back", !before && on && off && s3,
+                    "locked before " + !before + " on " + on + " off " + off + " season 3 " + s3);
+            com.xenowarriors.skill.ServerScheduler.later(45, () -> PackTests.check("Moon Fall: a giant moon comes down", com.xenowarriors.lunar.MoonFall.fell > f0, "fell " + (com.xenowarriors.lunar.MoonFall.fell - f0)));
+        }), 60));
+        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.MIKIKO)), 5));
     }
 
     /** Asking for a party game yourself; a head never tipped past what a neck can do. */

@@ -17,17 +17,28 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Moon Fall (Rhalix's super slot in Lunar form): he raises a hand and a moon comes down on the spot he's looking at,
- * like the one that wrecked F3. Two seconds to fall, then a huge silver blast. Doesn't break blocks.
+ * Moon Fall (Rhalix's super slot in Lunar form; a Lunar Skylander of yours with Gravity and Moon can learn it - YouLearn,
+ * MoonFallSkill): a raised hand, and a giant moon comes down and slams into the spot they're looking at, like the one
+ * that wrecked F3. Two seconds to fall, then a huge silver blast and a shockwave. Doesn't break blocks.
  */
 public final class MoonFall {
     public static final int KARMA = 60, FALL_TICKS = 40;
-    public static final float DAMAGE = 30F, RADIUS = 7F;
+    public static final float DAMAGE = 30F, RADIUS = 9F;
+    /** The moon's size (blocks across, as it falls). */
+    public static final double MOON_R = 6;
+    /** (Tests) moons that came down. */
+    public static int fell;
 
     private MoonFall() {}
 
     public static boolean use(ServerPlayer p) {
         if (!Karma.has(p, KARMA)) { Karma.notEnough(p, KARMA); return false; }
+        if (!p.isCreative()) Karma.add(p, -KARMA);
+        return cast(p);
+    }
+
+    /** The moon comes down (whoever's casting has paid for it already). */
+    public static boolean cast(ServerPlayer p) {
         LivingEntity target = SkillTargeting.aimed(p, 48, 8);
         Vec3 spot;
         if (target != null) spot = target.position();
@@ -36,7 +47,6 @@ public final class MoonFall {
             var hit = p.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
             spot = hit.getLocation();
         }
-        if (!p.isCreative()) Karma.add(p, -KARMA);
         ServerLevel s = p.serverLevel();
         p.displayClientMessage(Component.literal("MOON FALL!").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD), true);
         s.playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.5F, 0.5F);
@@ -47,9 +57,9 @@ public final class MoonFall {
             ServerScheduler.later(t, () -> {
                 if (!p.isAlive()) return;
                 double f = tt / (double) FALL_TICKS;
-                double r = 3.5;
-                Vec3 c = at.add(0, 26 * (1 - f * f) + r, 0);
-                for (int i = 0; i < 70; i++) {                               // a silver ball of moonlight, with a few craters
+                double r = MOON_R;
+                Vec3 c = at.add(0, 34 * (1 - f * f) + r, 0);
+                for (int i = 0; i < 140; i++) {                               // a silver ball of moonlight, with a few craters
                     double u = s.random.nextDouble() * 2 - 1, a = s.random.nextDouble() * Math.PI * 2, q = Math.sqrt(1 - u * u);
                     boolean crater = s.random.nextInt(6) == 0;
                     s.sendParticles(new DustParticleOptions(crater ? new org.joml.Vector3f(.55F, .58F, .66F) : LunarForm.SILVER, 2.4F),
@@ -64,6 +74,17 @@ public final class MoonFall {
     }
 
     private static void impact(ServerPlayer p, ServerLevel s, Vec3 at) {
+        fell++;
+        for (int ring = 1; ring <= 4; ring++) {                                     // the shockwave rolling out from where it hit
+            int rr = ring;
+            ServerScheduler.later(ring * 2, () -> {
+                double rad = RADIUS * rr / 4.0;
+                for (int i = 0; i < 24 * rr; i++) {
+                    double a = i * Math.PI * 2 / (24 * rr);
+                    s.sendParticles(ParticleTypes.CLOUD, at.x + Math.cos(a) * rad, at.y + 0.2, at.z + Math.sin(a) * rad, 1, 0, 0.05, 0, 0.02);
+                }
+            });
+        }
         s.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.5F, 0.6F);
         s.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 2F, 0.5F);
         s.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 1, at.z, 2, 1, 0.5, 1, 0);

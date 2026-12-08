@@ -69,7 +69,8 @@ public final class StoryDefs {
      * A side mission. id: its key (the character's id; "<character>:as" for their own mission); as: played as that
      * character - the host and everyone with them are switched to them for it (doubling up allowed, only there).
      */
-    public record Side(String id, String ch, String title, String e, int n, int bond, List<Line> start, List<Line> end, boolean as) {}
+    /** A side mission. {@code as}: played as its character; {@code rap}: rap battle practice with them (the rhythm game - win {@code n} rounds). */
+    public record Side(String id, String ch, String title, String e, int n, int bond, List<Line> start, List<Line> end, boolean as, boolean rap) {}
 
     public static final Map<String, Path> PATHS = new LinkedHashMap<>();
     public static final Map<String, Side> SIDES = new LinkedHashMap<>();
@@ -150,10 +151,10 @@ public final class StoryDefs {
                 if (o.has("sides")) {
                     for (JsonElement se : o.getAsJsonArray("sides")) {
                         JsonObject s = se.getAsJsonObject();
-                        boolean as = s.has("as") && s.get("as").getAsBoolean();
-                        String id = str(s, "char") + (as ? ":as" : "");
+                        boolean as = s.has("as") && s.get("as").getAsBoolean(), rap = s.has("rap") && s.get("rap").getAsBoolean();
+                        String id = str(s, "char") + (as ? ":as" : rap ? ":rap" : "");
                         sides.put(id, new Side(id, str(s, "char"), str(s, "title"), str(s, "e"), num(s, "n", 6), num(s, "bond", 8),
-                                lines(s.getAsJsonArray("start")), lines(s.getAsJsonArray("end")), as));
+                                lines(s.getAsJsonArray("start")), lines(s.getAsJsonArray("end")), as, rap));
                     }
                 } else {
                     Path p = readPath(o);

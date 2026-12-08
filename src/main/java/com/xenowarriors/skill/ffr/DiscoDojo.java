@@ -41,11 +41,55 @@ public final class DiscoDojo {
         return x > X0 && x < X1 && z > Z0 && z < Z1 && y >= Y0 && y <= Y1;
     }
 
+    // ---- Komatsu Norio himself, in his dojo: talk to him and he teaches your own character the Style of Life
+
+    public static final String KOMATSU_TAG = "xw_komatsu";
+    /** (Tests) times he was talked to. */
+    public static int talks;
+
+    /** He's there (put back if he isn't) - while someone's inside to see him. */
+    static void komatsu(ServerPlayer p) {
+        var l = p.serverLevel();
+        var box = new net.minecraft.world.phys.AABB(X0, Y0 - 1, Z0, X1, Y1, Z1);
+        if (!l.getEntitiesOfClass(com.xenowarriors.npc.HumanNpcEntity.class, box, h -> h.getTags().contains(KOMATSU_TAG)).isEmpty()) return;
+        var h = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(l);
+        if (h == null) return;
+        int x = (X0 + X1) / 2, z = (Z0 + Z1) / 2, y = Y0;
+        for (int yy = Y0; yy < Y1; yy++) {                                       // (standing on the dojo's floor)
+            var q = new net.minecraft.core.BlockPos(x, yy, z);
+            if (l.getBlockState(q).isAir() && l.getBlockState(q.above()).isAir() && l.getBlockState(q.below()).isSolid()) { y = yy; break; }
+        }
+        h.setLook("komatsu");
+        h.setCustomName(Component.literal("Komatsu Norio"));
+        h.moveTo(x + 0.5, y, z + 0.5, 180F, 0F);
+        h.setNoAi(true); h.setInvulnerable(true); h.setPersistenceRequired();
+        h.addTag(KOMATSU_TAG);
+        l.addFreshEntity(h);
+    }
+
+    /** Talking to him: your own character learns Kamatsu Norio Style of Life; anyone else, a word about it. */
+    @SubscribeEvent
+    public static void onTalk(PlayerInteractEvent.EntityInteract e) {
+        if (!e.getTarget().getTags().contains(KOMATSU_TAG) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.SUCCESS);
+        if (!(e.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
+        talks++;
+        Component who = Component.literal("Komatsu Norio: ").withStyle(ChatFormatting.LIGHT_PURPLE);
+        var s = com.xenowarriors.you.You.slot(p);
+        if (s != null && !s.knows(com.xenowarriors.you.YouLearn.STYLE_OF_LIFE)) {
+            p.sendSystemMessage(who.copy().append(Component.literal("\"We fight with our words! Feel the beat - every step a strike. Here... let me show you.\"").withStyle(ChatFormatting.WHITE)));
+            com.xenowarriors.you.YouLearn.teach(p, com.xenowarriors.you.YouLearn.STYLE_OF_LIFE, "Kamatsu Norio Style of Life", "Komatsu Norio");
+        } else if (s != null) p.sendSystemMessage(who.copy().append(Component.literal("\"Keep that rhythm sharp! The jukebox is yours any time.\"").withStyle(ChatFormatting.WHITE)));
+        else p.sendSystemMessage(who.copy().append(Component.literal("\"Garry and Stevie are my students. Want to practise? Use the jukebox in the DJ booth.\"").withStyle(ChatFormatting.WHITE)));
+    }
+
     /** Walking in: how to practise (once each time you come in). */
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p instanceof FakePlayer || p.tickCount % 20 != 13) return;
         boolean in = inside(p);
+        if (in) komatsu(p);
         if (in && INSIDE.add(p.getUUID()))
             p.sendSystemMessage(Component.literal("Disco Dojo: use the DJ booth's jukebox to practise Style of Life songs").withStyle(ChatFormatting.LIGHT_PURPLE));
         else if (!in) INSIDE.remove(p.getUUID());

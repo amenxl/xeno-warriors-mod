@@ -51,7 +51,7 @@ public final class YouElementSkills {
             case FIRE -> ParticleTypes.FLAME; case WATER -> ParticleTypes.SPLASH; case ICE -> ParticleTypes.SNOWFLAKE; case LIGHTNING -> ParticleTypes.ELECTRIC_SPARK;
             case WIND, CLOUD -> ParticleTypes.CLOUD; case SOUND -> ParticleTypes.NOTE; case LIGHT -> ParticleTypes.END_ROD; case PLANT -> ParticleTypes.HAPPY_VILLAGER;
             case SMOKE -> ParticleTypes.LARGE_SMOKE; case SHADOW -> ParticleTypes.SQUID_INK; case CORRUPTION -> ParticleTypes.WITCH; case POISON -> ParticleTypes.ITEM_SLIME;
-            case VOID -> ParticleTypes.REVERSE_PORTAL; case CRYSTAL -> ParticleTypes.WAX_OFF; default -> ParticleTypes.CRIT;
+            case VOID, GRAVITY -> ParticleTypes.REVERSE_PORTAL; case CRYSTAL -> ParticleTypes.WAX_OFF; case MOON -> ParticleTypes.END_ROD; default -> ParticleTypes.CRIT;
         };
     }
 
@@ -61,6 +61,7 @@ public final class YouElementSkills {
             case LIGHTNING -> SoundEvents.LIGHTNING_BOLT_IMPACT; case WIND, CLOUD -> SoundEvents.PHANTOM_FLAP; case SOUND -> SoundEvents.WARDEN_SONIC_BOOM; case LIGHT, CRYSTAL -> SoundEvents.AMETHYST_BLOCK_CHIME;
             case PLANT -> SoundEvents.CAVE_VINES_PLACE; case METAL -> SoundEvents.ANVIL_LAND; case SMOKE -> SoundEvents.FIRE_EXTINGUISH; case SHADOW -> SoundEvents.SCULK_SHRIEKER_SHRIEK;
             case CORRUPTION -> SoundEvents.WITHER_SHOOT; case POISON -> SoundEvents.SPLASH_POTION_BREAK; case VOID -> SoundEvents.END_PORTAL_SPAWN;
+            case GRAVITY -> SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(); case MOON -> SoundEvents.AMETHYST_BLOCK_RESONATE;
         };
     }
 
@@ -212,6 +213,8 @@ public final class YouElementSkills {
             case SHADOW -> { p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, t, 0)); p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, t, 0)); }
             case CORRUPTION, VOID -> p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, t, 0));
             case POISON -> p.removeEffect(MobEffects.POISON);
+            case GRAVITY -> { p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, t, 0)); p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, t, 0)); }
+            case MOON -> { p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, t, 0)); p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, t, 0)); }
         }
     }
 

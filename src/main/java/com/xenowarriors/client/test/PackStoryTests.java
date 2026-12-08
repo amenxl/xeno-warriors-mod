@@ -109,7 +109,7 @@ final class PackStoryTests {
         }, 20));
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("story: the side mission finished and grew the bond", !com.xenowarriors.story.StorySides.testActive(p) && Story.bond(p, CharacterType.SAM) > Story.BOND_NEED, "bond " + Story.bond(p, CharacterType.SAM));
-            PackTests.check("story: Sam's next request waits a day", com.xenowarriors.story.StorySides.readyIn(p, "sam") > 0, "");
+            PackTests.check("story: Sam's side mission is done for good (completed - not offered again)", com.xenowarriors.story.StorySides.doneOnce(p, "sam") && !com.xenowarriors.story.StorySides.startForTest(p, "sam"), "");
         }), 10));
         l.add(new Step(null, () -> mc.setScreen(null), 5));
         // every place
