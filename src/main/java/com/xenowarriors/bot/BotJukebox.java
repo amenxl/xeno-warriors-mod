@@ -204,11 +204,11 @@ public final class BotJukebox {
 
     // ---------------------------------------------------------------- songs
 
-    /** The Xeno Warriors songs (this mod's music discs). */
+    /** The Xeno Warriors songs (this mod's music discs - the Season 7 ones once it's unlocked). */
     public static List<net.minecraft.world.item.Item> xwDiscs() {
         List<net.minecraft.world.item.Item> l = new ArrayList<>();
         for (var e : net.minecraftforge.registries.ForgeRegistries.ITEMS.getEntries())
-            if (e.getKey().location().getNamespace().equals(XenoWarriors.MOD_ID) && e.getValue() instanceof RecordItem) l.add(e.getValue());
+            if (e.getKey().location().getNamespace().equals(XenoWarriors.MOD_ID) && e.getValue() instanceof RecordItem && !com.xenowarriors.item.ModItems.discLocked(e.getValue())) l.add(e.getValue());
         return l;
     }
 

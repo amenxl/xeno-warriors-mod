@@ -71,5 +71,69 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> CROWN_FOR_HEROINE = SOUNDS.register("music_disc.crown_for_heroine",
             () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.crown_for_heroine")));
 
+    /** Music disc (Season 7): "Athrea Beat". */
+    public static final RegistryObject<SoundEvent> ATHREA_BEAT = SOUNDS.register("music_disc.athrea_beat",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.athrea_beat")));
+
+    /** Music disc (Season 7): "Fox King". */
+    public static final RegistryObject<SoundEvent> FOX_KING = SOUNDS.register("music_disc.fox_king",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.fox_king")));
+
+    /** Music disc (Season 7): "Angel of Death Showcase". */
+    public static final RegistryObject<SoundEvent> ANGEL_OF_DEATH_SHOWCASE = SOUNDS.register("music_disc.angel_of_death_showcase",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.angel_of_death_showcase")));
+
+    /** Music disc (Season 7): "Bounce". */
+    public static final RegistryObject<SoundEvent> BOUNCE = SOUNDS.register("music_disc.bounce",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.bounce")));
+
+    /** Music disc (Season 7): "Holy Matrimony Battle". */
+    public static final RegistryObject<SoundEvent> HOLY_MATRIMONY_BATTLE = SOUNDS.register("music_disc.holy_matrimony_battle",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.holy_matrimony_battle")));
+
+    /** Music disc (Season 7): "Rap Note". */
+    public static final RegistryObject<SoundEvent> RAP_NOTE = SOUNDS.register("music_disc.rap_note",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.rap_note")));
+
+    /** Music disc (Season 7): "Ranrea Ada". */
+    public static final RegistryObject<SoundEvent> RANREA_ADA = SOUNDS.register("music_disc.ranrea_ada",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.ranrea_ada")));
+
+    /** Music disc (Season 7): "Ranrea Eye Catcher (Ada Jingle)". */
+    public static final RegistryObject<SoundEvent> RANREA_EYECATCHER_JINGLE = SOUNDS.register("music_disc.ranrea_eyecatcher_jingle",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.ranrea_eyecatcher_jingle")));
+
+    /** Music disc (Season 7): "Skybreak Pursuit". */
+    public static final RegistryObject<SoundEvent> SKYBREAK_PURSUIT = SOUNDS.register("music_disc.skybreak_pursuit",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.skybreak_pursuit")));
+
+    /** Music disc (Season 7): "Immortal Sin". */
+    public static final RegistryObject<SoundEvent> IMMORTAL_SIN = SOUNDS.register("music_disc.immortal_sin",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.immortal_sin")));
+
+    /** Music disc (Season 7): "The Blade Within". */
+    public static final RegistryObject<SoundEvent> THE_BLADE_WITHIN = SOUNDS.register("music_disc.the_blade_within",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.the_blade_within")));
+
+    /** Music disc (Season 7): "Untitled Song". */
+    public static final RegistryObject<SoundEvent> UNTITLED_SONG = SOUNDS.register("music_disc.untitled_song",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.untitled_song")));
+
+    /** Music disc (Season 7): "Updated Demon". */
+    public static final RegistryObject<SoundEvent> UPDATED_DEMON = SOUNDS.register("music_disc.updated_demon",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.updated_demon")));
+
+    /** Music disc (Season 7): "Fighting Ultima". */
+    public static final RegistryObject<SoundEvent> FIGHTING_ULTIMA = SOUNDS.register("music_disc.fighting_ultima",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.fighting_ultima")));
+
+    /** Music disc (Season 7): "Jigg In Ya Boots". */
+    public static final RegistryObject<SoundEvent> JIGG_IN_YA_BOOTS = SOUNDS.register("music_disc.jigg_in_ya_boots",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.jigg_in_ya_boots")));
+
+    /** Music disc (Season 7): "Tonight It's Goin Down". */
+    public static final RegistryObject<SoundEvent> TONIGHT_ITS_GOIN_DOWN = SOUNDS.register("music_disc.tonight_its_goin_down",
+            () -> SoundEvent.createVariableRangeEvent(XenoWarriors.id("music_disc.tonight_its_goin_down")));
+
     private ModSounds() {}
 }

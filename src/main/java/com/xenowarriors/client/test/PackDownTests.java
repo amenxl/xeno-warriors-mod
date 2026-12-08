@@ -264,6 +264,18 @@ final class PackDownTests {
                 if (com.xenowarriors.skill.SkillPool.of(t).stream().noneMatch(e -> e.skill().getId().equals("kamatsu_norio") && e.season() == 3)) ff = false;
             boolean fox = com.xenowarriors.skill.SkillPool.of(CharacterType.FOX_GIRL).stream().anyMatch(e -> e.skill().getId().equals("kamatsu_norio"));
             PackTests.check("Kamatsu Norio: every Freedom Fighter but Fox Girl has it (Season 3)", ff && !fox, "");
+            int charts = 0, sounds = 0;
+            for (String s : com.xenowarriors.skill.ffr.KamatsuNorio.SONGS) {
+                if (mc.getResourceManager().getResource(com.xenowarriors.XenoWarriors.id("rhythm/" + s + ".json")).isPresent()) charts++;
+                if (mc.getSoundManager().getSoundEvent(com.xenowarriors.XenoWarriors.id("rhythm." + s)) != null) sounds++;
+            }
+            int n = com.xenowarriors.skill.ffr.KamatsuNorio.SONGS.size();
+            PackTests.check("Style of Life songs: all 25 have a chart and their music", n == 25 && charts == n && sounds == n, n + " songs, " + charts + " charts, " + sounds + " sounds");
+            int discs = 0;
+            for (String d : com.xenowarriors.item.ModItems.SEASON_7_DISCS)
+                if (net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(com.xenowarriors.XenoWarriors.id(d)) instanceof net.minecraft.world.item.RecordItem r
+                        && mc.getSoundManager().getSoundEvent(r.getSound().getLocation()) != null) discs++;
+            PackTests.check("Season 7 music discs: 16, each with its song", discs == 16 && com.xenowarriors.item.ModItems.SEASON_7_DISCS.size() == 16, discs + "");
         }, 2));
     }
 

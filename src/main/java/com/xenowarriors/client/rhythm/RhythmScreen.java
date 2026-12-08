@@ -63,7 +63,8 @@ public class RhythmScreen extends Screen {
     }
 
     public RhythmScreen(RhythmStartPacket m) {
-        super(Component.literal(m.mode().equals("fight") ? "Kamatsu Norio Style of Life" : m.mode().equals("dance") ? "Dance-off" : "Rap battle"));
+        super(Component.literal(m.mode().startsWith("practice:") ? "Disco Dojo practice: " + com.xenowarriors.skill.ffr.KamatsuNorio.songName(m.mode().substring(9))
+                : m.mode().startsWith("fight") ? "Kamatsu Norio Style of Life" : m.mode().equals("dance") ? "Dance-off" : "Rap battle"));
         this.m = m;
         last = this;
     }
@@ -143,10 +144,10 @@ public class RhythmScreen extends Screen {
     long now() { return Util.getMillis() - start; }
 
     /** Kamatsu Norio Style of Life: a fighting rhythm game - short, every bar yours, each note sent to the server. */
-    boolean fight() { return m.mode().startsWith("fight"); }
+    boolean fight() { return m.mode().startsWith("fight") || m.mode().startsWith("practice:"); }
 
     /** A real song to fight to ("fight:<id>", Season 7): its chart (notes on its beat) and its music. */
-    String song() { return m.mode().startsWith("fight:") ? m.mode().substring(6) : null; }
+    String song() { return m.mode().startsWith("fight:") ? m.mode().substring(6) : m.mode().startsWith("practice:") ? m.mode().substring(9) : null; }
     net.minecraft.client.resources.sounds.SoundInstance music;
     boolean musicOn;
 

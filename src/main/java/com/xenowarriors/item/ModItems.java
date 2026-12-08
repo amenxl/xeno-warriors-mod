@@ -255,6 +255,95 @@ public final class ModItems {
             () -> new net.minecraft.world.item.RecordItem(8, com.xenowarriors.ModSounds.CROWN_FOR_HEROINE,
                     new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 516));
 
+    /** Music disc (Season 7): "Athrea Beat". */
+    public static final RegistryObject<Item> MUSIC_DISC_ATHREA_BEAT = ITEMS.register("music_disc_athrea_beat",
+            () -> new net.minecraft.world.item.RecordItem(1, com.xenowarriors.ModSounds.ATHREA_BEAT,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 1008));
+
+    /** Music disc (Season 7): "Fox King". */
+    public static final RegistryObject<Item> MUSIC_DISC_FOX_KING = ITEMS.register("music_disc_fox_king",
+            () -> new net.minecraft.world.item.RecordItem(2, com.xenowarriors.ModSounds.FOX_KING,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 2166));
+
+    /** Music disc (Season 7): "Angel of Death Showcase". */
+    public static final RegistryObject<Item> MUSIC_DISC_ANGEL_OF_DEATH_SHOWCASE = ITEMS.register("music_disc_angel_of_death_showcase",
+            () -> new net.minecraft.world.item.RecordItem(3, com.xenowarriors.ModSounds.ANGEL_OF_DEATH_SHOWCASE,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 1247));
+
+    /** Music disc (Season 7): "Bounce". */
+    public static final RegistryObject<Item> MUSIC_DISC_BOUNCE = ITEMS.register("music_disc_bounce",
+            () -> new net.minecraft.world.item.RecordItem(4, com.xenowarriors.ModSounds.BOUNCE,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 1204));
+
+    /** Music disc (Season 7): "Holy Matrimony Battle". */
+    public static final RegistryObject<Item> MUSIC_DISC_HOLY_MATRIMONY_BATTLE = ITEMS.register("music_disc_holy_matrimony_battle",
+            () -> new net.minecraft.world.item.RecordItem(5, com.xenowarriors.ModSounds.HOLY_MATRIMONY_BATTLE,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 1814));
+
+    /** Music disc (Season 7): "Rap Note". */
+    public static final RegistryObject<Item> MUSIC_DISC_RAP_NOTE = ITEMS.register("music_disc_rap_note",
+            () -> new net.minecraft.world.item.RecordItem(6, com.xenowarriors.ModSounds.RAP_NOTE,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 3048));
+
+    /** Music disc (Season 7): "Ranrea Ada". */
+    public static final RegistryObject<Item> MUSIC_DISC_RANREA_ADA = ITEMS.register("music_disc_ranrea_ada",
+            () -> new net.minecraft.world.item.RecordItem(7, com.xenowarriors.ModSounds.RANREA_ADA,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 358));
+
+    /** Music disc (Season 7): "Ranrea Eye Catcher (Ada Jingle)". */
+    public static final RegistryObject<Item> MUSIC_DISC_RANREA_EYECATCHER_JINGLE = ITEMS.register("music_disc_ranrea_eyecatcher_jingle",
+            () -> new net.minecraft.world.item.RecordItem(8, com.xenowarriors.ModSounds.RANREA_EYECATCHER_JINGLE,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 594));
+
+    /** Music disc (Season 7): "Skybreak Pursuit". */
+    public static final RegistryObject<Item> MUSIC_DISC_SKYBREAK_PURSUIT = ITEMS.register("music_disc_skybreak_pursuit",
+            () -> new net.minecraft.world.item.RecordItem(9, com.xenowarriors.ModSounds.SKYBREAK_PURSUIT,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 1948));
+
+    /** Music disc (Season 7): "Immortal Sin". */
+    public static final RegistryObject<Item> MUSIC_DISC_IMMORTAL_SIN = ITEMS.register("music_disc_immortal_sin",
+            () -> new net.minecraft.world.item.RecordItem(10, com.xenowarriors.ModSounds.IMMORTAL_SIN,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 2093));
+
+    /** Music disc (Season 7): "The Blade Within". */
+    public static final RegistryObject<Item> MUSIC_DISC_THE_BLADE_WITHIN = ITEMS.register("music_disc_the_blade_within",
+            () -> new net.minecraft.world.item.RecordItem(11, com.xenowarriors.ModSounds.THE_BLADE_WITHIN,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 2480));
+
+    /** Music disc (Season 7): "Untitled Song". */
+    public static final RegistryObject<Item> MUSIC_DISC_UNTITLED_SONG = ITEMS.register("music_disc_untitled_song",
+            () -> new net.minecraft.world.item.RecordItem(12, com.xenowarriors.ModSounds.UNTITLED_SONG,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 2129));
+
+    /** Music disc (Season 7): "Updated Demon". */
+    public static final RegistryObject<Item> MUSIC_DISC_UPDATED_DEMON = ITEMS.register("music_disc_updated_demon",
+            () -> new net.minecraft.world.item.RecordItem(13, com.xenowarriors.ModSounds.UPDATED_DEMON,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 3009));
+
+    /** Music disc (Season 7): "Fighting Ultima". */
+    public static final RegistryObject<Item> MUSIC_DISC_FIGHTING_ULTIMA = ITEMS.register("music_disc_fighting_ultima",
+            () -> new net.minecraft.world.item.RecordItem(14, com.xenowarriors.ModSounds.FIGHTING_ULTIMA,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 2088));
+
+    /** Music disc (Season 7): "Jigg In Ya Boots". */
+    public static final RegistryObject<Item> MUSIC_DISC_JIGG_IN_YA_BOOTS = ITEMS.register("music_disc_jigg_in_ya_boots",
+            () -> new net.minecraft.world.item.RecordItem(15, com.xenowarriors.ModSounds.JIGG_IN_YA_BOOTS,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 2457));
+
+    /** Music disc (Season 7): "Tonight It's Goin Down". */
+    public static final RegistryObject<Item> MUSIC_DISC_TONIGHT_ITS_GOIN_DOWN = ITEMS.register("music_disc_tonight_its_goin_down",
+            () -> new net.minecraft.world.item.RecordItem(1, com.xenowarriors.ModSounds.TONIGHT_ITS_GOIN_DOWN,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE), 5048));
+
+    /** The Season 7 songs' discs (locked until /xeno season unlock 7: not in the tab, loot, shops, the phone or bots' playlists). */
+    public static final java.util.Set<String> SEASON_7_DISCS = java.util.Set.of("music_disc_athrea_beat", "music_disc_fox_king", "music_disc_angel_of_death_showcase", "music_disc_bounce", "music_disc_holy_matrimony_battle", "music_disc_rap_note", "music_disc_ranrea_ada", "music_disc_ranrea_eyecatcher_jingle", "music_disc_skybreak_pursuit", "music_disc_immortal_sin", "music_disc_the_blade_within", "music_disc_untitled_song", "music_disc_updated_demon", "music_disc_fighting_ultima", "music_disc_jigg_in_ya_boots", "music_disc_tonight_its_goin_down");
+
+    /** A Season 7 disc while Season 7 is still locked. */
+    public static boolean discLocked(Item i) {
+        var k = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(i);
+        return k != null && k.getNamespace().equals(XenoWarriors.MOD_ID) && SEASON_7_DISCS.contains(k.getPath()) && !com.xenowarriors.character.Seasons.unlockedForTab(7);
+    }
+
     // ---------------------------------------------------------------- the mod's own creative tab
     public static final RegistryObject<Item> CORRUPTED_VILLAGER_SPAWN_EGG = ITEMS.register("corrupted_villager_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(com.xenowarriors.corrupted.ModCorrupted.CORRUPTED_VILLAGER,
@@ -357,6 +446,24 @@ public final class ModItems {
             event.accept(MUSIC_DISC_CORRUPTED_PULSE);
             event.accept(MUSIC_DISC_MAXS_CHILL_DAY);
             event.accept(MUSIC_DISC_CROWN_FOR_HEROINE);
+            if (com.xenowarriors.character.Seasons.unlockedForTab(7)) {
+                event.accept(MUSIC_DISC_ATHREA_BEAT);
+                event.accept(MUSIC_DISC_FOX_KING);
+                event.accept(MUSIC_DISC_ANGEL_OF_DEATH_SHOWCASE);
+                event.accept(MUSIC_DISC_BOUNCE);
+                event.accept(MUSIC_DISC_HOLY_MATRIMONY_BATTLE);
+                event.accept(MUSIC_DISC_RAP_NOTE);
+                event.accept(MUSIC_DISC_RANREA_ADA);
+                event.accept(MUSIC_DISC_RANREA_EYECATCHER_JINGLE);
+                event.accept(MUSIC_DISC_SKYBREAK_PURSUIT);
+                event.accept(MUSIC_DISC_IMMORTAL_SIN);
+                event.accept(MUSIC_DISC_THE_BLADE_WITHIN);
+                event.accept(MUSIC_DISC_UNTITLED_SONG);
+                event.accept(MUSIC_DISC_UPDATED_DEMON);
+                event.accept(MUSIC_DISC_FIGHTING_ULTIMA);
+                event.accept(MUSIC_DISC_JIGG_IN_YA_BOOTS);
+                event.accept(MUSIC_DISC_TONIGHT_ITS_GOIN_DOWN);
+            }
         }
         if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             for (int color : KarmaHoodieItem.PRESETS) event.accept(KarmaHoodieItem.colored(KARMA_HOODIE.get(), color));

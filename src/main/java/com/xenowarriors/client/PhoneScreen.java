@@ -675,7 +675,8 @@ public class PhoneScreen extends Screen {
     static List<net.minecraft.world.item.RecordItem> songs() {
         List<net.minecraft.world.item.RecordItem> l = new ArrayList<>();
         for (var e : net.minecraftforge.registries.ForgeRegistries.ITEMS.getEntries())
-            if (e.getKey().location().getNamespace().equals(com.xenowarriors.XenoWarriors.MOD_ID) && e.getValue() instanceof net.minecraft.world.item.RecordItem r) l.add(r);
+            if (e.getKey().location().getNamespace().equals(com.xenowarriors.XenoWarriors.MOD_ID) && e.getValue() instanceof net.minecraft.world.item.RecordItem r
+                    && !com.xenowarriors.item.ModItems.discLocked(r)) l.add(r);
         l.sort(java.util.Comparator.comparing(r -> String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(r))));
         return l;
     }
@@ -715,7 +716,7 @@ public class PhoneScreen extends Screen {
 
     private void initMusic() {
         var list = songs();
-        speaker = speakerNear();
+        speaker = model() == 0 && speakerNear();             // (only a smartphone has Bluetooth - not the flip or brick phone)
         int x = left() + 8, bw = W - 16, y0 = top() + 44;
         int start = page * SONGS_PER_PAGE;
         for (int i = start; i < Math.min(list.size(), start + SONGS_PER_PAGE); i++) {

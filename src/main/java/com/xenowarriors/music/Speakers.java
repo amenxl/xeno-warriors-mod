@@ -90,13 +90,22 @@ public final class Speakers {
 
     /** From the phone's Music app: play (or stop: empty song) on the nearest speaker. */
     public static void fromPhone(ServerPlayer p, String song) {
+        if (!smartphone(p)) { p.displayClientMessage(Component.literal("Only a smartphone has Bluetooth").withStyle(ChatFormatting.RED), true); return; }
         BlockPos at = nearest(p.level(), p.blockPosition(), LINK_RANGE);
         if (at == null) { p.displayClientMessage(Component.literal("No Bluetooth speaker in range").withStyle(ChatFormatting.RED), true); return; }
         if (song.isEmpty()) { stop(p.level(), at); p.displayClientMessage(Component.literal("Speaker: stopped").withStyle(ChatFormatting.GRAY), true); return; }
         Item it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(net.minecraft.resources.ResourceLocation.tryParse(song));
         if (it == null || !songs().contains(it)) return;
         play(p.serverLevel(), at, it);
-        p.displayClientMessage(Component.literal("🔊 Linked to the speaker: ").withStyle(ChatFormatting.AQUA).append(new ItemStack(it).getHoverName()), true);
+        p.displayClientMessage(Component.literal("🔊 Linked to the speaker: ").withStyle(ChatFormatting.AQUA).append(it instanceof RecordItem r ? r.getDisplayName() : new ItemStack(it).getHoverName()), true);
+    }
+
+    /** The phone they're using is a smartphone (the flip and brick phones have no Bluetooth): in a hand, else the first in their bag. */
+    static boolean smartphone(ServerPlayer p) {
+        ItemStack s = p.getMainHandItem().getItem() instanceof com.xenowarriors.item.PhoneItem ? p.getMainHandItem()
+                : p.getOffhandItem().getItem() instanceof com.xenowarriors.item.PhoneItem ? p.getOffhandItem() : ItemStack.EMPTY;
+        if (s.isEmpty()) for (ItemStack q : p.getInventory().items) if (q.getItem() instanceof com.xenowarriors.item.PhoneItem) { s = q; break; }
+        return !s.isEmpty() && com.xenowarriors.item.PhoneItem.style(s) == 0;
     }
 
     @SubscribeEvent

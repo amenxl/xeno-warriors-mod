@@ -44,7 +44,7 @@ public class AddDiscLootModifier extends LootModifier {
     @Override
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
         if (context.getRandom().nextFloat() >= chance) return loot;
-        List<Item> discs = ModItems.ITEMS.getEntries().stream().map(RegistryObject::get).filter(i -> i instanceof RecordItem).toList();
+        List<Item> discs = ModItems.ITEMS.getEntries().stream().map(RegistryObject::get).filter(i -> i instanceof RecordItem && !ModItems.discLocked(i)).toList();
         if (!discs.isEmpty()) loot.add(new ItemStack(discs.get(context.getRandom().nextInt(discs.size()))));
         return loot;
     }

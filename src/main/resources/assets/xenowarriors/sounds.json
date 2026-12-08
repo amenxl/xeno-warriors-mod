@@ -140,5 +140,340 @@
         "stream": true
       }
     ]
+  },
+  "music_disc.athrea_beat": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/athrea_beat",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.athrea_beat": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_athrea_beat",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.fox_king": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/fox_king",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.fox_king": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_fox_king",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.angel_of_death_showcase": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/angel_of_death_showcase",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.angel_of_death_showcase": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_angel_of_death_showcase",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.bounce": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/bounce",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.bounce": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_bounce",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.holy_matrimony_battle": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/holy_matrimony_battle",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.holy_matrimony_battle": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_holy_matrimony_battle",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.rap_note": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/rap_note",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.rap_note": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_rap_note",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.ranrea_ada": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/ranrea_ada",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.ranrea_ada": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_ranrea_ada",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.ranrea_eyecatcher_jingle": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/ranrea_eyecatcher_jingle",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.ranrea_eyecatcher_jingle": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_ranrea_eyecatcher_jingle",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.skybreak_pursuit": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/skybreak_pursuit",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.skybreak_pursuit": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_skybreak_pursuit",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.immortal_sin": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/immortal_sin",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.immortal_sin": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_immortal_sin",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.the_blade_within": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/the_blade_within",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.the_blade_within": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_the_blade_within",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.untitled_song": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/untitled_song",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.untitled_song": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_untitled_song",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.updated_demon": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/updated_demon",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.updated_demon": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_updated_demon",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.fighting_ultima": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/fighting_ultima",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.fighting_ultima": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_fighting_ultima",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.jigg_in_ya_boots": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/jigg_in_ya_boots",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.tonight_its_goin_down": {
+    "sounds": [
+      {
+        "name": "xenowarriors:music/tonight_its_goin_down",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.head_bang": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_head_bang",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.hippidi_hop": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_hippidi_hop",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.light_it_up_boy": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_light_it_up_boy",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.non_stop": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_non_stop",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.party_robot": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_party_robot",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.siren_song": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_siren_song",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.too_hot": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_too_hot",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.what_what_wowow": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_what_what_wowow",
+        "stream": true
+      }
+    ]
+  },
+  "rhythm.lets_get_it_started": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "xenowarriors:rhythm_lets_get_it_started",
+        "stream": true
+      }
+    ]
   }
 }

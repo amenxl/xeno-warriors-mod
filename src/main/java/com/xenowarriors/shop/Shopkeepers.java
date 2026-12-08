@@ -117,7 +117,7 @@ public final class Shopkeepers {
             case 5 -> new ItemStack(com.xenowarriors.item.ModItems.KARMA_CRYSTAL.get(), 2);
             case 6 -> new ItemStack(Items.NAME_TAG, 2);
             case 7 -> { var discs = new ArrayList<Item>();
-                for (var en : com.xenowarriors.item.ModItems.ITEMS.getEntries()) if (en.get() instanceof net.minecraft.world.item.RecordItem) discs.add(en.get());
+                for (var en : com.xenowarriors.item.ModItems.ITEMS.getEntries()) if (en.get() instanceof net.minecraft.world.item.RecordItem && !com.xenowarriors.item.ModItems.discLocked(en.get())) discs.add(en.get());
                 yield discs.isEmpty() ? new ItemStack(Items.MUSIC_DISC_CAT) : new ItemStack(discs.get(r.nextInt(discs.size()))); }
             default -> new ItemStack(Items.EXPERIENCE_BOTTLE, 8);
         };

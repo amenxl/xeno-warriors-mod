@@ -42,6 +42,15 @@ public final class Rhythm {
 
     /** ... to a real song (Season 7 - its chart on its beat), or none (a made-up beat). */
     public static boolean startFight(ServerPlayer p, int level, long seed, String song, java.util.function.IntConsumer onNote, Consumer<Result> done) {
+        return fightGame(p, level, seed, song == null ? "fight" : "fight:" + song, onNote, done);
+    }
+
+    /** Practice at the Disco Dojo: a Style of Life song on its own, nothing hit (the notes go nowhere). */
+    public static boolean startPractice(ServerPlayer p, int level, long seed, String song, Consumer<Result> done) {
+        return fightGame(p, level, seed, "practice:" + song, k -> {}, done);
+    }
+
+    private static boolean fightGame(ServerPlayer p, int level, long seed, String mode, java.util.function.IntConsumer onNote, Consumer<Result> done) {
         if (busy(p)) return false;
         int id = nextId++;
         int lv = Math.max(1, Math.min(5, level));
@@ -49,7 +58,7 @@ public final class Rhythm {
         Session s = new Session(id, p.getUUID(), until, done);
         s.onNote = onNote;
         SESSIONS.put(p.getUUID(), s);
-        ModNetwork.sendToPlayer(new RhythmStartPacket(id, song == null ? "fight" : "fight:" + song, lv, "", "", seed), p);
+        ModNetwork.sendToPlayer(new RhythmStartPacket(id, mode, lv, "", "", seed), p);
         started++;
         return true;
     }

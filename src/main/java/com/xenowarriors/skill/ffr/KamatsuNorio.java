@@ -33,7 +33,20 @@ import java.util.*;
 public class KamatsuNorio implements Skill {
     public static final String ID = "kamatsu_norio";
     /** The songs it can be danced to once Season 7 is unlocked (sounds/rhythm_<id>.ogg, rhythm/<id>.json - tools/xw/rhythm/song_chart.py). */
-    public static final List<String> SONGS = List.of("jigg_in_ya_boots", "tonight_its_goin_down");
+    public static final String[][] SONG_NAMES = {
+            {"jigg_in_ya_boots", "Jigg In Ya Boots"}, {"tonight_its_goin_down", "Tonight It's Goin Down"}, {"athrea_beat", "Athrea Beat"},
+            {"fox_king", "Fox King"}, {"angel_of_death_showcase", "Angel of Death Showcase"}, {"bounce", "Bounce"},
+            {"holy_matrimony_battle", "Holy Matrimony Battle"}, {"rap_note", "Rap Note"}, {"ranrea_ada", "Ranrea Ada"},
+            {"ranrea_eyecatcher_jingle", "Ranrea Eye Catcher (Ada Jingle)"}, {"skybreak_pursuit", "Skybreak Pursuit"}, {"immortal_sin", "Immortal Sin"},
+            {"the_blade_within", "The Blade Within"}, {"untitled_song", "Untitled Song"}, {"updated_demon", "Updated Demon"},
+            {"fighting_ultima", "Fighting Ultima"},
+            // (only ever for Style of Life - no discs of these)
+            {"head_bang", "Head Bang"}, {"hippidi_hop", "Hippidi Hop"}, {"light_it_up_boy", "Light It Up Boy"}, {"non_stop", "Non Stop"},
+            {"party_robot", "Party Robot"}, {"siren_song", "Siren Song"}, {"too_hot", "Too Hot"}, {"what_what_wowow", "What What Wowow"},
+            {"lets_get_it_started", "Let's Get It Started"}};
+    public static final List<String> SONGS = Arrays.stream(SONG_NAMES).map(a -> a[0]).toList();
+
+    public static String songName(String id) { for (String[] a : SONG_NAMES) if (a[0].equals(id)) return a[1]; return id; }
     public static final double SURROUND = 4.5, HOLD = 4.0;
     public static final float NOTE_HIT = 1.6F, MISS_HURT = 1.5F, FINISHER = 16F;
 
