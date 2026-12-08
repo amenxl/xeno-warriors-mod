@@ -91,6 +91,11 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
             } finally { Rig.hideTorso = Rig.hideArms = Rig.hideLegs = false; }
             Rig.race(player, patch.getArmature(), pose, buffers, light, overlay, poses, rig.head);   // Namekian antennae, Saiyan tail...
             if (rig.head && !com.xenowarriors.client.render.CharacterArmorLayer.coveringHelmet(player)) Rig.formHair(player, rig.m.hair != null, patch.getArmature(), pose, buffers, light, overlay, poses);   // Super Saiyan hair
+            var mask = rig.head && rig.m.hair != null ? CharacterDetailLayer.formHairMask(player) : null;
+            if (mask != null && patch.getArmature() instanceof yesman.epicfight.model.armature.HumanoidArmature ha) {   // Mikiko / Rhalix: their own hair in the form's colour, as without Epic Fight
+                Rig.ownFormHair(player, ha, rig.m.head, mask, pose, buffers, light, overlay, poses);
+                ownFormHairDraws++;
+            }
         }
         if (mesh[1] != null && costume == null) {                                  // (in a costume: your own face)
             // the same face as without Epic Fight (and as the HUD portrait): the face, its battle damage, the talking mouth
@@ -128,6 +133,8 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
      * hoodie puffed up (the user's videos and picture). Off = the old way (tests compare).
      */
     public static boolean RIGID = true;
+    /** (tests) Mikiko's / Rhalix's form-coloured hair drawn on Epic Fight's head. */
+    public static int ownFormHairDraws;
     /** (tests) rig draws. */
     public static int rigDraws;
     /** (tests) long coats' skirts drawn as flaps. */
@@ -293,6 +300,15 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
             try { piece(h.head, fh.root(), null, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(com.xenowarriors.client.race.RaceLook.FORM_HAIR_TEX)), light, overlay, poses); }
             finally { tint[0] = was[0]; tint[1] = was[1]; tint[2] = was[2]; }
             com.xenowarriors.client.race.RaceLook.formHairDraws++;
+        }
+
+        /** Mikiko's / Rhalix's head drawn again with their hair-mask sheet in the form's colour: only the hair shows. */
+        static void ownFormHair(AbstractClientPlayer p, yesman.epicfight.model.armature.HumanoidArmature h, ModelPart head, net.minecraft.resources.ResourceLocation mask,
+                                PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light, int overlay, OpenMatrix4f[] poses) {
+            float[] was = tint.clone();
+            setTint(com.xenowarriors.client.compat.DmzForms.hairColor(p));
+            try { piece(h.head, head, null, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(mask)), light, overlay, poses); }
+            finally { tint[0] = was[0]; tint[1] = was[1]; tint[2] = was[2]; }
         }
 
         private static void setTint(int rgb) { tint[0] = ((rgb >> 16) & 255) / 255F; tint[1] = ((rgb >> 8) & 255) / 255F; tint[2] = (rgb & 255) / 255F; }

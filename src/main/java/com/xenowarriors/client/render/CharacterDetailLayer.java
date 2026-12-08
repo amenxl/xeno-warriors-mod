@@ -134,6 +134,21 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
     }
 
     /** Mikiko is in Fox King mode (whatever he's wearing). */
+    /**
+     * (Epic Fight's renderer) Mikiko's / Rhalix's form hair: the hair-mask sheet their hair is drawn again with in the
+     * form's colour (Super Saiyan gold...), or null - not one of them, not transformed, a fusion or a costume.
+     */
+    public static net.minecraft.resources.ResourceLocation formHairMask(AbstractClientPlayer player) {
+        CharacterType type = ClientCharacterData.get(player);
+        if (type != CharacterType.MIKIKO && type != CharacterType.RHALIX) return null;
+        if (com.xenowarriors.client.FusionLook.of(player) != null || com.xenowarriors.client.you.YouCostume.of(player) != null) return null;
+        if (com.xenowarriors.client.compat.DmzForms.hairColor(player) < 0 || CharacterArmorLayer.coveringHelmet(player)) return null;
+        boolean king = isFoxKing(player, type);
+        int outfit = king ? 0 : ClientCharacterData.outfit(player);
+        String atlas = king || (outfit > 0 && foxActive(player, type)) ? "mikiko_foxking" : type.getId();
+        return com.xenowarriors.XenoWarriors.id("textures/entity/character/" + atlas + "_details_hairmask.png");
+    }
+
     private static boolean foxActive(AbstractClientPlayer p, CharacterType type) {
         return type == CharacterType.MIKIKO && com.xenowarriors.client.mikiko.FoxKingClient.active(p);
     }
