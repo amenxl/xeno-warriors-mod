@@ -22,16 +22,16 @@ import net.minecraftforge.registries.ForgeRegistries;
  * Now (0.316): none at all in the Recarnet (the user: "don't spawn in any of the mobs from the Souls-like mod in the
  * Recarnet world") - natural, chunk-generation, spawner and structure spawns are all stopped there, and any already
  * saved in it are removed when they load. Only spawn eggs and commands still put one there.
+ * Now (0.319): the same everywhere but the Recarnet (the user: "the same for all dimensions") - the Overworld's 1 in 200
+ * and one within 64 blocks in the Nether, the End and other mods' dimensions too.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SluSpawns {
     /** The share of their natural spawns that still happen: the Overworld (was 1 in 8, then 1 in 25: the user - still a lot). */
     public static final float KEEP = 0.005F;
-    /** Other dimensions (the Nether, the End, other mods'): they had little else spawning there. */
-    public static final float KEEP_OTHER = 0.003F;
     /** In the Recarnet (few other mobs there, so they filled it). */
     public static final float KEEP_RECARNET = 0.002F;
-    /** No more than this many near each other (48 blocks); one in other dimensions and the Recarnet. */
+    /** No more than this many near each other (64 blocks), in every dimension. */
     public static final int NEAR = 1, RECARNET_NEAR = 1;
 
     /** In the dark (light 7 or less, or no sky above): this share of the above is kept. */
@@ -53,7 +53,7 @@ public final class SluSpawns {
     /** (Tests) the share kept in this dimension. */
     public static float keep(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim) {
         if (dim == com.xenowarriors.recarnet.Recarnet.LEVEL) return KEEP_RECARNET;
-        return dim == net.minecraft.world.level.Level.OVERWORLD ? KEEP : KEEP_OTHER;
+        return KEEP;                                                              // (every other dimension the same as the Overworld)
     }
 
     /** (Tests) Recarnet spawns of them stopped / saved ones removed. */
@@ -79,7 +79,7 @@ public final class SluSpawns {
         var dim = e.level().dimension();
         boolean dark = dark(event.getLevel(), e.blockPosition());
         if (e.getRandom().nextFloat() >= keep(dim) * (dark ? DARK : 1F)) { event.setSpawnCancelled(true); return; }
-        int near = dim == net.minecraft.world.level.Level.OVERWORLD && !dark ? NEAR : RECARNET_NEAR;
+        int near = NEAR;                                                          // (the same in every dimension)
         if (event.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, e.getBoundingBox().inflate(64), m -> slu(m.getType())).size() >= near)
             event.setSpawnCancelled(true);
     }
