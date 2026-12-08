@@ -1204,11 +1204,41 @@ public final class StoryRun {
         return m == null ? null : m.get(ch);
     }
 
+    /** Royal Capital places: where Max and Sam go about in their disguises on their first trip there (Rhalix's "Kyrie's Questions"). */
+    static final Set<String> CAPITAL_PLACES = Set.of("royal_capital", "capital_arcade", "royal_palace", "palace_balcony");
+
+    /**
+     * The outfit a story person wears in this storyline (its index; 0 = their usual look): Kyrie's Season 2 dress in Season 2,
+     * Lexy's Sky Rebellion outfit while the SR has her, Sintrie in her Government clothes, Technica in hers in the
+     * Government's own story, Max and Sam's Royal Capital disguises. (Flashbacks and single missions: pastLook.)
+     */
+    static int storyOutfit(Run r, String ch) {
+        String key = null, path = r.path == null ? "" : r.path, mid = r.mission == null ? "" : r.mission.id();
+        if (ch.equals("kyrie") && path.startsWith("s2")) key = "s2";
+        else if (ch.equals("lexy") && (path.equals("s2_royals") || path.equals("s2_spr"))) key = "s2";
+        else if (ch.equals("max") && path.equals("s2_sp")) key = "gov";
+        else if (ch.equals("technica") && path.equals("gov")) key = "gov";
+        else if ((ch.equals("max") || ch.equals("sam")) && mid.equals("r4") && CAPITAL_PLACES.contains(r.place)) key = "royal";
+        if (key == null) return 0;
+        int k = java.util.Arrays.asList(CharacterType.byId(ch).outfitKeys()).indexOf(key);
+        return Math.max(0, k);
+    }
+
+    /** (Tests) the outfit key a story person wears here. */
+    public static String storyOutfitForTest(String path, String mission, String place, String ch) {
+        StoryDefs.Path pa = StoryDefs.path(path);
+        StoryDefs.Mission m = pa == null ? null : pa.missions().stream().filter(x -> x.id().equals(mission)).findFirst().orElse(null);
+        Run r = new Run(UUID.randomUUID(), path, m, -1, false);
+        r.place = place;
+        return CharacterType.byId(ch).outfitKeys()[storyOutfit(r, ch)];
+    }
+
     /** Flashback missions where Ultima is still Aniri Tenjo: he wears his Aniri outfit. */
     static final Set<String> ANIRI_MISSIONS = Set.of("h2");
 
     /** In the flashbacks, people as they were then (Ultima as Aniri). */
     private static void pastLook(PartyBotEntity b, Run r, String token) {
+        if (!token.contains(":")) b.setOutfit(storyOutfit(r, bodyOf(token)));     // (as they look at this point in the story - not the outfit you picked for them)
         if ("school".equals(r.place) && (bodyOf(token).equals("mikiko") || bodyOf(token).equals("zane"))) {   // (at the Elementalist School: their school uniforms)
             int k = java.util.Arrays.asList(CharacterType.byId(bodyOf(token)).outfitKeys()).indexOf("school");
             if (k > 0) b.setOutfit(k);

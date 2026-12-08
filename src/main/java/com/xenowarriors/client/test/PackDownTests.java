@@ -2443,6 +2443,10 @@ final class PackDownTests {
                 com.xenowarriors.story.StoryCards.show(p, "rhalix");
                 com.xenowarriors.story.StoryCards.show(p, "rhalix");
                 PackTests.check("title cards: shown the first time only", com.xenowarriors.story.StoryCards.shown == c0[0] + 1, "" + (com.xenowarriors.story.StoryCards.shown - c0[0]));
+                String o1 = com.xenowarriors.story.StoryRun.storyOutfitForTest("s2_spr", "k1", "royal_palace", "kyrie"), o2 = com.xenowarriors.story.StoryRun.storyOutfitForTest("rhalix", "r1", "aurora_street", "kyrie"),
+                        o3 = com.xenowarriors.story.StoryRun.storyOutfitForTest("rhalix", "r4", "capital_arcade", "max"), o4 = com.xenowarriors.story.StoryRun.storyOutfitForTest("mikiko", "m1", "farm", "mikiko");
+                PackTests.check("story outfits: Kyrie in her Season 2 dress in Season 2 (not Season 1), Max's capital disguise, Mikiko as usual", "s2".equals(o1) && "".equals(o2) && "royal".equals(o3) && "".equals(o4),
+                        o1 + "|" + o2 + "|" + o3 + "|" + o4);
                 var was = com.xenowarriors.character.ModCapabilities.getType(p);
                 com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.KYLE);
                 boolean without = com.xenowarriors.item.IdCards.govCleared(p);
