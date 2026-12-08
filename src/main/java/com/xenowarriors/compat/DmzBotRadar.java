@@ -33,6 +33,7 @@ public final class DmzBotRadar {
 
     private static Boolean loaded;
     private static boolean broken;
+    private static Method removed;
     private static Method dataGet, activeBalls, pendingBalls, unregister;
     /** (Tests) balls found so far. */
     public static int found;
@@ -46,7 +47,12 @@ public final class DmzBotRadar {
             dataGet = d.getMethod("get", ServerLevel.class);
             activeBalls = d.getMethod("getActiveBalls", String.class);
             pendingBalls = d.getMethod("getPendingBalls", String.class);
-            unregister = Class.forName("com.dragonminez.server.events.DragonBallsHandler").getMethod("unregisterConsumedDragonBalls", ServerLevel.class, Collection.class, String.class);
+            Class<?> h = Class.forName("com.dragonminez.server.events.DragonBallsHandler");
+            try { unregister = h.getMethod("unregisterConsumedDragonBalls", ServerLevel.class, Collection.class, String.class); }
+            catch (NoSuchMethodException none) {                                       // (DragonMineZ 2.2: each ball taken out is told on its own)
+                unregister = null;
+                removed = h.getMethod("onDragonBallRemoved", ServerLevel.class, net.minecraft.world.level.block.Block.class, BlockPos.class);
+            }
             return true;
         } catch (Throwable t) {
             broken = true; dataGet = null;
@@ -92,7 +98,11 @@ public final class DmzBotRadar {
                         BlockPos pos = a.get(0);
                         level.getChunk(pos);                                          // (loads it if need be)
                         var block = ForgeRegistries.ITEMS.getKey(level.getBlockState(pos).getBlock().asItem());
-                        if (block != null && block.getPath().startsWith("dball")) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        var was = level.getBlockState(pos).getBlock();
+                        if (block != null && block.getPath().startsWith("dball")) {
+                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                            if (removed != null) try { removed.invoke(null, level, was, pos); } catch (Throwable t) { XenoWarriors.LOGGER.debug("Dragon Ball removed", t); }
+                        }
                         taken.add(pos);
                         got = true;
                     } else {
@@ -103,7 +113,7 @@ public final class DmzBotRadar {
                     found++;
                     if (!got) madeUp++;
                 }
-                if (!taken.isEmpty()) unregister.invoke(null, level, taken, set[0]);
+                if (!taken.isEmpty() && unregister != null) unregister.invoke(null, level, taken, set[0]);
             } catch (Throwable t) {
                 XenoWarriors.LOGGER.warn("A bot couldn't find the Dragon Balls", t);
             }
