@@ -31,7 +31,7 @@ public class BotScreen extends Screen {
         this.m = m;
         this.type = com.xenowarriors.character.PlayerCharacter.typeOfKey(m.character());
         this.mode = m.mode();
-        if (m.radar()) H = H0 + 22;
+        H = H0 + 22 * m.extraRows();
     }
 
     private int x0() { return (width - W) / 2; }
@@ -43,10 +43,10 @@ public class BotScreen extends Screen {
     protected void init() {
         if (opened == 0) send(PartyBots.ACT_HOLD, 1);                           // (it stands still while you talk to it)
         // compact on a short window (it was taller than the screen at the smallest GUI size: top and bottom cut off)
-        int full = H0 + (m.radar() ? 22 : 0);
+        int full = H0 + 22 * m.extraRows();
         boolean compact = full > height - 6;
         st = compact ? 19 : 22; bh = compact ? 17 : 20;
-        H = full - (compact ? 3 * (7 + (m.radar() ? 1 : 0)) + 3 : 0);
+        H = full - (compact ? 3 * (7 + m.extraRows()) + 3 : 0);
         int x = x0() + 96, y = y0() + (compact ? 28 : 30), bw = W - 104;
         if (showPets) {
             if (m.petNames().length == 0) addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("(no pets)"), b -> {}).bounds(x, y, bw, bh).build()).active = false;
@@ -83,6 +83,12 @@ public class BotScreen extends Screen {
         if (m.radar()) {                                                         // a Dragon Radar in its bag: send it off to find the Dragon Balls
             addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Find the Dragon Balls"), b -> { send(PartyBots.ACT_RADAR, 0); onClose(); })
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("They take their Dragon Radar and go looking (about 30 minutes - they leave the team till then)")))
+                    .bounds(x, oy, bw, bh).build());
+            oy += st;
+        }
+        if (m.pod()) {                                                           // a Saiyan Space Pod in its bag: off to another planet to train
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Train on another planet"), b -> { send(PartyBots.ACT_POD, 0); onClose(); })
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("They take their Saiyan Space Pod to another planet to train (20-40 minutes - they leave the team till then) and come back with lots of TP")))
                     .bounds(x, oy, bw, bh).build());
             oy += st;
         }

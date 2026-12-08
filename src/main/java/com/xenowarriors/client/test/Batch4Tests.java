@@ -1936,6 +1936,19 @@ public final class Batch4Tests {
             if (three != null) p.getInventory().add(new ItemStack(three));
             int balls = com.xenowarriors.bot.OffDuty.finishSearchForTest(p, CharacterType.MAX);
             log("dbspeed: Max back from the search with " + balls + " Dragon Balls (made full: " + com.xenowarriors.compat.DmzBotRadar.madeUp + ") -> " + (balls == 7 ? "PASS" : "FAIL"));
+            // a Saiyan Space Pod: off to another planet, back with lots of TP; off duty, one with a pod in its bag goes on its own
+            var pod = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("dragonminez", "saiyan_ship"));
+            PartyBotEntity kb = botAt(p, CharacterType.KAERU, 4, 3);
+            if (pod != null && pod != net.minecraft.world.item.Items.AIR) kb.inventory.setItem(1, new ItemStack(pod));
+            String go = com.xenowarriors.bot.OffDuty.sendToSpace(p, kb);
+            boolean away = com.xenowarriors.bot.OffDuty.act(p, CharacterType.KAERU) == com.xenowarriors.bot.OffDuty.Act.SPACE && !kb.isAlive();
+            float tp0 = com.xenowarriors.compat.DmzOffDuty.tp(p, CharacterType.KAERU);
+            com.xenowarriors.bot.OffDuty.simulate(p, CharacterType.KAERU, 3, p.level().getGameTime(), net.minecraft.util.RandomSource.create(5));
+            int back0 = com.xenowarriors.bot.OffDuty.spaceBack;
+            com.xenowarriors.bot.OffDuty.finishSpaceForTest(p, CharacterType.KAERU);
+            float tp1 = com.xenowarriors.compat.DmzOffDuty.tp(p, CharacterType.KAERU);
+            log("space pod: \"" + go + "\" away=" + away + ", TP " + tp0 + " -> " + tp1 + ", back " + (com.xenowarriors.bot.OffDuty.spaceBack - back0) + " -> "
+                    + (pod != null && away && com.xenowarriors.bot.OffDuty.spaceBack == back0 + 1 && (tp0 < 0 || tp1 >= tp0 + 3 * com.xenowarriors.bot.OffDuty.SPACE_TP_BACK) ? "PASS" : "FAIL"));
         }), 20);
     }
 

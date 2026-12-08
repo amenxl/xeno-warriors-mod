@@ -34,7 +34,7 @@ public final class SwitchQueue {
 
     /** Can switch to them although they're busy: a strong bond (or your own job for them) - never mid Dragon Ball hunt. */
     public static boolean mayOverride(ServerPlayer p, CharacterType t) {
-        if (OffDuty.act(p, t) == OffDuty.Act.DRAGON_BALLS) return false;
+        if (OffDuty.act(p, t) == OffDuty.Act.DRAGON_BALLS || OffDuty.act(p, t) == OffDuty.Act.SPACE) return false;   // (off on another planet: they can't just come back)
         return !OffDuty.task(p, t).isEmpty() || com.xenowarriors.party.Bonds.level(p, t.getId()) >= OffDuty.OVERRIDE_BOND;
     }
 
@@ -61,7 +61,7 @@ public final class SwitchQueue {
         }
         p.getPersistentData().putString(KEY, t.getId());
         long left = Math.max(0, OffDuty.rec(p, t).getLong("u") - p.server.overworld().getGameTime());
-        String why = OffDuty.act(p, t) == OffDuty.Act.DRAGON_BALLS ? " - nobody leaves a Dragon Ball hunt halfway" : "";
+        String why = OffDuty.act(p, t) == OffDuty.Act.DRAGON_BALLS ? " - nobody leaves a Dragon Ball hunt halfway" : OffDuty.act(p, t) == OffDuty.Act.SPACE ? " - they're on another planet till their pod comes back" : "";
         return name + " is busy (" + OffDuty.status(p, t) + why + "). Queued: you'll switch to them when they're done (~" + BotCalls.minutes(left) + " min), as long as you're not fighting.";
     }
 

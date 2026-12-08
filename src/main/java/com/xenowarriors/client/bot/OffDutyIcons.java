@@ -15,14 +15,14 @@ import net.minecraft.world.item.Items;
 public final class OffDutyIcons {
     private OffDutyIcons() {}
 
-    public static final int TRAINING = 1, RELAX_DOWNED = 2, RELAX_LONG = 3, RELAX = 4, PARTY = 5, DMZ = 6, MINING = 7, WOOD = 8, BUILDING = 9, DRAGON_BALLS = 10, HUNTING = 11;
+    public static final int TRAINING = 1, RELAX_DOWNED = 2, RELAX_LONG = 3, RELAX = 4, PARTY = 5, DMZ = 6, MINING = 7, WOOD = 8, BUILDING = 9, DRAGON_BALLS = 10, HUNTING = 11, SPACE = 12;
     public static final int SIZE = 20;
 
     /** The label's colour for an activity. */
     public static int color(int act) {
         return switch (act) {
             case TRAINING -> 0xFFFF9A5A; case RELAX_DOWNED, RELAX_LONG, RELAX -> 0xFF9FC8FF; case PARTY -> 0xFFFF7FD8;
-            case DMZ -> 0xFFFFE04A; case MINING -> 0xFFD8C090; case WOOD -> 0xFFB98A50; case BUILDING -> 0xFF8BE07A; case HUNTING -> 0xFFD07A4A; default -> 0xFFAAAAAA;
+            case DMZ -> 0xFFFFE04A; case MINING -> 0xFFD8C090; case WOOD -> 0xFFB98A50; case BUILDING -> 0xFF8BE07A; case HUNTING -> 0xFFD07A4A; case SPACE -> 0xFFB0A0FF; default -> 0xFFAAAAAA;
         };
     }
 
@@ -43,6 +43,7 @@ public final class OffDutyIcons {
             case BUILDING -> cyc < 14 ? "thinking" : cyc < 28 ? "whistle" : cyc < 37 ? "focused" : "blink";
             case DRAGON_BALLS -> cyc < 16 ? "thinking" : cyc < 20 ? "glance_l" : cyc < 24 ? "glance_r" : cyc < 34 ? "focused" : "sparkle";
             case HUNTING -> cyc < 18 ? "focused" : cyc < 22 ? "blink" : cyc < 32 ? "glance_l" : "smug";
+            case SPACE -> weights ? "strained" : (cyc < 12 ? "fierce" : cyc < 18 ? "shout" : cyc < 32 ? "strained" : "determined");
             default -> null;
         };
     }
@@ -65,6 +66,7 @@ public final class OffDutyIcons {
             case BUILDING -> bricks(g, x, y, t);
             case HUNTING -> { swing(g, new ItemStack(Items.BOW), x, y, t, 1F); chips(g, x, y, t, 0xFFB04A3A); }
             case DRAGON_BALLS -> radar(g, x, y, t);
+            case SPACE -> pod(g, x, y, t);
             default -> {}
         }
         g.disableScissor();
@@ -108,6 +110,22 @@ public final class OffDutyIcons {
      * A Dragon Radar: green screen with its grid, a sweep going round, and an orange ball blipping where the sweep
      * passes - now and then it changes spot (they're moving on to the next one).
      */
+    /** A Saiyan Space Pod flying past stars, a planet below. */
+    private static void pod(GuiGraphics g, int x, int y, float t) {
+        g.fill(x + 1, y + 1, x + 19, y + 19, 0xFF0A0A1E);
+        for (int i = 0; i < 9; i++) {                                           // the stars streaming past
+            int sx = x + 2 + Math.floorMod((int) (i * 7 - t * 14 * (1 + i % 3)), 16), sy = y + 2 + (i * 5) % 15;
+            g.fill(sx, sy, sx + 1, sy + 1, i % 3 == 0 ? 0xFFFFFFFF : 0xFF8A8AC0);
+        }
+        g.fill(x + 12, y + 14, x + 19, y + 19, 0xFF3A9A4A); g.fill(x + 14, y + 13, x + 19, y + 14, 0xFF3A9A4A);   // (a planet: Namek's green)
+        int bob = Math.round(Mth.sin(t * 4F));
+        int px = x + 6, py = y + 6 + bob;
+        g.fill(px, py + 1, px + 7, py + 6, 0xFFE8E8EE);                          // the pod
+        g.fill(px + 1, py, px + 6, py + 7, 0xFFE8E8EE);
+        g.fill(px + 2, py + 2, px + 5, py + 4, 0xFFD0303A);                      // its red window
+        g.fill(px - 2 - (int) (t * 8) % 2, py + 3, px, py + 4, 0xFFFFA040);      // the thruster
+    }
+
     private static void radar(GuiGraphics g, int x, int y, float t) {
         int cx = x + 10, cy = y + 10;
         g.fill(x + 2, y + 2, x + 18, y + 18, 0xFF0E3A1A);

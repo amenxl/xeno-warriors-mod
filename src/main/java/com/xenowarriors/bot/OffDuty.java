@@ -59,7 +59,9 @@ public final class OffDuty {
     public enum Act {
         NONE(""), TRAINING("Training"), RELAX_DOWNED("Relaxing - downed a lot lately"), RELAX_LONG("Relaxing - been with you a long time"),
         RELAX("Relaxing"), PARTY("Out at a party"), DMZ("On a DMZ mission"), MINING("Mining"), WOOD("Chopping wood"), BUILDING("Building"),
-        DRAGON_BALLS("Searching for the Dragon Balls"), HUNTING("Hunting for food");
+        DRAGON_BALLS("Searching for the Dragon Balls"), HUNTING("Hunting for food"),
+        /** Off in their Saiyan Space Pod, training on another planet (always the last: the saved records hold the number). */
+        SPACE("Training on another planet");
         public final String label;
         Act(String label) { this.label = label; }
         public boolean relaxing() { return this == RELAX || this == RELAX_DOWNED || this == RELAX_LONG; }
@@ -140,6 +142,7 @@ public final class OffDuty {
         Act a = act(p, t);
         if (a == Act.NONE) return "";
         String s = a.label;
+        if (a == Act.SPACE && !rec(p, t).getString("planet").isEmpty()) s = "Training on " + rec(p, t).getString("planet");
         if (a == Act.PARTY) { List<CharacterType> g = group(p, t); if (!g.isEmpty()) s += " with " + names(g); }
         if ((a == Act.MINING || a == Act.WOOD) && rec(p, t).getBoolean("full")) s += " - bag's full";
         if (!task(p, t).isEmpty()) s += " (your orders)";
@@ -192,6 +195,7 @@ public final class OffDuty {
             if (a != want) { a = want; c.putInt("a", a.ordinal()); }
         } else if (a != Act.NONE && now >= c.getLong("u")) {                        // (done: a few minutes to themselves)
             if (a == Act.DRAGON_BALLS) radarDone(p, t, c);
+            if (a == Act.SPACE) spaceDone(p, t, c);
             leaveGroup(p, t);
             a = Act.NONE;
             c.putInt("a", 0);
@@ -249,8 +253,8 @@ public final class OffDuty {
             List<Act> pool = new ArrayList<>();
             int[] w;
             String radar = radar(p, t);
-            Act[] opts = {Act.TRAINING, Act.MINING, Act.WOOD, Act.BUILDING, Act.PARTY, Act.DMZ, Act.DRAGON_BALLS, Act.HUNTING};
-            w = new int[]{25, full ? 0 : 15, full ? 0 : 15, 12, 10, dmz(p, t) ? 15 : 0, 0, full ? 0 : 14};   // (the Dragon Balls: only when you send them - right-click a bot with a Dragon Radar)
+            Act[] opts = {Act.TRAINING, Act.MINING, Act.WOOD, Act.BUILDING, Act.PARTY, Act.DMZ, Act.DRAGON_BALLS, Act.HUNTING, Act.SPACE};
+            w = new int[]{25, full ? 0 : 15, full ? 0 : 15, 12, 10, dmz(p, t) ? 15 : 0, 0, full ? 0 : 14, hasPod(p, t) ? 14 : 0};   // (the Dragon Balls: only when you send them - right-click a bot with a Dragon Radar; another planet: with a Saiyan Space Pod in its bag)
             if (tireless) { w[7] = 0; w[4] = 4; }                                  // no need to eat; not one for parties
             if (t == CharacterType.ULTIMA) w[0] = 110;                             // a weapon that trains (weights, mostly) almost all the time
             int sum = 0; for (int x : w) sum += x;
@@ -259,6 +263,7 @@ public final class OffDuty {
             a = opts[i];
             if (a == Act.PARTY && !startParty(p, t, now, len, r)) a = Act.TRAINING;
             if (a == Act.DRAGON_BALLS) { len = searchMinutes(r, PartyBots.statLevel(p, t, Stat.SPEED)); c.putString("radar", radar); }
+            if (a == Act.SPACE) { len = spaceMinutes(r); c.putString("planet", PLANETS[r.nextInt(PLANETS.length)]); c.putInt("spaceMin", 0); }
         }
         c.putInt("a", a.ordinal());
         if (a != Act.PARTY) c.putLong("u", now + len * MINUTE);
@@ -312,6 +317,11 @@ public final class OffDuty {
                     p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " (off duty) completed a Dragon Ball mission: " + done + " - +" + (int) MISSION_XP + " XP each stat").withStyle(ChatFormatting.GOLD));
                 } }
             case PARTY -> charXp(p, t, Stat.SPEED, 5F, c);
+            case SPACE -> {                                                          // another planet's gravity: hard training (the big TP comes when they're back)
+                charXp(p, t, Stat.ATTACK, 7F, c); charXp(p, t, Stat.DEFENSE, 6F, c); charXp(p, t, Stat.SPEED, 4F, c);
+                if (DmzOffDuty.addTp(p, t, SPACE_TP_MINUTE)) gain(c, "dmz_tp", SPACE_TP_MINUTE);
+                c.putInt("spaceMin", c.getInt("spaceMin") + 1);
+            }
             case BUILDING -> { Building.addXp(p, key(p, t), 4F); gain(c, "building_xp", 4); }
             case MINING -> {
                 if (bagFull(p, t)) { c.putBoolean("full", true); return; }      // (never past a full bag: no digging at all)
@@ -553,6 +563,82 @@ public final class OffDuty {
                 : " is back from searching for the Dragon Balls - empty-handed (no room in their bag).")).withStyle(n > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
     }
 
+    // ---------------------------------------------------------------- another planet (DragonMineZ's Saiyan Space Pod)
+
+    /** Where a pod takes them (DragonMineZ's planets). */
+    static final String[] PLANETS = {"Namek", "the Sacred Kai Planet", "Planet Cereal", "Beerus's Planet", "the Otherworld"};
+    /** TP each minute out there, and on coming back for each minute they were away (the big part). */
+    public static final float SPACE_TP_MINUTE = 6F, SPACE_TP_BACK = 30F;
+    /** Stat XP each, on coming back. */
+    public static final float SPACE_XP_BACK = 30F;
+
+    static int spaceMinutes(RandomSource r) { return 20 + r.nextInt(21); }
+
+    /** A Saiyan Space Pod (DragonMineZ's)? */
+    public static boolean isPod(ItemStack s) {
+        if (s == null || s.isEmpty()) return false;
+        var id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem());
+        return id != null && id.getNamespace().equals("dragonminez") && id.getPath().equals("saiyan_ship");
+    }
+
+    /** This off-duty character has a Saiyan Space Pod in its bag. */
+    static boolean hasPod(ServerPlayer p, CharacterType t) {
+        if (!safeToWrite(p, t)) return false;
+        BotInventory inv = bag(p, t);
+        for (int i = 0; i < BotInventory.SIZE; i++) if (isPod(inv.getItem(i))) return true;
+        return false;
+    }
+
+    /** A bot on your team carrying one. */
+    public static boolean hasPod(PartyBotEntity b) {
+        for (int i = 0; i < b.inventory.getContainerSize(); i++) if (isPod(b.inventory.getItem(i))) return true;
+        return isPod(b.getMainHandItem()) || isPod(b.getOffhandItem());
+    }
+
+    /** Back from the planet: a lot of TP (for every minute away) and a chunk of XP. */
+    static void spaceDone(ServerPlayer p, CharacterType t, CompoundTag c) {
+        String planet = c.getString("planet");
+        int mins = Math.max(1, c.getInt("spaceMin"));
+        c.remove("planet"); c.remove("spaceMin");
+        float tp = SPACE_TP_BACK * mins;
+        boolean got = DmzOffDuty.addTp(p, t, tp);
+        if (got) gain(c, "dmz_tp", tp);
+        for (Stat st : Stat.values()) charXp(p, t, st, SPACE_XP_BACK, c);
+        spaceBack++;
+        p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + "'s Space Pod is back from " + (planet.isEmpty() ? "another planet" : planet) + "! "
+                + (got ? "+" + Math.round(tp) + " TP" : "(no DragonMineZ character to take the TP)") + " and +" + (int) SPACE_XP_BACK + " XP each stat.").withStyle(ChatFormatting.GOLD));
+    }
+
+    /** (Tests) pods back. */
+    public static int spaceBack;
+
+    /** (Tests) brings this character back from its planet now. */
+    public static void finishSpaceForTest(ServerPlayer p, CharacterType t) { spaceDone(p, t, rec(p, t)); }
+
+    /** A bot on your team with a Saiyan Space Pod blasts off to another planet to train (it leaves the team until it's back). */
+    public static String sendToSpace(ServerPlayer p, PartyBotEntity b) {
+        String name = b.character().getDisplayName().getString();
+        if (!hasPod(b)) return name + " has no Saiyan Space Pod.";
+        if (b.journey() || b.downed() || b.getTarget() != null) return name + " can't go right now.";
+        CharacterType t = b.character();
+        if (b.level() instanceof net.minecraft.server.level.ServerLevel l) {
+            l.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, b.getX(), b.getY() + 0.5, b.getZ(), 30, 0.5, 0.3, 0.5, 0.08);
+            l.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, b.getX(), b.getY() + 0.2, b.getZ(), 20, 0.4, 0.1, 0.4, 0.04);
+            l.playSound(null, b.blockPosition(), net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH, net.minecraft.sounds.SoundSource.NEUTRAL, 1F, 0.6F);
+        }
+        PartyBots.checkIn(b, p);
+        b.discard();
+        CompoundTag c = rec(p, t);
+        int len = spaceMinutes(p.getRandom());
+        String planet = PLANETS[p.getRandom().nextInt(PLANETS.length)];
+        c.putInt("a", Act.SPACE.ordinal());
+        c.putLong("u", p.level().getGameTime() + len * MINUTE);
+        c.putString("planet", planet);
+        c.putInt("spaceMin", 0);
+        c.remove("t");
+        return name + " climbs into the Saiyan Space Pod and blasts off to " + planet + " to train (about " + len + " minutes) - lots of TP when they're back.";
+    }
+
     /** (Tests) ends this character's Dragon Ball search now; returns the Dragon Balls in its bag after. */
     public static int finishSearchForTest(ServerPlayer p, CharacterType t) {
         radarDone(p, t, rec(p, t));
@@ -596,6 +682,10 @@ public final class OffDuty {
         if (a == Act.NONE || !task(p, t).isEmpty()) return true;
         int bond = Bonds.level(p, t.getId());
         String what = status(p, t);
+        if (a == Act.SPACE) {                                                       // (on another planet: they can't just come back)
+            p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " is away: " + what + " - they'll be back when their pod returns.").withStyle(ChatFormatting.RED));
+            return false;
+        }
         if (bond >= OVERRIDE_BOND) {
             p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " stops " + verb(a) + " to join you (bond " + bond + ").").withStyle(ChatFormatting.LIGHT_PURPLE));
             return true;
@@ -609,7 +699,8 @@ public final class OffDuty {
     private static String verb(Act a) {
         return switch (a) {
             case TRAINING -> "training"; case PARTY -> "partying"; case DMZ -> "their DMZ mission"; case MINING -> "mining";
-            case WOOD -> "chopping wood"; case BUILDING -> "building"; case DRAGON_BALLS -> "searching for the Dragon Balls"; case HUNTING -> "hunting for food"; default -> "relaxing";
+            case WOOD -> "chopping wood"; case BUILDING -> "building"; case DRAGON_BALLS -> "searching for the Dragon Balls"; case HUNTING -> "hunting for food";
+            case SPACE -> "training on another planet"; default -> "relaxing";
         };
     }
 

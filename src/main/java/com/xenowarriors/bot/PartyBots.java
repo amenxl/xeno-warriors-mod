@@ -1281,7 +1281,7 @@ public final class PartyBots {
         for (LivingEntity pet : petsFor(p, b.character())) { names.add(pet.getDisplayName().getString()); ids.add(pet.getId()); }
         b.holdFor(p);                                                           // (it stands still while you talk to it)
         ModNetwork.sendToPlayer(new com.xenowarriors.network.OpenBotMenuPacket(b.getId(), b.charKey(), b.mode(), b.botLevel(), b.canFly(),
-                names.toArray(new String[0]), ids.stream().mapToInt(Integer::intValue).toArray(), hasRadar(b)), p);
+                names.toArray(new String[0]), ids.stream().mapToInt(Integer::intValue).toArray(), hasRadar(b), OffDuty.hasPod(b)), p);
     }
 
     /** The owner's pets that belong to this character (Mikiko's foxes, Rhalix's winged companions). */
@@ -1306,7 +1306,9 @@ public final class PartyBots {
             /** ask it for its character's armor and outfits (you.CharacterGear) */
             ACT_GEAR = 14,
             /** ask it for its weapon (bond 100; not Rhalix or Mikiko - BondWeapons) */
-            ACT_WEAPON = 15;
+            ACT_WEAPON = 15,
+            /** off to another planet in its Saiyan Space Pod (OffDuty.sendToSpace) */
+            ACT_POD = 16;
 
     /** Carries a Dragon Radar (DragonMineZ): its menu can send it off to find the Dragon Balls. */
     public static boolean hasRadar(PartyBotEntity b) {
@@ -1364,7 +1366,8 @@ public final class PartyBots {
                 p.displayClientMessage(Component.literal("Spar with ").append(b.label()).append("! (nobody dies)").withStyle(ChatFormatting.GOLD), true);
             }
             case ACT_OUTFIT -> setOutfit(p, b, arg);
-            case ACT_RADAR -> p.displayClientMessage(Component.literal(OffDuty.sendSearching(p, b)).withStyle(ChatFormatting.GOLD), false);   // (you tell them to: they never ask any more)
+            case ACT_RADAR -> p.displayClientMessage(Component.literal(OffDuty.sendSearching(p, b)).withStyle(ChatFormatting.GOLD), false);
+            case ACT_POD -> p.displayClientMessage(Component.literal(OffDuty.sendToSpace(p, b)).withStyle(ChatFormatting.GOLD), false);   // (you tell them to: they never ask any more)
             case ACT_MODE -> {
                 b.setMode(arg);
                 p.displayClientMessage(Component.literal("").append(b.label()).append(": " + PartyBotEntity.MODES[b.mode()] + " mode").withStyle(ChatFormatting.AQUA), true);
