@@ -60,15 +60,15 @@ public class StoryScreen extends Screen {
             for (Tag t : st.getList("paths", Tag.TAG_COMPOUND))
                 if (((CompoundTag) t).getString("id").equals(cur)) season = Math.max(1, ((CompoundTag) t).getInt("season"));
         }
-        if (!st.getBoolean("s2") || (season == 3 && !hasSeason(3))) season = 1;
+        if (!st.getBoolean("s2") || (season >= 3 && !hasSeason(season))) season = 1;
         if (sel == null || path(sel) == null) sel = !cur.isEmpty() && path(cur) != null ? cur : paths().isEmpty() ? null : paths().get(0).getString("id");
         if (st.getBoolean("s2") && st.getBoolean("active")) {                       // the season tabs
-            int tabs = hasSeason(3) ? 3 : 2;
+            int tabs = tabCount();
             for (int sn = 1; sn <= tabs; sn++) {
                 final int k = sn;
-                int tx = Math.max(width / 2 - 64 - (tabs - 2) * 40, 12 + font.width(title()) + 10);   // (never over the title on a narrow window)
+                int tx = tabX(), step = tabStep();                                  // (never over the title on a narrow window)
                 addRenderableWidget(Button.builder(Component.literal((season == k ? "▶ " : "") + tabName(k)), b -> { season = k; sel = null; init(); })
-                        .bounds(tx + (k - 1) * 66, 5, 62, 18).build());
+                        .bounds(tx + (k - 1) * step, 5, step - 4, 18).build());
             }
         }
         int bx = width - 132, by = height - 30;
@@ -110,9 +110,18 @@ public class StoryScreen extends Screen {
 
     private static final int CARD_W = 160, LIST_X = 12, LIST_Y = 34;
     private static final String TITLE = "STORY MODE - SEASON ";
-    /** Tab 3 is Sky Patrol Recarnet, a season of its own. */
-    static String tabName(int k) { return k == 3 ? "SP Recarnet" : "Season " + k; }
-    private String title() { return season == 3 ? "STORY MODE - SKY PATROL RECARNET" : TITLE + season; }
+    /** Tab 3 is Sky Patrol Recarnet, tab 4 Freedom Fighters Recarnet - each a season of its own. */
+    static String tabName(int k) { return k == 3 ? "SP Recarnet" : k == 4 ? "FF Recarnet" : "Season " + k; }
+    private String title() {
+        if (season == 4) return width < 560 ? "STORY MODE - FF RECARNET" : "STORY MODE - FREEDOM FIGHTERS RECARNET";   // (short on a narrow window: room for the tabs)
+        return season == 3 ? "STORY MODE - SKY PATROL RECARNET" : TITLE + season;
+    }
+    /** Where the season tabs start: centred-ish, never over the title. */
+    private int tabX() { return Math.max(width / 2 - 64 - (tabCount() - 2) * 40, 12 + font.width(title()) + 10); }
+    /** Each tab's room (66 normally; narrower on a narrow window so they all fit). */
+    private int tabStep() { return Math.max(46, Math.min(66, (width - 6 - tabX()) / tabCount())); }
+    /** How many season tabs there are (Season 1, 2, then the spin-offs that are in). */
+    private static int tabCount() { return hasSeason(4) ? 4 : hasSeason(3) ? 3 : 2; }
     private static boolean hasSeason(int k) {
         for (Tag t : StoryClient.state.getList("paths", Tag.TAG_COMPOUND)) if (((CompoundTag) t).getInt("season") == k) return true;
         return false;
@@ -124,13 +133,13 @@ public class StoryScreen extends Screen {
     private static String face(String path) {
         return switch (path) { case "rhalix" -> "rhalix"; case "mikiko" -> "mikiko"; case "sr" -> "senju"; case "gov" -> "kyle"; case "finale" -> "ultima";
             case "past" -> "yuri"; case "s2_xeno" -> "mikiko"; case "s2_sp" -> "max"; case "s2_fall" -> "ultima"; case "s2_royals" -> "kyrie";
-            case "s2_blade" -> "kaeru"; case "s2_demons" -> "zack"; case "s2_finale" -> "rhalix"; case "s2_spr" -> "sam"; default -> "mikiko"; };
+            case "s2_blade" -> "kaeru"; case "s2_demons" -> "zack"; case "s2_finale" -> "rhalix"; case "s2_spr" -> "sam"; case "s2_ffr" -> "mikiko"; default -> "mikiko"; };
     }
 
     private static int pathColor(String path) {
         return switch (path) { case "rhalix" -> 0xA02CD2; case "mikiko" -> 0xE8801A; case "sr" -> 0xC03030; case "gov" -> 0x6A3AC8; case "finale" -> 0x1FE07A;
             case "past" -> 0x40B060; case "s2_xeno" -> 0xE8801A; case "s2_sp" -> 0x5AA0E0; case "s2_fall" -> 0x30C070; case "s2_royals" -> 0xD040A0;
-            case "s2_blade" -> 0xF0A040; case "s2_demons" -> 0x8040C0; case "s2_finale" -> 0xA02CD2; case "s2_spr" -> 0x4FA8F0; default -> 0xE8B030; };
+            case "s2_blade" -> 0xF0A040; case "s2_demons" -> 0x8040C0; case "s2_finale" -> 0xA02CD2; case "s2_spr" -> 0x4FA8F0; case "s2_ffr" -> 0xE04A2A; default -> 0xE8B030; };
     }
 
     /** The storyline's banner (textures/gui/story/<path>.png: the user's art of Rhalix / Mikiko, the characters' portraits and their groups' logos). */
@@ -294,7 +303,7 @@ public class StoryScreen extends Screen {
         String kl = "Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(st.getLong("karma"));
         int klw = font.width(kl) + 12;
         boolean modeBtns = st.getInt("diffMax") > 0 && st.getBoolean("active") && !st.contains("obj");
-        int tabsEnd = st.getBoolean("s2") && st.getBoolean("active") ? Math.max(width / 2 - 64 - (hasSeason(3) ? 40 : 0), 12 + font.width(title()) + 10) + (hasSeason(3) ? 194 : 128) : 12 + font.width(title());
+        int tabsEnd = st.getBoolean("s2") && st.getBoolean("active") ? tabX() + tabCount() * tabStep() - 4 : 12 + font.width(title());
         int kx, ky;
         if (!modeBtns && width - 12 - klw > tabsEnd + 6) { kx = width - 12 - klw; ky = 6; }
         else { kx = LIST_X; ky = height - 24; }

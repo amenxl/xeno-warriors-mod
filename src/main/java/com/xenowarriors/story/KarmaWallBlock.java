@@ -21,10 +21,10 @@ import java.util.List;
 public class KarmaWallBlock extends Block {
     /** Which storyline's colour (an index into PATHS / COLORS). */
     public static final IntegerProperty TINT = IntegerProperty.create("tint", 0, 15);
-    public static final List<String> PATHS = List.of("mikiko", "rhalix", "sr", "gov", "finale", "past", "s2_xeno", "s2_sp", "s2_fall", "s2_royals", "s2_blade", "s2_demons", "s2_finale");
+    public static final List<String> PATHS = List.of("mikiko", "rhalix", "sr", "gov", "finale", "past", "s2_xeno", "s2_sp", "s2_fall", "s2_royals", "s2_blade", "s2_demons", "s2_finale", "s2_spr", "s2_ffr");
     /** The storylines' colours (as on the Story menu's cards); the last one for anything else (Karma gold). */
     public static final int[] COLORS = {0xE8801A, 0xA02CD2, 0xC03030, 0x6A3AC8, 0x1FE07A, 0x40B060, 0xE8801A, 0x5AA0E0, 0x30C070, 0xD040A0, 0xF0A040, 0x8040C0, 0xA02CD2,
-            0xE8B030, 0xE8B030, 0xE8B030};
+            0x4FA8F0, 0xE04A2A, 0xE8B030};
 
     public KarmaWallBlock(Properties p) {
         super(p);

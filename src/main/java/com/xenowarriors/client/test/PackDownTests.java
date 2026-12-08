@@ -418,7 +418,8 @@ final class PackDownTests {
         int[] r0 = {0};
         l.add(new Step(null, () -> {
             StringBuilder miss = new StringBuilder();
-            for (String k : new String[]{"news_girl", "ongaku", "student1", "student2", "tatsu", "peri", "natturo", "cindy", "arling", "maddie_guard", "recruiter", "char_rhalix", "char_fox_girl"}) {
+            for (String k : new String[]{"news_girl", "ongaku", "student1", "student2", "tatsu", "peri", "natturo", "cindy", "arling", "maddie_guard", "recruiter", "char_rhalix", "char_fox_girl",
+                    "komatsu", "gale", "jacob", "char_zack", "char_kaitlyn", "char_chase", "char_aioni"}) {
                 if (com.xenowarriors.client.npc.NpcRenderer.model(k) == null) miss.append(k).append(":model ");
                 for (String t : new String[]{"textures/entity/npc/" + k + ".png", "textures/entity/npc/" + k + "_details.png", "textures/entity/npc/" + k + "_face.png"})
                     if (mc.getResourceManager().getResource(com.xenowarriors.XenoWarriors.id(t)).isEmpty()) miss.append(t).append(' ');
@@ -646,6 +647,15 @@ final class PackDownTests {
                         vf.contains("ultima") && vr.contains("kill") && vr.contains("ava") && !vr.contains("kyrie") && !vr.contains("rhalix")
                                 && com.xenowarriors.story.StoryRun.villainReasonForTest("finale", 1, "ultima") != null && com.xenowarriors.story.StoryRun.villainReasonForTest("finale", 2, "ultima") == null
                                 && com.xenowarriors.story.StoryRun.villainReasonForTest("finale", 1, "kyle") == null, vf + " " + vr);
+                var ff = com.xenowarriors.story.StoryDefs.path("s2_ffr");
+                var vff = com.xenowarriors.story.StoryRun.villainsForTest("s2_ffr");
+                var past = com.xenowarriors.story.StoryDefs.path("past");
+                PackTests.check("story: Freedom Fighters Recarnet (10 missions, its own tab) - Zack, Kate and Chase its villains, not Ultima (on their side); Zack's own mission is his; Zack's episode in Before It All",
+                        ff != null && ff.missions().size() == 10 && vff.contains("zack") && vff.contains("kaitlyn") && vff.contains("chase") && !vff.contains("ultima") && !vff.contains("mikiko")
+                                && com.xenowarriors.story.StoryRun.villainReasonForMissionTest("s2_ffr", "f9", 1, "zack") == null && com.xenowarriors.story.StoryRun.villainReasonForMissionTest("s2_ffr", "f3", 1, "zack") != null
+                                && past != null && past.indexOf("h8") == past.missions().size() - 1
+                                && java.util.Arrays.asList(com.xenowarriors.story.Story.S2_GROUPS[com.xenowarriors.story.Story.S2_GROUPS.length - 1]).contains("s2_ffr"),
+                        (ff == null ? "no s2_ffr" : ff.missions().size() + " " + vff));
                 PackTests.check("story: a cutscene you're not in - Rhalix's Day One: Rhalix is in it, Kyle and your own character aren't; a scene with your lines has everyone",
                         com.xenowarriors.story.StoryRun.inSceneForTest("rhalix", "r1", 0, "rhalix") && !com.xenowarriors.story.StoryRun.inSceneForTest("rhalix", "r1", 0, "kyle")
                                 && !com.xenowarriors.story.StoryRun.inSceneForTest("rhalix", "r1", 0, "you") && com.xenowarriors.story.StoryRun.inSceneForTest("rhalix", "r2", 9, "kyle"), "");

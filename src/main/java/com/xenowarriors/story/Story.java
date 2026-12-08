@@ -209,7 +209,7 @@ public final class Story {
     }
 
     /** Season 2's storylines, a group at a time (either order inside a group), then its finale. */
-    public static final String[][] S2_GROUPS = {{"s2_xeno", "s2_sp"}, {"s2_fall", "s2_royals"}, {"s2_blade", "s2_demons"}, {"s2_finale"}, {"s2_spr"}};   // (Sky Patrol Recarnet: after the finale)
+    public static final String[][] S2_GROUPS = {{"s2_xeno", "s2_sp"}, {"s2_fall", "s2_royals"}, {"s2_blade", "s2_demons"}, {"s2_finale"}, {"s2_spr", "s2_ffr"}};   // (Sky Patrol Recarnet and Freedom Fighters Recarnet: after the finale, either order)
 
     /** A Season 2 storyline (or the Season 1 flashbacks, which come from the Season 2 script)? */
     public static boolean s2Path(String id) { return id != null && (id.startsWith("s2_") || id.equals("past")); }
@@ -354,7 +354,7 @@ public final class Story {
             if (s2Path(pd.id()) && !s2) continue;                                  // (Season 2 locked: not even listed)
             CompoundTag c = new CompoundTag();
             c.putString("id", pd.id()); c.putString("title", pd.title());
-            c.putInt("season", pd.id().equals("s2_spr") ? 3 : pd.id().startsWith("s2_") ? 2 : 1);   // (Sky Patrol Recarnet: a season of its own, its own tab)
+            c.putInt("season", pd.id().equals("s2_spr") ? 3 : pd.id().equals("s2_ffr") ? 4 : pd.id().startsWith("s2_") ? 2 : 1);   // (Sky Patrol Recarnet, Freedom Fighters Recarnet: each a season of its own, its own tab)
             int status = pathDone(p, pd.id()) ? 3 : pd.id().equals(cur) ? 2 : av.contains(pd.id()) ? 1 : 0;
             c.putInt("status", status);
             ListTag ms = new ListTag();

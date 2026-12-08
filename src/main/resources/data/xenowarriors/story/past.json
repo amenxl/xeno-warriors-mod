@@ -791,6 +791,212 @@
           "kyle": 5
         }
       }
+    },
+    {
+      "id": "h8",
+      "as": "zack",
+      "title": "The Order of Assassins",
+      "karma": 14000,
+      "lvl": 10,
+      "extra": true,
+      "desc": "Year 90. Before he was a demon, Zack was a boy with no family left - and a cell of assassins took him in.",
+      "steps": [
+        {
+          "type": "scene",
+          "place": "underclass_city",
+          "npcs": [
+            "zack"
+          ],
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "Year 90. Aurora. Zack's parents are dead, and every coin they saved is gone."
+            },
+            {
+              "s": "zack",
+              "t": "No break-in. Whoever did it had a key. ...My adopted brother had a key."
+            },
+            {
+              "s": "narrator",
+              "t": "His brother is nowhere to be found. Zack goes looking for the only people who might pay him to find out."
+            }
+          ]
+        },
+        {
+          "type": "scene",
+          "place": "underclass_city",
+          "npcs": [
+            "zack",
+            "chase",
+            "npc:cindy"
+          ],
+          "lines": [
+            {
+              "s": "cindy",
+              "n": "Cindy",
+              "t": "The Order of Assassins. Small cells all over Aurora. We only take criminals - and the pay's good."
+            },
+            {
+              "s": "zack",
+              "t": "I'm in. Teach me."
+            },
+            {
+              "s": "chase",
+              "t": "I don't train people."
+            },
+            {
+              "s": "cindy",
+              "n": "Cindy",
+              "t": "That's Chase. A good assassin hides his will to kill. You can't sense a thing from him, right? That's why."
+            }
+          ]
+        },
+        {
+          "type": "scene",
+          "place": "natturo_base",
+          "npcs": [
+            "zack",
+            "chase",
+            "npc:cindy",
+            "npc:natturo"
+          ],
+          "lines": [
+            {
+              "s": "natturo",
+              "n": "Natturo",
+              "t": "An old farmer in Pine Cone City. He keeps slaves on that farm. I want him gone."
+            },
+            {
+              "s": "chase",
+              "t": "Yeah."
+            },
+            {
+              "s": "zack",
+              "t": "(She looks way too happy about this.)"
+            }
+          ]
+        },
+        {
+          "type": "scene",
+          "place": "farm",
+          "npcs": [
+            "zack",
+            "chase",
+            "npc:natturo"
+          ],
+          "cine": true,
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "The farm, at night. Before they reach the house, the air tears open - a Distortion."
+            },
+            {
+              "s": "chase",
+              "t": "C-souls. Don't let one inside you. If it gets in, nobody can get it out."
+            },
+            {
+              "s": "natturo",
+              "n": "Natturo",
+              "t": "This wasn't part of the deal!"
+            }
+          ]
+        },
+        {
+          "type": "survive",
+          "place": "farm",
+          "seconds": 45,
+          "obj": "A Distortion spits out C-souls - don't let them take you",
+          "allies": [
+            "chase"
+          ],
+          "waves": [
+            [
+              {
+                "e": "corrupted_soul",
+                "n": 4
+              }
+            ],
+            [
+              {
+                "e": "corrupted_soul",
+                "n": 5
+              }
+            ]
+          ]
+        },
+        {
+          "type": "scene",
+          "place": "farm",
+          "npcs": [
+            "zack",
+            "chase",
+            "fox_girl",
+            "npc:natturo"
+          ],
+          "cine": true,
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "A gust of wind. A woman with pink hair and a fox tail. Every C-soul is gone in a heartbeat - and the Distortion snaps shut."
+            },
+            {
+              "s": "zack",
+              "t": "I can't sense ANY karma from her. What is she?"
+            },
+            {
+              "s": "chase",
+              "t": "...Old world. Like me. Sleep, both of you."
+            },
+            {
+              "s": "narrator",
+              "t": "Chase knocks Zack and Natturo out. When Zack wakes up, the farmer is alive - and Natturo's lie about the slaves has come out. She only wanted the land."
+            }
+          ]
+        },
+        {
+          "type": "scene",
+          "place": "underclass_city",
+          "npcs": [
+            "zack",
+            "kaitlyn",
+            "npc:recruiter"
+          ],
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "Months pass. Zack gets colder. Chase leaves the cell. The only one Zack really talks to is Kate."
+            },
+            {
+              "s": "kaitlyn",
+              "t": "You're yelling at me again. ...Weirdly, that helps. Keep going."
+            },
+            {
+              "s": "zack",
+              "t": "You're the worst. You know that? ...Thanks."
+            },
+            {
+              "s": "recruiter",
+              "n": "3602",
+              "t": "The demon program! Five years of body training, and demons never get sick. Never weak again. Interested?"
+            },
+            {
+              "s": "kaitlyn",
+              "t": "Never weak again. ...Zack?"
+            },
+            {
+              "s": "zack",
+              "t": "Give me two cards. We're signing up."
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "money": 250,
+        "bond": {
+          "zack": 10,
+          "kaitlyn": 5
+        }
+      }
     }
   ]
 }

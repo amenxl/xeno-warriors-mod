@@ -195,18 +195,29 @@ public final class StoryRun {
                 int at = e.indexOf('@');
                 if (at >= 0) e = e.substring(0, at);
                 if (e.equals("ultima_proto") || e.equals("vr_ultima")) e = "ultima";
+                if (e.startsWith("char_") && FOE_LOOKS.contains(pp)) e = e.substring(5);   // (Freedom Fighters Recarnet: Zack, Kate, Chase fought in their own looks)
                 CharacterType t = CharacterType.byId(e);
                 if (t != CharacterType.NONE && t != CharacterType.YOU) out.add(t.getId());
             }
+            out.removeAll(NOT_VILLAINS.getOrDefault(pp, Set.of()));
             return out;
         });
     }
+
+    /** Storylines whose "look:char_<who>" foes are those characters themselves (elsewhere it's a spar - Fox Girl, Rhalix). */
+    static final Set<String> FOE_LOOKS = Set.of("s2_ffr");
+    /** Characters fought in a storyline who aren't its villains: Ultima spars with Mikiko and tests him in Freedom Fighters Recarnet - he's on their side. */
+    static final Map<String, Set<String>> NOT_VILLAINS = Map.of("s2_ffr", Set.of("ultima"));
 
     /** Hard is where you can play a story's villain in it (the Hard difficulty or harder). */
     static final int VILLAIN_DIFF = 2;
 
     /** Why this character can't be played in this storyline on this difficulty - they're its villain - or null. */
-    static String villainReason(String path, int diff, CharacterType t) {
+    static String villainReason(String path, int diff, CharacterType t) { return villainReason(path, null, diff, t); }
+
+    /** ...in this mission: a mission played as someone (its "as" / "solo") is theirs, villain of the storyline or not (Zack's mission in Freedom Fighters Recarnet). */
+    static String villainReason(String path, StoryDefs.Mission m, int diff, CharacterType t) {
+        if (t != null && m != null && (t.getId().equals(m.as()) || t.getId().equals(m.solo()))) return null;
         if (t == null || diff >= VILLAIN_DIFF || !villains(path).contains(t.getId())) return null;
         StoryDefs.Path pd = StoryDefs.path(path);
         return t.getDisplayName().getString() + " is the villain of " + (pd == null ? "this story" : "\"" + pd.title() + "\"") + " - you can play them in it on Hard (or harder)";
@@ -215,10 +226,16 @@ public final class StoryRun {
     /** (Tests) */
     public static Set<String> villainsForTest(String path) { return villains(path); }
     public static String villainReasonForTest(String path, int diff, String id) { return villainReason(path, diff, CharacterType.byId(id)); }
+    public static String villainReasonForMissionTest(String path, String mission, int diff, String id) {
+        StoryDefs.Path pd = StoryDefs.path(path);
+        StoryDefs.Mission m = null;
+        if (pd != null) for (StoryDefs.Mission x : pd.missions()) if (x.id().equals(mission)) m = x;
+        return villainReason(path, m, diff, CharacterType.byId(id));
+    }
 
     /** Can this character be on your side in this run's mission? Your own characters always; the story's people only if they're in it (and its villains only on Hard). */
     static boolean allowed(Run r, CharacterType t) {
-        if (r != null && !r.hub && r.mission != null && villainReason(r.path, r.diff, t) != null) return false;
+        if (r != null && !r.hub && r.mission != null && villainReason(r.path, r.mission, r.diff, t) != null) return false;
         if (r != null && !r.hub && r.mission != null && r.mission.solo() != null && t != null) return t.getId().equals(r.mission.solo());   // (a solo mission: only them)
         if (r != null && !r.hub && r.mission != null && r.mission.as() != null && t != null && t.getId().equals(r.mission.as())) return true;   // (its protagonist)
         if (r == null || r.hub || r.mission == null || t == null || t == CharacterType.YOU || t == CharacterType.NONE) return true;
@@ -229,7 +246,7 @@ public final class StoryRun {
     public static String notInMission(Player p, CharacterType t) {
         Run r = runOf(p);
         if (r == null || allowed(r, t)) return null;
-        String v = r.hub || r.mission == null ? null : villainReason(r.path, r.diff, t);
+        String v = r.hub || r.mission == null ? null : villainReason(r.path, r.mission, r.diff, t);
         return v != null ? v : t.getDisplayName().getString() + " isn't in \"" + r.mission.title() + "\"";
     }
 
@@ -336,7 +353,7 @@ public final class StoryRun {
             CompoundTag c = new CompoundTag();
             c.putString("id", ct.getId());
             c.putBoolean("on", now == ct);
-            String v = villainReason(Story.current(p), Story.difficulty(p), ct);
+            String v = villainReason(Story.current(p), m, Story.difficulty(p), ct);
             c.putString("why", v != null ? v : m.as() != null ? "" : pickReason(p, ct));          // (a protagonist's mission switches you itself)
             if (v == null && m.as() == null && com.xenowarriors.bot.SwitchQueue.busy(p, ct))
                 c.putString("busy", com.xenowarriors.bot.OffDuty.status(p, ct));     // (busy: you can still take them for the mission - they go back to it after)
@@ -369,7 +386,7 @@ public final class StoryRun {
         boolean listed = false;
         for (net.minecraft.nbt.Tag x : who.getList("list", 10)) if (((CompoundTag) x).getString("id").equals(id)) listed = true;
         if (!listed) { p.displayClientMessage(Component.literal(t.getDisplayName().getString() + " isn't in \"" + m.title() + "\"").withStyle(ChatFormatting.RED), true); return; }
-        String v = villainReason(Story.current(p), Story.difficulty(p), t);
+        String v = villainReason(Story.current(p), m, Story.difficulty(p), t);
         if (v != null) { p.displayClientMessage(Component.literal(v).withStyle(ChatFormatting.RED), true); return; }
         boolean busy = com.xenowarriors.character.ModCapabilities.getType(p) != CharacterType.NONE && com.xenowarriors.bot.SwitchQueue.busy(p, t);
         String doing = busy ? com.xenowarriors.bot.OffDuty.verbOf(com.xenowarriors.bot.OffDuty.act(p, t)) : null;
@@ -467,7 +484,7 @@ public final class StoryRun {
         playAs(host, m);                                                       // (a protagonist's mission: the host plays them for it)
         CharacterType ht = com.xenowarriors.character.ModCapabilities.getType(host);
         if (!allowed(r, ht)) {
-            String v = villainReason(r.path, r.diff, ht);
+            String v = villainReason(r.path, m, r.diff, ht);
             host.displayClientMessage(Component.literal(v != null ? v + " - play someone else to start it" : m.solo() != null ? "\"" + m.title() + "\" is " + CharacterType.byId(m.solo()).getDisplayName().getString() + "'s alone - play as " + CharacterType.byId(m.solo()).getDisplayName().getString() + " to start it"
                     : ht.getDisplayName().getString() + " isn't in \"" + m.title() + "\" - play your own character (or someone who's in it) to start it").withStyle(ChatFormatting.RED), false);
             return;
@@ -479,7 +496,7 @@ public final class StoryRun {
             if (p == host) continue;
             CharacterType pt = com.xenowarriors.character.ModCapabilities.getType(p);
             if (!allowed(r, pt)) {                                                 // (playing someone who isn't in this mission - or its villain: not brought along)
-                boolean villain = villainReason(r.path, r.diff, pt) != null;
+                boolean villain = villainReason(r.path, m, r.diff, pt) != null;
                 p.sendSystemMessage(Component.literal(host.getGameProfile().getName() + " started \"" + m.title() + "\" - but " + pt.getDisplayName().getString()
                         + (villain ? " is its villain (playable in it on Hard)" : " isn't in it") + ". Switch to your own character and ask them to start it again to come along.").withStyle(ChatFormatting.GOLD));
                 host.sendSystemMessage(Component.literal(p.getGameProfile().getName() + " is playing " + pt.getDisplayName().getString() + (villain ? ", this story's villain" : ", who isn't in this mission") + " - they stay behind.").withStyle(ChatFormatting.GOLD));
@@ -570,7 +587,7 @@ public final class StoryRun {
     private static void rhythmStep(MinecraftServer s, Run r, String opp, int level, String mode) {
         List<ServerPlayer> ps = players(s, r);
         if (ps.isEmpty()) return;
-        String name = CharacterType.byId(opp).getDisplayName().getString();
+        String name = opp.startsWith("npc:") ? STORY_PEOPLE.getOrDefault(opp.substring(4), opp.substring(4)) : CharacterType.byId(opp).getDisplayName().getString();   // (Komatsu Norio: a story person)
         long seed = s.overworld().getRandom().nextLong();
         int[] left = {0}; boolean[] anyWon = {false};
         for (ServerPlayer p : ps) {
@@ -1352,7 +1369,10 @@ public final class StoryRun {
             Map.entry("natturo", "Natturo"), Map.entry("luma", "Luma"), Map.entry("kiara", "Kiara"), Map.entry("injuri", "Injuri"), Map.entry("notad", "Notad"),
             Map.entry("cindy", "Cindy"), Map.entry("arling", "King Arling"), Map.entry("maddie_guard", "Maddie"), Map.entry("recruiter", "3602"),
             Map.entry("village_girl", "Village Girl"), Map.entry("char_rhalix", "Rhalix"), Map.entry("char_fox_girl", "Fox Girl"),
-            Map.entry("brinta", "Brinta Williams"));
+            Map.entry("brinta", "Brinta Williams"),
+            // (Freedom Fighters Recarnet)
+            Map.entry("komatsu", "Komatsu Norio"), Map.entry("gale", "Gale Manchester Aurora"), Map.entry("jacob", "Jacob Matador"),
+            Map.entry("char_zack", "Zack"), Map.entry("char_kaitlyn", "Kaitlyn"), Map.entry("char_chase", "Chase"), Map.entry("char_aioni", "Ai Oni"));
     /** Their looks (one of NpcLooks's, or their own from the user's pictures - tools/xw/npcs/npcs.py and story_people.py). */
     static final Map<String, String> PEOPLE_LOOK = Map.ofEntries(Map.entry("hannah", "hannah"), Map.entry("mimicry", "mimicry"), Map.entry("minta", "minta"),
             Map.entry("gracie", "redhair"), Map.entry("euphoria", "girl"), Map.entry("examiner", "briefcase"), Map.entry("council", "briefcase"),
@@ -1364,12 +1384,15 @@ public final class StoryRun {
             Map.entry("natturo", "natturo"), Map.entry("luma", "woman"), Map.entry("kiara", "redhair"), Map.entry("injuri", "woman"), Map.entry("notad", "capboy"),
             Map.entry("cindy", "cindy"), Map.entry("arling", "arling"), Map.entry("maddie_guard", "maddie_guard"), Map.entry("recruiter", "recruiter"),
             Map.entry("village_girl", "girl"), Map.entry("char_rhalix", "char_rhalix"), Map.entry("char_fox_girl", "char_fox_girl"),
-            Map.entry("brinta", "woman"));
+            Map.entry("brinta", "woman"),
+            Map.entry("komatsu", "komatsu"), Map.entry("gale", "gale"), Map.entry("jacob", "jacob"),
+            Map.entry("char_zack", "char_zack"), Map.entry("char_kaitlyn", "char_kaitlyn"), Map.entry("char_chase", "char_chase"), Map.entry("char_aioni", "char_aioni"));
 
     /** A story person's weapon, when they fight ("look:<key>" foes). */
     static final Map<String, java.util.function.Supplier<net.minecraft.world.item.Item>> PEOPLE_WEAPON = Map.of(
             "tatsu", () -> net.minecraft.world.item.Items.IRON_SWORD, "genezer", () -> net.minecraft.world.item.Items.STICK,
-            "logan_guard", () -> net.minecraft.world.item.Items.IRON_SWORD);
+            "logan_guard", () -> net.minecraft.world.item.Items.IRON_SWORD, "char_chase", () -> net.minecraft.world.item.Items.IRON_SWORD,
+            "char_zack", () -> net.minecraft.world.item.Items.IRON_SWORD);
 
     static String bodyOf(String token) { int i = token.indexOf(':'); return i < 0 ? token : token.substring(0, i); }
     static String soulOf(String token) { int i = token.indexOf(':'); return i < 0 ? token : token.substring(i + 1); }
@@ -1399,6 +1422,8 @@ public final class StoryRun {
     }
 
     /** Royal Capital places: where Max and Sam go about in their disguises on their first trip there (Rhalix's "Kyrie's Questions"). */
+    /** Freedom Fighters Recarnet's missions once Mikiko has his new outfit. */
+    static final Set<String> FFR_NEW_LOOK = Set.of("f6", "f7", "f8", "f9", "f10");
     static final Set<String> CAPITAL_PLACES = Set.of("royal_capital", "capital_arcade", "royal_palace", "palace_balcony");
 
     /**
@@ -1411,6 +1436,7 @@ public final class StoryRun {
         if (ch.equals("kyrie") && path.startsWith("s2")) key = "s2";
         else if (ch.equals("lexy") && (path.equals("s2_royals") || path.equals("s2_spr"))) key = "s2";
         else if (ch.equals("max") && path.equals("s2_sp")) key = "gov";
+        else if (ch.equals("mikiko") && path.equals("s2_ffr") && FFR_NEW_LOOK.contains(mid)) key = "s3";   // (his new outfit - overalls, the shoulder pad, a hoodie round his waist: from "The Ultimate Sparring Match" on)
         else if (ch.equals("technica") && mid.equals("p4")) key = "s2kyle";              // (Kyle's project: Tech under his control)
         else if (ch.equals("technica") && path.equals("gov")) key = "gov";
         else if ((ch.equals("max") || ch.equals("sam")) && mid.equals("r4") && CAPITAL_PLACES.contains(r.place)) key = "royal";

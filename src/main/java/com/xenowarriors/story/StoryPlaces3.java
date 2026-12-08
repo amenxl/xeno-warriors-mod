@@ -716,4 +716,117 @@ final class StoryPlaces3 {
         fill(l, c, x1, 2, -1, x1, 3, 0, b(Blocks.GLASS)); fill(l, c, x1, 2, 2, x1, 3, 2, b(Blocks.GLASS));
         fill(l, c, x1, 6, -2, x1, 7, 3, b(Blocks.GLASS));
     }
+
+    // ------------------------------------------------------------------ Freedom Fighters Recarnet
+
+    /**
+     * Komatsu Norio's Disco Dojo (from the script - no picture yet): a dark club with purple walls and neon strips, a
+     * light-up dance floor of coloured squares, a mirror ball, the DJ booth on a stage with speaker stacks either side,
+     * the row of treadmills along the side wall (the end one broken - Netsu Bust), the dojo's mats, and the creed's banner.
+     */
+    static void discoDojo(ServerLevel l, BlockPos c, RandomSource r) {
+        int x0 = -14, x1 = 14, zb = -13, zf = 12, h = 9;
+        room(l, c, x0, x1, zb, zf, h, b(Blocks.BLACK_CONCRETE), b(Blocks.PURPLE_CONCRETE), b(Blocks.BLACK_CONCRETE), b(Blocks.BLACK_CONCRETE));
+        for (int x = x0; x <= x1; x++) for (int z = zb; z <= zf; z++)                   // neon strips round the walls
+            if (x == x0 || x == x1 || z == zb || z == zf) {
+                set(l, c.offset(x, 6, z), b(Blocks.MAGENTA_STAINED_GLASS));
+                set(l, c.offset(x, 2, z), b(Blocks.CYAN_STAINED_GLASS));
+            }
+        fill(l, c, -1, 1, zf, 1, 3, zf, b(Blocks.AIR));                                   // (the door again: the strips crossed it)
+        // the dance floor: squares of colour lit from under
+        Block[] glass = {Blocks.MAGENTA_STAINED_GLASS, Blocks.CYAN_STAINED_GLASS, Blocks.YELLOW_STAINED_GLASS, Blocks.LIME_STAINED_GLASS, Blocks.PINK_STAINED_GLASS, Blocks.LIGHT_BLUE_STAINED_GLASS};
+        for (int x = -7; x <= 7; x++) for (int z = -6; z <= 6; z++) {
+            int cell = Math.floorDiv(x + 7, 3) * 7 + Math.floorDiv(z + 6, 3);
+            set(l, c.offset(x, 0, z), b(glass[Math.floorMod(cell * 5 + 3, glass.length)]));
+            set(l, c.offset(x, -1, z), b(Blocks.PEARLESCENT_FROGLIGHT));
+        }
+        // the mirror ball
+        set(l, c.offset(0, h, 0), b(Blocks.CHAIN)); set(l, c.offset(0, h - 1, 0), b(Blocks.CHAIN));
+        fill(l, c, 0, h - 3, 0, 0, h - 2, 0, b(Blocks.LIGHT_GRAY_STAINED_GLASS));
+        for (int[] q : new int[][]{{-6, -5}, {6, -5}, {-6, 5}, {6, 5}}) set(l, c.offset(q[0], h + 1, q[1]), b(Blocks.SEA_LANTERN));
+        // the stage at the back: the DJ booth between speaker stacks
+        fill(l, c, -6, 1, zb + 1, 6, 1, zb + 3, b(Blocks.POLISHED_BLACKSTONE));
+        fill(l, c, -2, 2, zb + 3, 2, 2, zb + 3, b(Blocks.BLACK_CONCRETE));
+        fill(l, c, -2, 3, zb + 3, 2, 3, zb + 3, slab(Blocks.POLISHED_BLACKSTONE_SLAB, false));
+        set(l, c.offset(-1, 4, zb + 3), b(Blocks.JUKEBOX)); set(l, c.offset(1, 4, zb + 3), b(Blocks.NOTE_BLOCK));
+        for (int s : new int[]{-1, 1}) {
+            fill(l, c, s * 5, 2, zb + 1, s * 6, 5, zb + 2, b(Blocks.BLACK_CONCRETE));
+            set(l, c.offset(s * 5, 3, zb + 3), b(Blocks.NOTE_BLOCK)); set(l, c.offset(s * 5, 5, zb + 3), b(Blocks.NOTE_BLOCK));
+        }
+        fill(l, c, -4, 7, zb + 1, 4, 7, zb + 1, b(Blocks.YELLOW_CONCRETE));                // the creed's banner
+        for (int x = -4; x <= 4; x += 2) set(l, c.offset(x, 7, zb + 1), b(Blocks.ORANGE_CONCRETE));
+        // the treadmills along the left wall, the last one broken (Netsu Bust)
+        for (int z = -8; z <= 6; z += 3) {
+            boolean broken = z == 6;
+            fill(l, c, x0 + 1, 1, z, x0 + 3, 1, z + 1, b(broken ? Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS : Blocks.GRAY_CONCRETE));
+            set(l, c.offset(x0 + 1, 2, z), b(Blocks.IRON_BARS)); set(l, c.offset(x0 + 1, 2, z + 1), b(Blocks.IRON_BARS));
+            set(l, c.offset(x0 + 1, 3, z), b(broken ? Blocks.AIR : Blocks.LIGHT_GRAY_STAINED_GLASS));
+            if (broken) set(l, c.offset(x0 + 2, 2, z + 1), b(Blocks.IRON_BARS));
+        }
+        // the dojo's mats on the right, a bench, the trophies
+        for (int x = 9; x <= 12; x++) for (int z = -6; z <= 6; z++) set(l, c.offset(x, 1, z), b(Math.floorMod(x + z, 2) == 0 ? Blocks.RED_CARPET : Blocks.WHITE_CARPET));
+        for (int z = -4; z <= 4; z++) set(l, c.offset(x1 - 1, 1, z), stair(Blocks.DARK_OAK_STAIRS, Direction.WEST, false));
+        for (int z = -3; z <= 3; z += 3) set(l, c.offset(x1 - 1, 3, z), b(Blocks.GOLD_BLOCK));
+        // the bar by the door
+        fill(l, c, -8, 1, zf - 3, -4, 1, zf - 3, b(Blocks.PURPLE_TERRACOTTA));
+        fill(l, c, -8, 2, zf - 3, -4, 2, zf - 3, slab(Blocks.QUARTZ_SLAB, false));
+        for (int x = -8; x <= -4; x += 2) set(l, c.offset(x, 2, zf - 3), b(Blocks.PINK_CANDLE));
+    }
+
+    /**
+     * The Gale Empire's hotel (from the script): a house outside, a luxury hotel inside - a polished marble lobby with gold
+     * trim, a red carpet to the front desk, columns, chandeliers, a fountain, palms, the grand staircase up to Gale's own
+     * house, and the elevator Yuri hacked (that launched the rooms into the sky).
+     */
+    static void galeHotel(ServerLevel l, BlockPos c, RandomSource r) {
+        int x0 = -16, x1 = 16, zb = -14, zf = 13, h = 12;
+        room(l, c, x0, x1, zb, zf, h, b(Blocks.SMOOTH_QUARTZ), b(Blocks.QUARTZ_BRICKS), b(Blocks.POLISHED_DEEPSLATE), b(Blocks.SMOOTH_QUARTZ));
+        for (int x = x0 + 1; x < x1; x++) for (int z = zb + 1; z < zf; z++)
+            set(l, c.offset(x, 0, z), b(Math.floorMod(x, 4) == 0 && Math.floorMod(z, 4) == 0 ? Blocks.GOLD_BLOCK : (x + z) % 2 == 0 ? Blocks.SMOOTH_QUARTZ : Blocks.POLISHED_DIORITE));
+        for (int z = zb + 3; z < zf; z++) for (int x = -1; x <= 1; x++) set(l, c.offset(x, 1, z), b(Blocks.RED_CARPET));   // the red carpet
+        // the columns, gold-topped; chandeliers
+        for (int x : new int[]{-9, -4, 4, 9}) for (int z : new int[]{-7, 5}) {
+            for (int y = 1; y <= h; y++) set(l, c.offset(x, y, z), b(y == h ? Blocks.GOLD_BLOCK : Blocks.QUARTZ_PILLAR));
+        }
+        for (int[] q : new int[][]{{-6, -1}, {6, -1}, {0, 5}, {0, -8}}) {
+            set(l, c.offset(q[0], h, q[1]), b(Blocks.CHAIN)); set(l, c.offset(q[0], h - 1, q[1]), b(Blocks.GOLD_BLOCK));
+            for (Direction d : Direction.Plane.HORIZONTAL) set(l, c.offset(q[0] + d.getStepX(), h - 1, q[1] + d.getStepZ()), hanging(Blocks.LANTERN));
+        }
+        // the front desk at the back, the key wall behind it
+        fill(l, c, -5, 1, zb + 3, 5, 1, zb + 3, b(Blocks.DARK_OAK_PLANKS));
+        fill(l, c, -5, 2, zb + 3, 5, 2, zb + 3, slab(Blocks.POLISHED_BLACKSTONE_SLAB, false));
+        set(l, c.offset(-3, 3, zb + 3), b(Blocks.BELL)); set(l, c.offset(3, 3, zb + 3), b(Blocks.LECTERN));
+        fill(l, c, -5, 3, zb + 1, 5, 6, zb + 1, b(Blocks.DARK_OAK_PLANKS));
+        for (int x = -4; x <= 4; x += 2) for (int y = 4; y <= 5; y++) set(l, c.offset(x, y, zb + 1), b(Blocks.GOLD_BLOCK));
+        fill(l, c, -3, 8, zb + 1, 3, 9, zb + 1, b(Blocks.YELLOW_CONCRETE));               // the Gale Empire's crest
+        set(l, c.offset(0, 8, zb + 1), b(Blocks.BLUE_CONCRETE)); set(l, c.offset(0, 9, zb + 1), b(Blocks.BLUE_CONCRETE));
+        // the fountain in the middle
+        for (int x = -2; x <= 2; x++) for (int z = -3; z <= 1; z++) {
+            boolean rim = Math.abs(x) == 2 || z == -3 || z == 1;
+            set(l, c.offset(x, 1, z), rim ? b(Blocks.QUARTZ_BRICKS) : b(Blocks.WATER));
+        }
+        set(l, c.offset(0, 1, -1), b(Blocks.QUARTZ_PILLAR)); set(l, c.offset(0, 2, -1), b(Blocks.QUARTZ_PILLAR)); set(l, c.offset(0, 3, -1), b(Blocks.GOLD_BLOCK));
+        for (int z = 2; z <= 3; z++) for (int x = -1; x <= 1; x++) set(l, c.offset(x, 1, z), b(Blocks.RED_CARPET));
+        // the grand staircase on the right, up to Gale's house
+        for (int i = 0; i < 8; i++) fill(l, c, x1 - 4, 1 + i, zf - 2 - i, x1 - 1, 1 + i, zf - 2 - i, stair(Blocks.QUARTZ_STAIRS, Direction.NORTH, false));   // (up toward the back)
+        fill(l, c, x1 - 4, 8, zb + 1, x1 - 1, 8, zf - 10, b(Blocks.SMOOTH_QUARTZ));
+        fill(l, c, x1 - 5, 9, zb + 1, x1 - 5, 9, zf - 2, b(Blocks.GOLD_BLOCK));
+        // the elevator on the left (the hacked one): gold doors, its lit panel
+        fill(l, c, x0, 1, -3, x0, 5, 3, b(Blocks.GOLD_BLOCK));
+        fill(l, c, x0, 1, -1, x0, 4, 1, b(Blocks.IRON_BLOCK));
+        set(l, c.offset(x0 + 1, 2, 2), b(Blocks.REDSTONE_LAMP));
+        set(l, c.offset(x0 + 1, 2, 3), b(Blocks.STONE_BUTTON).setValue(ButtonBlock.FACING, Direction.EAST));
+        // palms in gold pots, velvet couches
+        for (int[] q : new int[][]{{-13, -10}, {-13, 9}, {10, 9}, {-7, 9}}) {
+            set(l, c.offset(q[0], 1, q[1]), b(Blocks.GOLD_BLOCK));
+            for (int y = 2; y <= 4; y++) set(l, c.offset(q[0], y, q[1]), b(Blocks.JUNGLE_LOG));
+            for (Direction d : Direction.Plane.HORIZONTAL) set(l, c.offset(q[0] + d.getStepX(), 5, q[1] + d.getStepZ()), leaves(Blocks.JUNGLE_LEAVES));
+            set(l, c.offset(q[0], 5, q[1]), leaves(Blocks.JUNGLE_LEAVES));
+        }
+        for (int z = 4; z <= 8; z++) set(l, c.offset(-10, 1, z), stair(Blocks.CRIMSON_STAIRS, Direction.WEST, false));
+        for (int z = 4; z <= 8; z++) set(l, c.offset(-14, 1, z), stair(Blocks.CRIMSON_STAIRS, Direction.EAST, false));
+        fill(l, c, -12, 1, 6, -12, 1, 6, b(Blocks.GLASS));
+        // the tall windows at the front either side of the door
+        for (int x : new int[]{-12, -7, 7, 12}) fill(l, c, x - 1, 3, zf, x + 1, 9, zf, b(Blocks.LIGHT_BLUE_STAINED_GLASS));
+    }
 }

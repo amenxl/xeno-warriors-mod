@@ -64,7 +64,7 @@ public final class StoryCards {
     public static String logoFor(String path) {
         if (path == null) return null;
         return switch (path) {
-            case "mikiko", "s2_blade" -> "xwr_ff";
+            case "mikiko", "s2_blade", "s2_ffr" -> "xwr_ff";
             case "rhalix", "s2_sp", "s2_spr" -> "xwr_sp";
             case "sr" -> "xwr_sr";
             case "gov" -> "xwr_gov";

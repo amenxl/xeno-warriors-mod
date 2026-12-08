@@ -73,3 +73,4 @@ im=bg(0xF0A040); art(im,'kaeru',220,240,top=T); art(im,'foxgirl',396,236,top=T);
 im=bg(0x8040C0); art(im,'aioni',380,236,top=T+6); portrait(im,'zack',62,P,36,0); portrait(im,'technica',172,P,50,0); save(im,'s2_demons')
 im=bg(0xA02CD2); art(im,'mikiko',100,230,top=T); art(im,'ultima',256,230,top=T); art(im,'rhalix',416,236,True,top=T); save(im,'s2_finale')
 im=bg(0x5AA0E0); art(im,'kyrie',150,236,top=T); art(im,'rhalix',372,240,True,top=T); logo(im,'logo_sky_patrol',394,48,96); save(im,'s2_spr')
+im=bg(0xE04A2A); art(im,'mikiko',300,240,top=T); art(im,'ultima',440,236,True,top=T); portrait(im,'garry',62,P,38,0); portrait(im,'stevie',150,P,38,0); logo(im,'logo_freedom_fighters',8,170,110,0.6); save(im,'s2_ffr')

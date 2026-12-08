@@ -1,0 +1,307 @@
+{
+  "path": "s2_ffr",
+  "title": "Freedom Fighters Recarnet",
+  "hub": "disco_dojo",
+  "npcs": ["mikiko", "garry", "stevie", "kaeru", "yuri", "ultima"],
+  "missions": [
+    {
+      "id": "f1", "as": "mikiko", "title": "The Komatsu Norio Style of Life", "karma": 43000, "lvl": 16,
+      "desc": "Two weeks after Ultima, Mikiko wakes up. Fox Girl has a new teacher for him: a disco dancer.",
+      "steps": [
+        {"type": "scene", "place": "aurora_street", "npcs": ["npc:news_girl"], "cine": true, "lines": [
+          {"s": "news_girl", "n": "News Girl", "t": "Breaking news! The Xeno Warriors beat the Government's ultimate weapon - and they say karma is real!"},
+          {"s": "news_girl", "n": "News Girl", "t": "Most of you think it's fake news. But a former Government worker, Gov Guy 2306, quit his job - and he says it's all true."}
+        ]},
+        {"type": "scene", "place": "farm", "npcs": ["mikiko", "fox_girl"], "lines": [
+          {"s": "narrator", "t": "Kitsune's Farm. Mikiko opens his eyes. His arm is burned and bandaged."},
+          {"s": "fox_girl", "t": "Two weeks. You overused True Empathy and slept for two whole weeks."},
+          {"s": "mikiko", "t": "Two WEEKS?! Where's Rhalix? Where's Zane?"},
+          {"s": "fox_girl", "t": "Rhalix is up with the Sky Patrol - he's got a Lunar form now. Zane disappeared from his healing pod. Nobody knows where."},
+          {"s": "fox_girl", "t": "And you need training. Real training. I'm sending you to Komatsu Norio."},
+          {"s": "mikiko", "t": "Komatsu who? Wait - Mom, put me down - MOOOOM!"},
+          {"s": "narrator", "t": "Fox Girl throws him. Over the trees, over the town, straight through the door of the Disco Dojo."}
+        ]},
+        {"type": "scene", "place": "disco_dojo", "npcs": ["mikiko", "npc:komatsu", "garry", "stevie"], "lines": [
+          {"s": "komatsu", "n": "Komatsu Norio", "t": "Welcome to the Disco Dojo! I'm Komatsu Norio - the genuine and passionate ultimate disco dancer! Ya heard!"},
+          {"s": "garry", "t": "RARRRR! Fresh meat, Master Matsu!"},
+          {"s": "stevie", "t": "RARRRR! ...Wait, what comes after one again?"},
+          {"s": "mikiko", "t": "I'm the Fox King. I don't need a dance teacher. Watch this!"},
+          {"s": "narrator", "t": "Mikiko goes Fox King. Five seconds later Stevie taps him on the forehead - and he's back to normal, flat on the floor."},
+          {"s": "komatsu", "n": "Komatsu Norio", "t": "Karma isn't about how strong you are. It's about how SURE you are. Stevie was sure. You weren't."},
+          {"s": "komatsu", "n": "Komatsu Norio", "t": "Be certain you're right and your karma flows. Doubt yourself and someone weaker can drop you. Mental and physical state - the first stage of karma."},
+          {"s": "komatsu", "n": "Komatsu Norio", "t": "Now. The creed. We fight with our words!"},
+          {"s": "garry", "t": "Not our hands ya know!", "group": "Not our hands ya know! {names}, say it with us!"},
+          {"s": "stevie", "t": "Unless we're sure what we're doing is right!"},
+          {"s": "komatsu", "n": "Komatsu Norio", "t": "WE FIGHT! Ya heard! Music flows through my body just like karma. Let's see if it flows through yours."}
+        ]},
+        {"type": "rhythm", "place": "disco_dojo", "npcs": ["npc:komatsu"], "seconds": 2, "obj": "Dance-off with Master Matsu - match the Komatsu Norio Dance Kick on the beat"},
+        {"type": "scene", "place": "disco_dojo", "npcs": ["mikiko", "npc:komatsu", "stevie"], "lines": [
+          {"s": "komatsu", "n": "Komatsu Norio", "t": "Not bad for a fox! Now - stamina. Stevie takes you on the farm road. Lose and you run it again."},
+          {"s": "stevie", "t": "I'm a human calculator! I'll beat you by... one! Or... the number after that!"}
+        ]},
+        {"type": "race", "place": "run_farm", "npcs": ["stevie"], "seconds": 4, "obj": "Roadwork - race Stevie down the farm road"},
+        {"type": "scene", "place": "disco_dojo", "npcs": ["mikiko", "npc:komatsu", "garry", "stevie"], "lines": [
+          {"s": "narrator", "t": "Back at the dojo, Mikiko jumps on a treadmill. NETSU BUST! The belt snaps in half."},
+          {"s": "mikiko", "t": "New record! Beat THAT, old man!"},
+          {"s": "komatsu", "n": "Komatsu Norio", "t": "Get it going! Get it going! Get it going! ...Ya heard! New record."},
+          {"s": "narrator", "t": "The second treadmill breaks too. Mikiko's phone rings - it's Yuri."},
+          {"s": "komatsu", "n": "Komatsu Norio", "t": "Your basic training's done, Mikiko. Your base form is as strong as your old Fox King now. Go on - your friend's calling."}
+        ]}
+      ],
+      "reward": {"money": 500, "bond": {"garry": 10, "stevie": 10, "fox_girl": 5}}
+    },
+    {
+      "id": "f2", "title": "Fox King No More", "karma": 43500, "lvl": 16,
+      "desc": "There's a new worker at the farm. He doesn't say much. He came for the crown.",
+      "steps": [
+        {"type": "scene", "place": "farm", "npcs": ["mikiko", "fox_girl", "kaeru", "chase"], "lines": [
+          {"s": "fox_girl", "t": "This is Chase. He's helping on the farm for a while. He fought off a gang and a bear on his own yesterday."},
+          {"s": "mikiko", "t": "Nice to meet you! You like the farm?"},
+          {"s": "chase", "t": "Yeah."},
+          {"s": "kaeru", "t": "Are you Orenji clan? Say it with me: Trueeee..."},
+          {"s": "chase", "t": "...Depression."},
+          {"s": "kaeru", "t": "Not Orenji clan. Definitely not."},
+          {"s": "chase", "t": "The Old Fox King sent me. That crown belongs to the fox kin. You're not fox kin anymore, fake king."},
+          {"s": "mikiko", "t": "...What? Hey - I don't want to fight you!"}
+        ]},
+        {"type": "survive", "place": "farm", "seconds": 40, "obj": "Chase's karma is small - but it overwhelms yours. Hold out!", "waves": [
+          [{"e": "look:char_chase", "n": 1, "boss": true, "name": "Chase"}]
+        ]},
+        {"type": "scene", "place": "farm", "npcs": ["mikiko", "fox_girl", "kaeru", "chase", "npc:komatsu"], "lines": [
+          {"s": "narrator", "t": "Chase lifts the Fox King crown off Mikiko's head and turns away."},
+          {"s": "chase", "t": "I quit."},
+          {"s": "mikiko", "t": "I couldn't even hit him. My karma was all over the place."},
+          {"s": "komatsu", "n": "Komatsu Norio", "t": "Good karma only raises your output, young Mikikies. An enemy strong enough still wins. That's why we train."},
+          {"s": "kaeru", "t": "Then I'll help, dummy. Hold the Hekublade still."},
+          {"s": "narrator", "t": "Kaeru changes the blade into a pair of headphones. Her voice plays in Mikiko's ears, right on the beat."},
+          {"s": "kaeru", "t": "Hekubeats! Sound's my element, Mikiko-senpai. Now we can talk in a fight."}
+        ]}
+      ],
+      "reward": {"money": 450, "bond": {"kaeru": 15, "fox_girl": 5}}
+    },
+    {
+      "id": "f3", "title": "Defend the Mountain Village", "karma": 44000, "lvl": 16,
+      "desc": "C-souls swarm the Mountain Village. Someone sent them - and two demons are waiting.",
+      "steps": [
+        {"type": "scene", "place": "akuma_hq", "npcs": ["aioni", "zack", "kaitlyn"], "cine": true, "lines": [
+          {"s": "aioni", "t": "The plan. We take Mikiko and hand him to C2 for their experiments. Zack, you film it and upload the video."},
+          {"s": "zack", "t": "And that brings out Kyle."},
+          {"s": "aioni", "t": "Kyle - and maybe Duo. (Ai: Please... just let Rhalix seal us back. Without him the black hole will kill us all.)"},
+          {"s": "aioni", "t": "(Oni: Quiet. We're free, and we're staying free.)"},
+          {"s": "kaitlyn", "t": "Anything for you, Master Ai Oni! I'll make it SO easy."}
+        ]},
+        {"type": "fight", "place": "mountain_village", "obj": "C-souls swarm the village - they can sense the Hekublade", "waves": [
+          [{"e": "corrupted_soul", "n": 6}],
+          [{"e": "corrupted_soul", "n": 8}]
+        ]},
+        {"type": "scene", "place": "mountain_village", "npcs": ["mikiko", "kaitlyn", "zack"], "lines": [
+          {"s": "kaitlyn", "t": "Help! Please, somebody help me! ...Oh, it's you! Come closer, hero!"},
+          {"s": "mikiko", "t": "Hold on - your karma's not right. You're not a villager."},
+          {"s": "zack", "t": "Told you he'd notice, Kate. Fine. We do it the hard way."}
+        ]},
+        {"type": "fight", "place": "mountain_village", "obj": "Zack and Kaitlyn - Ai Oni's prototype demons", "waves": [
+          [{"e": "look:char_zack", "n": 1, "boss": true, "name": "Zack", "escape": 0.5}, {"e": "look:char_kaitlyn", "n": 1, "boss": true, "name": "Kaitlyn", "escape": 0.5}]
+        ], "escape_lines": [
+          {"s": "zack", "t": "Infinite Loop."},
+          {"s": "narrator", "t": "Every five seconds the world snaps back. Mikiko runs and runs, and never gets anywhere."}
+        ]},
+        {"type": "scene", "place": "mountain_village", "npcs": ["mikiko", "zane", "zack"], "cine": true, "lines": [
+          {"s": "zane", "t": "ZANE THE MAGICAL MAGE!!!!"},
+          {"s": "mikiko", "t": "ZANE! Where've you been, you nerd?!"},
+          {"s": "zane", "t": "Don't call me a nerd. And this isn't karma - it's MAGIC. Fire, ice, thunder. Let's go!"},
+          {"s": "zack", "t": "(He has to stay still for the loop to hold... and that thing just knocked me off my feet.)"}
+        ]},
+        {"type": "fight", "place": "mountain_village", "obj": "Break the loop - hit Zack while he's standing still", "allies": ["zane"], "waves": [
+          [{"e": "look:char_zack", "n": 1, "boss": true, "name": "Zack (Infinite Loop)"}]
+        ]},
+        {"type": "scene", "place": "mountain_village", "npcs": ["mikiko", "zane", "zack", "kaitlyn", "aioni"], "lines": [
+          {"s": "mikiko", "t": "Zack. Are you sure what you're doing is right?"},
+          {"s": "zack", "t": "...I..."},
+          {"s": "narrator", "t": "Ai Oni steps out of nowhere. No karma at all. One swing cuts Zane in half - and he just flickers."},
+          {"s": "zane", "t": "A projection. The real me isn't here. Sorry, Mikiko - I can't stay."},
+          {"s": "aioni", "t": "Interesting. ...And you, little fox."},
+          {"s": "narrator", "t": "One kick. Mikiko goes down, and everything goes black."}
+        ]}
+      ],
+      "reward": {"money": 600, "bond": {"zane": 10, "mikiko": 5}}
+    },
+    {
+      "id": "f4", "title": "The Unexpected Interrogation", "karma": 44500, "lvl": 17,
+      "desc": "Yuri's HQ. Ultima isn't happy to see Mikiko - and a man in a vest wants a word with everyone.",
+      "steps": [
+        {"type": "scene", "place": "vr_room", "npcs": ["mikiko", "yuri", "ultima"], "lines": [
+          {"s": "yuri", "t": "Mikiko! You're okay! Come in, come in - don't mind my brother."},
+          {"s": "ultima", "t": "Stop right there! You want to stand next to my sister? Prove you're stronger than me first."},
+          {"s": "mikiko", "t": "Aniri, you're still weak from the fight-"},
+          {"s": "ultima", "t": "ONE time. You get to call me that ONE time."}
+        ]},
+        {"type": "fight", "place": "vr_room", "obj": "Ultima jumps you - even weakened, he scans your every move", "waves": [
+          [{"e": "ultima", "n": 1, "boss": true, "name": "Ultima (weakened)", "escape": 0.5}]
+        ], "escape_lines": [
+          {"s": "yuri", "t": "ENOUGH! Both of you! ...Mikiko, I found out who framed you. Gale. Gale Manchester Aurora. He cut you out of every video of the Ultima fight."}
+        ]},
+        {"type": "scene", "place": "vr_room", "npcs": ["mikiko", "yuri", "ultima", "npc:jacob"], "cine": true, "lines": [
+          {"s": "narrator", "t": "A barrier slams down around each of them. A man in a vest walks in. Yuri doesn't recognise the crest."},
+          {"s": "jacob", "n": "Jacob Matador", "t": "Jacob Matador, criminal interrogator. I resigned from Facility One. Let's have a peaceful and formal conversation."},
+          {"s": "ultima", "t": "Let me out of this thing before I-"},
+          {"s": "jacob", "n": "Jacob Matador", "t": "Computer: censor. ...Unable to convert language. Thank you."},
+          {"s": "mikiko", "t": "(Somebody's using karma. But this guy... I don't sense any from him at all.)"},
+          {"s": "jacob", "n": "Jacob Matador", "t": "Mikiko. Why were you in Aurora during the Ultima incident?"},
+          {"s": "you", "choice": [{"text": "Tell him the truth - you came to stop Ultima.", "set": "ffr_truth", "reply": [{"s": "jacob", "n": "Jacob Matador", "t": "Honest. Good. I like honest."}]}, {"text": "\"Why do you care, Jack?\"", "set": "ffr_jack", "reply": [{"s": "jacob", "n": "Jacob Matador", "t": "It's JACOB. ...Noted. Uncooperative."}]}]},
+          {"s": "jacob", "n": "Jacob Matador", "t": "And you, Miss Tenjo. Did you once plan to kill the President?"},
+          {"s": "yuri", "t": "...Yes. I did. Back then. Not anymore."},
+          {"s": "jacob", "n": "Jacob Matador", "t": "Thank you all. A small gift, Mikiko - you won't see it, and it only switches on in Aurora. Now. Someone wants to meet you."},
+          {"s": "narrator", "t": "A tracker crest fades into Mikiko's chest. Then the room bends - and the three of them are somewhere else entirely."}
+        ]}
+      ],
+      "reward": {"money": 550, "bond": {"yuri": 10, "ultima": 10}}
+    },
+    {
+      "id": "f5", "title": "Gale's Empire", "karma": 45000, "lvl": 17,
+      "desc": "A house outside, a luxury hotel inside - and the rich kid who framed Mikiko.",
+      "steps": [
+        {"type": "scene", "place": "gale_hotel", "npcs": ["mikiko", "yuri", "ultima", "npc:gale"], "lines": [
+          {"s": "gale", "n": "Gale Manchester Aurora", "t": "Hohohoho! Excusez-moi - if it isn't broke boy! Welcome to the Gale Empire!"},
+          {"s": "mikiko", "t": "GALE?! From my old class? You're the one who cut me out of the videos!"},
+          {"s": "gale", "n": "Gale Manchester Aurora", "t": "Oui. The President's grandson can't have a broke boy getting famous. I'm taking the throne before my father arrives from the old world."},
+          {"s": "yuri", "t": "Oh, he's so dead. Laptop. Elevator. Hack."},
+          {"s": "gale", "n": "Gale Manchester Aurora", "t": "Tellement stupide - what is she doing to my elev-"},
+          {"s": "narrator", "t": "The elevator roars. Every room in the hotel tears loose and shoots up into the sky - with the residents still inside."}
+        ]},
+        {"type": "run", "place": "run_sky", "seconds": 60, "obj": "The hacked elevator launched the rooms - get across them and rescue the residents"},
+        {"type": "scene", "place": "gale_hotel", "npcs": ["mikiko", "yuri", "ultima", "npc:gale"], "lines": [
+          {"s": "narrator", "t": "Mikiko and Ultima bring everyone down. Not one resident hurt."},
+          {"s": "gale", "n": "Gale Manchester Aurora", "t": "...Hohoho. You saved my guests. Fine. A deal: I fund you - the Freedom Fighters Corporation - and you get me votes."},
+          {"s": "mikiko", "t": "Freedom Fighters aren't a team. It's something you are."},
+          {"s": "gale", "n": "Gale Manchester Aurora", "t": "Quoi? Whatever. My goal is a peaceful Aurora that rewards hard work. Now - what is a 'phone number'?"},
+          {"s": "yuri", "t": "We'll rebuild the launched rooms as apartments. Our apartments. Right, Ultima?"},
+          {"s": "ultima", "t": "I'm not joining anything. ...I'm only here because she is."}
+        ]}
+      ],
+      "reward": {"money": 800, "bond": {"yuri": 10, "ultima": 5}}
+    },
+    {
+      "id": "f6", "title": "The Ultimate Sparring Match", "karma": 45500, "lvl": 17,
+      "desc": "A new outfit, a freestyle - and Ultima at 15%, 30%, then 100%.",
+      "steps": [
+        {"type": "scene", "place": "disco_dojo", "npcs": ["mikiko", "npc:komatsu", "garry", "stevie"], "lines": [
+          {"s": "garry", "t": "New look! Overalls - for the farm."},
+          {"s": "stevie", "t": "And a shoulder pad! That's my idea. My only idea. Ever."},
+          {"s": "komatsu", "n": "Komatsu Norio", "t": "And a hoodie round the waist - that's the Komatsu Norio touch. Now freestyle! Find your own bars."}
+        ]},
+        {"type": "rhythm", "place": "disco_dojo", "npcs": ["garry"], "seconds": 3, "obj": "Freestyle rap battle with Garry - never give up, that's the title for me!"},
+        {"type": "scene", "place": "vr_room", "npcs": ["mikiko", "yuri", "ultima"], "lines": [
+          {"s": "yuri", "t": "Gale sent the maps - Facility Four and Five. Five is small. Too small. I don't like it."},
+          {"s": "ultima", "t": "Before we hit anything, I want to see what you've got. Sparring. 15%. Then 30. Then everything."}
+        ]},
+        {"type": "fight", "place": "vr_room", "obj": "Spar with Ultima - he scans every move you've already shown him", "waves": [
+          [{"e": "ultima", "n": 1, "boss": true, "name": "Ultima (15%)"}],
+          [{"e": "ultima", "n": 1, "boss": true, "name": "Ultima (30%)"}],
+          [{"e": "ultima", "n": 1, "boss": true, "name": "Ultima (100%)"}]
+        ]},
+        {"type": "scene", "place": "vr_room", "npcs": ["mikiko", "yuri", "ultima"], "lines": [
+          {"s": "narrator", "t": "Kitsune Attack, Tier 3 - the one move Ultima can't scan. It lands."},
+          {"s": "ultima", "t": "...Fine. You're not nothing. But if you ever hurt my sister-"},
+          {"s": "narrator", "t": "Ultima's fist swings at Yuri to make his point. Mikiko catches it."},
+          {"s": "mikiko", "t": "Don't threaten her. Not even as a joke."}
+        ]}
+      ],
+      "reward": {"money": 600, "bond": {"ultima": 15, "garry": 5, "stevie": 5}}
+    },
+    {
+      "id": "f7", "as": "mikiko", "title": "Corruption Unleashed", "karma": 46000, "lvl": 17,
+      "desc": "Yuri and Ultima have a secret plan: push Mikiko into his dark form.",
+      "steps": [
+        {"type": "scene", "place": "vr_room", "npcs": ["mikiko", "yuri", "ultima"], "lines": [
+          {"s": "yuri", "t": "Computer: eleven VR Ultimas. Twenty percent. ...Sorry, Mikiko. We have to see it."},
+          {"s": "ultima", "t": "Your corruption. Your dark side. Show us - or they'll take you apart."},
+          {"s": "mikiko", "t": "You set me up?! ...Fine. You want it? MANIFEST TRUE GREATNESS!"},
+          {"s": "narrator", "t": "His arm turns red. Black blades rise out of the floor around him."}
+        ]},
+        {"type": "fight", "place": "vr_room", "obj": "Corruption unleashed - eleven VR Ultimas, then the real one", "dark": true, "waves": [
+          [{"e": "vr_ultima", "n": 4}],
+          [{"e": "vr_ultima", "n": 4}],
+          [{"e": "vr_ultima", "n": 3}, {"e": "ultima", "n": 1, "boss": true, "name": "Ultima"}]
+        ]},
+        {"type": "scene", "place": "vr_room", "npcs": ["mikiko", "yuri", "ultima", "fox_girl", "kaeru"], "cine": true, "lines": [
+          {"s": "yuri", "t": "Three point five times Ultima's full output... His heart rate's still climbing!"},
+          {"s": "narrator", "t": "Far away, the SR Leader looks up. So does Kyle. So does Ai Oni - and she sends Zack and Kate."},
+          {"s": "fox_girl", "t": "Every time he turns, it sticks a little more. Kaeru. Stop him. Before his heart does."},
+          {"s": "kaeru", "t": "Yes, Master."}
+        ]}
+      ],
+      "reward": {"money": 650, "bond": {"yuri": 5, "ultima": 10}}
+    },
+    {
+      "id": "f8", "as": "kaeru", "title": "Kaeru vs Corrupted Mikiko", "karma": 46500, "lvl": 18,
+      "desc": "The guardian of the Hekublade against the blade's own wielder.",
+      "steps": [
+        {"type": "scene", "place": "vr_room", "npcs": ["kaeru", "npc:dark_mikiko", "yuri", "ultima"], "lines": [
+          {"s": "dark_mikiko", "n": "Corrupted Mikiko", "t": "Scatter."},
+          {"s": "kaeru", "t": "HekuBlade Scatter! ...Mikiko-senpai, you dummy. Come back."}
+        ]},
+        {"type": "fight", "place": "vr_room", "obj": "Stop Mikiko-senpai - your blades against his dark ones", "waves": [
+          [{"e": "dark_mikiko", "n": 1, "boss": true, "name": "Corrupted Mikiko", "escape": 0.4}]
+        ], "escape_lines": [
+          {"s": "dark_mikiko", "n": "Corrupted Mikiko", "t": "Fall."},
+          {"s": "narrator", "t": "Blades rain from the ceiling - and the Gang Brothers burst in yelling RARRRR, right into Kaeru's line."}
+        ]},
+        {"type": "scene", "place": "vr_room", "npcs": ["kaeru", "garry", "stevie", "npc:dark_mikiko"], "lines": [
+          {"s": "garry", "t": "We came to help! ...Did we help?"},
+          {"s": "stevie", "t": "I think we did the opposite of help."},
+          {"s": "narrator", "t": "Kaeru falls. The dark blades turn toward the door."}
+        ]}
+      ],
+      "reward": {"money": 550, "bond": {"kaeru": 15}}
+    },
+    {
+      "id": "f9", "as": "zack", "title": "Zack and Kate", "karma": 47000, "lvl": 18,
+      "desc": "Ai Oni sent them to take Mikiko. Nobody said he'd be like this.",
+      "steps": [
+        {"type": "scene", "place": "vr_room", "npcs": ["zack", "kaitlyn", "npc:dark_mikiko"], "lines": [
+          {"s": "kaitlyn", "t": "Uh, Zack? That's not the guy from the village. That's... something else."},
+          {"s": "zack", "t": "Master wants him. Raise your hand when I say. Ready?"}
+        ]},
+        {"type": "fight", "place": "vr_room", "obj": "Corrupted Mikiko - hold him still long enough for Kate's hand", "allies": ["kaitlyn"], "waves": [
+          [{"e": "dark_mikiko", "n": 1, "boss": true, "name": "Corrupted Mikiko", "escape": 0.3}]
+        ], "escape_lines": [
+          {"s": "narrator", "t": "The red arm moves faster than anyone can see. It goes straight through Kate."},
+          {"s": "zack", "t": "KATE!!!"}
+        ]},
+        {"type": "scene", "place": "vr_room", "npcs": ["zack", "kaitlyn", "yuri", "ultima", "kaeru", "fox_girl", "npc:dark_mikiko"], "cine": true, "lines": [
+          {"s": "yuri", "t": "Tenjo Medical technique! God loves us... NOW WAKE UP OR ELSE WE'RE ALL GONNA DIE!"},
+          {"s": "kaeru", "t": "I'm up, I'm up! ...Kate's barely breathing."},
+          {"s": "narrator", "t": "Ultima grabs Kaeru and throws her across the room."},
+          {"s": "kaeru", "t": "Fox Heal!"},
+          {"s": "narrator", "t": "Kate gasps. Then Mikiko drops - his heart has stopped."},
+          {"s": "ultima", "t": "Not today. CLEAR!"},
+          {"s": "zack", "t": "...We're leaving. (Are you sure what you're doing is right? ...I'm not.)"},
+          {"s": "fox_girl", "t": "Kaeru, the Hekublade comes with me. Mikiko - rest. Then go back to the dojo."}
+        ]}
+      ],
+      "reward": {"money": 600, "bond": {"zack": 10, "kaitlyn": 10, "kaeru": 5}}
+    },
+    {
+      "id": "f10", "extra": true, "title": "The Money Thief", "karma": 47500, "lvl": 18,
+      "desc": "Money's missing from the farm store. Somebody's a thief. Or somebody can't count.",
+      "steps": [
+        {"type": "scene", "place": "farm", "npcs": ["mikiko", "fox_girl", "garry", "stevie"], "lines": [
+          {"s": "fox_girl", "t": "Five thousand nine hundred and sixty dollars. Missing. From MY store."},
+          {"s": "stevie", "t": "I didn't take it! I can't even count that high!"},
+          {"s": "mikiko", "t": "Somebody's a thief. Let's find them."},
+          {"s": "you", "choice": [{"text": "Check the register.", "set": "ffr_reg", "reply": [{"s": "garry", "t": "The register takes cards... Hold up. These all went through on cards."}]}, {"text": "Question the Gang Brothers.", "set": "ffr_gang", "reply": [{"s": "garry", "t": "We were at the dojo all day! Ask Master Matsu! ...But hey, the register takes cards, right?"}]}]}
+        ]},
+        {"type": "scene", "place": "farm", "npcs": ["mikiko", "fox_girl", "garry", "stevie"], "lines": [
+          {"s": "narrator", "t": "Card payments. Five thousand already in the bank - the rest still on its way. There was never any thief."},
+          {"s": "fox_girl", "t": "...I'll pretend I never yelled."},
+          {"s": "garry", "t": "Hey Mikiko, why does everyone call you that? Isn't your name AmenXL?"},
+          {"s": "mikiko", "t": "Ah-men-XL. Everyone kept saying A-men-XL. So Mom named me Mikiko instead."},
+          {"s": "fox_girl", "t": "(In the other timeline - the good one - we were closer than this. It's coming back to me. Slowly.)"},
+          {"s": "stevie", "t": "Master Matsu raised us, you know. We used to rap-battle gangs to keep the farm animals safe."},
+          {"s": "garry", "t": "Ya heard!"}
+        ]}
+      ],
+      "reward": {"money": 960, "bond": {"fox_girl": 10, "garry": 5, "stevie": 5}}
+    }
+  ]
+}

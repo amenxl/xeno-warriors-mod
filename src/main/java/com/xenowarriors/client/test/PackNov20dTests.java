@@ -1344,7 +1344,8 @@ final class PackNov20dTests {
         l.add(new Step("sp_hideout_s2_b", () -> {}, 5));
         // ---- Sky Patrol Recarnet's places (the user's pictures, Dec 2026): each from its front, looking in
         String[][] spr = {{"training_grounds", "15"}, {"sam_room", "7"}, {"ongaku_room", "8"}, {"max_tech_house", "18"}, {"natturo_base", "14"},
-                {"lexy_mom_house", "7"}, {"doc_office", "12"}, {"rhalix_room", "12"}, {"rhalix_room_broken", "12"}, {"auction_club", "17"}, {"kyle_home", "7"}, {"ava_school", "8"}};
+                {"lexy_mom_house", "7"}, {"doc_office", "12"}, {"rhalix_room", "12"}, {"rhalix_room_broken", "12"}, {"auction_club", "17"}, {"kyle_home", "7"}, {"ava_school", "8"},
+                {"disco_dojo", "10"}, {"gale_hotel", "11"}};   // (Freedom Fighters Recarnet's)
         for (String[] pl : spr) {
             l.add(new Step(null, () -> PackTests.server(p -> {
                 var tower = p.server.getLevel(com.xenowarriors.tower.Tower.LEVEL);
