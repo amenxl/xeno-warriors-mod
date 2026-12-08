@@ -335,11 +335,11 @@ final class PackDecTests {
                     if (lv.getBlockEntity(b) instanceof com.xenowarriors.home.HomeChestBlockEntity be && p.getUUID().equals(be.owner())) { chest[0] = b; break; }
                 }
                 // its healing pods (both halves standing), its Home Key, its name
-                int standing = 0;
-                for (int dx = -30; dx <= 30; dx++) for (int dz = -30; dz <= 30; dz++) for (int dy = -16; dy <= 12; dy++) {
-                    var b = lv.getBlockState(g.offset(dx, dy, dz));
+                int standing = 0;                                                   // (each pod the kit placed: both halves still there)
+                for (BlockPos at : com.xenowarriors.home.BaseKits.podsAt) {
+                    var b = lv.getBlockState(at);
                     if (b.is(com.xenowarriors.sky.ModBlocks.HEALING_POD.get()) && b.getValue(com.xenowarriors.gov.HealingPodBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER
-                            && lv.getBlockState(g.offset(dx, dy + 1, dz)).is(com.xenowarriors.sky.ModBlocks.HEALING_POD.get())) standing++;
+                            && lv.getBlockState(at.above()).is(com.xenowarriors.sky.ModBlocks.HEALING_POD.get())) standing++;
                 }
                 int wantPods = (Integer) k[8];
                 PackTests.check("base kits: a " + kind.title + " comes with its healing pods (" + wantPods + ")", pods == wantPods && standing == wantPods, "placed " + pods + " standing " + standing);

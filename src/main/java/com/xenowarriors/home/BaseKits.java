@@ -51,6 +51,8 @@ public final class BaseKits {
 
     /** (Tests) bases built; healing pods placed with them. */
     public static int built, pods;
+    /** (Tests) where the last kit's healing pods went (their lower halves). */
+    public static final List<BlockPos> podsAt = new ArrayList<>();
 
     /** Why it can't go up here (null: it can). */
     public static String why(ServerLevel l, ServerPlayer p, BlockPos ground, Kind k) {
@@ -122,6 +124,7 @@ public final class BaseKits {
             l.setBlock(o.offset(x, y, z), pod.setValue(com.xenowarriors.gov.HealingPodBlock.HALF, DoubleBlockHalf.LOWER), 2 | 16);
             l.setBlock(o.offset(x, y + 1, z), pod.setValue(com.xenowarriors.gov.HealingPodBlock.HALF, DoubleBlockHalf.UPPER), 2 | 16);
             pods++;
+            podsAt.add(o.offset(x, y, z).immutable());
         }
         /** The same drawing, moved over (so a building can be drawn round its own middle). */
         Draw at(int x, int z) { return new Draw(l, o.offset(x, 0, z)); }
@@ -140,6 +143,7 @@ public final class BaseKits {
     /** Builds it, with its Home Chest (yours) in the middle. */
     public static boolean build(ServerLevel l, ServerPlayer p, BlockPos ground, Kind k) {
         Draw d = new Draw(l, ground);
+        podsAt.clear();
         BlockPos chest = switch (k) {
             case CABIN -> cabin(d);
             case SKY_ISLAND -> skyIsland(d);
