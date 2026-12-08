@@ -13,9 +13,15 @@
           {"s": "news_girl", "n": "News Girl", "t": "They say karma is real. The Government says it's fake news. Up in the sky, there's a new King of Section 1..."}
         ]},
         {"type": "scene", "place": "royal_palace", "npcs": ["rhalix", "kyrie", "sam", "max"], "lines": [
-          {"s": "kyrie", "t": "King Rhalix, you have a royal meeting at 4. ...Rhalix? Are you drunk?"},
-          {"s": "rhalix", "t": "Drunk who? Me no like drinking. Me just feels underweathers. KYRIEEE, PRETTY GIRL!"},
-          {"s": "kyrie", "t": "(Forehead to forehead...) He's BURNING up. MAX! SAM!"},
+          {"s": "kyrie", "t": "King Rhalix, remember you have a royal meeting at 4 PM today. Make sure to be ready to go."},
+          {"s": "rhalix", "t": "Aaaahhh, Queen Kyrie, thank you for letting know me. I without you be lost without youuuuss. (cough, cough)"},
+          {"s": "kyrie", "t": "Rhalix, are you okay? Are you drunk?"},
+          {"s": "rhalix", "t": "Drunk? Who, no me. Me no like drinking. Me just feels underweathers."},
+          {"s": "kyrie", "t": "Under the weather? Hold up, this might be bad. Hold on - I need to check your temperature."},
+          {"s": "kyrie", "t": "(Dang it, I can't find it. How will I check his temperature? ...I mean, I guess I could do the other thing. *blush* Screw it! Come on Kyrie, you can do it!)"},
+          {"s": "rhalix", "t": "KYRIEEEEE, you're back! How you doing, pretty girl!"},
+          {"s": "kyrie", "t": "Ahh - I mean, hush... Please. I'm just checking your temperature."},
+          {"s": "kyrie", "t": "(Forehead to forehead.) Oh Royal Capital... okay, here we go! ...He's BURNING up. MAX! SAM!"},
           {"s": "sam", "t": "WHAT HAPPENED? WHOSE HEADS DO I HAVE TO BEAT?!"},
           {"s": "rhalix", "t": "SAMMY! SINNY! ...KISHIIIIII!"},
           {"s": "narrator", "t": "Gravity slams the whole room into the floor. Then Rhalix falls asleep."},
