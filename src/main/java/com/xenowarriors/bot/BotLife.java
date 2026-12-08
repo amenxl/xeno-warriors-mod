@@ -340,7 +340,7 @@ public final class BotLife {
     /** (Tests) ends a hang-out now. */
     public static void endHangForTest(ServerPlayer o) { Hang h = HANGS.get(o.getUUID()); if (h != null) { HANGS.put(o.getUUID(), new Hang(h.a(), h.b(), 0)); hang(o, HANGS.get(o.getUUID())); } }
 
-    /** Losing a fight far from you: it calls for help (where it is). */
+    /** Losing a fight far from you: it glows for a bit so you can see where it is (it doesn't say so in chat). */
     private static void callForHelp(ServerPlayer o) {
         for (PartyBotEntity b : PartyBots.bots(o)) {
             LivingEntity t = b.getTarget();
@@ -349,16 +349,9 @@ public final class BotLife {
             if (d < 16 || now(o) < b.getPersistentData().getLong(CALLED)) continue;
             b.getPersistentData().putLong(CALLED, now(o) + 20 * 60);
             helpCalls++;
-            say(o, b, "Help! I'm in trouble over here! (" + (int) d + " blocks " + dir(o, b) + ", fighting " + t.getName().getString() + ")");
+            // (no message any more - just the glow, so you can see where it is)
             b.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.GLOWING, 100, 0, false, false));   // (you can see where)
         }
-    }
-
-    private static String dir(ServerPlayer o, PartyBotEntity b) {
-        double dx = b.getX() - o.getX(), dz = b.getZ() - o.getZ();
-        double a = Math.toDegrees(Math.atan2(dx, -dz));
-        String[] n = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
-        return n[(int) Math.floorMod(Math.round(a / 45), 8)];
     }
 
     private static void say(ServerPlayer o, PartyBotEntity b, String s) {
