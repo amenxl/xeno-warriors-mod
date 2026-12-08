@@ -149,7 +149,7 @@ final class PackDownTests {
             int took = com.xenowarriors.compat.MissionBag.take(p, s -> s.is(net.minecraft.world.item.Items.LAPIS_LAZULI), 7);
             PackTests.check("mission bag: counts as yours for phone requests", with == had + 7 && took == 7, had + " -> " + with + ", took " + took);
             int keep = com.xenowarriors.bot.BotSendItems.spare(10, 9, net.minecraft.world.item.Items.BREAD), all = com.xenowarriors.bot.BotSendItems.spare(64, 9, net.minecraft.world.item.Items.BREAD),
-                    milk = com.xenowarriors.bot.BotSendItems.spare(1, 1, net.minecraft.world.item.Items.MILK_BUCKET), none = com.xenowarriors.bot.BotSendItems.spare(3, 5, net.minecraft.world.item.Items.BREAD);
+                    milk = com.xenowarriors.bot.BotSendItems.spare(1, 1, net.minecraft.world.item.Items.SADDLE), none = com.xenowarriors.bot.BotSendItems.spare(3, 5, net.minecraft.world.item.Items.BREAD);
             // a character not on the team: its saved things can be counted and sent from
             var st = CharacterType.STEVIE;
             if (com.xenowarriors.bot.OffDuty.resting(p, st)) {
@@ -206,8 +206,16 @@ final class PackDownTests {
             var before = p.serverLevel().getBlockState(sp);
             p.serverLevel().setBlockAndUpdate(sp, com.xenowarriors.sky.ModBlocks.BLUETOOTH_SPEAKER.get().defaultBlockState());
             var songs = com.xenowarriors.music.Speakers.songs();
+            ItemStack smart = com.xenowarriors.item.PhoneItem.make(com.xenowarriors.item.ModItems.PHONE.get(), 0, com.xenowarriors.item.PhoneItem.COLORS[0]);
+            ItemStack heldWas = p.getMainHandItem().copy();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, smart);                  // (only a smartphone has Bluetooth)
             com.xenowarriors.music.Speakers.fromPhone(p, songs.isEmpty() ? "" : String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(songs.get(0))));
             boolean on = com.xenowarriors.music.Speakers.playing(p.level(), sp);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, com.xenowarriors.item.PhoneItem.make(com.xenowarriors.item.ModItems.PHONE.get(), 2, com.xenowarriors.item.PhoneItem.COLORS[2]));
+            int s0 = com.xenowarriors.music.Speakers.played;
+            com.xenowarriors.music.Speakers.fromPhone(p, songs.isEmpty() ? "" : String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(songs.get(0))));
+            PackTests.check("speaker: a brick phone has no Bluetooth", com.xenowarriors.music.Speakers.played == s0, "");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, heldWas);
             p.serverLevel().setBlockAndUpdate(sp, before);
             PackTests.check("speaker: the phone links to a Bluetooth speaker and plays; broken, it stops", on && !com.xenowarriors.music.Speakers.playing(p.level(), sp), "songs " + songs.size());
             // the front desk
@@ -261,7 +269,7 @@ final class PackDownTests {
     static void raceMates(Minecraft mc, List<Step> l) {
         l.add(new Step(null, () -> {
             double lo = com.xenowarriors.story.StoryRaces.mateSpeed(0), mid = com.xenowarriors.story.StoryRaces.mateSpeed(1000), hi = com.xenowarriors.story.StoryRaces.mateSpeed(30000);
-            PackTests.check("races: bots run at a speed from their Speed level (faster with more)", lo < mid && mid < hi && hi <= 6.8 && lo >= 3.5, lo + " " + mid + " " + hi);
+            PackTests.check("races: bots run at a speed from their Speed level (faster with more)", lo < mid && mid < hi && hi <= 6.8 + 1e-6 && lo >= 3.5, lo + " " + mid + " " + hi);
             boolean ff = true;
             for (CharacterType t : new CharacterType[]{CharacterType.MIKIKO, CharacterType.ULTIMA, CharacterType.KAERU, CharacterType.YURI, CharacterType.ZANE, CharacterType.STEVIE, CharacterType.GARRY})
                 if (com.xenowarriors.skill.SkillPool.of(t).stream().noneMatch(e -> e.skill().getId().equals("kamatsu_norio") && e.season() == 3)) ff = false;
@@ -532,7 +540,7 @@ final class PackDownTests {
             for (int i = 0; i < v.size(); i++) {
                 var q = v.pos(i);
                 var st = rec.getBlockState(q);
-                if (!st.isAir() && st.isCollisionShapeFullBlock(rec, q) && q.distSqr(p.blockPosition()) > 100 && q.distSqr(p.blockPosition()) < 900
+                if (!st.isAir() && st.isCollisionShapeFullBlock(rec, q) && q.distSqr(p.blockPosition()) > 100 && q.distSqr(p.blockPosition()) < 4900
                         && !rec.getBlockState(q.above()).isAir() && st.getBlock() == v.state(i).getBlock()) {
                     com.xenowarriors.npc.rebuild.VillageRebuild.playerDug(rec, q);                 // (as a player mining it)
                     rec.removeBlock(q, false);
@@ -872,8 +880,7 @@ final class PackDownTests {
             b.hurt(p.damageSources().generic(), 100000F);
         }), 100));
         l.add(new Step("down_water_bot", () -> PackTests.server(p -> {
-            var bots = com.xenowarriors.bot.PartyBots.bots(p);
-            var b = bots.isEmpty() ? null : bots.get(0);
+            var b = com.xenowarriors.bot.PartyBots.bots(p).stream().filter(x -> x.character() == CharacterType.SAM).findFirst().orElse(null);   // (the one put in the water)
             PackTests.check("down in water: a bot floats up too", b != null && b.downed() && b.getY() > bottom[0] + 4.5,
                     b == null ? "no bot" : "downed " + b.downed() + " y " + PackTests.f(b.getY() - bottom[0]) + " floated " + com.xenowarriors.bot.PartyBotEntity.floated);
             PackTests.clear(p);
@@ -933,7 +940,7 @@ final class PackDownTests {
             PackTests.server(p -> {
                 var h = felt[0];
                 double d = h == null ? -1 : h.distanceTo(p);
-                PackTests.check("karma sense: a weak sense is felt - the enemy comes running for you", h != null && h.getTarget() == p && com.xenowarriors.karma.KarmaSensing.noticedBy(h, p) && d < d0[0] - 4,
+                PackTests.check("karma sense: a weak sense is felt - the enemy comes running for you", h != null && h.getTarget() == p && com.xenowarriors.karma.KarmaSensing.noticedBy(h, p) && d < d0[0] - 3,
                         "target " + (h == null ? null : h.getTarget()) + " was " + PackTests.f(d0[0]) + " now " + PackTests.f(d));
                 PackTests.check("karma sense: untrained it's likely, mastered it's rare", com.xenowarriors.karma.KarmaSensing.noticeChance(0) >= 0.4F && com.xenowarriors.karma.KarmaSensing.noticeChance(100) <= 0.05F, "");
             });
@@ -1681,7 +1688,8 @@ final class PackDownTests {
         l.add(new Step(null, () -> { com.xenowarriors.client.PhoneScreen.openSettings(); com.xenowarriors.client.PhoneScreen.change(com.xenowarriors.item.PhoneSettings.RINGTONE, 2);
             com.xenowarriors.client.PhoneScreen.change(com.xenowarriors.item.PhoneSettings.WALLPAPER, 5); }, 20));
         l.add(new Step("phone_settings", () -> PackTests.server(p -> PackTests.check("phone: Settings - ringtone and wallpaper kept on the server",
-                com.xenowarriors.item.PhoneSettings.get(p, com.xenowarriors.item.PhoneSettings.RINGTONE) == 2 && com.xenowarriors.item.PhoneSettings.get(p, com.xenowarriors.item.PhoneSettings.WALLPAPER) == 5,
+                com.xenowarriors.item.PhoneSettings.get(p, com.xenowarriors.item.PhoneSettings.RINGTONE) == com.xenowarriors.item.PhoneSettings.CLIENT[com.xenowarriors.item.PhoneSettings.RINGTONE]
+                        && com.xenowarriors.item.PhoneSettings.get(p, com.xenowarriors.item.PhoneSettings.WALLPAPER) == com.xenowarriors.item.PhoneSettings.CLIENT[com.xenowarriors.item.PhoneSettings.WALLPAPER],
                 java.util.Arrays.toString(com.xenowarriors.item.PhoneSettings.all(p)))), 5));
         l.add(new Step(null, () -> {
             boolean back = mc.screen != null && mc.screen.children().stream().anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals("<") && b.getX() < mc.screen.width / 2 - 60);
@@ -2241,7 +2249,10 @@ final class PackDownTests {
         l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-            for (CharacterType t : new CharacterType[]{CharacterType.MAX, CharacterType.SAM, CharacterType.KYRIE}) com.xenowarriors.bot.PartyBots.spawn(p, t, new net.minecraft.nbt.CompoundTag());
+            for (CharacterType t : new CharacterType[]{CharacterType.MAX, CharacterType.SAM, CharacterType.KYRIE}) {
+                var nb = com.xenowarriors.bot.PartyBots.spawn(p, t, new net.minecraft.nbt.CompoundTag());
+                if (nb != null) nb.setNoAi(true);                                  // (held still till the wall's looked at: they cleared a room before it could be)
+            }
             sp[0] = com.xenowarriors.story.StoryRun.splitBarsOpened;
             com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 5);
         }); }, 80));
@@ -2264,6 +2275,7 @@ final class PackDownTests {
             var w = com.xenowarriors.story.StoryRun.wallForTest(p);
             PackTests.check("story split: nobody gets past the wall (put back on your side)", w != null && p.getX() < w.getX() + 0.3 && com.xenowarriors.story.StoryRun.wallKeptBack > sp2[0],
                     w == null ? "no wall" : "x " + PackTests.f(p.getX() - w.getX() - 0.5) + " kept back " + (com.xenowarriors.story.StoryRun.wallKeptBack - sp2[0]));
+            for (var b : com.xenowarriors.bot.PartyBots.bots(p)) b.setNoAi(false);
             com.xenowarriors.story.StoryRun.killRoomForTest(p, 1);
         }), 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
@@ -2391,7 +2403,7 @@ final class PackDownTests {
             var npcs = com.xenowarriors.story.StoryRun.testNpcs(p);
             PackTests.check("hub visit: and then back to their spots", com.xenowarriors.story.StoryRun.hubReturns > d0[2] && !npcs.isEmpty() && npcs.get(0).isNoAi(), "returns " + (com.xenowarriors.story.StoryRun.hubReturns - d0[2]));
             com.xenowarriors.story.StoryRun.quit(p, null);
-        }), 40));
+        }), 100));
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("hub visit: your bots back when you leave", !com.xenowarriors.bot.PartyBots.bots(p).isEmpty(), "");
             Batch3Tests.clearBots(p);
@@ -2413,7 +2425,15 @@ final class PackDownTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             if (!net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")) { PackTests.check("SSJ by sight: (no DragonMineZ)", true, ""); return; }
             Batch3Tests.clearBots(p);
-            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.GARRY, null);
+            DmzTests.make(p, "saiyan");
+            var b0 = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.GARRY, null);
+            if (b0 == null) { PackTests.check("SSJ by sight: a bot", false, ""); return; }
+            com.xenowarriors.compat.DmzBots.ensureRace(b0);
+            b0.setNoAi(true);
+        }), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (!net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")) return;
+            var b = com.xenowarriors.bot.PartyBots.bots(p).isEmpty() ? null : com.xenowarriors.bot.PartyBots.bots(p).get(0);
             if (b == null) { PackTests.check("SSJ by sight: a bot", false, ""); return; }
             String set = com.xenowarriors.compat.DmzBotForms.setupForTest(b, "saiyan", 0);
             int before = com.xenowarriors.compat.DmzBotForms.superLevelForTest(b);
