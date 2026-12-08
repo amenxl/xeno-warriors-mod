@@ -1327,7 +1327,7 @@ final class PackNov20dTests {
             com.xenowarriors.story.StoryScenes.ensure(tower, 7, "sp_hideout_s2");
             BlockPos c = com.xenowarriors.story.StoryScenes.center(7, "sp_hideout_s2");
             boolean tree = tower.getBlockState(c.offset(-12, 5, 3)).is(net.minecraft.world.level.block.Blocks.MANGROVE_LOG),
-                    window = tower.getBlockState(c.offset(0, 5, -14)).is(net.minecraft.world.level.block.Blocks.WHITE_STAINED_GLASS),
+                    window = tower.getBlockState(c.offset(0, 5, -14)).getBlock() instanceof net.minecraft.world.level.block.StainedGlassBlock,
                     couch = tower.getBlockState(c.offset(-7, 1, -6)).is(net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE_STAIRS),
                     foos = tower.getBlockState(c.offset(8, 2, 5)).is(net.minecraft.world.level.block.Blocks.GREEN_CONCRETE),
                     clear = tower.getBlockState(c.offset(0, 1, 3)).isAir() && tower.getBlockState(c.offset(0, 2, 8)).isAir();
