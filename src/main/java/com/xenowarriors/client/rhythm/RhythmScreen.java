@@ -63,7 +63,7 @@ public class RhythmScreen extends Screen {
     }
 
     public RhythmScreen(RhythmStartPacket m) {
-        super(Component.literal(m.mode().equals("dance") ? "Dance-off" : "Rap battle"));
+        super(Component.literal(m.mode().equals("fight") ? "Kamatsu Norio Style of Life" : m.mode().equals("dance") ? "Dance-off" : "Rap battle"));
         this.m = m;
         last = this;
     }
@@ -108,7 +108,8 @@ public class RhythmScreen extends Screen {
         int lv = m.level();
         bpm = 96 + lv * 12;
         double beat = 60000.0 / bpm;
-        long songMs = RhythmStartPacket.songSeconds(lv) * 1000L;
+        boolean fight = fight();
+        long songMs = (fight ? RhythmStartPacket.fightSeconds(lv) : RhythmStartPacket.songSeconds(lv)) * 1000L;
         Random r = new Random(m.seed());
         int beats = (int) (songMs / beat);
         int section = 16;                                       // (four bars each: them, then you)
@@ -117,7 +118,7 @@ public class RhythmScreen extends Screen {
         double p = 0.24 + 0.09 * lv;
         int lastLane = -1;
         for (int s = 0; s < sections; s++) {
-            boolean you = s % 2 == 1;
+            boolean you = fight || s % 2 == 1;                  // (a fight: every bar's yours - their attacks)
             Random rs = new Random(m.seed() * 31 + s / 2);       // (their bars and yours share a pattern: answer them)
             for (int i = 0; i < section * 2; i++) {             // eighth notes
                 if (i >= section * 2 - 2) continue;             // (a breath at the end of each turn)
@@ -140,9 +141,15 @@ public class RhythmScreen extends Screen {
 
     long now() { return Util.getMillis() - start; }
 
+    /** Kamatsu Norio Style of Life: a fighting rhythm game - short, every bar yours, each note sent to the server. */
+    boolean fight() { return m.mode().equals("fight"); }
+
+    void tellNote(int kind) { if (fight()) ModNetwork.sendToServer(new com.xenowarriors.network.RhythmNotePacket(m.id(), kind)); }
+
     @Override protected void init() {
         clearWidgets();
         if (phase != SETUP) return;
+        if (fight()) { begin(); return; }                       // (a fight: your saved keys, straight in)
         int cx = width / 2, y = height / 2 - 10;
         for (int i = 0; i < 4; i++) {
             int lane = i;
@@ -204,9 +211,9 @@ public class RhythmScreen extends Screen {
         if (best == null) return;                               // (ghost tapping: no penalty)
         best.hit = true;
         long dt = Math.abs(best.t - t);
-        if (dt <= SICK) { sick++; score += 350; health = Math.min(100, health + 2.5F); judge = "SICK!!"; }
-        else if (dt <= GOOD) { good++; score += 200; health = Math.min(100, health + 1.5F); judge = "Good"; }
-        else { bad++; score += 50; health = Math.min(100, health + 0.3F); judge = "Bad"; }
+        if (dt <= SICK) { sick++; score += 350; health = Math.min(100, health + 2.5F); judge = "SICK!!"; tellNote(3); }
+        else if (dt <= GOOD) { good++; score += 200; health = Math.min(100, health + 1.5F); judge = "Good"; tellNote(2); }
+        else { bad++; score += 50; health = Math.min(100, health + 0.3F); judge = "Bad"; tellNote(1); }
         hitsJudged++; combo++; maxCombo = Math.max(maxCombo, combo); judgeAt = t;
         sound(true, lane);
     }
@@ -243,7 +250,7 @@ public class RhythmScreen extends Screen {
                 continue;
             }
             if (!n.hit && !n.missed && t > n.t + BAD) {
-                n.missed = true; miss++; combo = 0; hitsJudged++;
+                n.missed = true; miss++; combo = 0; hitsJudged++; tellNote(0);
                 health -= 4F + m.level() * 0.8F; judge = "Miss"; judgeAt = t;
                 if (health <= 0) { health = 0; failed = true; finish(false); return; }
             }
@@ -296,7 +303,7 @@ public class RhythmScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         update();
-        g.fill(0, 0, width, height, 0xE0101018);
+        g.fill(0, 0, width, height, fight() ? 0x50101018 : 0xE0101018);   // (a fight: you can still see what's going on)
         int s = Math.max(3, Math.min(5, height / 90)), gap = s * 10;
         int recY = 36;
         if (phase == SETUP) {

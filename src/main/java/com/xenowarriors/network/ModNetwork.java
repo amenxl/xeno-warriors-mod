@@ -606,6 +606,8 @@ public final class ModNetwork {
                 .encoder(DeskActionPacket::encode).decoder(DeskActionPacket::decode).consumerMainThread(DeskActionPacket::handle).add();
         CHANNEL.messageBuilder(KfStatePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(KfStatePacket::encode).decoder(KfStatePacket::decode).consumerMainThread(KfStatePacket::handle).add();
+        CHANNEL.messageBuilder(RhythmNotePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(RhythmNotePacket::encode).decoder(RhythmNotePacket::decode).consumerMainThread(RhythmNotePacket::handle).add();
         CHANNEL.messageBuilder(PhoneAppPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(PhoneAppPacket::encode).decoder(PhoneAppPacket::decode).consumerMainThread(PhoneAppPacket::handle).add();
         CHANNEL.messageBuilder(PvpMenuPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)

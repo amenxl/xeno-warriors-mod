@@ -135,7 +135,7 @@ public final class LockOn {
 
     /** Tells the server who you locked on to (Technica's Visor Scan passive fires on it). */
     private static void lockedNotice(LivingEntity t) {
-        if (t != null && com.xenowarriors.client.ClientCharacterData.getLocal() == com.xenowarriors.character.CharacterType.TECHNICA)
+        if (t != null)                                                          // (everyone: skills aim at who you're locked on to - Kamatsu Norio)
             com.xenowarriors.network.ModNetwork.sendToServer(new com.xenowarriors.network.ToggleActionPacket(com.xenowarriors.network.ToggleActionPacket.LOCKED_ON, String.valueOf(t.getId())));
     }
 

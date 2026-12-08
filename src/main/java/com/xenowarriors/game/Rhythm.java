@@ -32,7 +32,30 @@ public final class Rhythm {
 
     static final class Session {
         final int id; final UUID player; final long until; final Consumer<Result> done;
+        /** each note as it's judged (a fighting game): 0 miss .. 3 sick */
+        java.util.function.IntConsumer onNote;
         Session(int id, UUID player, long until, Consumer<Result> done) { this.id = id; this.player = player; this.until = until; this.done = done; }
+    }
+
+    /** A fighting game (Kamatsu Norio): short, no opponent's turns, every note judged live. */
+    public static boolean startFight(ServerPlayer p, int level, long seed, java.util.function.IntConsumer onNote, Consumer<Result> done) {
+        if (busy(p)) return false;
+        int id = nextId++;
+        int lv = Math.max(1, Math.min(5, level));
+        long until = p.level().getGameTime() + 20L * (RhythmStartPacket.fightSeconds(lv) + 20);
+        Session s = new Session(id, p.getUUID(), until, done);
+        s.onNote = onNote;
+        SESSIONS.put(p.getUUID(), s);
+        ModNetwork.sendToPlayer(new RhythmStartPacket(id, "fight", lv, "", "", seed), p);
+        started++;
+        return true;
+    }
+
+    /** A note judged (a fighting game). */
+    public static void note(ServerPlayer p, int id, int kind) {
+        Session s = SESSIONS.get(p.getUUID());
+        if (s == null || s.id != id || s.onNote == null) return;
+        try { s.onNote.accept(Math.max(0, Math.min(3, kind))); } catch (Throwable x) { XenoWarriors.LOGGER.error("Rhythm note", x); }
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();

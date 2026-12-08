@@ -1,0 +1,232 @@
+package com.xenowarriors.skill.ffr;
+
+import com.xenowarriors.XenoWarriors;
+import com.xenowarriors.skill.Skill;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.*;
+
+/**
+ * Kamatsu Norio Style of Life (the Freedom Fighters, Season 3 - everyone but Fox Girl): a short rhythm game, right in
+ * the fight. While you dance you can't be hurt or knocked back - you're dodging. Every note you hit lands a little;
+ * every miss, you take a hit. Then the finisher, as strong as your accuracy, on who you were locked on to - or, with
+ * enemies all round you, a breakdance spin that hits every one of them. Another player you're locked on to can't fly
+ * or get away until it's over; if they answer with their own, the higher score lands the attack.
+ */
+@Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public class KamatsuNorio implements Skill {
+    public static final String ID = "kamatsu_norio";
+    public static final double SURROUND = 4.5, HOLD = 4.0;
+    public static final float NOTE_HIT = 1.6F, MISS_HURT = 1.5F, FINISHER = 16F;
+
+    @Override public String getId() { return ID; }
+    @Override public int getCooldownTicks() { return 45 * 20; }
+    @Override public int getKarmaCost() { return 35; }
+
+    static final class Dance {
+        final UUID player; Integer target; int hits, notes, score; boolean over; long started;
+        Dance(UUID player) { this.player = player; }
+    }
+    private static final Map<UUID, Dance> DANCING = new HashMap<>();
+    /** A dancer's finished result waiting for the one they faced to finish theirs (player vs player). */
+    private static final Map<UUID, Integer> WAITING = new HashMap<>();
+    private static boolean selfHurt;
+    /** (Tests) dances, spins, finishers landed, notes missed, duels decided. */
+    public static int dances, spins, finishers, missed, duels;
+
+    public static boolean dancing(Player p) { return DANCING.containsKey(p.getUUID()); }
+
+    @Override
+    public boolean use(ServerPlayer p) {
+        if (DANCING.containsKey(p.getUUID()) || com.xenowarriors.game.Rhythm.busy(p)) return false;
+        LivingEntity t = target(p);
+        Dance d = new Dance(p.getUUID());
+        d.target = t == null ? null : t.getId();
+        d.started = p.level().getGameTime();
+        int lv = level(t);                                                        // (the stronger they are, the harder and faster the notes)
+        boolean ok;
+        if (p instanceof net.minecraftforge.common.util.FakePlayer) {             // (a bot: it dances it out by itself - mostly on the beat)
+            int n = 10 + lv * 2;
+            float skill = 0.85F - lv * 0.05F;
+            int[] hits = {0};
+            for (int i = 0; i < n; i++) {
+                int k = p.getRandom().nextFloat() < skill ? (p.getRandom().nextBoolean() ? 3 : 2) : 0;
+                if (k > 0) hits[0]++;
+                com.xenowarriors.skill.ServerScheduler.later(10 + i * 8, () -> note(p, d, k));
+            }
+            com.xenowarriors.skill.ServerScheduler.later(14 + n * 8, () -> end(p, d, new com.xenowarriors.game.Rhythm.Result(true, hits[0] * 300, Math.round(1000F * hits[0] / n), false)));
+            ok = true;
+        } else ok = com.xenowarriors.game.Rhythm.startFight(p, lv, p.getRandom().nextLong(), k -> note(p, d, k), r -> end(p, d, r));
+        if (!ok) return false;
+        DANCING.put(p.getUUID(), d);
+        dances++;
+        say(p, "Kamatsu Norio... Style of Life!");
+        p.level().playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.PLAYERS, 1F, 1F);
+        return true;
+    }
+
+    /** How hard the song is (1-5): by how strong who you face is - their health and their hit. */
+    public static int level(LivingEntity t) {
+        if (t == null) return 1;
+        double hp = t.getMaxHealth();
+        var atk = t.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        double power = hp + (atk == null ? 0 : atk.getValue() * 6);
+        return power < 40 ? 1 : power < 80 ? 2 : power < 160 ? 3 : power < 320 ? 4 : 5;
+    }
+
+    private static void say(ServerPlayer p, String line) {
+        Component c = Component.literal(p.getName().getString() + ": ").withStyle(ChatFormatting.WHITE).append(Component.literal(line).withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+        for (ServerPlayer o : p.serverLevel().players()) if (o.distanceToSqr(p) < 40 * 40) o.displayClientMessage(c, true);
+    }
+
+    /** Who you're locked on to (else what you're aiming at). */
+    static LivingEntity target(ServerPlayer p) {
+        LivingEntity t = com.xenowarriors.toggle.Passives.locked(p, 16);
+        if (t == null) t = com.xenowarriors.skill.SkillTargeting.homing(p, 14);
+        return t;
+    }
+
+    private static LivingEntity targetOf(ServerPlayer p, Dance d) {
+        return d.target != null && p.level().getEntity(d.target) instanceof LivingEntity t && t.isAlive() && t.distanceTo(p) < 24 ? t : null;
+    }
+
+    /** Enemies all round you: two or more within reach. */
+    static List<LivingEntity> surrounding(ServerPlayer p) {
+        List<LivingEntity> l = new ArrayList<>();
+        for (LivingEntity e : com.xenowarriors.skill.SkillTargeting.around(p, p.position(), SURROUND, 3, 12))
+            if (e != p && com.xenowarriors.skill.SkillTargeting.canTarget(p, e) && (e instanceof net.minecraft.world.entity.monster.Enemy || e instanceof Mob m && m.getTarget() == p || e instanceof Player)) l.add(e);
+        return l;
+    }
+
+    /** A note: a hit lands a little (every few - or a spin, with enemies all round); a miss hurts you. */
+    static void note(ServerPlayer p, Dance d, int kind) {
+        if (d.over || !p.isAlive()) return;
+        ServerLevel l = p.serverLevel();
+        d.notes++;
+        if (kind == 0) {
+            missed++;
+            selfHurt = true;
+            try { p.hurt(p.damageSources().magic(), MISS_HURT); } finally { selfHurt = false; }
+            l.playSound(null, p.blockPosition(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 0.7F, 1.2F);
+            return;
+        }
+        d.hits++;
+        d.score += kind == 3 ? 350 : kind == 2 ? 200 : 50;
+        com.xenowarriors.anim.Poses.play(p, d.hits % 2 == 0 ? com.xenowarriors.anim.Poses.CHEER : com.xenowarriors.anim.Poses.WAVE, 8);   // (the dance)
+        l.sendParticles(ParticleTypes.NOTE, p.getX(), p.getY() + 2.1, p.getZ(), 1, 0.3, 0.1, 0.3, (kind / 3.0));
+        if (d.hits % 4 != 0) return;
+        float dmg = NOTE_HIT * (kind == 3 ? 1.5F : kind == 2 ? 1F : 0.5F) * damageMult(p);
+        List<LivingEntity> round = surrounding(p);
+        if (round.size() >= 2) spin(p, round, dmg);
+        else {
+            LivingEntity t = targetOf(p, d);
+            if (t != null && !(t instanceof Player tp && dancing(tp))) hit(p, t, dmg);   // (a dancer dodges: it's settled at the end)
+        }
+    }
+
+    static float damageMult(ServerPlayer p) { return com.xenowarriors.skill.SkillLevels.damageMult(com.xenowarriors.skill.SkillLevels.tier(p, ID)); }
+
+    static void hit(ServerPlayer p, LivingEntity t, float dmg) {
+        t.invulnerableTime = 0;
+        t.hurt(p.damageSources().playerAttack(p), dmg);
+        ((ServerLevel) p.level()).sendParticles(ParticleTypes.CRIT, t.getX(), t.getY() + t.getBbHeight() * 0.6, t.getZ(), 8, 0.3, 0.3, 0.3, 0.2);
+    }
+
+    /** The breakdance: legs spinning round, a flip - everyone round you is hit. */
+    static void spin(ServerPlayer p, List<LivingEntity> round, float dmg) {
+        ServerLevel l = p.serverLevel();
+        spins++;
+        com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.SHAPE, 10);
+        for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI / 8;
+            l.sendParticles(ParticleTypes.SWEEP_ATTACK, p.getX() + Math.cos(a) * 1.6, p.getY() + 0.4, p.getZ() + Math.sin(a) * 1.6, 1, 0, 0, 0, 0);
+        }
+        l.playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1F, 1.3F);
+        for (LivingEntity e : round) {
+            hit(p, e, dmg);
+            Vec3 out = e.position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(0.6);
+            e.push(out.x, 0.25, out.z); e.hurtMarked = true;
+        }
+    }
+
+    /** The song's over: the finisher, as strong as your accuracy. */
+    static void end(ServerPlayer p, Dance d, com.xenowarriors.game.Rhythm.Result r) {
+        d.over = true;
+        DANCING.remove(p.getUUID());
+        if (!p.isAlive() || r.quit() && d.notes == 0) return;
+        int score = Math.max(r.score(), d.score);
+        float acc = r.accuracy() / 1000F;
+        LivingEntity t = targetOf(p, d);
+        // facing another player who answered with their own: the higher score lands it
+        if (t instanceof ServerPlayer tp) {
+            Dance their = DANCING.get(tp.getUUID());
+            if (their != null && their.target != null && their.target == p.getId()) { WAITING.put(p.getUUID(), score); return; }   // (wait for theirs)
+            Integer theirs = WAITING.remove(tp.getUUID());
+            if (theirs != null) {
+                duels++;
+                if (theirs > score) { finisher(tp, p, theirs, 1F); say(tp, "Higher score - the attack lands!"); return; }
+                say(p, "Higher score - the attack lands!");
+            }
+        }
+        float pow = (float) Math.pow(Math.max(0F, acc), 1.2);
+        if (pow <= 0.05F) { p.displayClientMessage(Component.literal("Off the beat - the finisher misses").withStyle(ChatFormatting.GRAY), true); return; }
+        List<LivingEntity> round = surrounding(p);
+        if (round.size() >= 2) { spin(p, round, FINISHER * pow * damageMult(p)); finishers++; return; }
+        if (t != null) finisher(p, t, score, pow);
+    }
+
+    static void finisher(ServerPlayer p, LivingEntity t, int score, float pow) {
+        finishers++;
+        hit(p, t, FINISHER * pow * damageMult(p));
+        com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_THRUST, 8);
+        p.level().playSound(null, t.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1F, 0.9F);
+    }
+
+    // ---------------------------------------------------------------- dancing: no damage, no knockback; a player you face can't get away
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onAttacked(LivingAttackEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && DANCING.containsKey(p.getUUID()) && !selfHurt) e.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onKnockback(LivingKnockBackEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && DANCING.containsKey(p.getUUID())) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.PlayerTickEvent e) {
+        if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
+        Dance d = DANCING.get(p.getUUID());
+        if (d == null) return;
+        if (!p.isAlive()) { DANCING.remove(p.getUUID()); return; }
+        LivingEntity t = targetOf(p, d);
+        if (t instanceof ServerPlayer tp && tp != p) {                            // (held in: no flying off, no running away)
+            if (tp.getAbilities().flying && !tp.isCreative()) { tp.getAbilities().flying = false; tp.onUpdateAbilities(); }
+            double dist = tp.distanceTo(p);
+            if (dist > HOLD) {
+                Vec3 to = p.position().add(tp.position().subtract(p.position()).normalize().scale(HOLD - 0.5));
+                tp.connection.teleport(to.x, Math.max(to.y, p.getY()), to.z, tp.getYRot(), tp.getXRot());
+                tp.displayClientMessage(Component.literal(p.getName().getString() + "'s Style of Life holds you in - it's not over yet!").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+            }
+        }
+    }
+
+    public static void serverReset() { DANCING.clear(); WAITING.clear(); }
+}

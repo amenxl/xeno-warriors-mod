@@ -259,6 +259,11 @@ final class PackDownTests {
         l.add(new Step(null, () -> {
             double lo = com.xenowarriors.story.StoryRaces.mateSpeed(0), mid = com.xenowarriors.story.StoryRaces.mateSpeed(1000), hi = com.xenowarriors.story.StoryRaces.mateSpeed(30000);
             PackTests.check("races: bots run at a speed from their Speed level (faster with more)", lo < mid && mid < hi && hi <= 6.8 && lo >= 3.5, lo + " " + mid + " " + hi);
+            boolean ff = true;
+            for (CharacterType t : new CharacterType[]{CharacterType.MIKIKO, CharacterType.ULTIMA, CharacterType.KAERU, CharacterType.YURI, CharacterType.ZANE, CharacterType.STEVIE, CharacterType.GARRY})
+                if (com.xenowarriors.skill.SkillPool.of(t).stream().noneMatch(e -> e.skill().getId().equals("kamatsu_norio") && e.season() == 3)) ff = false;
+            boolean fox = com.xenowarriors.skill.SkillPool.of(CharacterType.FOX_GIRL).stream().anyMatch(e -> e.skill().getId().equals("kamatsu_norio"));
+            PackTests.check("Kamatsu Norio: every Freedom Fighter but Fox Girl has it (Season 3)", ff && !fox, "");
         }, 2));
     }
 

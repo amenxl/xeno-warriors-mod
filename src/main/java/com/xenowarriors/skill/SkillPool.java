@@ -71,7 +71,9 @@ public final class SkillPool {
                 new Entry(new DanceKickSkill(), 15, 3), new Entry(new NetsuBurstSkill(), 30, 2),
                 new Entry(new ManifestGreatnessSkill(), 50, 1), new Entry(new TrueEmpathySkill(), 75, 3),
                 new Entry(new com.xenowarriors.soul.SoulSplitterSkill(), 10, 2),
-                new Entry(new com.xenowarriors.skill.mikiko.DarkModeSkill(), 20, 2)));   // (Season 2: C-soul Dark mode - appended so saved loadouts don't shift)
+                new Entry(new com.xenowarriors.skill.mikiko.DarkModeSkill(), 20, 2),
+                new Entry(new com.xenowarriors.skill.ffr.KamatsuNorio(), 0, 3)   // (the Freedom Fighters: Kamatsu Norio Style of Life, Season 3)
+                ));   // (Season 2: C-soul Dark mode - appended so saved loadouts don't shift)
         Skill blazing = new BlazingWindSkill();
         ULTIMATE.put(CharacterType.MIKIKO, blazing);
         // a second ultimate to pick for the ultimate slot, once he's strong enough
@@ -85,12 +87,16 @@ public final class SkillPool {
         ULTIMATE.put(CharacterType.RHALIX, new GravityBarrageSkill());
         POOL.put(CharacterType.ULTIMA, List.of(
                 new Entry(new com.xenowarriors.skill.ultima.AttackPredictionSkill(), 0, 2), new Entry(new com.xenowarriors.skill.ultima.EnergyBlastSkill(), 0, 2),
-                new Entry(new com.xenowarriors.skill.ultima.LivingWeaponSkill(), 0, 2), new Entry(new com.xenowarriors.skill.ultima.OutputSurgeSkill(), 0, 2)));
+                new Entry(new com.xenowarriors.skill.ultima.LivingWeaponSkill(), 0, 2), new Entry(new com.xenowarriors.skill.ultima.OutputSurgeSkill(), 0, 2),
+                new Entry(new com.xenowarriors.skill.ffr.KamatsuNorio(), 0, 3)   // (the Freedom Fighters: Kamatsu Norio Style of Life, Season 3)
+                ));
         ULTIMATE.put(CharacterType.ULTIMA, new com.xenowarriors.skill.ultima.FullOutputBeamSkill());
         POOL.put(CharacterType.KAERU, List.of(
                 new Entry(new HekubladeScatterSkill(), 0, 2), new Entry(new com.xenowarriors.skill.kaeru.SoundBurstSkill(), 0, 2),
                 new Entry(new com.xenowarriors.skill.kaeru.HekubarrierSkill(), 0, 2), new Entry(new com.xenowarriors.skill.kaeru.FoxHealSkill(), 0, 2),
-                new Entry(new com.xenowarriors.soul.SoulSplitterSkill(), 0, 2), new Entry(new com.xenowarriors.skill.kaeru.ScentTrackSkill(), 15, 2)));
+                new Entry(new com.xenowarriors.soul.SoulSplitterSkill(), 0, 2), new Entry(new com.xenowarriors.skill.kaeru.ScentTrackSkill(), 15, 2),
+                new Entry(new com.xenowarriors.skill.ffr.KamatsuNorio(), 0, 3)   // (the Freedom Fighters: Kamatsu Norio Style of Life, Season 3)
+                ));
         ULTIMATE.put(CharacterType.KAERU, new com.xenowarriors.skill.kaeru.HekubeatsFinaleSkill());
         // the Sky Patrol (season 1)
         POOL.put(CharacterType.KYRIE, List.of(
@@ -122,22 +128,30 @@ public final class SkillPool {
         POOL.put(CharacterType.STEVIE, List.of(
                 new Entry(new com.xenowarriors.skill.sp.DojoSkills.KarmaBlast(0x6A4AE0), 0), new Entry(new com.xenowarriors.skill.sp.DojoSkills.WarCry(), 0),
                 new Entry(new com.xenowarriors.skill.sp.DojoSkills.GoodKarma(), 0), new Entry(new com.xenowarriors.skill.sp.DojoSkills.DiscoKick(), 0),
-                new Entry(new com.xenowarriors.skill.sp.DojoSkills.BarThief(), 15)));
+                new Entry(new com.xenowarriors.skill.sp.DojoSkills.BarThief(), 15),
+                new Entry(new com.xenowarriors.skill.ffr.KamatsuNorio(), 0, 3)   // (the Freedom Fighters: Kamatsu Norio Style of Life, Season 3)
+                ));
         ULTIMATE.put(CharacterType.STEVIE, new com.xenowarriors.skill.sp.DojoSkills.BrotherBlast(0x6A4AE0));
         POOL.put(CharacterType.GARRY, List.of(
                 new Entry(new com.xenowarriors.skill.sp.DojoSkills.KarmaBlast(0x3AD83A), 0), new Entry(new com.xenowarriors.skill.sp.DojoSkills.WarCry(), 0),
                 new Entry(new com.xenowarriors.skill.sp.DojoSkills.BodySlam(), 0), new Entry(new com.xenowarriors.skill.sp.DojoSkills.DiscoKick(), 0),
-                new Entry(new com.xenowarriors.skill.sp.DojoSkills.FreestyleBars(), 15)));
+                new Entry(new com.xenowarriors.skill.sp.DojoSkills.FreestyleBars(), 15),
+                new Entry(new com.xenowarriors.skill.ffr.KamatsuNorio(), 0, 3)   // (the Freedom Fighters: Kamatsu Norio Style of Life, Season 3)
+                ));
         ULTIMATE.put(CharacterType.GARRY, new com.xenowarriors.skill.sp.DojoSkills.BrotherBlast(0x3AD83A));
         POOL.put(CharacterType.YURI, List.of(
                 new Entry(new com.xenowarriors.skill.ffr.YuriSkills.CameraHack(), 0, 2), new Entry(new com.xenowarriors.skill.ffr.YuriSkills.Firewall(), 0, 2),
                 new Entry(new com.xenowarriors.skill.ffr.YuriSkills.ElevatorHack(), 0, 2), new Entry(new com.xenowarriors.skill.ffr.YuriSkills.TenjoMedical(), 0, 2),
-                new Entry(new com.xenowarriors.skill.ffr.YuriSkills.VirusUpload(), 20, 2)));
+                new Entry(new com.xenowarriors.skill.ffr.YuriSkills.VirusUpload(), 20, 2),
+                new Entry(new com.xenowarriors.skill.ffr.KamatsuNorio(), 0, 3)   // (the Freedom Fighters: Kamatsu Norio Style of Life, Season 3)
+                ));
         ULTIMATE.put(CharacterType.YURI, new com.xenowarriors.skill.ffr.YuriSkills.OpenSkyGround());
         POOL.put(CharacterType.ZANE, List.of(
                 new Entry(new com.xenowarriors.skill.ffr.ZaneSkills.FireSpell(), 0, 3), new Entry(new com.xenowarriors.skill.ffr.ZaneSkills.IceSpell(), 0, 3),
                 new Entry(new com.xenowarriors.skill.ffr.ZaneSkills.ThunderSpell(), 0, 3), new Entry(new com.xenowarriors.skill.ffr.ZaneSkills.BroomSmack(), 0, 3),
-                new Entry(new com.xenowarriors.skill.ffr.ZaneSkills.ManaBarrier(), 20, 3)));
+                new Entry(new com.xenowarriors.skill.ffr.ZaneSkills.ManaBarrier(), 20, 3),
+                new Entry(new com.xenowarriors.skill.ffr.KamatsuNorio(), 0, 3)   // (the Freedom Fighters: Kamatsu Norio Style of Life, Season 3)
+                ));
         ULTIMATE.put(CharacterType.ZANE, new com.xenowarriors.skill.ffr.ZaneSkills.PastMages());
         POOL.put(CharacterType.LOGAN, List.of(
                 new Entry(new com.xenowarriors.skill.ffr.SrSkills.ThunderFlash(), 0), new Entry(new com.xenowarriors.skill.ffr.SrSkills.KnightCharge(), 0),

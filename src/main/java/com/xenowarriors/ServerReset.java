@@ -27,6 +27,7 @@ public final class ServerReset {
         run(com.xenowarriors.bot.BotEndEyes::serverReset);
         run(com.xenowarriors.music.Speakers::serverReset);
         run(com.xenowarriors.story.FrontDesk::serverReset);
+        run(com.xenowarriors.skill.ffr.KamatsuNorio::serverReset);
         run(com.xenowarriors.compat.PartyMissionItems::serverReset);
         run(com.xenowarriors.bot.BotPicnic::serverReset);
         run(com.xenowarriors.bot.PartyCrowd::serverReset);

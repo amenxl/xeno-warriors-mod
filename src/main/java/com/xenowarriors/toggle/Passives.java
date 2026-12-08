@@ -122,7 +122,17 @@ public final class Passives {
     }
 
     /** She locked on to someone (LockOn tells the server): her visor scans. */
+    /** Who each player last locked on to (entity id). */
+    public static final Map<UUID, Integer> LOCKED = new HashMap<>();
+
+    /** The one this player is locked on to (alive, within range), or null. */
+    public static LivingEntity locked(ServerPlayer p, double range) {
+        Integer id = LOCKED.get(p.getUUID());
+        return id != null && p.level().getEntity(id) instanceof LivingEntity t && t.isAlive() && t.distanceTo(p) <= range ? t : null;
+    }
+
     public static void lockedOn(ServerPlayer p, int targetId) {
+        LOCKED.put(p.getUUID(), targetId);
         if (ModCapabilities.getType(p) != CharacterType.TECHNICA || !on(p, Toggles.Entry.VISOR_SCAN) || !ready(p, "visor")) return;
         if (!(p.level().getEntity(targetId) instanceof LivingEntity t) || t.distanceTo(p) > 48) return;
         Skill s = skill(p, Toggles.Entry.VISOR_SCAN);
