@@ -24,8 +24,8 @@ def km_fit(f):
     f.add('head', [-4.8, 36.6, -4.2], [4.8, 38.2, 4.8], '#1a1614')
     f.add('head', [-6.2, 28.0, -3.6], [6.2, 34.6, 4.6], '#1a1614')
     for s in (1, -1):                                                              # gold shades
-        f.add('head', [s * 0.4 if s > 0 else -3.6, 28.4, -4.75], [3.6 if s > 0 else -0.4, 29.9, -4.35], '#2a2210', {'front': lambda x, y: '#f0d060' if x < .3 and y > .5 else '#5a4410'})
-    f.add('head', [-0.5, 29.2, -4.75], [0.5, 29.6, -4.4], KM_G)
+        f.add('head', [s * 0.4 if s > 0 else -3.6, 26.6, -4.75], [3.6 if s > 0 else -0.4, 28.6, -4.35], '#2a2210', {'front': lambda x, y: '#f0d060' if x < .3 and y > .5 else '#5a4410'})
+    f.add('head', [-0.5, 27.9, -4.75], [0.5, 28.2, -4.4], KM_G)                    # (over his eyes: y 26.75-28.5 on the face)
     col = lambda x, y: KM_R if .3 < x < .7 and y > .45 else (KM_G if .3 < x < .7 and abs(y - .55) < .05 else KM_W)
     shell(f, 'body', [-4, 11.4, -2], [4, 24, 2], 0.34, KM_W, {'front': col})
     for s in (1, -1):                                                              # the big disco collar
@@ -67,8 +67,8 @@ def gl_fit(f):
     f.both('right_arm', [3.45, 12.6, -2.55], [8.55, 13.8, 2.55], '#6a4028')             # wrist straps
     for s in (1, -1):                                                                   # the pocket watches on their chains
         arm = 'right_arm' if s > 0 else 'left_arm'
-        f.add(arm, [s * 5.4 - 0.15 if s > 0 else -5.55, 10.4, -0.15], [s * 5.4 + 0.15 if s > 0 else -5.25, 12.2, 0.15], '#c8b040')
-        f.add(arm, [s * 5.4 - 1.0 if s > 0 else -6.4, 8.4, -0.5], [s * 5.4 + 1.0 if s > 0 else -4.4, 10.4, 0.5], '#d8c040', {'front': lambda x, y: '#8a7a20' if abs(x - .5) + abs(y - .5) < .22 else '#d8c040'})
+        f.add(arm, [s * 6.0 - 0.15, 10.4, -0.15], [s * 6.0 + 0.15, 12.2, 0.15], '#c8b040')        # (from the middle of each hand)
+        f.add(arm, [s * 6.0 - 1.0, 8.4, -0.5], [s * 6.0 + 1.0, 10.4, 0.5], '#d8c040', {'front': lambda x, y: '#8a7a20' if abs(x - .5) + abs(y - .5) < .22 else '#d8c040'})
     f.add('body', [-4.6, 4.0, 2.3], [-0.8, 23.6, 2.8], GL_C, {'back': lambda x, y: GL_C2 if x < .15 else GL_C})   # the cape off one shoulder
     pants(f, GL_K, 2.8, baggy=0.3)
     shoes(f, '#5a5a62', '#2a2a2e', 3.6, lace='#1a1a1e')
@@ -105,11 +105,13 @@ def jm_fit(f):
     f.add('head', [-4.75, 30.3, -4.9], [4.75, 32.0, -4.1], '#2e1c12')                 # the blunt fringe
     for s in (1, -1): f.add('head', [s * 4.7 - 0.45 if s > 0 else -5.15, 26.6, -4.2], [5.15 if s > 0 else -4.25, 31.2, 4.4], '#2e1c12')   # the straight sides
     G = '#c8c8d0'
-    for x0, x1 in ((-3.7, -0.5), (0.5, 3.7)):                                        # the glasses: two rectangular frames
-        f.add('head', [x0, 29.6, -4.55], [x1, 29.9, -4.25], G); f.add('head', [x0, 27.6, -4.55], [x1, 27.9, -4.25], G)
-        f.add('head', [x0, 27.6, -4.55], [x0 + 0.3, 29.9, -4.25], G); f.add('head', [x1 - 0.3, 27.6, -4.55], [x1, 29.9, -4.25], G)
-    f.add('head', [-0.5, 29.0, -4.55], [0.5, 29.3, -4.25], G)
-    for s in (1, -1): f.add('head', [s * 3.7 - 0.15 if s > 0 else -3.85, 29.0, -4.4], [s * 3.7 + 0.15 if s > 0 else -3.55, 29.3, 0.0], G)   # arms
+    # the glasses: a rectangular frame round each eye (the eyes are at x 1.0-3.25 either side, y 26.75-28.5 on the face)
+    for x0, x1 in ((-3.65, -0.6), (0.6, 3.65)):
+        f.add('head', [x0, 28.65, -4.55], [x1, 28.95, -4.25], G); f.add('head', [x0, 26.35, -4.55], [x1, 26.65, -4.25], G)
+        f.add('head', [x0, 26.35, -4.55], [x0 + 0.3, 28.95, -4.25], G); f.add('head', [x1 - 0.3, 26.35, -4.55], [x1, 28.95, -4.25], G)
+    f.add('head', [-0.6, 28.0, -4.55], [0.6, 28.3, -4.25], G)                          # the bridge
+    for s in (1, -1): f.add('head', [4.0 if s > 0 else -4.25, 28.0, -4.4], [4.25 if s > 0 else -4.0, 28.3, -1.0], G)   # the arms, along the sides to the ears
+    for s in (1, -1): f.add('head', [3.35 if s > 0 else -4.25, 28.0, -4.4], [4.25 if s > 0 else -3.35, 28.3, -4.1], G)  # (frame corner to arm)
     gov_body(f, GV_K, crest='#f2f2f4')
 SPECS['jacob']['fit'] = jm_fit
 
@@ -126,7 +128,7 @@ def gg_fit(f):
          locks=[([s * 1.4, 32.4, -4.75], [s * 0.45, -1, -0.3], 2.2, 1.6) for s in (1, -1)])
     for s in (1, -1):                                                                  # the scars on his cheeks
         x = 2.0 if s > 0 else -3.4
-        for y in (26.2, 26.8): f.add('head', [x, y, -4.12], [x + 1.4, y + 0.3, -4.02], '#4a2220')
+        for y in (25.5, 26.0): f.add('head', [x, y, -4.2], [x + 1.4, y + 0.3, -4.1], '#4a2220')   # (under the eyes, just in front of the face)
     gov_body(f, '#f2f2f4', gloves=True)
 SPECS['gov_guy']['fit'] = gg_fit
 
