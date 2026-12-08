@@ -5,11 +5,20 @@ sys.path.insert(0, '/home/claude/xw/ultima')
 import ultima as U
 from PIL import Image
 RES = '/home/claude/xeno-warriors-mod/src/main/resources/assets/xenowarriors/'
+# people who are a playable character in one of their looks (key -> model, skin, face): Aniri is Ultima's "aniri" look
+CHAR = {'aniri': ('ultima_aniri', 'ultima_aniri', 'ultima')}
 for key in sys.argv[1:]:
-    mj = json.load(open(RES + f'models/detail/npc/{key}.json'))
-    T = RES + 'textures/entity/npc/'
-    im = U.preview(mj, Image.open(T + key + '.png').convert('RGBA'), Image.open(T + key + '_details.png').convert('RGBA'),
-                   Image.open(T + key + '_face.png').convert('RGBA'), yaws=(18,), scale=8).convert('RGBA')
+    if key in CHAR:
+        m, sk, fc = CHAR[key]
+        mj = json.load(open(RES + f'models/detail/{m}.json'))
+        T = RES + 'textures/entity/character/'
+        im = U.preview(mj, Image.open(T + sk + '.png').convert('RGBA'), Image.open(T + sk + '_details.png').convert('RGBA'),
+                       Image.open(T + fc + '_face.png').convert('RGBA'), yaws=(18,), scale=8).convert('RGBA')
+    else:
+        mj = json.load(open(RES + f'models/detail/npc/{key}.json'))
+        T = RES + 'textures/entity/npc/'
+        im = U.preview(mj, Image.open(T + key + '.png').convert('RGBA'), Image.open(T + key + '_details.png').convert('RGBA'),
+                       Image.open(T + key + '_face.png').convert('RGBA'), yaws=(18,), scale=8).convert('RGBA')
     bb = im.getbbox() if False else None
     W, H = im.size
     # the head: the top of the figure (find the first non-background row)
