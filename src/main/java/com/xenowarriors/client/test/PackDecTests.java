@@ -28,6 +28,7 @@ final class PackDecTests {
         hardAnyone(mc, l);
         styleOfLifeSkulls(mc, l);
         styleOfLifeTeam(mc, l);
+        danceFloor(mc, l);
         partyRequestsAndNeck(mc, l);
     }
 
@@ -68,6 +69,47 @@ final class PackDecTests {
             p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             p.setHealth(p.getMaxHealth());
         }), 20));
+    }
+
+    /** On a roll (a long streak of good notes): the floor turns into a dance floor nobody can break, enemies come for you; afterwards it's put back. */
+    static void danceFloor(Minecraft mc, List<Step> l) {
+        final net.minecraft.world.entity.LivingEntity[] foe = new net.minecraft.world.entity.LivingEntity[1];
+        final BlockPos[] tile = new BlockPos[1];
+        final net.minecraft.world.level.block.state.BlockState[] was = new net.minecraft.world.level.block.state.BlockState[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);
+            p.setHealth(p.getMaxHealth());
+            foe[0] = PackTests.husk(p, 6, 12);
+            p.setYRot(0F);
+            new com.xenowarriors.skill.ffr.KamatsuNorio().use(p);
+        }), 60));
+        l.add(new Step("dec_dance_floor", () -> PackTests.server(p -> {
+            int id = com.xenowarriors.game.Rhythm.fightId(p);
+            for (int i = 0; i < com.xenowarriors.skill.ffr.DanceFloor.STREAK + 2 && id >= 0; i++) com.xenowarriors.game.Rhythm.note(p, id, 3);
+            var lv = p.serverLevel();
+            tile[0] = com.xenowarriors.skill.ffr.DanceFloor.aTileForTest(p);
+            was[0] = tile[0] == null ? null : com.xenowarriors.skill.ffr.DanceFloor.wasForTest(p, tile[0]);
+            boolean disco = tile[0] != null && net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(lv.getBlockState(tile[0]).getBlock()).getPath().endsWith("_concrete");
+            PackTests.check("dance floor: on a roll, the floor round you turns into a dance floor", com.xenowarriors.skill.ffr.DanceFloor.active(p) && com.xenowarriors.skill.ffr.DanceFloor.tilesForTest(p) > 50 && disco,
+                    "active " + com.xenowarriors.skill.ffr.DanceFloor.active(p) + " tiles " + com.xenowarriors.skill.ffr.DanceFloor.tilesForTest(p) + " at " + (tile[0] == null ? "-" : lv.getBlockState(tile[0]).toString()));
+            boolean broke = tile[0] != null && p.gameMode.destroyBlock(tile[0]);
+            PackTests.check("dance floor: nobody can break it", tile[0] != null && !broke && !lv.getBlockState(tile[0]).isAir(), "broke " + broke);
+        }), 25));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("dance floor: the enemies round about all come for the dancer", foe[0] instanceof net.minecraft.world.entity.Mob m && m.getTarget() == p,
+                    "target " + (foe[0] instanceof net.minecraft.world.entity.Mob m ? m.getTarget() : null));
+            com.xenowarriors.game.Rhythm.cancel(p);
+        }), com.xenowarriors.skill.ffr.DanceFloor.LINGER + 30));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var now = tile[0] == null ? null : p.serverLevel().getBlockState(tile[0]);
+            PackTests.check("dance floor: when the dance is over, the ground's put back as it was", !com.xenowarriors.skill.ffr.DanceFloor.active(p) && was[0] != null && was[0].equals(now),
+                    "was " + was[0] + " now " + now);
+            PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            p.setHealth(p.getMaxHealth());
+        }), 5));
     }
 
     /** Asking for a party game yourself; a head never tipped past what a neck can do. */

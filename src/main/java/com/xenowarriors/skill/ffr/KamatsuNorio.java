@@ -75,6 +75,8 @@ public class KamatsuNorio implements Skill {
         int dance; boolean walking; long repose;
         /** teamed up, back to back: your partner (a player, or a bot), whose turns are yours (0 / 1, -1 not teamed), the leader (for a partner) */
         UUID partner, leader; boolean partnerBot; int idx = -1; int lv = 1; String song;
+        /** good notes in a row; the dance floor's down (DanceFloor) */
+        int streak; boolean floored;
         /** the attacks waiting on skull notes (oldest first): hit the note and that one lands */
         final ArrayDeque<Object[]> skulls = new ArrayDeque<>();
         Dance(UUID player) { this.player = player; }
@@ -95,6 +97,12 @@ public class KamatsuNorio implements Skill {
     private static final Map<UUID, Object[]> INVITES = new HashMap<>();
 
     public static boolean dancing(Player p) { return DANCING.containsKey(p.getUUID()); }
+
+    /** Someone who joined this player back to back is still dancing. */
+    public static boolean teamDancing(Player p) {
+        for (Dance d : DANCING.values()) if (p.getUUID().equals(d.leader)) return true;
+        return false;
+    }
 
     @Override
     public boolean use(ServerPlayer p) {
@@ -296,6 +304,7 @@ public class KamatsuNorio implements Skill {
         ServerLevel l = p.serverLevel();
         d.notes++;
         if (kind == 0) {
+            d.streak = 0;
             missed++;
             selfHurt = true;
             try { p.hurt(p.damageSources().magic(), MISS_HURT); } finally { selfHurt = false; }
@@ -304,6 +313,12 @@ public class KamatsuNorio implements Skill {
         }
         d.hits++;
         d.score += kind == 3 ? 350 : kind == 2 ? 200 : 50;
+        d.streak = kind >= 2 ? d.streak + 1 : 0;
+        if (!d.floored && d.streak >= DanceFloor.STREAK && d.hits >= DanceFloor.ACCURACY * d.notes && !(p instanceof net.minecraftforge.common.util.FakePlayer)) {
+            ServerPlayer lead = d.leader == null ? null : p.server.getPlayerList().getPlayer(d.leader);   // (a team's: round its leader)
+            ServerPlayer at = lead != null && (dancing(lead)) ? lead : p;
+            d.floored = DanceFloor.active(at) || DanceFloor.lay(at);
+        }
         l.sendParticles(ParticleTypes.NOTE, p.getX(), p.getY() + 2.1, p.getZ(), 1, 0.3, 0.1, 0.3, (kind / 3.0));
         float dmg = NOTE_HIT * (kind == 3 ? 1.5F : kind == 2 ? 1F : 0.5F) * damageMult(p);
         List<LivingEntity> round = surrounding(p);
