@@ -75,6 +75,7 @@ final class PackDecTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);     // (the arena's Resistance V would stop every hit)
             p.setHealth(p.getMaxHealth());
             foe[0] = PackTests.husk(p, 0, 4);
             p.setYRot(0F); p.setXRot(0F);
@@ -90,7 +91,7 @@ final class PackDecTests {
             com.xenowarriors.game.Rhythm.note(p, id, 2);
             float lost = hp[0] - foe[0].getHealth();
             PackTests.check("style of life: every note you hit lands a hit on who you're locked on to", com.xenowarriors.skill.ffr.KamatsuNorio.noteHits - h0 == 2 && lost > com.xenowarriors.skill.ffr.KamatsuNorio.NOTE_HIT,
-                    "hits " + (com.xenowarriors.skill.ffr.KamatsuNorio.noteHits - h0) + " lost " + PackTests.f(lost));
+                    "hits " + (com.xenowarriors.skill.ffr.KamatsuNorio.noteHits - h0) + " lost " + PackTests.f(lost) + " | " + com.xenowarriors.skill.ffr.KamatsuNorio.targetsForTest(p) + " foe " + foe[0].isAlive() + " " + PackTests.f(p.distanceTo(foe[0])));
             hp[1] = p.getHealth();
             n0[0] = com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit; n0[1] = com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged;
             // far off: a note's hit teleports you in to land it - or it's a Karma Blast

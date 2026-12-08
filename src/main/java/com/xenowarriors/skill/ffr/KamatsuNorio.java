@@ -366,5 +366,13 @@ public class KamatsuNorio implements Skill {
         }
     }
 
+    /** (Tests) who the dance is on, and who's round you. */
+    public static String targetsForTest(ServerPlayer p) {
+        Dance d = DANCING.get(p.getUUID());
+        if (d == null) return "not dancing";
+        LivingEntity t = targetOf(p, d);
+        return "target " + d.target + " -> " + (t == null ? "none" : t.getType().toShortString() + " at " + String.format("%.1f", t.distanceTo(p))) + ", round " + surrounding(p).size() + ", over " + d.over + ", notes " + d.notes;
+    }
+
     public static void serverReset() { DANCING.clear(); WAITING.clear(); }
 }
