@@ -507,6 +507,7 @@ public final class DmzBotQuests {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p instanceof FakePlayer || p.tickCount % 20 != 7 || !ready()) return;
         expireTakes(p);
         if (p.tickCount % AUTO_EVERY == AUTO_EVERY / 2 + 7) autoAccept(p);
+        if (p.tickCount % OUT_EVERY == 27) outThere(p);                         // (out in the open: missions when there's trouble, or asking on a quiet day)
         for (PartyBotEntity b : PartyBots.bots(p)) {
             if (b.journey()) continue;
             Object pqd = peek(b);                                                    // (null: none going, or an open menu - DragonMineZ ticks its missions itself)
@@ -858,6 +859,133 @@ public final class DmzBotQuests {
             }
         } catch (Throwable t) { XenoWarriors.LOGGER.warn("Bots couldn't take DragonMineZ missions on their own", t); }
         return out;
+    }
+
+    // ------------------------------------------------------------------ out in the open (the user, Dec 2026)
+
+    /** How often (ticks) bots out in the open think about a mission; between a bot's asks (ticks). */
+    public static final int OUT_EVERY = 20 * 60, ASK_EVERY = 20 * 60 * 8;
+    /** "A lot of enemies around": this many hostile mobs within 32 blocks. "Nothing happening": at most this many. */
+    public static final int CROWD = 6, QUIET = 1;
+    /** The chance, each check, a bot starts a fighting mission when there's a crowd of enemies around. */
+    public static final float CROWD_CHANCE = 0.4F;
+    private static final Map<UUID, Long> NEXT_ASK = new HashMap<>();
+    /** (Tests) missions started into a crowd; missions asked for; asks you said yes to. */
+    public static int crowdStarts, asks, askYes;
+
+    /** Out in the open: under the open sky, in the Overworld-like worlds (not the story's, a tower, VR...), not in a base (yours or anyone's home spot). */
+    public static boolean outInTheOpen(ServerPlayer p) {
+        var l = p.serverLevel();
+        if (!l.canSeeSky(p.blockPosition().above()) || com.xenowarriors.home.HomeBases.protects(l, p.blockPosition())) return false;
+        if (com.xenowarriors.story.StoryScenes.inArea(p) || com.xenowarriors.story.SideArenas.is(l) || com.xenowarriors.tower.Tower.is(l) || com.xenowarriors.vr.Vr.is(l)) return false;
+        return !com.xenowarriors.story.StoryRun.inRun(p) && !com.xenowarriors.story.StorySides.inSide(p);
+    }
+
+    static int hostilesAround(ServerPlayer p) {
+        return p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(32),
+                m -> m.isAlive() && m instanceof net.minecraft.world.entity.monster.Enemy && !(m instanceof PartyBotEntity)).size();
+    }
+
+    /** A bot of yours with no mission going, free to take one now. */
+    private static boolean freeForMission(PartyBotEntity b) {
+        return b.isAlive() && !b.downed() && !b.journey() && !b.sparring() && !b.storyAlly() && !TAKES.containsKey(b.getUUID());
+    }
+
+    /** The first mission this bot could start now (fights: only ones with enemies to beat; else any) - null if it has one going or there's none. */
+    @SuppressWarnings("unchecked")
+    static String nextFor(Data d, boolean fights) throws Exception {
+        for (String k : accepted(d.pqd)) if (!(Boolean) m(d.pqd, "isQuestCompleted", k)) return null;   // (one going: it does that one)
+        List<String> keys = new ArrayList<>();
+        for (Object s : ((Map<String, Object>) registry.getMethod("getAllSagas").invoke(null)).values())
+            for (Object sq : (List<Object>) m(s, "getQuests"))
+                keys.add((String) pqdClass.getMethod("sagaQuestKey", String.class, int.class).invoke(null, m(s, "getId"), m(sq, "getId")));
+        keys.addAll(((Map<String, Object>) registry.getMethod("getAllQuests").invoke(null)).keySet());
+        for (String k : keys) {
+            Object q = quest(k);
+            if (q == null || (fights && peaceful(q)) || !eligible(d, k)) continue;
+            return k;
+        }
+        return null;
+    }
+
+    /**
+     * Out in the open (not at a home spot), once a minute: with a lot of enemies around, a bot is likely to start a
+     * Dragon Ball mission with a fight in it right there (its enemies summoned too); on a quiet day - daytime, hardly
+     * any enemies, nobody fighting - one asks you whether to start one (a card: Start, or not now).
+     */
+    public static void outThere(ServerPlayer p) {
+        if (!ready() || p.hasDisconnected() || DmzPerCharacter.viewing(p) != null || !outInTheOpen(p)) return;
+        List<PartyBotEntity> bots = new ArrayList<>();
+        for (PartyBotEntity b : PartyBots.bots(p)) if (freeForMission(b)) bots.add(b);
+        if (bots.isEmpty()) return;
+        Collections.shuffle(bots, new Random(p.getRandom().nextLong()));
+        int foes = hostilesAround(p);
+        long now = p.level().getGameTime();
+        try {
+            if (foes >= CROWD) {
+                if (p.getRandom().nextFloat() >= CROWD_CHANCE) return;
+                for (PartyBotEntity b : bots) {
+                    DmzBots.ensureRace(b);
+                    Data d = open(b, false);
+                    if (d == null || d.live) continue;
+                    String k = nextFor(d, true);
+                    if (k == null) continue;
+                    start(d, k, party(p).size(), true);
+                    crowdStarts++;
+                    DmzNews.bot(p, b, "Bot missions", Component.empty().append(b.character().getDisplayName()).append(" started a mission with all these enemies around: ").append(title(k)).withStyle(ChatFormatting.AQUA));
+                    return;
+                }
+                return;
+            }
+            boolean quiet = foes <= QUIET && p.level().isDay() && (p.getLastHurtByMob() == null || p.tickCount - p.getLastHurtByMobTimestamp() > 20 * 60)
+                    && !com.xenowarriors.bot.BotRequests.waiting(p);
+            if (!quiet || now < NEXT_ASK.getOrDefault(p.getUUID(), 0L)) return;
+            for (PartyBotEntity b : bots) {
+                if (b.getTarget() != null) return;                                     // (someone's fighting: not now)
+            }
+            for (PartyBotEntity b : bots) {
+                DmzBots.ensureRace(b);
+                Data d = open(b, false);
+                if (d == null || d.live) continue;
+                String k = nextFor(d, false);
+                if (k == null) continue;
+                NEXT_ASK.put(p.getUUID(), now + ASK_EVERY);
+                asks++;
+                String name = b.character().getDisplayName().getString();
+                com.xenowarriors.bot.BotRequests.send(p, new com.xenowarriors.network.RequestPopupPacket(name + " wants to start a Dragon Ball mission",
+                        "\"" + title(k).getString() + "\" - nice day for it. Start it?", "/xenobotmission yes " + b.getId() + " " + k, "/xenobotmission no " + b.getId() + " " + k, 20 * 25, 0xFFFFB03A));
+                return;
+            }
+        } catch (Throwable t) { XenoWarriors.LOGGER.warn("Bots couldn't start a DragonMineZ mission out there", t); }
+    }
+
+    @SubscribeEvent
+    public static void onCommands(net.minecraftforge.event.RegisterCommandsEvent e) {
+        e.getDispatcher().register(net.minecraft.commands.Commands.literal("xenobotmission")
+                .then(net.minecraft.commands.Commands.literal("yes").then(net.minecraft.commands.Commands.argument("bot", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                        .then(net.minecraft.commands.Commands.argument("key", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                .executes(c -> answer(c.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "bot"), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "key"), true)))))
+                .then(net.minecraft.commands.Commands.literal("no").then(net.minecraft.commands.Commands.argument("bot", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                        .then(net.minecraft.commands.Commands.argument("key", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                .executes(c -> answer(c.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "bot"), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "key"), false))))));
+    }
+
+    private static int answer(ServerPlayer p, int id, String key, boolean yes) {
+        com.xenowarriors.network.RequestPopupPacket.dismiss(p, "/xenobotmission yes " + id + " " + key);
+        if (!yes || !(p.level().getEntity(id) instanceof PartyBotEntity b) || !p.getUUID().equals(b.ownerId()) || !freeForMission(b)) return 0;
+        try {
+            Data d = open(b, false);
+            if (d == null || d.live || !key.equals(nextFor(d, false))) { p.displayClientMessage(Component.literal("That mission can't be started now").withStyle(ChatFormatting.GRAY), true); return 0; }
+            start(d, key, party(p).size(), true);
+            askYes++;
+            DmzNews.bot(p, b, "Bot missions", Component.empty().append(b.character().getDisplayName()).append(" started a mission: ").append(title(key)).withStyle(ChatFormatting.AQUA));
+            return 1;
+        } catch (Throwable t) { XenoWarriors.LOGGER.warn("A bot couldn't start the mission you said yes to", t); return 0; }
+    }
+
+    /** (Tests) a bot's next mission with a fight in it / any, or null. */
+    public static String nextForTest(PartyBotEntity b, boolean fights) {
+        try { Data d = open(b, false); return d == null ? null : nextFor(d, fights); } catch (Throwable t) { return null; }
     }
 
     /** The player just started this mission: each of their bots with a DMZ character starts one too. Returns what was started. */
