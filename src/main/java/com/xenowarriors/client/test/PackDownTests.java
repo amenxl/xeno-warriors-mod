@@ -67,6 +67,7 @@ final class PackDownTests {
         endEyesAndPicnics(mc, l);
         phoneExtras(mc, l);
         requestHandOff(mc, l);
+        raceMates(mc, l);
     }
 
     /** Skills that only boosted you are passive forms now: off the slots, on the toggle wheel, kept up for Karma, off when it runs out. */
@@ -251,6 +252,14 @@ final class PackDownTests {
             PackTests.check("requests: bond rewards start at 2 and are all even", even, java.util.Arrays.toString(com.xenowarriors.bot.BotItemRequests.BOND_LEVELS));
             Batch3Tests.clearBots(p);
         }), 10));
+    }
+
+    /** Races: a bot's running speed from its Speed level (it races with you; a teammate's win splits the Speed XP). */
+    static void raceMates(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> {
+            double lo = com.xenowarriors.story.StoryRaces.mateSpeed(0), mid = com.xenowarriors.story.StoryRaces.mateSpeed(1000), hi = com.xenowarriors.story.StoryRaces.mateSpeed(30000);
+            PackTests.check("races: bots run at a speed from their Speed level (faster with more)", lo < mid && mid < hi && hi <= 6.8 && lo >= 3.5, lo + " " + mid + " " + hi);
+        }, 2));
     }
 
     /** Bots fill an End portal frame (making the Eye of Ender if they must); picnics sometimes have a party game. */

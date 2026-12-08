@@ -131,11 +131,28 @@ public final class StoryRaces {
         String path;
         /** A story mission's race (a "race" step): no levels, no rematch, nobody sent anywhere after - the mission goes on. */
         boolean story;
+        /** Your bot teammates racing too: a stand-in for each, running its own lane at its Speed. */
+        final List<Mate> mates = new ArrayList<>();
+        /** The first of the team over the line when it was a bot (its owner, its character key), else null. */
+        Mate firstMate;
+        int lanes() { return players.size() + mates.size() + (racer != null ? 1 : 0); }
         java.util.function.BiConsumer<Session, Boolean> onEnd;
         Session(UUID host, ParkourCourse.Course c, ServerLevel l, String racer, int tier, int diff, long limit) {
             this.host = host; this.course = c; this.level = l; this.racer = racer; this.tier = tier; this.diff = diff; this.limitTicks = limit;
         }
     }
+
+    /** A bot teammate in the race. */
+    static final class Mate {
+        final UUID owner; final String key; final PartyBotEntity body; final double speed; double pos; boolean done;
+        Mate(UUID owner, String key, PartyBotEntity body, double speed) { this.owner = owner; this.key = key; this.body = body; this.speed = speed; }
+    }
+
+    /** A bot's running speed (blocks a second) from its Speed level - about 4 to 6.8. */
+    public static double mateSpeed(int speedLevel) { return 3.6 + Math.min(3.2, 0.55 * Math.log(1 + Math.max(0, speedLevel) / 10.0)); }
+
+    /** (Tests) races your bots ran with you; races a teammate won for the team. */
+    public static int mateRaces, teamWins;
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
     private static final Map<UUID, UUID> OF = new HashMap<>();
@@ -169,16 +186,34 @@ public final class StoryRaces {
         s.slot = slot;
         s.path = path;
         s.onEnd = (ss, won) -> raceOver(ss);
-        for (int i = 0; i < party.size(); i++) {
-            ServerPlayer m = party.get(i);
-            s.players.add(m.getUUID()); OF.put(m.getUUID(), s.host);
-            SideArenas.enterAt(m, c.start(i + 1, party.size() + 1), 0F);
+        for (ServerPlayer m : party) { s.players.add(m.getUUID()); OF.put(m.getUUID(), s.host); }
+        // your bot teammates race too (a stand-in each, in its own lane)
+        for (ServerPlayer m : party)
+            for (PartyBotEntity real : com.xenowarriors.bot.PartyBots.bots(m)) {
+                if (real.downed() || real.character().getId().equals(ch) || s.mates.size() >= 6) continue;
+                PartyBotEntity sb = com.xenowarriors.bot.BotEntities.BOT.get().create(l);
+                if (sb == null) continue;
+                sb.setCharacter(real.character());
+                sb.setNoAi(true); sb.setInvulnerable(true);
+                sb.addTag(StoryRun.NPC_TAG); sb.addTag("xw_racer");
+                sb.setCustomName(real.label());
+                double sp = mateSpeed(com.xenowarriors.bot.PartyBots.statLevel(real, Stat.SPEED)) * (0.95 + host.getRandom().nextDouble() * 0.1);
+                s.mates.add(new Mate(m.getUUID(), real.charKey(), sb, sp));
+            }
+        int lanes = s.lanes();
+        for (int i = 0; i < party.size(); i++) SideArenas.enterAt(party.get(i), c.start(i + 1, lanes), 0F);
+        for (int i = 0; i < s.mates.size(); i++) {
+            Mate mt = s.mates.get(i);
+            Vec3 at = c.start(1 + party.size() + i, lanes);
+            mt.body.moveTo(at.x, at.y, at.z, 0F, 0F);
+            l.addFreshEntity(mt.body);
         }
+        if (!s.mates.isEmpty()) mateRaces++;
         // the racer, in the first lane
         PartyBotEntity b = com.xenowarriors.bot.BotEntities.BOT.get().create(l);
         if (b != null) {
             b.setCharacter(CharacterType.byId(ch));
-            Vec3 at = c.start(0, party.size() + 1);
+            Vec3 at = c.start(0, lanes);
             b.moveTo(at.x, at.y, at.z, 0F, 0F);
             b.setYRot(0F); b.setYHeadRot(0F); b.yBodyRot = 0F;
             b.setNoAi(true); b.setInvulnerable(true);
@@ -196,9 +231,20 @@ public final class StoryRaces {
     private static void raceOver(Session s) {
         MinecraftServer server = s.level.getServer();
         String name = CharacterType.byId(s.racer).getDisplayName().getString();
+        boolean anyPlayerWon = false;
+        for (ServerPlayer p : players(s)) if (s.won && s.finished.contains(p.getUUID()) && (!s.racerDone || firstOf(s) == p.getUUID())) anyPlayerWon = true;
         for (ServerPlayer p : players(s)) {
             boolean won = s.finished.contains(p.getUUID()) && (!s.racerDone || firstOf(s) == p.getUUID());
             boolean beat = s.won && won;
+            if (s.won && !beat) {                                                  // (a teammate won it - a player or one of your bots: you split the Speed XP)
+                int slv = com.xenowarriors.stats.Stats.level(p, Stat.SPEED);
+                float xp = Stat.SPEED.needed(slv) * 0.5F;
+                com.xenowarriors.stats.Stats.addXp(p, Stat.SPEED, xp / 2F);
+                String who = !anyPlayerWon && s.firstMate != null ? s.firstMate.body.getName().getString() : "Your teammate";
+                p.sendSystemMessage(Component.literal(who + " beat " + name + " for the team - you split the Speed XP (+" + Math.round(xp / 2F) + ")").withStyle(ChatFormatting.AQUA));
+                teamWins++;
+                continue;
+            }
             if (beat) {
                 racesWon++;
                 int lv = s.tier, had = beaten(p, s.racer);
@@ -226,6 +272,13 @@ public final class StoryRaces {
             } else {
                 racesLost++;
                 p.sendSystemMessage(Component.literal(name + " won the race. Train your speed and try again!").withStyle(ChatFormatting.GRAY));
+            }
+        }
+        if (s.won && !anyPlayerWon && s.firstMate != null && server != null) {     // (the bot that won: its half of the Speed XP)
+            ServerPlayer o = server.getPlayerList().getPlayer(s.firstMate.owner);
+            if (o != null) for (PartyBotEntity b : com.xenowarriors.bot.PartyBots.bots(o)) if (b.charKey().equals(s.firstMate.key)) {
+                int lv = com.xenowarriors.bot.PartyBots.statLevel(b, Stat.SPEED);
+                com.xenowarriors.bot.PartyBots.addXp(b, Stat.SPEED, Stat.SPEED.needed(lv) * 0.25F);
             }
         }
         if (server != null && s.slot >= 0) SideArenas.free(s.slot);
@@ -305,6 +358,7 @@ public final class StoryRaces {
         for (ServerPlayer p : players(s)) ParkourCourse.letGo(p);
         for (UUID id : s.players) OF.remove(id);
         if (s.bot != null) s.bot.discard();
+        for (Mate mt : s.mates) mt.body.discard();
         if (s.slot >= 0) SideArenas.free(s.slot);
     }
 
@@ -336,7 +390,7 @@ public final class StoryRaces {
         if (t < COUNTDOWN) {                                                       // 3, 2, 1...
             for (int i = 0; i < ps.size(); i++) {
                 ServerPlayer p = ps.get(i);
-                Vec3 st = s.course.start(i + (s.racer != null ? 1 : 0), ps.size() + (s.racer != null ? 1 : 0));
+                Vec3 st = s.course.start(i + (s.racer != null ? 1 : 0), Math.max(s.lanes(), ps.size() + (s.racer != null ? 1 : 0)));
                 if (p.position().distanceToSqr(st) > 0.6) { p.connection.teleport(st.x, st.y, st.z, 0F, p.getXRot()); p.setDeltaMovement(Vec3.ZERO); }
                 if (t % 20 == 0) {
                     title(p, String.valueOf(3 - t / 20), s.racer != null ? "Race!" : "Timed run");
@@ -376,6 +430,24 @@ public final class StoryRaces {
             s.bot.setSprinting(true);
             if (i >= s.course.line().size() - 1 || s.course.finished(s.bot)) s.racerDone = true;
         }
+        // your bots, each on its own line along the course
+        for (Mate mt : s.mates) {
+            if (mt.done || !mt.body.isAlive()) continue;
+            mt.pos += mt.speed / 20.0 * 4;
+            int i = (int) Math.min(s.course.line().size() - 1, Math.floor(mt.pos));
+            Vec3 at = s.course.line().get(i).add(0.8 * ((s.mates.indexOf(mt) % 2) * 2 - 1), 0, 0), was = mt.body.position();
+            Vec3 step = at.subtract(was);
+            float yaw = step.horizontalDistanceSqr() > 1e-4 ? (float) Math.toDegrees(Math.atan2(-step.x, step.z)) : 0F;
+            mt.body.moveTo(at.x, at.y, at.z, yaw, 0F);
+            mt.body.setYHeadRot(yaw); mt.body.yBodyRot = yaw;
+            mt.body.setDeltaMovement(step);
+            mt.body.setSprinting(true);
+            if (i >= s.course.line().size() - 1) {
+                mt.done = true;
+                if (s.finished.isEmpty() && s.firstMate == null && !s.racerDone) s.firstMate = mt;   // (first of the team over the line)
+                s.level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, at.x, at.y + 1, at.z, 20, .4, .6, .4, .3);
+            }
+        }
         // the players: falls, the finish, the clock
         for (ServerPlayer p : ps) {
             if (s.finished.contains(p.getUUID())) { ParkourCourse.letGo(p); continue; }
@@ -396,7 +468,7 @@ public final class StoryRaces {
             }
         }
         if (s.racer != null) {
-            boolean someoneFirst = !s.finished.isEmpty();
+            boolean someoneFirst = !s.finished.isEmpty() || s.firstMate != null;
             if (someoneFirst && !s.racerDone) { s.won = true; finish(s, now); return; }
             if (s.racerDone) { s.won = someoneFirst; finish(s, now); return; }
             if (t > s.limitTicks) { s.won = false; finish(s, now); return; }
@@ -418,7 +490,8 @@ public final class StoryRaces {
         s.over = true;
         s.endAt = now + END_WAIT;
         for (ServerPlayer p : players(s)) {
-            if (s.racer != null) title(p, s.won && s.finished.contains(p.getUUID()) ? "YOU WIN!" : "YOU LOSE", s.won ? "" : CharacterType.byId(s.racer).getDisplayName().getString() + " was faster");
+            if (s.racer != null) title(p, s.won && s.finished.contains(p.getUUID()) ? "YOU WIN!" : s.won ? "TEAM WIN!" : "YOU LOSE",
+                    s.won ? (s.finished.contains(p.getUUID()) ? "" : "A teammate beat them - you split the Speed XP") : CharacterType.byId(s.racer).getDisplayName().getString() + " was faster");
             else title(p, s.won ? "MADE IT!" : "OUT OF TIME", s.won ? "" : "The mission's failed - try again");
         }
         if (s.timed) { if (s.won) runsDone++; else runsFailed++; }
@@ -430,6 +503,7 @@ public final class StoryRaces {
         for (ServerPlayer p : players(s)) ParkourCourse.letGo(p);
         for (UUID id : s.players) OF.remove(id);
         if (s.bot != null) s.bot.discard();
+        for (Mate mt : s.mates) mt.body.discard();
         try { if (s.onEnd != null) s.onEnd.accept(s, s.won); }
         catch (Throwable x) { XenoWarriors.LOGGER.error("Story race end", x); }
         if (s.racer != null && !s.story) {
@@ -469,4 +543,6 @@ public final class StoryRaces {
     /** (Tests) the clock runs out now. */
     public static void expireForTest(ServerPlayer p) { Session s = of(p); if (s != null) s.start = s.level.getGameTime() - s.limitTicks - COUNTDOWN - 1; }
     public static PartyBotEntity racerForTest(ServerPlayer p) { Session s = of(p); return s == null ? null : s.bot; }
+    /** (Tests) your bots racing with you. */
+    public static int matesForTest(ServerPlayer p) { Session s = of(p); return s == null ? -1 : s.mates.size(); }
 }
