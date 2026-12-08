@@ -417,7 +417,7 @@ public final class VillageRebuild {
                 : m instanceof HumanNpcEntity || m instanceof Villager) && !JOBS.containsKey(m.getId())));
         if (aur && cands.size() < want - working && l.getGameTime() % CREW_EVERY < 2) {     // (not enough of them about: a crew comes in)
             long crew = l.getEntitiesOfClass(com.xenowarriors.gov.GovAgentEntity.class, area, m -> m.getTags().contains(CREW)).size();
-            if (crew < CREW_MAX) { com.xenowarriors.gov.GovAgentEntity g = sendCrew(l, v); if (g != null) cands.add(g); }
+            if (crew < CREW_MAX) { com.xenowarriors.gov.GovAgentEntity sent = sendCrew(l, v); if (sent != null) cands.add(sent); }
         }
         long now = l.getGameTime();
         cands.sort(java.util.Comparator.comparingDouble(m -> m.distanceToSqr(v.anchor.getX(), v.anchor.getY(), v.anchor.getZ())));
