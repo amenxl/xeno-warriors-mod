@@ -115,7 +115,76 @@
                 "e": "sky_hater",
                 "n": 4
               }
-            ],
+            ]
+          ]
+        },
+        {
+          "type": "scene",
+          "place": "aurora_street",
+          "npcs": [
+            "max",
+            "lexy",
+            "kyrie",
+            "kill"
+          ],
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "The Sky Haters are down. The Skylander they had - a girl in a mask - can barely stand."
+            },
+            {
+              "s": "kill",
+              "n": "???",
+              "t": "Hehe... thanks for softening her up. I'll take it from here."
+            },
+            {
+              "s": "max",
+              "t": "(cough) Nope. Grab her and FLY!"
+            }
+          ]
+        },
+        {
+          "type": "run",
+          "place": "run_rooftops",
+          "seconds": 40,
+          "obj": "Get the masked girl away from the stranger with the sword - over the rooftops!"
+        },
+        {
+          "type": "scene",
+          "place": "aurora_street",
+          "npcs": [
+            "max",
+            "lexy",
+            "kyrie",
+            "rhalix",
+            "kill"
+          ],
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "He's faster. The blade comes down - she falls out of the sky. Max dives and catches her."
+            },
+            {
+              "s": "narrator",
+              "t": "Then black feathers drift down past the graffiti wall. Somebody landed."
+            },
+            {
+              "s": "rhalix",
+              "t": "Research can wait. Get behind me."
+            }
+          ]
+        },
+        {
+          "type": "fight",
+          "place": "aurora_street",
+          "obj": "Fight off the stranger with the sword",
+          "allies": [
+            "rhalix",
+            "sam",
+            "lexy",
+            "max"
+          ],
+          "waves": [
             [
               {
                 "e": "sky_hater",
@@ -146,7 +215,7 @@
             },
             {
               "s": "rhalix",
-              "t": "I'm here now. ...Where are Sam and Lexy?!"
+              "t": "...Where are Sam and Lexy?!"
             }
           ]
         },

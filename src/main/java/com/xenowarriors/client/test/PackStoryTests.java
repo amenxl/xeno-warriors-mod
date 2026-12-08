@@ -31,6 +31,11 @@ final class PackStoryTests {
             l.add(new Step(ii == 3 && shotAt != null ? shotAt : null, () -> {
                 if (mc.screen instanceof StoryDialogueScreen d) { d.testNext(0); return; }
                 PackTests.server(p -> {
+                    if (StoryRun.stepForTest(p).startsWith("run")) {                    // (a timed run: straight to its finish)
+                        var c = com.xenowarriors.story.StoryRaces.courseForTest(p);
+                        if (c != null) p.connection.teleport(c.origin().getX() + 0.5, c.origin().getY() + 1, c.finishZ() + 1.5, 0F, 0F);
+                        return;
+                    }
                     List<Mob> foes = StoryRun.testFoes(p);
                     for (Mob m : foes) {
                         if (m.getHealth() > m.getMaxHealth() * 0.3F) m.setHealth(m.getMaxHealth() * 0.3F);   // (a fleeing boss gets away below its line)
@@ -77,7 +82,7 @@ final class PackStoryTests {
         l.add(new Step(null, () -> { if (mc.screen instanceof StoryDialogueScreen d) for (int k = 0; k < 3; k++) d.testNext(0); }, 10));
         l.add(new Step("story_r1_dialogue", () -> {}, 5));
         l.add(new Step(null, () -> PackTests.server(p -> PackTests.log("story r1 npcs: " + StoryRun.testNpcs(p).size())), 2));
-        drive(mc, l, "r1", 140, "story_r1_fight");
+        drive(mc, l, "r1", 220, "story_r1_fight");
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("story: the first mission completes", Story.missionIndex(p) == 1 && "rhalix".equals(Story.current(p)), "mission " + Story.missionIndex(p) + " path " + Story.current(p) + " hits " + HITS[0]);
             PackTests.check("story: you met the Sky Patrol (and Kyrie, and Kill)", Story.met(p).containsAll(List.of("rhalix", "lexy", "sam", "max", "kyrie", "kill")), "met " + Story.met(p));
