@@ -53,6 +53,12 @@ public class KamatsuNorio implements Skill {
     /** Attacked while dancing: the chance a skull note comes up (hit it and the attack lands), at most one this often (ticks), this many waiting. */
     public static final float SKULL_CHANCE = 0.4F;
     public static final int SKULL_GAP = 20, SKULL_MAX = 3;
+    /** A note's hit lands from this close; further, you dance over (WALK_SPEED a tick) - and a hit there teleports you in, or (KARMA_CHANCE) is a Karma Blast from where you are. */
+    public static final double REACH = 3.2, WALK_FROM = 2.4, WALK_SPEED = 0.24;
+    public static final float KARMA_CHANCE = 0.35F, KARMA_MULT = 1.3F;
+    public static final int KARMA_RGB = 0xFF5AD2;
+    /** How long a dance pose is sent for (it's sent again whenever it changes). */
+    static final int DANCE_TICKS = 20 * 120;
 
     @Override public String getId() { return ID; }
     @Override public int getCooldownTicks() { return 45 * 20; }
@@ -60,6 +66,8 @@ public class KamatsuNorio implements Skill {
 
     static final class Dance {
         final UUID player; Integer target; int hits, notes, score; boolean over; long started, lastSkull = -1000;
+        /** its dance (anim.Poses.DANCES), walking over to them, when to put the dance back on after a move (0 none) */
+        int dance; boolean walking; long repose;
         /** the attacks waiting on skull notes (oldest first): hit the note and that one lands */
         final ArrayDeque<Object[]> skulls = new ArrayDeque<>();
         Dance(UUID player) { this.player = player; }
@@ -72,6 +80,8 @@ public class KamatsuNorio implements Skill {
     public static int dances, spins, finishers, missed, duels;
     /** (Tests) skull notes sent, hit (the attack landed), dodged; enemies hit by notes. */
     public static int skullsSent, skullsHit, skullsDodged, noteHits;
+    /** (Tests) teleports in to land a note, Karma Blasts instead, ticks spent dancing over. */
+    public static int dashes, karmaBlasts, walkTicks;
 
     public static boolean dancing(Player p) { return DANCING.containsKey(p.getUUID()); }
 
@@ -100,6 +110,8 @@ public class KamatsuNorio implements Skill {
             ok = com.xenowarriors.game.Rhythm.startFight(p, lv, p.getRandom().nextLong(), song, k -> note(p, d, k), r -> end(p, d, r));
         }
         if (!ok) return false;
+        d.dance = com.xenowarriors.anim.Poses.DANCES[p.getRandom().nextInt(com.xenowarriors.anim.Poses.DANCES.length)];
+        com.xenowarriors.anim.Poses.play(p, d.dance, DANCE_TICKS);              // (one of the dances, all the way through)
         DANCING.put(p.getUUID(), d);
         dances++;
         say(p, "Kamatsu Norio... Style of Life!");
@@ -155,7 +167,6 @@ public class KamatsuNorio implements Skill {
         }
         d.hits++;
         d.score += kind == 3 ? 350 : kind == 2 ? 200 : 50;
-        com.xenowarriors.anim.Poses.play(p, d.hits % 2 == 0 ? com.xenowarriors.anim.Poses.CHEER : com.xenowarriors.anim.Poses.WAVE, 8);   // (the dance)
         l.sendParticles(ParticleTypes.NOTE, p.getX(), p.getY() + 2.1, p.getZ(), 1, 0.3, 0.1, 0.3, (kind / 3.0));
         float dmg = NOTE_HIT * (kind == 3 ? 1.5F : kind == 2 ? 1F : 0.5F) * damageMult(p);
         List<LivingEntity> round = surrounding(p);
@@ -163,11 +174,45 @@ public class KamatsuNorio implements Skill {
         LivingEntity t = targetOf(p, d);
         if (t instanceof Player tp && dancing(tp)) t = null;
         if (round.size() >= 2) {
-            if (d.hits % 4 == 0) spin(p, round, dmg);                              // (every fourth: the breakdance, with a push)
+            if (d.hits % 4 == 0) { spin(p, round, dmg); d.repose = l.getGameTime() + 10; }   // (every fourth: the breakdance, with a push - then back to the dance)
             else for (LivingEntity e : round) hit(p, e, dmg);
             noteHits += round.size();
-        } else if (t != null) { hit(p, t, dmg); noteHits++; }
-        else if (round.size() == 1) { hit(p, round.get(0), dmg); noteHits++; }
+        } else if (t != null) land(p, d, t, dmg);
+        else if (round.size() == 1) land(p, d, round.get(0), dmg);
+    }
+
+    /** A note's hit on one of them: close, it lands; further, you're teleported in to land it - or now and then it's a Karma Blast from where you are. */
+    static void land(ServerPlayer p, Dance d, LivingEntity t, float dmg) {
+        noteHits++;
+        if (t.distanceTo(p) <= REACH + t.getBbWidth() / 2) { hit(p, t, dmg); return; }
+        if (p.getRandom().nextFloat() < KARMA_CHANCE || !dashTo(p, t)) {
+            karmaBlasts++;
+            com.xenowarriors.skill.sp.DojoSkills.blast(p, t, dmg * KARMA_MULT, KARMA_RGB);
+            return;
+        }
+        hit(p, t, dmg);
+    }
+
+    /** Teleported in front of them (facing them), if there's room there. */
+    static boolean dashTo(ServerPlayer p, LivingEntity t) {
+        Vec3 away = p.position().subtract(t.position()).multiply(1, 0, 1);
+        if (away.lengthSqr() < 1e-4) away = new Vec3(0, 0, 1);
+        away = away.normalize().scale(t.getBbWidth() / 2 + 1.1);
+        for (double dy : new double[]{0, 1, -1}) {
+            Vec3 at = t.position().add(away).add(0, dy, 0);
+            if (!p.level().noCollision(p, p.getBoundingBox().move(at.subtract(p.position())))) continue;
+            ServerLevel l = p.serverLevel();
+            l.sendParticles(ParticleTypes.NOTE, p.getX(), p.getY() + 1, p.getZ(), 4, 0.3, 0.5, 0.3, 0.5);
+            float yaw = (float) Math.toDegrees(Math.atan2(-(t.getX() - at.x), t.getZ() - at.z));
+            p.connection.teleport(at.x, at.y, at.z, yaw, p.getXRot());
+            p.setYHeadRot(yaw);
+            p.fallDistance = 0;
+            l.sendParticles(ParticleTypes.NOTE, at.x, at.y + 1, at.z, 4, 0.3, 0.5, 0.3, 0.5);
+            l.playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.4F, 1.6F);
+            dashes++;
+            return true;
+        }
+        return false;
     }
 
     /** A skull note came and went: hit, and the attack it stood for lands; dodged, and it's gone. */
@@ -212,6 +257,7 @@ public class KamatsuNorio implements Skill {
     static void end(ServerPlayer p, Dance d, com.xenowarriors.game.Rhythm.Result r) {
         d.over = true;
         DANCING.remove(p.getUUID());
+        com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.CHEER, 1);   // (the dance stops)
         if (!p.isAlive() || r.quit() && d.notes == 0) return;
         int score = Math.max(r.score(), d.score);
         float acc = r.accuracy() / 1000F;
@@ -236,6 +282,7 @@ public class KamatsuNorio implements Skill {
 
     static void finisher(ServerPlayer p, LivingEntity t, int score, float pow) {
         finishers++;
+        if (t.distanceTo(p) > REACH + t.getBbWidth() / 2) dashTo(p, t);           // (in close for it)
         hit(p, t, FINISHER * pow * damageMult(p));
         com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_THRUST, 8);
         p.level().playSound(null, t.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1F, 0.9F);
@@ -284,6 +331,7 @@ public class KamatsuNorio implements Skill {
         if (d == null) return;
         if (!p.isAlive()) { DANCING.remove(p.getUUID()); return; }
         LivingEntity t = targetOf(p, d);
+        if (!(p instanceof net.minecraftforge.common.util.FakePlayer)) walk(p, d, t);
         if (t instanceof ServerPlayer tp && tp != p) {                            // (held in: no flying off, no running away)
             if (tp.getAbilities().flying && !tp.isCreative()) { tp.getAbilities().flying = false; tp.onUpdateAbilities(); }
             double dist = tp.distanceTo(p);
@@ -292,6 +340,29 @@ public class KamatsuNorio implements Skill {
                 tp.connection.teleport(to.x, Math.max(to.y, p.getY()), to.z, tp.getYRot(), tp.getXRot());
                 tp.displayClientMessage(Component.literal(p.getName().getString() + "'s Style of Life holds you in - it's not over yet!").withStyle(ChatFormatting.LIGHT_PURPLE), true);
             }
+        }
+    }
+
+    /** Dancing over to who you're locked on to (a dance-walk), when they're not close; the dance again when you get there. */
+    static void walk(ServerPlayer p, Dance d, LivingEntity t) {
+        long now = p.level().getGameTime();
+        boolean go = t != null && !(t instanceof Player tp && dancing(tp)) && t.distanceTo(p) > WALK_FROM + t.getBbWidth() / 2 && surrounding(p).size() < 2;
+        if (go) {
+            Vec3 dir = t.position().subtract(p.position()).multiply(1, 0, 1);
+            if (dir.lengthSqr() > 1e-4) {
+                dir = dir.normalize().scale(WALK_SPEED);
+                double vy = p.horizontalCollision && p.onGround() ? 0.42 : p.getDeltaMovement().y;   // (a block in the way: hop up it)
+                p.setDeltaMovement(dir.x, vy, dir.z);
+                p.hurtMarked = true;
+                float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+                if (Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - p.getYRot())) > 8F)   // (turned to face them: a turn only - where you are and how you're moving stay)
+                    p.connection.teleport(0, 0, 0, yaw, p.getXRot(), java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X, net.minecraft.world.entity.RelativeMovement.Y, net.minecraft.world.entity.RelativeMovement.Z));
+                walkTicks++;
+            }
+        }
+        if (go != d.walking || (d.repose > 0 && now >= d.repose)) {
+            d.walking = go; d.repose = 0;
+            com.xenowarriors.anim.Poses.play(p, go ? com.xenowarriors.anim.Poses.DANCE_WALK : d.dance, DANCE_TICKS);
         }
     }
 

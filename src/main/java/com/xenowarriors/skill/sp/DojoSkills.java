@@ -21,7 +21,7 @@ import org.joml.Vector3f;
 public final class DojoSkills {
     private DojoSkills() {}
 
-    static void blast(ServerPlayer p, LivingEntity t, float dmg, int rgb) {
+    public static void blast(ServerPlayer p, LivingEntity t, float dmg, int rgb) {
         ServerLevel l = p.serverLevel();
         DustParticleOptions c = new DustParticleOptions(new Vector3f((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F), 1.6F);
         if (com.xenowarriors.compat.DmzFx.on()) {          // DragonMineZ's ki look: a blast streaking across, going off on them

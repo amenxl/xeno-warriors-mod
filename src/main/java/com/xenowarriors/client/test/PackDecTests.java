@@ -55,6 +55,13 @@ final class PackDecTests {
                     "hits " + (com.xenowarriors.skill.ffr.KamatsuNorio.noteHits - h0) + " lost " + PackTests.f(lost));
             hp[1] = p.getHealth();
             n0[0] = com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit; n0[1] = com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged;
+            // far off: a note's hit teleports you in to land it - or it's a Karma Blast
+            p.connection.teleport(foe[0].getX(), foe[0].getY(), foe[0].getZ() - 10, 0F, 0F);
+            int dash0 = com.xenowarriors.skill.ffr.KamatsuNorio.dashes + com.xenowarriors.skill.ffr.KamatsuNorio.karmaBlasts;
+            float far0 = foe[0].getHealth();
+            com.xenowarriors.game.Rhythm.note(p, id, 3);
+            PackTests.check("style of life: far off, a hit teleports you in to land it (or it's a Karma Blast)", com.xenowarriors.skill.ffr.KamatsuNorio.dashes + com.xenowarriors.skill.ffr.KamatsuNorio.karmaBlasts == dash0 + 1 && foe[0].getHealth() < far0,
+                    "dashes " + com.xenowarriors.skill.ffr.KamatsuNorio.dashes + " blasts " + com.xenowarriors.skill.ffr.KamatsuNorio.karmaBlasts + " dist " + PackTests.f(p.distanceTo(foe[0])));
             boolean sent = com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), 4F);
             if (!sent) PackTests.check("style of life: a skull note sent", false, "");
         }), 12));
@@ -63,6 +70,10 @@ final class PackDecTests {
             int k = sc == null ? -1 : sc.skullsForTest();
             PackTests.check("style of life: attacked while dancing, a skull note comes up", k == 1, "screen " + mc.screen + " skulls " + k);
             PackTests.check("style of life: while it's on, only its song and your notes are heard (everything else muted)", com.xenowarriors.client.rhythm.RhythmScreen.quiet(), "screen " + mc.screen);
+            int pose = com.xenowarriors.client.EntityPoses.action(mc.player);
+            boolean dancing = pose == com.xenowarriors.anim.Poses.DANCE_WALK;
+            for (int dn : com.xenowarriors.anim.Poses.DANCES) dancing |= pose == dn;
+            PackTests.check("style of life: you dance (one of the dances, or dancing over to them)", dancing, "pose " + pose);
             if (sc != null) sc.skullForTest(true);
         }, 8));
         l.add(new Step(null, () -> PackTests.server(p -> {
@@ -75,11 +86,19 @@ final class PackDecTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("style of life: let the skull note pass and the attack is dodged", com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged == n0[1] + 1 && p.getHealth() >= hp[1],
                     "dodged " + (com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged - n0[1]) + " health " + PackTests.f(hp[1]) + " -> " + PackTests.f(p.getHealth()));
-            com.xenowarriors.game.Rhythm.cancel(p);
-            PackTests.clear(p);
-            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
-            p.setHealth(p.getMaxHealth());
         }), 10));
+        // the song ends: no results screen holding you still - the screen's gone at once and you're free
+        l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.rhythm.RhythmScreen r) r.autoplayForTest(); }, 10));
+        l.add(new Step(null, () -> {
+            PackTests.check("style of life: when the song ends there's no results screen - you can move straight away", mc.screen == null, "screen " + mc.screen);
+            PackTests.server(p -> {
+                PackTests.check("style of life: ...and the fight's over on the server too", !com.xenowarriors.game.Rhythm.busy(p) && !com.xenowarriors.skill.ffr.KamatsuNorio.dancing(p), "busy " + com.xenowarriors.game.Rhythm.busy(p));
+                com.xenowarriors.game.Rhythm.cancel(p);
+                PackTests.clear(p);
+                p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                p.setHealth(p.getMaxHealth());
+            });
+        }, 10));
     }
 
     /** From Hard up, a story mission doesn't need anyone in particular: a protagonist's mission doesn't switch you, anyone can come. */

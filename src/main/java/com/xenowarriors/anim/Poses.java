@@ -23,7 +23,23 @@ public final class Poses {
             PLANT = 26, SHAPE = 27, SKY_MINE = 28, XENO_MIKIKO = 29, XENO_RHALIX = 30, STUNNED = 31,
             // story cutscene gestures (client/story/StoryCinematic picks one for whoever's talking)
             TALK = 32, WAVE = 33, NOD = 34, SHAKE_HEAD = 35, POINT = 36, SHRUG = 37, CHEER = 38, CROSS_ARMS = 39,
-            FACEPALM = 40, BOW = 41, LAUGH = 42, THINK = 43, ANGRY = 44, SAD = 45, GASP = 46;
+            FACEPALM = 40, BOW = 41, LAUGH = 42, THINK = 43, ANGRY = 44, SAD = 45, GASP = 46,
+            // dances (Kamatsu Norio Style of Life - from the user's clips): looping, played for as long as the dance lasts
+            /** arms up in a V, hands on hips with a hip twist, fists pumped up, arms flung out */
+            DANCE_ARMS = 47,
+            /** one hand behind the head, the other arm swinging across, a side-to-side sway */
+            DANCE_HEAD = 48,
+            /** arms crossed side to side in front, a point, hands up, paws at the chest */
+            DANCE_CHIKA = 49,
+            /** arms pumping, knees kicking up */
+            DANCE_PUMP = 50,
+            /** knees bent, arms out in front, hopping side to side */
+            DANCE_SHUFFLE = 51,
+            /** dancing on the way over to them: a skipping walk, arms swinging */
+            DANCE_WALK = 52;
+
+    /** The dances (DANCE_WALK aside). */
+    public static final int[] DANCES = {DANCE_ARMS, DANCE_HEAD, DANCE_CHIKA, DANCE_PUMP, DANCE_SHUFFLE};
 
     private Poses() {}
 

@@ -373,6 +373,13 @@ public class RhythmScreen extends Screen {
         phase = DONE; closeIn = 80;
         lastScore = score;
         ModNetwork.sendToServer(new RhythmResultPacket(m.id(), won, score, acc, quit));
+        if (m.mode().startsWith("fight")) {                    // (a Style of Life in a fight: no results screen holding you still - a line says how it went, and you're free)
+            if (minecraft != null && minecraft.player != null && !quit)
+                minecraft.player.displayClientMessage(Component.literal((won ? "Style of Life - YOU WIN!" : failed ? "Style of Life - out of health" : "Style of Life - you lost")
+                        + "  Score " + score + "  -  " + acc / 10 + "." + acc % 10 + "% accuracy").withStyle(won ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED), true);
+            onClose();
+            return;
+        }
         init();
         if (quit) onClose();
     }
