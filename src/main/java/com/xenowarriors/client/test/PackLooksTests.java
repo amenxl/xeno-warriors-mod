@@ -33,6 +33,24 @@ final class PackLooksTests {
 
     static void build(Minecraft mc, List<Step> l) {
         l.add(new Step(null, () -> { UiTest.character(CharacterType.MIKIKO); EfBotBodies.off = true; }, 40));
+        l.add(new Step(null, () -> {                                                     // Super Saiyan 2 stands up more than Super Saiyan; each character's own SSJ2
+            int ok = 0, n = 0; StringBuilder bad = new StringBuilder();
+            java.util.Set<String> looks = new java.util.HashSet<>();
+            for (CharacterType t : CharacterType.PLAYABLE) {
+                var m = com.xenowarriors.client.render.DetailModel.load(t);
+                if (m == null) continue;
+                float[] up = m.ssjUprightForTest();
+                if (up[0] == 0F && up[1] == 0F) continue;                               // (no styled hair)
+                n++;
+                if (up[1] > up[0] + 0.1F) ok++; else bad.append(t.getId()).append(String.format(" %.2f/%.2f ", up[0], up[1]));
+                String look = com.xenowarriors.client.render.DetailModel.SSJ2_LOOKS.get(t.getId());
+                if (look != null) looks.add(look);
+            }
+            PackTests.check("ssj hair: Super Saiyan 2 stands up more than Super Saiyan, for everyone", n > 5 && ok == n, ok + "/" + n + " " + bad);
+            PackTests.check("ssj hair: each character's Super Saiyan 2 is their own", looks.size() >= n - 1, looks.size() + " looks for " + n);
+            var tex = com.xenowarriors.XenoWarriors.id("textures/entity/character/max_details.png");
+            PackTests.check("ssj gold: wings and tails get a gold copy of their texture", !com.xenowarriors.client.race.GoldTint.of(tex).equals(tex), "");
+        }, 5));
         for (int li = 0; li < LINEUPS.length; li++) {
             CharacterType[] who = LINEUPS[li];
             int n = li;

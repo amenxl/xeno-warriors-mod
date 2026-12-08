@@ -140,6 +140,9 @@ public class DetailModel {
         float back3;
         /** SSJ4: the same for its shorter mane */
         float back4;
+        /** where the strand sits on the head and the way it points (for restyling Super Saiyan 2 per character) */
+        float hx, hy, hz;
+        org.joml.Vector3f hdir;
         final float pivotZ;
 
         Strand(ModelPart first, org.joml.Quaternionf base, org.joml.Vector3f back, org.joml.Vector3f side, float phase) {
@@ -207,12 +210,12 @@ public class DetailModel {
         if (out.length() < 0.6F) out.set(0F, 0F, 1F);
         out.normalize();
         st.style = new org.joml.Quaternionf[5];
-        // SSJ: big spikes standing up and fanning outward, swept a little back
-        st.style[1] = towards(st.base, dir, new org.joml.Vector3f(out).mul(0.8F).add(0F, -1F, 0.35F));
-        st.scale[1] = 1.12F;
-        // SSJ2: stiffer, sharper and more upright
-        st.style[2] = towards(st.base, dir, new org.joml.Vector3f(out).mul(0.5F).add(0F, -1F, 0.15F));
-        st.scale[2] = 1.25F;
+        st.hx = x; st.hy = y; st.hz = z; st.hdir = new org.joml.Vector3f(dir);
+        // SSJ: spiked out and swept back - lifted, but not standing straight up (SSJ2's is the one that stands up)
+        st.style[1] = towards(st.base, dir, new org.joml.Vector3f(out).mul(0.95F).add(0F, -0.55F, 0.55F));
+        st.scale[1] = 1.06F;
+        // SSJ2: stiff, sharp and standing up tall (each character's own take on it: ssj2Variant)
+        ssj2(st, out, 0.3F, 0.08F, 0F, 0F, 1.38F);
         // SSJ3: the front stays spiked up, everything else grows long and flows down the back
         if (z < -2.5F) {
             st.style[3] = towards(st.base, dir, new org.joml.Vector3f(out).mul(0.45F).add(0F, -1F, 0.1F));
@@ -239,6 +242,52 @@ public class DetailModel {
             st.scale[4] = 2.2F;
             st.back4 = Math.max(0F, 3F - z);
         }
+    }
+
+    /** One strand's Super Saiyan 2 pose: fan (outward), lean (back), twist (swept round), jag (neighbours alternate), scale. */
+    private static void ssj2(Strand st, org.joml.Vector3f out, float fan, float lean, float twist, float jag, float scale) {
+        float alt = ((Math.round(st.hx * 3F) + Math.round(st.hz * 2F)) & 1) == 0 ? 1F : -1F;
+        var to = new org.joml.Vector3f(out).mul(fan + alt * jag).add(-out.z * twist, -1F, lean + out.x * twist * 0.5F);
+        st.style[2] = towards(st.base, st.hdir, to);
+        st.scale[2] = scale * (1F + alt * jag * 0.25F);
+    }
+
+    /** (Tests) how upright the hair stands, on average (1 = straight up): {SSJ, SSJ2}. */
+    public float[] ssjUprightForTest() {
+        float[] up = new float[2]; int n = 0;
+        for (Strand st : strands) {
+            if (st.style == null) continue;
+            for (int k = 1; k <= 2; k++) up[k - 1] += -st.style[k].transform(new org.joml.Vector3f(0F, -1F, 0F)).y;
+            n++;
+        }
+        if (n > 0) { up[0] /= n; up[1] /= n; }
+        return up;
+    }
+
+    /** (Tests) the Super Saiyan 2 look each model got: its name -> "fan lean twist jag scale bang". */
+    public static final java.util.Map<String, String> SSJ2_LOOKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Super Saiyan 2 is each character's own (the user, Dec 2026): from their name, a hairstyle of their own within SSJ2's
+     * stiff, tall spikes - fanned out more or less, leaning back or straight up, swept round to one side, spikes that
+     * alternate long and short, with or without the single bang over the forehead.
+     */
+    void ssj2Variant(String who) {
+        if (strands.isEmpty() || who == null) return;
+        String base = who.replaceAll("_(s2|s3|royal|gov|y90|school|c1pjs|sakura|demon|s3fused|s2kyle|guard|keeper|origins\\d|lunar)$", "");
+        java.util.Random r = new java.util.Random(base.hashCode() * 31L + 7L);
+        float fan = 0.12F + r.nextFloat() * 0.45F, lean = -0.05F + r.nextFloat() * 0.35F, twist = (r.nextFloat() - 0.5F) * 0.5F;
+        float jag = r.nextBoolean() ? 0F : 0.1F + r.nextFloat() * 0.12F, scale = 1.3F + r.nextFloat() * 0.2F;
+        boolean bang = r.nextFloat() < 0.6F;
+        for (Strand st : strands) {
+            if (st.style == null) continue;
+            var out = new org.joml.Vector3f(st.hx, 0F, st.hz);
+            if (out.length() < 0.6F) out.set(0F, 0F, 1F);
+            out.normalize();
+            ssj2(st, out, fan, lean, twist, jag, scale);
+        }
+        if (bang) pickBang();
+        SSJ2_LOOKS.put(who, String.format(java.util.Locale.ROOT, "%.2f %.2f %.2f %.2f %.2f %s", fan, lean, twist, jag, scale, bang));
     }
 
     private static org.joml.Quaternionf towards(org.joml.Quaternionf base, org.joml.Vector3f from, org.joml.Vector3f to) {
@@ -701,6 +750,7 @@ public class DetailModel {
             DetailModel model = new DetailModel(LayerDefinition.create(mesh, size, size).bakeRoot());
             model.sourcePath = path;
             if ((path.endsWith("/kyrie.json") || path.endsWith("/kyrie_s2.json")) && model.hair == null) model.collectStrands(model.head);   // (Kyrie's hair is the head's own strands: they style for forms and blow in the wind too)
+            model.ssj2Variant(path.substring(path.lastIndexOf('/') + 1).replace(".json", ""));       // (Super Saiyan 2: their own take on it)
             model.sourceWhole = wholeLimbs;
             if (json.has("face")) {
                 JsonObject face = json.getAsJsonObject("face");

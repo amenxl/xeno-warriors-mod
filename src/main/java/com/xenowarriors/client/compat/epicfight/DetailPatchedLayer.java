@@ -459,7 +459,8 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
                 .translate(new yesman.epicfight.api.utils.math.Vec3f(0F, -0.5F, -0.1F)).mulFront(poses[chest]);
         pose.pushPose();
         yesman.epicfight.api.utils.math.MathUtils.mulStack(pose, m);
-        var vc = buffers.getBuffer(RenderType.entityCutoutNoCull(com.xenowarriors.client.cel.Cel.tex(CharacterDetailLayer.detailTexture(player))));
+        var wingTex = com.xenowarriors.client.cel.Cel.tex(CharacterDetailLayer.detailTexture(player));
+        var vc = buffers.getBuffer(RenderType.entityCutoutNoCull(com.xenowarriors.client.race.GoldTint.maybe(wingTex, player)));   // (Super Saiyan: gold)
         if (WING_TEST != 1) live.rightWing.render(pose, vc, light, overlay);
         if (WING_TEST != 2) live.leftWing.render(pose, vc, light, overlay);
         lastWings = wingInfo(live.rightWing) + " | " + wingInfo(live.leftWing);

@@ -614,19 +614,82 @@ public final class StoryScenes {
     }
 
     /** The Land of the Pharaohs: empty desert, a buried pyramid's tip, broken sandstone pillars, a dead bush or two. */
+    /**
+     * The Land of the Pharaohs, where Fox Girl first found Kaeru (the user's pictures, Dec 2026): golden sand, the great
+     * pyramids behind - sandstone lit on one face, red-orange in shadow on the other, gold capstones, cracks across them -
+     * a stepped pyramid and smaller ones in front, rolling dunes, red rocks, and the river winding past with reeds.
+     */
     private static void desert(ServerLevel l, BlockPos c, RandomSource r) {
-        for (int y = 0; y < 7; y++) for (int x = -7 + y; x <= 7 - y; x++) for (int z = -26 + y; z <= -12 - y; z++)   // the pyramid's top, sticking out of the sand
-            set(l, c.offset(x, 1 + y, z), y == 6 ? Blocks.GOLD_BLOCK.defaultBlockState() : (x + z + y) % 5 == 0 ? Blocks.CHISELED_SANDSTONE.defaultBlockState() : Blocks.SANDSTONE.defaultBlockState());
-        int[][] pillars = {{-18, -2}, {-14, 10}, {16, -6}, {12, 12}, {20, 4}};
-        for (int[] p : pillars) {
-            int h = 2 + r.nextInt(4);
-            for (int y = 1; y <= h; y++) set(l, c.offset(p[0], y, p[1]), y == h ? Blocks.CHISELED_SANDSTONE.defaultBlockState() : Blocks.CUT_SANDSTONE.defaultBlockState());
+        pyramid(l, c, 10, -50, 24, r);                                                 // the great one
+        pyramid(l, c, -18, -44, 16, r);
+        pyramid(l, c, 30, -40, 11, r);
+        steps(l, c, 0, -30, 6);                                                        // the stepped one, nearest
+        steps(l, c, -30, -30, 4);
+        // dunes rolling away round the edge
+        for (int x = -60; x <= 60; x++) for (int z = -70; z <= 40; z++) {
+            double d = Math.sqrt(x * x + z * z);
+            if (d <= R + 1) continue;
+            int h = (int) Math.max(0, 2 + 2.5 * Math.sin(x * 0.11 + z * 0.05) + 1.8 * Math.sin(z * 0.17 - x * 0.07) - (d < R + 6 ? 3 : 0));
+            for (int y = -2; y <= h; y++) if (l.getBlockState(c.offset(x, y, z)).isAir()) set(l, c.offset(x, y, z), b(y == h && (x * 7 + z * 3) % 9 == 0 ? Blocks.SANDSTONE : Blocks.SAND));
         }
-        for (int i = 0; i < 14; i++) {
-            int x = -24 + r.nextInt(48), z = -24 + r.nextInt(48);
-            if (inside(x, z, R - 3) && Math.abs(x) > 3) set(l, c.offset(x, 1, z), Blocks.DEAD_BUSH.defaultBlockState());
+        // the river winding past (south-east), reeds along it
+        for (int t = 0; t <= 60; t++) {
+            double x = 26 - t * 0.7, z = 2 + t * 0.55 + Math.sin(t * 0.25) * 3;
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                int px = (int) Math.round(x) + dx, pz = (int) Math.round(z) + dz;
+                if (px * px + pz * pz < 64) continue;                                  // (the middle stays dry: where everyone stands)
+                set(l, c.offset(px, 0, pz), b(Blocks.WATER));
+                set(l, c.offset(px, -1, pz), b(Blocks.SAND));
+                set(l, c.offset(px, 1, pz), b(Blocks.AIR));
+            }
+            if (t % 3 == 0) for (int s2 : new int[]{-3, 3}) {
+                int px = (int) Math.round(x) + s2, pz = (int) Math.round(z) - s2 / 3;
+                if (px * px + pz * pz < 64 || !l.getBlockState(c.offset(px, 0, pz)).is(Blocks.SAND)) continue;
+                set(l, c.offset(px, 1, pz), b(Blocks.SUGAR_CANE));
+                if (r.nextBoolean()) set(l, c.offset(px, 2, pz), b(Blocks.SUGAR_CANE));
+            }
         }
-        for (int i = 0; i < 10; i++) { int x = -20 + r.nextInt(40), z = -20 + r.nextInt(40); if (inside(x, z, R - 3)) set(l, c.offset(x, 1, z), Blocks.SAND.defaultBlockState()); }   // (dunes)
+        // red rocks, dry grass and dead bushes on the sand
+        for (int i = 0; i < 9; i++) {
+            int x = -20 + r.nextInt(40), z = -20 + r.nextInt(40);
+            if (!inside(x, z, R - 3) || x * x + z * z < 49) continue;
+            set(l, c.offset(x, 1, z), b(Blocks.RED_SANDSTONE));
+            if (r.nextBoolean()) set(l, c.offset(x + 1, 1, z), slab3(Blocks.RED_SANDSTONE_SLAB));
+        }
+        for (int i = 0; i < 16; i++) {
+            int x = -21 + r.nextInt(42), z = -21 + r.nextInt(42);
+            if (inside(x, z, R - 3) && x * x + z * z > 25 && l.getBlockState(c.offset(x, 1, z)).isAir() && l.getBlockState(c.offset(x, 0, z)).is(Blocks.SAND))
+                set(l, c.offset(x, 1, z), b(r.nextBoolean() ? Blocks.DEAD_BUSH : Blocks.GRASS));
+        }
+    }
+
+    private static BlockState slab3(net.minecraft.world.level.block.Block k) { return k.defaultBlockState(); }
+
+    /** A pyramid (half-width h, as tall): sandstone, the west face lit, the east in red-orange shadow, a crack, a gold cap. */
+    private static void pyramid(ServerLevel l, BlockPos c, int px, int pz, int h, RandomSource r) {
+        int crack = h / 2;
+        for (int y = 0; y <= h; y++) {
+            int w = h - y;
+            for (int x = -w; x <= w; x++) for (int z = -w; z <= w; z++) {
+                boolean shell = Math.abs(x) == w || Math.abs(z) == w;
+                if (!shell && y > 0) continue;                                         // (hollow: only its faces)
+                BlockState s;
+                if (w == 0) s = b(Blocks.GOLD_BLOCK);
+                else if (y == crack && Math.abs(x) < w - 1 && (x + z) % 3 != 0) s = b(Blocks.CUT_SANDSTONE);
+                else if (x == w && Math.abs(z) < w || z == w && x > -w / 3) s = b((x * 3 + y * 7 + z) % 7 == 0 ? Blocks.TERRACOTTA : Blocks.SMOOTH_RED_SANDSTONE);   // the shadowed east and south-east
+                else s = b((x * 5 + y * 3 + z * 7) % 9 == 0 ? Blocks.CUT_SANDSTONE : Blocks.SMOOTH_SANDSTONE);
+                set(l, c.offset(px + x, y, pz + z), s);
+            }
+        }
+    }
+
+    /** A stepped pyramid (half-width h): stacked tiers of cut sandstone, a step back each tier. */
+    private static void steps(ServerLevel l, BlockPos c, int px, int pz, int h) {
+        for (int t = 0; t < h; t++) {
+            int w = h - t;
+            for (int y = t * 2; y < t * 2 + 2; y++) for (int x = -w; x <= w; x++) for (int z = -w; z <= w; z++)
+                set(l, c.offset(px + x, y + 1, pz + z), b(y % 2 == 0 ? Blocks.CUT_SANDSTONE : Blocks.SMOOTH_SANDSTONE));
+        }
     }
 
     private static void station(ServerLevel l, BlockPos c, RandomSource r) {

@@ -76,7 +76,8 @@ public final class YouTails {
                           java.util.function.Function<ModelPart[], ResourceLocation> poser) {
         build();
         int style = Math.floorMod(s.tail, STYLES.length);
-        boolean tinted = s.tailColour >= 0 || s.tipColour >= 0 || style != 0;
+        boolean gold = com.xenowarriors.client.race.GoldTint.on(p);                  // (Super Saiyan: a gold tail)
+        boolean tinted = gold || s.tailColour >= 0 || s.tipColour >= 0 || style != 0;
         int overlay = LivingEntityRenderer.getOverlayCoords(p, 0F);
         boolean any = false;
         for (Tail t : STYLES[style]) {
@@ -86,7 +87,8 @@ public final class YouTails {
             any = true;
             if (!tinted) { t.base.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(usual)), light, overlay); continue; }
             VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(FUR));
-            int c = s.tailColour >= 0 ? s.tailColour : BASE, tc = s.tipColour >= 0 ? s.tipColour : TIP;
+            int c = gold ? com.xenowarriors.client.race.GoldTint.GOLD : s.tailColour >= 0 ? s.tailColour : BASE,
+                    tc = gold ? com.xenowarriors.client.race.GoldTint.LIGHT : s.tipColour >= 0 ? s.tipColour : TIP;
             t.tip.visible = false;
             t.base.render(pose, vc, light, overlay, r(c), g(c), b(c), 1F);
             t.tip.visible = true;

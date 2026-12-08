@@ -44,7 +44,7 @@ public final class RaceLook {
     public static String race(AbstractClientPlayer p) {
         if (testRace != null) return testRace.isEmpty() ? null : testRace;
         CharacterType t = ClientCharacterData.get(p);
-        if (t == CharacterType.NONE || t == CharacterType.YOU) return null;
+        if (t == CharacterType.NONE) return null;                                  // (your own characters too: the race's parts - their skin's their own)
         if (ClientCharacterData.isPreviewing() && p == Minecraft.getInstance().player) return null;
         String r = DmzForms.race(p);
         if (r == null) return null;
@@ -139,7 +139,7 @@ public final class RaceLook {
      * when they're human / it can't be done.
      */
     public static ResourceLocation tint(ResourceLocation tex, AbstractClientPlayer p, CharacterType type) {
-        if (tex == null) return null;
+        if (tex == null || type == CharacterType.YOU) return tex;                 // (your own characters: their skin's colour is their own pick)
         String race = race(p);
         if (race == null || SAIYAN.equals(race)) return tex;
         int col = skinColor(p, race);
@@ -269,7 +269,7 @@ public final class RaceLook {
         };
     }
 
-    public static int tailColor(AbstractClientPlayer p) { return 0x5A3A22; }
+    public static int tailColor(AbstractClientPlayer p) { return GoldTint.on(p) ? GoldTint.GOLD : 0x5A3A22; }   // (Super Saiyan: gold)
 
     private static int darker(int c) {
         return (((c >> 16) & 255) * 70 / 100) << 16 | (((c >> 8) & 255) * 70 / 100) << 8 | (c & 255) * 70 / 100;

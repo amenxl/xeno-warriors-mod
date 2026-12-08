@@ -134,6 +134,6 @@ public class FoxTailLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<
         mid.yRot = sway * 0.6F;
         tip.xRot = -0.2F;
         tip.yRot = sway * 0.4F;
-        return outfit ? RED : TEX;
+        return com.xenowarriors.client.race.GoldTint.maybe(outfit ? RED : TEX, p);      // (Super Saiyan: a gold tail)
     }
 }

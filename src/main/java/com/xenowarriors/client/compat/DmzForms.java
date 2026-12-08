@@ -299,6 +299,16 @@ public final class DmzForms {
         };
     }
 
+    /** A Super Saiyan (SSJ, its grades, SSJ2, SSJ3 - the gold ones): their tails and wings go gold too. */
+    public static boolean golden(Player p) {
+        if (testGolden) return true;
+        int s = hairStyle(p);
+        return s >= 1 && s <= 3;
+    }
+
+    /** (Tests) everyone counts as a Super Saiyan for golden(). */
+    public static boolean testGolden;
+
     /** Hair color for the current form (RGB), or -1 to keep their own. */
     public static int hairColor(Player p) {
         Form f = info(p);

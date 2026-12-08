@@ -594,6 +594,18 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
     }
 
     /** (Epic Fight's renderer) its copy of the model's hair in the Super Saiyan style the player's in (spiked up, gold or not). */
+    /** The parts of a character's details that go Super Saiyan gold: their wings, and Kaeru's tail (only the ones showing). */
+    static java.util.List<net.minecraft.client.model.geom.ModelPart> goldParts(DetailModel m, CharacterType type) {
+        java.util.List<net.minecraft.client.model.geom.ModelPart> out = new java.util.ArrayList<>();
+        if (m.rightWing != null && m.rightWing.visible) out.add(m.rightWing);
+        if (m.leftWing != null && m.leftWing.visible) out.add(m.leftWing);
+        if (type == CharacterType.KAERU) for (String n : new String[]{"n48", "n49", "n50"}) if (m.body.hasChild(n) && m.body.getChild(n).visible) out.add(m.body.getChild(n));
+        return out;
+    }
+
+    /** (Tests) wings drawn in Super Saiyan gold. */
+    public static int goldWingDraws;
+
     public static void styleHairForEf(DetailModel m, AbstractClientPlayer p, float age) {
         if (m == null) return;
         int ssj = com.xenowarriors.client.compat.DmzForms.hairStyle(p);
@@ -671,7 +683,11 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
         var costume = com.xenowarriors.client.you.YouCostume.of(player);              // one of your own in a show character's clothes (their outfit, or armor pieces)
         if (costume != null && costume.model() != null) { model = costume.model(); outfit = 0; king = false; com.xenowarriors.client.you.YouCostume.mask(model, costume); }
         else costume = null;
-        if (model == null) { borrowedProps(player, poseStack, buffers, packedLight, partialTick); return; }   // (a made character: the props of an idle it borrowed)
+        if (model == null) {                                                                   // (a made character: the props of an idle it borrowed - and their DragonMineZ race's parts)
+            borrowedProps(player, poseStack, buffers, packedLight, partialTick);
+            if (type == CharacterType.YOU) com.xenowarriors.client.race.RaceLook.render(player, getParentModel(), poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(player, 0.0F));
+            return;
+        }
 
         PlayerModel<AbstractClientPlayer> parent = getParentModel();
         model.head.copyFrom(parent.head);
@@ -797,9 +813,21 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
             return;
         }
         boolean darkMode = type == CharacterType.MIKIKO && com.xenowarriors.client.mikiko.DarkModeClient.dark(player.getId());
+        // Super Saiyan: their wings and tail go gold (drawn on their own, in a gold copy of the sheet)
+        java.util.List<net.minecraft.client.model.geom.ModelPart> goldParts = !darkMode && com.xenowarriors.client.race.GoldTint.on(player) ? goldParts(model, type) : java.util.List.of();
+        for (var gp : goldParts) gp.visible = false;
         if (darkMode) model.root.render(poseStack, buffer, packedLight, overlay, com.xenowarriors.client.mikiko.DarkModeClient.R,
                 com.xenowarriors.client.mikiko.DarkModeClient.G, com.xenowarriors.client.mikiko.DarkModeClient.B, 1F);   // Dark mode: his dreads and gear gone dark red-black
         else model.root.render(poseStack, buffer, packedLight, overlay);
+        if (!goldParts.isEmpty()) {
+            VertexConsumer gold = buffers.getBuffer(RenderType.entityCutoutNoCull(com.xenowarriors.client.race.GoldTint.of(com.xenowarriors.client.cel.Cel.tex(detailTexture(player)))));
+            poseStack.pushPose();
+            model.root.translateAndRotate(poseStack);
+            model.body.translateAndRotate(poseStack);
+            for (var gp : goldParts) { gp.visible = true; gp.render(poseStack, gold, packedLight, overlay); }
+            poseStack.popPose();
+            goldWingDraws++;
+        }
         if (!noHead) com.xenowarriors.client.race.RaceLook.render(player, parent, poseStack, buffers, packedLight, overlay);   // Namekian antennae, Saiyan tail...
         if (com.xenowarriors.client.compat.DmzForms.ssj4Own(player)) ssj4Fur(parent, poseStack, buffers, packedLight, overlay);   // Super Saiyan 4: the red fur
         if (com.xenowarriors.client.cel.Cel.outline() && !noHead) {                 // cel-shading: the ink outline around him

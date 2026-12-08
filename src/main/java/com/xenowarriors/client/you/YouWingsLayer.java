@@ -59,11 +59,13 @@ public class YouWingsLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         if (p == net.minecraft.client.Minecraft.getInstance().player && !form.isEmpty()) {     // Lunar: silver-blue, Solar: gold
             if (form.equals("lunar")) { r = 0.75F; g = 0.85F; b = 1F; } else { r = 1F; g = 0.85F; b = 0.45F; }
         }
+        boolean gold = com.xenowarriors.client.race.GoldTint.on(p);               // Super Saiyan: gold wings
+        if (gold) { r = 1F; g = 0.85F; b = 0.3F; }
         float sc = s.devil ? 1.3F : 1F;                                    // (a Devil's are bigger)
         m.rightWing.xScale = m.rightWing.yScale = m.rightWing.zScale = sc;
         m.leftWing.xScale = m.leftWing.yScale = m.leftWing.zScale = sc;
         boolean own = s.skyWings();                                       // (a Skylander's own colour for each wing)
-        int cr = own ? s.wingR : -1, cl = own ? s.wingL : -1;
+        int cr = own && !gold ? s.wingR : -1, cl = own && !gold ? s.wingL : -1;
         if (cr >= 0) m.rightWing.render(pose, vc, light, overlay, (cr >> 16 & 255) / 255F, (cr >> 8 & 255) / 255F, (cr & 255) / 255F, 1F);
         else m.rightWing.render(pose, vc, light, overlay, r, g, b, 1F);
         if (cl >= 0) m.leftWing.render(pose, vc, light, overlay, (cl >> 16 & 255) / 255F, (cl >> 8 & 255) / 255F, (cl & 255) / 255F, 1F);
