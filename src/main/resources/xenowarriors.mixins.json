@@ -35,6 +35,8 @@
     "compat.DragonMineZStructurePlanMixin",
     "compat.DragonMineZStructureRepairMixin",
     "compat.DragonMineZGravityMixin",
+    "compat.DragonMineZNoLevelCapMixin",
+    "compat.DragonMineZNoStatCapMixin",
     "ChunkGeneratorStructureMixin",
     "StructurePlacementMixin",
     "ChunkGeneratorStructureStateAccessor",

@@ -67,6 +67,19 @@ final class PackDecTests {
                 com.xenowarriors.toggle.Toggles.setRl(p, "-");
             }
             PackTests.check("middle click: its cooldown is 30% of a slot's", com.xenowarriors.toggle.Toggles.RL_COOLDOWN == 0.3F, "");
+            if (net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")) {          // DragonMineZ's level cap: gone
+                try {
+                    Class<?> sdc = Class.forName("com.dragonminez.common.stats.StatsData");
+                    Object sd = sdc.getConstructor(net.minecraft.world.entity.player.Player.class).newInstance(p);
+                    Object st = sdc.getMethod("getStats").invoke(sd);
+                    int lv0 = (Integer) sdc.getMethod("getLevel").invoke(sd);
+                    for (String k : new String[]{"setStrength", "setStrikePower", "setResistance", "setVitality", "setKiPower", "setEnergy"}) st.getClass().getMethod(k, int.class).invoke(st, 20000);
+                    int lv = (Integer) sdc.getMethod("getLevel").invoke(sd), room = (Integer) sdc.getMethod("getRemainingAssignableStats").invoke(sd);
+                    int max = (Integer) sdc.getMethod("getConfiguredMaxValue").invoke(sd);
+                    PackTests.check("dmz: no level cap - past the max value (" + max + ") the level keeps going and there's room for more points", lv > max && room > 0,
+                            "fresh " + lv0 + " with 120,000 stats " + lv + " room " + room);
+                } catch (Throwable t) { PackTests.check("dmz: no level cap", false, String.valueOf(t)); }
+            }
         }), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {
             var m = dmzMob[0];
