@@ -175,7 +175,7 @@ def xeno_warriors():
     d.ellipse(P([(cx - 10, cy - 10), (cx + 10, cy + 10)]), fill=(255, 240, 200, 255), outline=INK, width=3 * S)
     d.ellipse(P([(cx - 5, cy - 6), (cx + 1, cy)]), fill=(255, 255, 255, 255))
     word(im, 'XENO WARRIORS', 128, 104, 22, (255, 210, 120), (230, 90, 30))
-    save(glow(im, (240, 120, 40)), 'logo_xeno_warriors')
+    # (logo_xeno_warriors is now the user's own logo, Dec 2026 - not drawn here)
 
 
 # ---------------------------------------------------------------- Royal Skylanders: a gold crown between two white wings

@@ -2549,9 +2549,11 @@ final class PackDownTests {
             PackTests.check("Chase is a Rebringer", com.xenowarriors.character.Race.of(CharacterType.CHASE) == com.xenowarriors.character.Race.REBRINGER, "");
             PackTests.check("Rhalix has Soul Snatch", com.xenowarriors.skill.SkillPool.of(CharacterType.RHALIX).stream().anyMatch(e -> e.skill().getId().equals("soul_snatch")), "");
             var lv = p.serverLevel();
+            BlockPos g = p.blockPosition().offset(4, -1, 0);                          // (on solid ground: woken, it mustn't fall away)
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) if (lv.getBlockState(g.offset(dx, 0, dz)).isAir()) lv.setBlock(g.offset(dx, 0, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
             var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(lv);
             if (z == null) return;
-            z.moveTo(p.getX() + 4, p.getY(), p.getZ(), 0, 0);
+            z.moveTo(g.getX() + 0.5, g.getY() + 1, g.getZ() + 0.5, 0, 0);
             z.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 20 * 120));
             lv.addFreshEntity(z);
             float hp = z.getHealth();

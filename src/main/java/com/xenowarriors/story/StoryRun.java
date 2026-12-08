@@ -418,6 +418,8 @@ public final class StoryRun {
         if ("mikiko".equals(r.path) && "m1".equals(m.id()))                       // (Mikiko's handing out flyers for the farm: everyone gets one)
             for (ServerPlayer p : players(host.server, r))
                 if (p.getInventory().countItem(com.xenowarriors.item.ModItems.FARM_FLYER.get()) == 0) p.getInventory().add(new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.FARM_FLYER.get()));
+        String logo = StoryCards.logoFor(r.path);                                    // (a storyline's own logo: the first time you start one)
+        if (logo != null) for (ServerPlayer p : players(host.server, r)) StoryCards.show(p, logo);
         StoryAwards.start(r.host);                                              // (MVP and the other awards: counted from now)
         for (ServerPlayer p : players(host.server, r)) title(p, m.title(), StoryDefs.path(r.path) == null ? "" : StoryDefs.path(r.path).title());
         next(host.server, r);

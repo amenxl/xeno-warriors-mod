@@ -13,13 +13,15 @@ import java.util.Set;
  * TitleCardOverlay), once per player. Season 2 storylines use the Season 2 cards (Rhalix, Kyrie, Sintrie), and Rhalix's
  * Lunar training his Moon Goddess Apprentice card.
  */
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = com.xenowarriors.XenoWarriors.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE)
 public final class StoryCards {
     private StoryCards() {}
 
     /** Every card there is. */
     public static final Set<String> CARDS = Set.of("ava", "chase", "euphoria", "fox_girl", "garry", "gracie", "keita", "moon_goddess", "kiara", "kyle",
             "kyrie", "kyrie_s2", "lexy", "logan", "maddie", "max", "max_s2", "persephone", "ranrea", "sainea", "koixea", "rhalix", "rhalix_s2", "rhalix_lunar",
-            "sam", "senju", "stevie", "technica", "ultima", "xylan", "yuri", "zack", "zane", "kaeru", "kaitlyn", "kill", "mimicry", "athrea", "sky_haters", "farm_flyer");
+            "sam", "senju", "stevie", "technica", "ultima", "xylan", "yuri", "zack", "zane", "kaeru", "kaitlyn", "kill", "mimicry", "athrea", "sky_haters", "farm_flyer",
+            "xwr_ff", "xwr_sp", "xwr_sr", "xwr_gov", "recarnetwork");
     static final String SEEN = "xw_cards_seen";
     /** (Tests) cards shown. */
     public static int shown;
@@ -56,4 +58,22 @@ public final class StoryCards {
 
     /** (Tests) forget the cards this player has seen. */
     public static void forgetForTest(ServerPlayer p) { p.getPersistentData().remove(SEEN); }
+
+    /** A storyline's own Xeno Warriors Recarnet logo (the user's: red and orange the Freedom Fighters, purple and yellow the Sky Patrol, dark red and grey the SR, green and purple the Government), shown when you start it. */
+    public static String logoFor(String path) {
+        if (path == null) return null;
+        return switch (path) {
+            case "mikiko", "s2_blade" -> "xwr_ff";
+            case "rhalix", "s2_sp", "s2_spr" -> "xwr_sp";
+            case "sr" -> "xwr_sr";
+            case "gov" -> "xwr_gov";
+            default -> null;
+        };
+    }
+
+    /** The first time you join: RecarNetwork's logo (the channel that makes the show). */
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void onLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && !"1".equals(System.getenv("XW_UITEST"))) show(p, "recarnetwork");   // (not in the UI tests: it would sit over their first shots)
+    }
 }
