@@ -64,6 +64,9 @@ public final class FormHair {
 
     public static void clear() { DONE.clear(); ORIGIN.clear(); }
 
+    /** The texture one of our recoloured copies was made from ({@code id} itself if it isn't one). */
+    public static ResourceLocation origin(ResourceLocation id) { return ORIGIN.getOrDefault(id, id); }
+
     /**
      * The pixels of one of our recoloured copies (made again from its texture), for the race recolour to work on; null
      * if {@code id} isn't one of ours. The caller closes it.

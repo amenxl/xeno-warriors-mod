@@ -32,6 +32,8 @@ public final class GoldTint {
 
     /** A gold copy of {@code tex} (made once). */
     public static ResourceLocation of(ResourceLocation tex) {
+        if (tex == null) return null;
+        tex = FormHair.origin(tex);                       // (a form-hair copy is only in memory, not a resource: gild the sheet it came from)
         ResourceLocation done = DONE.get(tex);
         if (done != null) return done;
         ResourceLocation out = tex;

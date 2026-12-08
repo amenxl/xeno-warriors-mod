@@ -284,16 +284,22 @@ public class DetailModel {
         float fan = 0.12F + r.nextFloat() * 0.45F, lean = -0.05F + r.nextFloat() * 0.35F, twist = (r.nextFloat() - 0.5F) * 0.5F;
         float jag = r.nextBoolean() ? 0F : 0.1F + r.nextFloat() * 0.12F, scale = 1.3F + r.nextFloat() * 0.2F;
         boolean bang = r.nextFloat() < 0.6F;
-        for (Strand st : strands) {
-            if (st.style == null) continue;
-            var out = new org.joml.Vector3f(st.hx, 0F, st.hz);
-            if (out.length() < 0.6F) out.set(0F, 0F, 1F);
-            out.normalize();
-            ssj2(st, out, fan, lean, twist, jag, scale);
-        }
         int styled = 0;
         for (Strand st : strands) if (st.style != null) styled++;
-        if (bang && styled >= 8) pickBang();                                       // (short hair, a few spikes: no bang - it'd be a big share of it hanging down)
+        for (int tries = 0; tries < 6; tries++) {                                  // (SSJ2 always stands up clearly more than SSJ: a take that doesn't is straightened)
+            for (Strand st : strands) {
+                if (st.style == null) continue;
+                var out = new org.joml.Vector3f(st.hx, 0F, st.hz);
+                if (out.length() < 0.6F) out.set(0F, 0F, 1F);
+                out.normalize();
+                ssj2(st, out, fan, lean, twist, jag, scale);
+            }
+            if (bang && styled >= 8) pickBang();                                   // (short hair, a few spikes: no bang - it'd be a big share of it hanging down)
+            float[] up = ssjUprightForTest();
+            if (up[1] >= up[0] + 0.12F) break;
+            fan *= 0.6F; lean *= 0.6F; twist *= 0.6F; jag *= 0.6F;
+            if (tries >= 2) bang = false;
+        }
         SSJ2_LOOKS.put(who, String.format(java.util.Locale.ROOT, "%.2f %.2f %.2f %.2f %.2f %s", fan, lean, twist, jag, scale, bang));
     }
 
