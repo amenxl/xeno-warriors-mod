@@ -59,7 +59,8 @@ public final class GovFacilities {
     @SubscribeEvent
     public static void onOpen(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getLevel() instanceof ServerLevel l)) return;
-        if (l.getBlockEntity(event.getPos()) instanceof Container && staffNear(l, event.getPos(), 16) && !event.getEntity().isCrouching())
+        if (l.getBlockEntity(event.getPos()) instanceof Container && staffNear(l, event.getPos(), 16) && !event.getEntity().isCrouching()
+                && !com.xenowarriors.item.IdCards.govCleared(event.getEntity()))                // (their own people, with their Gov ID: fine)
             alarm(l, event.getPos(), event.getEntity(), "Alarm! Hands off Government property!");
     }
 }

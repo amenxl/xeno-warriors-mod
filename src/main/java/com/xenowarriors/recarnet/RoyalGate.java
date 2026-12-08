@@ -86,7 +86,7 @@ public final class RoyalGate {
         }
         if (skyPatrol(t)) { say(p, t == CharacterType.RHALIX ? "Welcome home, Your Majesty." : t == CharacterType.KYRIE ? "Welcome home, my Queen." : "Welcome back, Sky Patrol. Go right ahead."); return; }
         if (skylander(t)) {
-            if (hasId(p)) { say(p, "Your Sky ID checks out. Enjoy the capital."); return; }
+            if (hasId(p)) { say(p, "Your Sky ID checks out. Enjoy the capital."); com.xenowarriors.item.IdCards.show(p, false); return; }
             long m = Money.get(p);
             if (m >= Money.ROYAL) {
                 say(p, "My apologies - someone of your means counts as royalty here. Here's your Sky ID.");

@@ -100,7 +100,7 @@ public class GovAgentEntity extends PathfinderMob {
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this) { @Override public boolean canUse() { return guard() && !panicking() && super.canUse(); } }.setAlertOthers(GovAgentEntity.class));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                p -> guard() && !panicking() && (GovFacilities.wanted((Player) p) || com.xenowarriors.faction.Reputation.hostile((Player) p, com.xenowarriors.faction.Faction.GOV))
+                p -> guard() && !panicking() && (GovFacilities.wanted((Player) p) || com.xenowarriors.faction.Reputation.hostile((Player) p, com.xenowarriors.faction.Faction.GOV) && !com.xenowarriors.item.IdCards.govCleared((Player) p))
                         && !com.xenowarriors.race.RacePassives.govIgnores((Player) p, this)));    // (Modified Humans: Government ID)
     }
 

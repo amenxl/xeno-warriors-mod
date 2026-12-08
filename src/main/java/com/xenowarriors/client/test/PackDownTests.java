@@ -2443,6 +2443,16 @@ final class PackDownTests {
                 com.xenowarriors.story.StoryCards.show(p, "rhalix");
                 com.xenowarriors.story.StoryCards.show(p, "rhalix");
                 PackTests.check("title cards: shown the first time only", com.xenowarriors.story.StoryCards.shown == c0[0] + 1, "" + (com.xenowarriors.story.StoryCards.shown - c0[0]));
+                var was = com.xenowarriors.character.ModCapabilities.getType(p);
+                com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.KYLE);
+                boolean without = com.xenowarriors.item.IdCards.govCleared(p);
+                p.getInventory().add(new ItemStack(com.xenowarriors.item.ModItems.GOV_ID.get()));
+                boolean with = com.xenowarriors.item.IdCards.govCleared(p);
+                com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.RHALIX);
+                boolean notGov = com.xenowarriors.item.IdCards.govCleared(p);
+                PackTests.check("Gov ID: Kyle with his Gov ID walks a facility freely (without it, or as Rhalix, no)", with && !without && !notGov, without + " " + with + " " + notGov);
+                p.getInventory().clearOrCountMatchingItems(st -> st.is(com.xenowarriors.item.ModItems.GOV_ID.get()), -1, p.inventoryMenu.getCraftSlots());
+                com.xenowarriors.character.CharacterManager.setCharacter(p, was);
             });
         }, 30));
         l.add(new Step(null, () -> PackTests.check("title cards: the card comes up on screen", com.xenowarriors.client.story.TitleCardOverlay.count > c0[1] || "rhalix".equals(com.xenowarriors.client.story.TitleCardOverlay.showing()),

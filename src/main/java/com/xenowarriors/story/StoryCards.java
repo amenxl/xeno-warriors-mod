@@ -21,7 +21,8 @@ public final class StoryCards {
     public static final Set<String> CARDS = Set.of("ava", "chase", "euphoria", "fox_girl", "garry", "gracie", "keita", "moon_goddess", "kiara", "kyle",
             "kyrie", "kyrie_s2", "lexy", "logan", "maddie", "max", "max_s2", "persephone", "ranrea", "sainea", "koixea", "rhalix", "rhalix_s2", "rhalix_lunar",
             "sam", "senju", "stevie", "technica", "ultima", "xylan", "yuri", "zack", "zane", "kaeru", "kaitlyn", "kill", "mimicry", "athrea", "sky_haters", "farm_flyer",
-            "xwr_ff", "xwr_sp", "xwr_sr", "xwr_gov", "recarnetwork", "mikiko", "mikiko_young");
+            "xwr_ff", "xwr_sp", "xwr_sr", "xwr_gov", "recarnetwork", "mikiko", "mikiko_young",
+            "id_rhalix", "id_max", "id_sam", "id_koixea", "id_sainea", "id_kyle", "id_sku");
     static final String SEEN = "xw_cards_seen";
     /** (Tests) cards shown. */
     public static int shown;

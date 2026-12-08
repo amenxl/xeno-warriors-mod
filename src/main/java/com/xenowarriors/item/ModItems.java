@@ -97,11 +97,9 @@ public final class ModItems {
     public static final RegistryObject<Item> AURORA_GEM = ITEMS.register("aurora_gem", () -> new OreGems.AuroraGem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<Item> DEMONITE_SWORD = ITEMS.register("demonite_sword", () -> new OreGems.DemoniteSword(new Item.Properties().fireResistant().rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final RegistryObject<Item> MONEY_NOTE = ITEMS.register("money_note", () -> new com.xenowarriors.economy.MoneyNoteItem(new Item.Properties().stacksTo(64)));
-    public static final RegistryObject<Item> SKY_ID = ITEMS.register("sky_id", () -> new Item(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)) {
-        @Override public void appendHoverText(net.minecraft.world.item.ItemStack s, net.minecraft.world.level.Level l, java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag f) {
-            tip.add(net.minecraft.network.chat.Component.literal("Residency & travel pass: Royal Capital, Section 1").withStyle(net.minecraft.ChatFormatting.GRAY));
-        }
-    });
+    public static final RegistryObject<Item> SKY_ID = ITEMS.register("sky_id", () -> new IdCards.IdItem(false, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    /** A Gov ID: a Government character with one walks a facility without setting off the alarm (IdCards). */
+    public static final RegistryObject<Item> GOV_ID = ITEMS.register("gov_id", () -> new IdCards.IdItem(true, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     /** Mikiko's flyers for Kitsune's Farm (the user's drawing): use it to look at it. */
     public static final RegistryObject<Item> FARM_FLYER = ITEMS.register("farm_flyer", () -> new Item(new Item.Properties().stacksTo(16)) {
         @Override public net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack> use(net.minecraft.world.level.Level l, net.minecraft.world.entity.player.Player p, net.minecraft.world.InteractionHand h) {
