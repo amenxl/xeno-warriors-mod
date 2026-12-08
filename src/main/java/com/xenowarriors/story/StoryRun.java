@@ -1548,10 +1548,27 @@ public final class StoryRun {
                 r.npcs.add(h.getUUID());
                 continue;
             }
-            PartyBotEntity b = com.xenowarriors.bot.BotEntities.BOT.get().create(l);
-            if (b == null) continue;
-            if (CharacterType.byId(bodyOf(c)) == CharacterType.NONE) continue;
-            b.setCharacter(CharacterType.byId(bodyOf(c)));
+            CharacterType ct = CharacterType.byId(bodyOf(c));
+            if (ct == CharacterType.NONE) continue;
+            // the same as your own bot of them (the user, Dec 2026): their level, stats, skills, DragonMineZ character, outfit
+            // and a copy of their armour and gear - as a story ally is (yours stay in your save; nothing of it drops)
+            ServerPlayer host = s.getPlayerList().getPlayer(r.host);
+            PartyBotEntity b = null;
+            if (host != null && host.level() == l) {
+                b = com.xenowarriors.bot.PartyBots.spawn(host, ct, new CompoundTag());
+                if (b != null) {
+                    b.addTag(BOT_TAG);
+                    b.getPersistentData().putBoolean("xw_journey_bot", true);
+                    com.xenowarriors.bot.PartyBots.storyAlly(b, host);
+                    sceneAsOwn++;
+                }
+            }
+            boolean fresh = b == null;
+            if (fresh) {                                                             // (nobody to copy from: a plain one)
+                b = com.xenowarriors.bot.BotEntities.BOT.get().create(l);
+                if (b == null) continue;
+                b.setCharacter(ct);
+            }
             Vec3 at = StoryScenes.fit(StoryScenes.npcSpot(r.slot, r.place, i++, Math.max(n, 1)), reach);
             b.moveTo(at.x, at.y, at.z, 0F, 0F);
             b.setYRot(0F); b.setYHeadRot(0F); b.yBodyRot = 0F;
@@ -1562,10 +1579,13 @@ public final class StoryRun {
             possess(b, c);
             pastLook(b, r, c);
             b.getPersistentData().putString("xw_story_run", r.host.toString());
-            l.addFreshEntity(b);
+            if (fresh) l.addFreshEntity(b);
             r.npcs.add(b.getUUID());
         }
     }
+
+    /** (Tests) story people who came as copies of your own bots of them. */
+    public static int sceneAsOwn;
 
     /** A scene's "name+sit": that person sits for the scene. */
     public static final String SIT_MARK = "+sit";
@@ -1610,7 +1630,7 @@ public final class StoryRun {
 
     private static void clearNpcs(MinecraftServer s, Run r) {
         ServerLevel l = world(s);
-        if (l != null) for (UUID id : r.npcs) { Entity e = l.getEntity(id); if (e != null) e.discard(); }
+        if (l != null) for (UUID id : r.npcs) { Entity e = l.getEntity(id); if (e instanceof PartyBotEntity) com.xenowarriors.bot.PartyBots.forgetFake(id); if (e != null) e.discard(); }
         r.npcs.clear();
     }
 

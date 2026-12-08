@@ -436,6 +436,12 @@ final class PackDownTests {
         }, 40));
         l.add(new Step("down_spr_scene", () -> PackTests.server(p -> {
             PackTests.check("story: Sky Patrol Recarnet's first mission plays", com.xenowarriors.story.StoryRun.inRun(p), "");
+            {
+                com.xenowarriors.bot.PartyBotEntity own = null;                             // (a story person: a copy of your own bot of them)
+                for (var e : p.serverLevel().getEntitiesOfClass(com.xenowarriors.bot.PartyBotEntity.class, p.getBoundingBox().inflate(60))) if (e.storyAlly() && e.getTags().contains("xw_story_npc")) own = e;
+                PackTests.check("story: the people in a scene are your own bots of them (level, stats, gear copied)", com.xenowarriors.story.StoryRun.sceneAsOwn > 0 && own != null && p.getUUID().equals(own.ownerId()),
+                        "copies " + com.xenowarriors.story.StoryRun.sceneAsOwn + " found " + (own == null ? "none" : own.character().getId()));
+            }
             r0[0] = com.xenowarriors.story.StoryRaces.storyRaces;
             com.xenowarriors.story.StoryRun.testStep(p, "s2_spr", "k2", 4);                  // (Keep up with Rhalix: a race step)
         }), 80));
