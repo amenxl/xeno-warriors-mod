@@ -1342,6 +1342,21 @@ final class PackNov20dTests {
             p.teleportTo(p.serverLevel(), c.getX() + 5.5, c.getY() + 3.2, c.getZ() + 8.5, 145F, 12F);
         }), 30));
         l.add(new Step("sp_hideout_s2_b", () -> {}, 5));
+        // ---- Sky Patrol Recarnet's places (the user's pictures, Dec 2026): each from its front, looking in
+        String[][] spr = {{"training_grounds", "15"}, {"sam_room", "7"}, {"ongaku_room", "8"}, {"max_tech_house", "18"}, {"natturo_base", "14"},
+                {"lexy_mom_house", "7"}, {"doc_office", "12"}, {"rhalix_room", "12"}, {"rhalix_room_broken", "12"}, {"auction_club", "17"}};
+        for (String[] sp : spr) {
+            l.add(new Step(null, () -> PackTests.server(p -> {
+                var tower = p.server.getLevel(com.xenowarriors.tower.Tower.LEVEL);
+                if (tower == null) return;
+                com.xenowarriors.story.StoryScenes.ensure(tower, 7, sp[0]);
+                BlockPos c = com.xenowarriors.story.StoryScenes.center(7, sp[0]);
+                boolean built = !tower.getBlockState(c.offset(0, 0, 0)).isAir() || !tower.getBlockState(c.offset(0, -1, 0)).isAir();
+                PackTests.check("story: Sky Patrol Recarnet's place " + sp[0] + " is built", built, "");
+                p.teleportTo(tower, c.getX() + 0.5, c.getY() + (sp[0].equals("max_tech_house") ? 5.2 : 3.2), c.getZ() + Integer.parseInt(sp[1]) + 0.5, 180F, sp[0].equals("max_tech_house") ? 4F : 10F);
+            }), 80));
+            l.add(new Step("spr_" + sp[0], () -> {}, 5));
+        }
         // ---- the reclining healing pod, someone lying back in it
         int[] lean0 = {0};
         l.add(new Step(null, () -> PackTests.server(p -> {
