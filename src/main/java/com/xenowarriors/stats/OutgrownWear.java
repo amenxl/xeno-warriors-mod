@@ -17,12 +17,17 @@ import net.minecraftforge.common.util.FakePlayer;
  *
  * Outgrown gear wears out fast: a player (or bot teammate) using a weaker weapon or tool than the best of its kind they
  * carry loses durability faster the higher their Character Level - a wooden sword with a diamond one in the bag breaks
- * quickly: an outgrown weapon breaks in about 3 hits (a third of its full durability per hit); an outgrown tool wears
- * x(1 + min(19, level / 50) x how much weaker it is). Nothing changes when it's the best you have. (mixin.ItemStackWearMixin)
+ * sooner: an outgrown weapon breaks in about 40 hits (a 40th of its full durability per hit); an outgrown tool wears
+ * x(1 + min(2, level / 250) x how much weaker it is) - at most 3 times as fast. (Was 3 hits and up to x20: the user asked for far less.) Nothing changes when it's the best you have. (mixin.ItemStackWearMixin)
  */
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = com.xenowarriors.XenoWarriors.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE)
 public final class OutgrownWear {
     private OutgrownWear() {}
+
+    /** About how many hits an outgrown weapon lasts. */
+    public static final int WEAPON_HITS = 40;
+    /** The most an outgrown tool wears (x as fast), at the highest levels with the biggest gap. */
+    public static final float TOOL_MAX = 3F;
 
     /** (For the tests) how many extra points of wear were added. */
     public static int added;
@@ -83,10 +88,10 @@ public final class OutgrownWear {
             top = best(b.inventory, stack, 0F);
         } else return amount;
         if (top <= own * 1.05F) return amount;                                // it's the best (or as good) as you have
-        if (!(stack.getItem() instanceof DiggerItem))                          // an outgrown weapon: gone in about 3 hits, whatever your level
-            return Math.max(amount, (int) Math.ceil(stack.getMaxDamage() / 3.0));
+        if (!(stack.getItem() instanceof DiggerItem))                          // an outgrown weapon: gone in about 40 hits, whatever your level (was 3 - the user, Dec 2026: far gentler)
+            return Math.max(amount, (int) Math.ceil(stack.getMaxDamage() / (double) WEAPON_HITS));
         float gap = 1F - own / top;
-        float mult = 1F + Math.min(19F, level / 50F) * gap;
+        float mult = 1F + Math.min(TOOL_MAX - 1F, level / 250F) * gap;
         return Math.max(amount, Math.round(amount * mult));
     }
 
