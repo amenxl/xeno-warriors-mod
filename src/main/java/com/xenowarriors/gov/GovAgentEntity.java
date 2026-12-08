@@ -92,7 +92,7 @@ public class GovAgentEntity extends PathfinderMob {
 
     /** Should be hostile now (server): from a story mission or a raid, and not in Aurora City. */
     boolean shouldBeHostile() {
-        boolean fighter = getTags().contains(com.xenowarriors.story.StoryRun.FOE_TAG) || com.xenowarriors.raid.FactionRaids.isRaider(this);
+        boolean fighter = getTags().contains(com.xenowarriors.story.StoryRun.FOE_TAG) || getTags().contains(com.xenowarriors.faction.FactionJobArenas.TAG) || com.xenowarriors.raid.FactionRaids.isRaider(this);
         return fighter && !com.xenowarriors.recarnet.Recarnet.inAurora(level(), blockPosition());
     }
 

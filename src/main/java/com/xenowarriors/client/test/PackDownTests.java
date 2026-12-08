@@ -628,6 +628,20 @@ final class PackDownTests {
             com.xenowarriors.story.StoryRun.quit(p, null);
         }), 30));
         l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.faction.FactionRequests.readyForTest(p);
+            for (var g : p.serverLevel().getEntitiesOfClass(com.xenowarriors.gov.GovAgentEntity.class, p.getBoundingBox().inflate(40))) g.discard();
+            String why = com.xenowarriors.faction.FactionRequests.take(p, com.xenowarriors.faction.Faction.SR.ordinal());
+            PackTests.check("jobs: taking a job with none of its enemies around takes you to an arena", why == null && com.xenowarriors.faction.FactionJobArenas.inArena(p)
+                    && com.xenowarriors.story.SideArenas.is(p.level()), "why " + why + " in " + p.level().dimension().location());
+        }), 50));
+        l.add(new Step("jobs_arena", () -> PackTests.server(p -> {
+            int n = com.xenowarriors.faction.FactionJobArenas.foesForTest(p);
+            PackTests.check("jobs: the arena's enemies come (Government agents for the Sky Rebellion's job)", n > 0, "foes " + n);
+            com.xenowarriors.faction.FactionJobArenas.stopForTest(p);
+            com.xenowarriors.faction.FactionRequests.readyForTest(p);
+            PackTests.check("jobs: leaving the arena takes you back", !com.xenowarriors.story.SideArenas.is(p.level()), "" + p.level().dimension().location());
+        }), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> {
             var t = com.xenowarriors.character.ModCapabilities.getType(p);
             PackTests.check("story: after it, back to who you were playing", t == was[0], "playing " + t);
         }), 5));

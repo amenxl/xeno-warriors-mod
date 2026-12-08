@@ -63,8 +63,8 @@ public final class SideArenas {
     }
 
     /** A free arena slot (its centre at slot * SPACING along x). */
-    static int take() { int i = 0; while (USED.contains(i)) i++; USED.add(i); return i; }
-    static void free(int slot) { USED.remove(slot); }
+    public static int take() { int i = 0; while (USED.contains(i)) i++; USED.add(i); return i; }
+    public static void free(int slot) { USED.remove(slot); }
     public static BlockPos center(int slot) { return new BlockPos(slot * SPACING, Y, 0); }
 
     // ------------------------------------------------------------------ building
@@ -244,7 +244,7 @@ public final class SideArenas {
     // ------------------------------------------------------------------ in and out
 
     /** Into the arena (where they were is kept, also on the player in case of a crash). */
-    static void enter(ServerPlayer p, int slot, int i) {
+    public static void enter(ServerPlayer p, int slot, int i) {
         ServerLevel to = level(p.server);
         if (to == null) return;
         CompoundTag t = new CompoundTag();
@@ -284,7 +284,7 @@ public final class SideArenas {
     }
 
     /** A spot on the arena floor for a foe (away from the middle, where the party starts). */
-    static Vec3 spot(ServerLevel l, int slot, RandomSource r) {
+    public static Vec3 spot(ServerLevel l, int slot, RandomSource r) {
         BlockPos c = center(slot);
         for (int t = 0; t < 20; t++) {
             double a = r.nextDouble() * Math.PI * 2, d = 8 + r.nextDouble() * (R - 10);
@@ -312,7 +312,7 @@ public final class SideArenas {
     /** Logged in inside an arena whose mission is over (after a crash or a logout): back where they were. */
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && is(p.level()) && !StorySides.inSide(p)) {
+        if (e.getEntity() instanceof ServerPlayer p && is(p.level()) && !StorySides.inSide(p) && !com.xenowarriors.faction.FactionJobArenas.inArena(p)) {
             leave(p);
             p.displayClientMessage(Component.literal("That side mission is over - you're back where you were.").withStyle(ChatFormatting.GRAY), false);
         }

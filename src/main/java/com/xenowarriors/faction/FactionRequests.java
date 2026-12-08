@@ -198,6 +198,7 @@ public final class FactionRequests {
         q.putBoolean("job", true); q.putInt("kills", 0);
         Job j = JOBS[idx];
         p.displayClientMessage(Component.literal(f.title + ": " + j.title + " - " + j.what + " (" + j.need + ")").withStyle(ChatFormatting.GOLD), false);
+        FactionJobArenas.start(p, f, j.need);                                    // (its enemies to you: here if they're around, else an arena)
         return null;
     }
 
@@ -206,7 +207,7 @@ public final class FactionRequests {
         LivingEntity dead = e.getEntity();
         if (dead.level().isClientSide) return;
         ServerPlayer p = com.xenowarriors.collection.Collection.credit(e.getSource().getEntity());
-        if (p == null || Reputation.mission(p, dead) || com.xenowarriors.tower.Tower.is(dead.level()) || com.xenowarriors.vr.Vr.inVr(dead)) return;
+        if (p == null || (!dead.getTags().contains(FactionJobArenas.TAG) && Reputation.mission(p, dead)) || com.xenowarriors.tower.Tower.is(dead.level()) || com.xenowarriors.vr.Vr.inVr(dead)) return;
         for (Faction f : Faction.values()) {
             CompoundTag q = of(p, f);
             if (!q.getBoolean("job") || !counts(f, dead)) continue;
@@ -221,6 +222,12 @@ public final class FactionRequests {
             jobsDone++;
         }
     }
+
+    /** On this faction's job now. */
+    static boolean onJob(ServerPlayer p, Faction f) { return of(p, f).getBoolean("job"); }
+
+    /** How many more the job needs. */
+    static int jobLeft(ServerPlayer p, Faction f) { return JOBS[f.ordinal()].need - of(p, f).getInt("kills"); }
 
     /** (Tests) ready now. */
     public static void readyForTest(ServerPlayer p) { for (Faction f : Faction.values()) { CompoundTag q = of(p, f); q.remove("until"); q.remove("jobUntil"); q.remove("item"); q.remove("job"); } }
