@@ -484,6 +484,12 @@ public class PhoneScreen extends Screen {
                 }
                 continue;
             }
+            if (e.have() < 0) continue;                                             // (a bot's on it)
+            if (facOf(e.key()) == null)                                             // (a bot's request: hand it to a bot you're close to)
+                addRenderableWidget(Button.builder(Component.literal("Bot"), btn -> ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(3, e.key())))
+                        .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Hand it to a bot you're close to (bond " + com.xenowarriors.bot.BotItemRequests.HANDOFF_BOND
+                                + "+): they get it done in a few minutes, and the bond is split - half to you, half to them")))
+                        .bounds(x + bw - 74, yy + 2, 26, 13).build());
             Button give = addRenderableWidget(Button.builder(Component.literal("Give"), btn ->
                     ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(1, e.key())))
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Takes " + e.n() + " from your inventory and gives them to " + e.name())))
@@ -525,7 +531,7 @@ public class PhoneScreen extends Screen {
             }
             if (e.minutes() < 0) g.fill(x - 2, yy - 2, x + 1, yy + 32, TIER_COLOR[Math.max(0, Math.min(3, e.tier()))]);
             com.xenowarriors.client.journey.JourneyScreen.face(g, t, x + 2, yy, 16);
-            small(g, e.name(), x + 21, yy + 1, 0xFF000000 | (t.getColor() & 0xFFFFFF), W - 20 - 21 - 50);
+            small(g, e.name(), x + 21, yy + 1, 0xFF000000 | (t.getColor() & 0xFFFFFF), W - 20 - 21 - 78);   // (room for Bot, Give and no)
             if (e.key().startsWith(com.xenowarriors.bot.SkyRoundOrders.PREFIX)) {   // Yuri / Technica: Sky Rounds
                 g.fill(x - 2, yy - 2, x + 1, yy + 32, 0xFF60C8FF);
                 if (!e.item().isEmpty()) g.renderItem(e.item(), x + 2, yy + 16);
@@ -552,10 +558,11 @@ public class PhoneScreen extends Screen {
             }
             if (e.minutes() >= 0) { small(g, "Thinking of what to ask next (~" + e.minutes() + " min)", x + 21, yy + 12, 0xFF9AA0B8, W - 20 - 21); continue; }
             int tier = Math.max(0, Math.min(3, e.tier()));
-            small(g, com.xenowarriors.bot.BotItemRequests.TIER[tier] + " request  ♥ +" + com.xenowarriors.bot.BotItemRequests.BOND_LEVELS[tier] + " bond", x + 21, yy + 9, TIER_COLOR[tier], W - 20 - 21 - 50);
+            small(g, com.xenowarriors.bot.BotItemRequests.TIER[tier] + " request  ♥ +" + com.xenowarriors.bot.BotItemRequests.BOND_LEVELS[tier] + " bond", x + 21, yy + 9, TIER_COLOR[tier], W - 20 - 21 - 78);
             g.renderItem(e.item(), x + 2, yy + 16);
             small(g, e.n() + "x " + e.item().getHoverName().getString(), x + 21, yy + 18, 0xFFFFFFFF, W - 20 - 21);
-            small(g, "You have " + Math.min(e.have(), 9999) + "/" + e.n(), x + 21, yy + 25, e.have() >= e.n() ? 0xFF70E070 : 0xFFE07070, W - 20 - 21);
+            if (e.have() < 0) small(g, "A bot's getting it done", x + 21, yy + 25, 0xFF88CCFF, W - 20 - 21);
+            else small(g, "You have " + Math.min(e.have(), 9999) + "/" + e.n(), x + 21, yy + 25, e.have() >= e.n() ? 0xFF70E070 : 0xFFE07070, W - 20 - 21);
         }
     }
 

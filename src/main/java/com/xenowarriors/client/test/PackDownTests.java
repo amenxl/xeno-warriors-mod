@@ -66,6 +66,7 @@ final class PackDownTests {
         humanGuns(mc, l);
         endEyesAndPicnics(mc, l);
         phoneExtras(mc, l);
+        requestHandOff(mc, l);
     }
 
     /** Skills that only boosted you are passive forms now: off the slots, on the toggle wheel, kept up for Karma, off when it runs out. */
@@ -228,6 +229,28 @@ final class PackDownTests {
         }, 10));
         l.add(new Step("down_phone_brick", () -> {}, 5));
         l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> p.getInventory().clearOrCountMatchingItems(x -> com.xenowarriors.item.PhoneItem.cracked(x), -1, p.inventoryMenu.getCraftSlots())); }, 5));
+    }
+
+    /** A request handed to a bot you're close to: done for you, the bond split; the bond tiers are even (2+). */
+    static void requestHandOff(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            Batch3Tests.clearBots(p);
+            var asker = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.GARRY, null);
+            var helper = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.STEVIE, null);
+            if (asker == null || helper == null) { PackTests.check("request hand-off: two bots", false, ""); return; }
+            asker.moveTo(p.getX() + 1, p.getY(), p.getZ()); helper.moveTo(p.getX() - 1, p.getY(), p.getZ());
+            com.xenowarriors.party.Bonds.set(p, helper.charKey(), 40, 0F);
+            int was = com.xenowarriors.party.Bonds.level(p, asker.charKey());
+            com.xenowarriors.bot.BotItemRequests.askForTest(p, asker, 0, net.minecraft.world.item.Items.COBBLESTONE, 16);
+            boolean took = com.xenowarriors.bot.BotItemRequests.handOff(p, asker.charKey());
+            com.xenowarriors.bot.BotItemRequests.helpNowForTest(p, asker.charKey());
+            int now = com.xenowarriors.party.Bonds.level(p, asker.charKey());
+            boolean even = true;
+            for (int v : com.xenowarriors.bot.BotItemRequests.BOND_LEVELS) if (v < 2 || v % 2 != 0) even = false;
+            PackTests.check("requests: a bot you're close to takes one on, gets it done, and you get half the bond", took && !com.xenowarriors.bot.BotItemRequests.openForTest(p, asker.charKey()) && now >= was + 1, "took " + took + " bond " + was + "->" + now);
+            PackTests.check("requests: bond rewards start at 2 and are all even", even, java.util.Arrays.toString(com.xenowarriors.bot.BotItemRequests.BOND_LEVELS));
+            Batch3Tests.clearBots(p);
+        }), 10));
     }
 
     /** Bots fill an End portal frame (making the Eye of Ender if they must); picnics sometimes have a party game. */

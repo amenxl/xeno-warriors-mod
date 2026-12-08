@@ -38,7 +38,12 @@ public final class BotItemRequests {
     /** The tiers: Small, Medium, Big, Huge. */
     public static final String[] TIER = {"Small", "Medium", "Big", "Huge"};
     /** Bond levels a finished request is worth (bond XP for that many levels, from where you are now). */
-    public static final int[] BOND_LEVELS = {1, 2, 4, 8};
+    public static final int[] BOND_LEVELS = {2, 4, 6, 8};
+    /** Handing a request to a bot: the bond you need with it, and how long it takes them (minutes, by tier). */
+    public static final int HANDOFF_BOND = 30;
+    public static final int[] HELP_MIN = {2, 4, 6, 10};
+    /** (Tests) requests bots took on, and got done. */
+    public static int handedOff, helped;
     /** The wait before that character asks again, by tier (minutes). */
     public static final int[] COOLDOWN_MIN = {10, 20, 45, 90};
     /** Declining one: a short wait before they ask for something else (minutes). */
@@ -85,7 +90,9 @@ public final class BotItemRequests {
 
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
-        if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p.tickCount % THINK != 0) return;
+        if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
+        if (p.tickCount % 100 == 13) helpers(p);
+        if (p.tickCount % THINK != 0) return;
         think(p, false);
     }
 
@@ -189,7 +196,10 @@ public final class BotItemRequests {
             CompoundTag q = r.getCompound(k);
             if (q.getBoolean("open")) {
                 Item i = item(q);
-                out.add(new RequestsPacket.Entry(k, q.getString("type"), q.getString("name"), shown(q), q.getInt("n"), q.getInt("tier"), have(p, i, el(q)), -1));
+                if (q.contains("helper")) {                                          // (a bot's on it: no buttons, when it'll be done)
+                    int m = (int) Math.max(1, (q.getLong("helpDone") - t) / 1200 + 1);
+                    out.add(new RequestsPacket.Entry(k, q.getString("type"), q.getString("name") + " - " + q.getString("helperName") + " is on it (~" + m + "m)", shown(q), q.getInt("n"), q.getInt("tier"), -1, -1));
+                } else out.add(new RequestsPacket.Entry(k, q.getString("type"), q.getString("name"), shown(q), q.getInt("n"), q.getInt("tier"), have(p, i, el(q)), -1));
             } else if (t < q.getLong("until") && !q.getString("name").isEmpty()) {
                 waiting.add(new RequestsPacket.Entry(k, q.getString("type"), q.getString("name"), ItemStack.EMPTY, 0, 0, 0, (int) Math.ceil((q.getLong("until") - t) / 1200.0)));
             }
@@ -237,6 +247,67 @@ public final class BotItemRequests {
         open(p);
         return true;
     }
+
+    /** The bot you're closest to (bond {@value #HANDOFF_BOND}+) who isn't the one asking - null if nobody. */
+    public static PartyBotEntity helperFor(ServerPlayer p, String key) {
+        PartyBotEntity best = null;
+        int bestBond = HANDOFF_BOND - 1;
+        for (PartyBotEntity b : PartyBots.bots(p)) {
+            if (b.charKey().equals(key) || b.downed() || b.journey()) continue;
+            int bond = Bonds.level(p, b.charKey());
+            if (bond > bestBond) { best = b; bestBond = bond; }
+        }
+        return best;
+    }
+
+    /** From the app: a bot you're close to takes the request on and gets it done for you (in a few minutes). */
+    public static boolean handOff(ServerPlayer p, String key) {
+        CompoundTag r = root(p);
+        CompoundTag q = r.getCompound(key);
+        if (!q.getBoolean("open") || q.contains("helper")) return false;
+        PartyBotEntity b = helperFor(p, key);
+        if (b == null) {
+            p.displayClientMessage(Component.literal("None of your bots is close enough to you for that (bond " + HANDOFF_BOND + "+)").withStyle(ChatFormatting.RED), true);
+            open(p);
+            return false;
+        }
+        int tier = Math.max(0, Math.min(3, q.getInt("tier")));
+        q.putString("helper", b.charKey());
+        q.putString("helperName", b.label().getString());
+        q.putLong("helpDone", now(p) + HELP_MIN[tier] * 1200L);
+        r.put(key, q);
+        handedOff++;
+        p.displayClientMessage(Component.empty().append(b.label()).append(" takes on " + q.getString("name") + "'s request - back in about " + HELP_MIN[tier] + " min.").withStyle(ChatFormatting.AQUA), false);
+        open(p);
+        return true;
+    }
+
+    /** Bots that took on a request: done when their time's up. The bond is split - half to you, half to them. */
+    static void helpers(ServerPlayer p) {
+        CompoundTag r = root(p);
+        long t = now(p);
+        for (String k : new ArrayList<>(r.getAllKeys())) {
+            CompoundTag q = r.getCompound(k);
+            if (!q.getBoolean("open") || !q.contains("helper") || t < q.getLong("helpDone")) continue;
+            int tier = Math.max(0, Math.min(3, q.getInt("tier")));
+            int lv = Bonds.level(p, k);
+            float xp = 0;
+            for (int i = 0; i < BOND_LEVELS[tier]; i++) xp += Bonds.needed(Math.min(Bonds.MAX - 1, lv + i));
+            Bonds.addXp(p, k, xp / 2F);                                          // (your half)
+            String helper = q.getString("helper");
+            for (PartyBotEntity b : PartyBots.bots(p)) if (b.charKey().equals(helper)) Bonds.addXp(b, k, xp / 2F);   // (and the bot's)
+            q.putBoolean("open", false);
+            q.remove("helper");
+            q.putLong("until", t + COOLDOWN_MIN[tier] * 1200L);
+            r.put(k, q);
+            helped++; fulfilled++;
+            p.displayClientMessage(Component.literal("\u2714 " + q.getString("helperName") + " got " + q.getString("name") + "'s request done for you - you both got closer to them (the bond split in half).")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE), false);
+        }
+    }
+
+    /** (Tests) a bot's request finishes now. */
+    public static void helpNowForTest(ServerPlayer p, String key) { CompoundTag q = root(p).getCompound(key); q.putLong("helpDone", 0); root(p).put(key, q); helpers(p); }
 
     /** Not this one: they'll think of something else in a bit. */
     public static void decline(ServerPlayer p, String key) {
