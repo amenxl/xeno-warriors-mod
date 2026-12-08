@@ -117,7 +117,7 @@ def disco_dojo():
         x, y = cx + math.cos(rr) * 34, cy + math.sin(rr) * 26
         if y < 44: d.polygon(P([(x, y - 3), (x + 1, y - 1), (x + 3, y), (x + 1, y + 1), (x, y + 3), (x - 1, y + 1), (x - 3, y), (x - 1, y - 1)]), fill=(255, 240, 160, 255))
     word(im, 'DISCO DOJO', 128, 105, 24, (240, 170, 255), (130, 60, 220))
-    save(glow(im, (160, 90, 230)), 'logo_disco_dojo')
+    # (logo_disco_dojo is the user's own now, Dec 2026)
 
 
 # ---------------------------------------------------------------- Ai-oni's Demons: an oni mask with horns and demon wings
@@ -137,7 +137,7 @@ def demons():
     d.polygon(P([(114, 64), (142, 64), (138, 72), (118, 72)]), fill=INK)
     for x in (118, 136): d.polygon(P([(x, 64), (x + 4, 64), (x + 2, 70)]), fill=(250, 250, 250, 255))   # fangs
     word(im, "AKUMA SQUAD", 128, 106, 20, (255, 110, 110), (150, 10, 30))
-    save(glow(im, (200, 20, 40)), 'logo_demons')
+    # (logo_demons is the user's own Akuma Squad logo now, Dec 2026)
 
 
 # ---------------------------------------------------------------- Wanderers: a compass rose on a winding road

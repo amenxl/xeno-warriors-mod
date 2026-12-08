@@ -53,6 +53,11 @@ public class DojoPracticeScreen extends Screen {
         renderBackground(g);
         int cx = width / 2, top = height / 2 - 100;
         g.fill(cx - 112, top - 6, cx + 112, top + 214, 0xD0140A1E);
+        if (top - 6 - 60 >= 2) {                                                   // (room above the panel: the Disco Dojo's logo - the user's)
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            g.blit(com.xenowarriors.XenoWarriors.id("textures/gui/logo_disco_dojo.png"), cx - 60, top - 6 - 60, 120, 60, 0, 0, 256, 128, 256, 128);
+            com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        }
         g.drawCenteredString(font, "~ DISCO DOJO ~", cx, top, 0xFF5AB4);
         if (!unlocked()) {
             g.drawCenteredString(font, "Komatsu Norio's songs are Season 7 content", cx, top + 40, 0xC8C8D0);
