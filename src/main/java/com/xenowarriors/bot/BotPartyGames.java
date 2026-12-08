@@ -31,8 +31,8 @@ import java.util.*;
  * show's characters. Flip two - a pair stays up and you go again, otherwise it's the bot's turn (it remembers what it's
  * seen, mostly). Most pairs wins: XP (Speed) and TP. Either way you two get a little closer.</li>
  * <li><b>Go Fish.</b> A bot deals: ten of the show's characters, four cards each. Ask it for a character you hold -
- * it hands them all over, or tells you to go fish. Four of a kind is a book; most books wins: XP (Speed, Defense) and
- * TP. It remembers what you've asked for (mostly).</li>
+ * it hands them all over, or tells you to go fish. Four of a kind is a book; most books wins: a lot of XP (a whole
+ * level's worth in Speed and in Defense), money and TP. It remembers what you've asked for (mostly).</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = com.xenowarriors.XenoWarriors.MOD_ID)
@@ -52,6 +52,9 @@ public final class BotPartyGames {
     /** Go Fish: how many characters in the deck (four cards each), and the bond a game is worth. */
     public static final int FISH_RANKS = 10;
     public static final float FISH_BOND = 12F;
+    /** Winning Go Fish: this much of a level's XP in Speed and in Defense, and this much money. */
+    public static final float FISH_XP = 1.0F;
+    public static final int FISH_MONEY = 300;
     public static Integer forceKind;    // 0 arm (bots), 1 arm (you), 2 memory (you), 3 Go Fish (you)
 
     /** A game on (a bot's with you, rock-paper-scissors, a rhythm game, a player game) for you or anyone in your party: the event waits for it. */
@@ -260,7 +263,8 @@ public final class BotPartyGames {
             if (won) {
                 fishWins++;
                 o.displayClientMessage(Component.literal("You win Go Fish against " + n + ", " + mine + " books to " + theirs + "!").withStyle(ChatFormatting.GOLD), false);
-                reward(o, new Stat[]{Stat.SPEED, Stat.DEFENSE}, 0.25F, 0.6F, "Go Fish");
+                reward(o, new Stat[]{Stat.SPEED, Stat.DEFENSE}, FISH_XP, 0.6F, "Go Fish");      // (a win's worth a lot: a whole level's XP in each, and money)
+                com.xenowarriors.economy.Money.add(o, FISH_MONEY, true);
             } else if (mine == theirs) o.displayClientMessage(Component.literal("Go Fish with " + n + ": " + mine + " books each - a draw!").withStyle(ChatFormatting.GRAY), false);
             else {
                 o.displayClientMessage(Component.literal(n + " wins Go Fish, " + theirs + " books to " + mine + "!").withStyle(ChatFormatting.YELLOW), false);
