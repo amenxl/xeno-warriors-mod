@@ -174,7 +174,7 @@ public final class StorySides {
     }
 
     /** (Tests) rematches offered, and taken. */
-    public static int rematchOffers, rematches;
+    public static int rematchOffers, rematches, rematchWaits;
     private static final Map<UUID, List<UUID>> REMATCH_PARTY = new HashMap<>();
 
     /**
@@ -187,6 +187,7 @@ public final class StorySides {
         long wait = StoryRaces.topWait(p, ch);
         int lv = StoryRaces.nextLevel(p, ch);
         if (wait > 0) {
+            rematchWaits++;
             send(p, List.of(line(ch, (won ? "You got me at my best! " : "") + "Rematch at my top level? Give me " + Math.max(1, (wait + 1199) / 1200) + " minute" + (wait > 1200 ? "s" : "") + " - then find me again.")), "rerace:end", null);
             return;
         }

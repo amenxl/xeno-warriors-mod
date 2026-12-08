@@ -51,7 +51,8 @@ final class PackRaceTests2 {
             StoryRaces.setBeatenForTest(p, "zane", 0);
         }), 5));
         l.add(new Step("race_rematch", () -> PackTests.server(p -> {
-            PackTests.check("race: after it, the racer offers the next level right away (no warping back)", com.xenowarriors.story.StorySides.rematchOffers > 0, "offers " + com.xenowarriors.story.StorySides.rematchOffers);
+            PackTests.check("race: after it, the racer offers the next level right away (no warping back) - or, at the top level, says when", com.xenowarriors.story.StorySides.rematchOffers + com.xenowarriors.story.StorySides.rematchWaits > 0,
+                    "offers " + com.xenowarriors.story.StorySides.rematchOffers + " waits " + com.xenowarriors.story.StorySides.rematchWaits);
             com.xenowarriors.story.StorySides.rematchDone(p, "rerace:zane|mikiko", 1);   // (not now)
             PackTests.check("race: 'Not now' - no race", !StoryRaces.busy(p), "");
         }), 5));
