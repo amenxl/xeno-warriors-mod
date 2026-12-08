@@ -610,6 +610,8 @@ public final class ModNetwork {
                 .encoder(BoundsPacket::encode).decoder(BoundsPacket::decode).consumerMainThread(BoundsPacket::handle).add();
         CHANNEL.messageBuilder(BasesPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(BasesPacket::encode).decoder(BasesPacket::decode).consumerMainThread(BasesPacket::handle).add();
+        CHANNEL.messageBuilder(TitleCardPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TitleCardPacket::encode).decoder(TitleCardPacket::decode).consumerMainThread(TitleCardPacket::handle).add();
         CHANNEL.messageBuilder(RhythmNotePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(RhythmNotePacket::encode).decoder(RhythmNotePacket::decode).consumerMainThread(RhythmNotePacket::handle).add();
         CHANNEL.messageBuilder(PhoneAppPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)

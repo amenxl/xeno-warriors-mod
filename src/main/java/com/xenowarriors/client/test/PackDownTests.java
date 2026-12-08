@@ -70,6 +70,7 @@ final class PackDownTests {
         raceMates(mc, l);
         hubAndMilk(mc, l);
         ssjSight(mc, l);
+        titleCards(mc, l);
         bases(mc, l);
         soulSnatch(mc, l);
     }
@@ -2419,6 +2420,33 @@ final class PackDownTests {
             p.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST);
             p.getInventory().clearOrCountMatchingItems(s -> s.is(net.minecraft.world.item.Items.MILK_BUCKET) || s.is(net.minecraft.world.item.Items.BUCKET), -1, p.inventoryMenu.getCraftSlots());
         }), 30));
+    }
+
+    /** Title cards: who gets which (Season 2's own, Rhalix's Lunar), every card's picture there, shown once, drawn. */
+    static void titleCards(Minecraft mc, List<Step> l) {
+        int[] c0 = {0, 0};
+        l.add(new Step(null, () -> {
+            boolean all = true; String missing = "";
+            for (String k : com.xenowarriors.story.StoryCards.CARDS)
+                if (mc.getResourceManager().getResource(com.xenowarriors.XenoWarriors.id("textures/gui/titlecard/" + k + ".png")).isEmpty()) { all = false; missing += k + " "; }
+            PackTests.check("title cards: every card's picture is in the mod", all, missing);
+            c0[1] = com.xenowarriors.client.story.TitleCardOverlay.count;
+            PackTests.server(p -> {
+                String a = com.xenowarriors.story.StoryCards.cardFor("rhalix", "rhalix", "a1"), b = com.xenowarriors.story.StoryCards.cardFor("rhalix", "s2_sp", "x"),
+                        c = com.xenowarriors.story.StoryCards.cardFor("rhalix", "rhalix", "b3m"), d = com.xenowarriors.story.StoryCards.cardFor("npc:moon_goddess", "s2_blade", null),
+                        e = com.xenowarriors.story.StoryCards.cardForEntity("xenowarriors:sr_logan", "rhalix"), f = com.xenowarriors.story.StoryCards.cardFor("barry", "rhalix", null),
+                        g = com.xenowarriors.story.StoryCards.cardFor("maddie_guard", "rhalix", null);
+                PackTests.check("title cards: the right card for who it is (Season 2's, Lunar Rhalix, a foe's, none for Barry)", "rhalix".equals(a) && "rhalix_s2".equals(b) && "rhalix_lunar".equals(c)
+                        && "moon_goddess".equals(d) && "logan".equals(e) && f == null && "maddie".equals(g), a + " " + b + " " + c + " " + d + " " + e + " " + f + " " + g);
+                com.xenowarriors.story.StoryCards.forgetForTest(p);
+                c0[0] = com.xenowarriors.story.StoryCards.shown;
+                com.xenowarriors.story.StoryCards.show(p, "rhalix");
+                com.xenowarriors.story.StoryCards.show(p, "rhalix");
+                PackTests.check("title cards: shown the first time only", com.xenowarriors.story.StoryCards.shown == c0[0] + 1, "" + (com.xenowarriors.story.StoryCards.shown - c0[0]));
+            });
+        }, 30));
+        l.add(new Step(null, () -> PackTests.check("title cards: the card comes up on screen", com.xenowarriors.client.story.TitleCardOverlay.count > c0[1] || "rhalix".equals(com.xenowarriors.client.story.TitleCardOverlay.showing()),
+                "drawn " + (com.xenowarriors.client.story.TitleCardOverlay.count - c0[1])), 100));
     }
 
     /** DragonMineZ: a Saiyan who's never gone Super Saiyan can learn it (by seeing it - here, the learning itself). */

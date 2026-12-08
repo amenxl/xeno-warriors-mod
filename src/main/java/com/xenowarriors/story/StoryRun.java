@@ -878,6 +878,8 @@ public final class StoryRun {
         for (String c : who) {
             CharacterType t = CharacterType.byId(bodyOf(c));
             if (t == CharacterType.NONE || taken(have, c)) continue;
+            String card = StoryCards.cardFor(c, r.path, r.mission == null ? null : r.mission.id());
+            if (card != null) for (ServerPlayer pl : players(s, r)) StoryCards.show(pl, card);
             StoryLevels.raise(h, t.getId(), StoryLevels.floor(r.mission));          // (up to this mission's level first)
             PartyBotEntity b = com.xenowarriors.bot.PartyBots.spawn(h, t, new CompoundTag());
             if (b == null) continue;
@@ -899,6 +901,7 @@ public final class StoryRun {
         if (st == null || l == null || st.waves().isEmpty()) return;
         if (r.wave == 0 && !r.hub) for (ServerPlayer p : players(s, r)) StoryLevels.missionStarted(p, r.mission);   // (everyone you've met: up to this mission's level)
         List<StoryDefs.Spawn> w = st.waves().get(Math.min(r.wave, st.waves().size() - 1));
+        for (StoryDefs.Spawn sp : w) { String card = StoryCards.cardForEntity(sp.e(), r.path); if (card != null) for (ServerPlayer pl : players(s, r)) StoryCards.show(pl, card); }   // (a foe with a title card: shown the first time)
         for (StoryDefs.Spawn sp : w) if (corrupted(sp.e())) { nightFor(s); break; }       // (C-souls: it's night first)
         List<ServerPlayer> ps = players(s, r);
         float dmz = com.xenowarriors.compat.DmzScaling.partyScale(ps);
@@ -1145,7 +1148,7 @@ public final class StoryRun {
             Map.entry("examiner", "Examiner 3062"), Map.entry("council", "Royal Council"), Map.entry("koixea", "Queen Koixea"), Map.entry("sainea", "Queen Sainea"),
             Map.entry("barry", "Barry"), Map.entry("seedling", "Seedling King"), Map.entry("tree_demon", "Tree Demon"), Map.entry("old_fox_king", "The Old Fox King"),
             Map.entry("maddie", "Maddie"), Map.entry("skylander_guy", "Skylander"), Map.entry("xylan", "Xylan the Warlord"),
-            Map.entry("dark_mikiko", "Corrupted Mikiko"), Map.entry("teacher", "Teacher"), Map.entry("lovery", "Queen Lovery"), Map.entry("moon_goddess", "The Moon Goddess"),
+            Map.entry("dark_mikiko", "Corrupted Mikiko"), Map.entry("teacher", "Teacher"), Map.entry("lovery", "Queen Lovery"), Map.entry("moon_goddess", "Khonsu"),
             // (Sky Patrol Recarnet and the extra Season 2 episodes)
             Map.entry("news_girl", "News Girl"), Map.entry("sku", "Doctor Sku"), Map.entry("genezer", "Doctor Genezer"), Map.entry("lead_chef", "Lead Chef"),
             Map.entry("ongaku", "Ongaku"), Map.entry("student1", "Student 1"), Map.entry("student2", "Student 2"), Map.entry("tatsu", "Tatsu"), Map.entry("peri", "Peri"),
@@ -1267,6 +1270,8 @@ public final class StoryRun {
         for (ServerPlayer p : players(s, r)) if (p.level() == l) hubSeeds.add(p.blockPosition());
         Set<BlockPos> reach = add.isEmpty() ? null : StoryScenes.reachable(l, r.slot, r.place, hubSeeds);   // (people you can walk up to - not in a wall)
         for (String c : add) {
+            String card = StoryCards.cardFor(c, r.path, r.mission == null ? null : r.mission.id());
+            if (card != null) for (ServerPlayer pl : players(s, r)) StoryCards.show(pl, card);   // (first time they show up: their title card)
             if (c.startsWith("npc:")) {                                            // someone who isn't a character: a person with their own look (Henery)
                 var h = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(l);
                 if (h == null) continue;
