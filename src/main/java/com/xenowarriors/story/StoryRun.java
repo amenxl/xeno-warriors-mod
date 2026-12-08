@@ -1283,12 +1283,41 @@ public final class StoryRun {
 
     /** A story enemy's set level (EnemyScaling uses it instead of pulling toward the nearest player's): from the Karma Level the mission needs. */
     public static final String FOE_LEVEL = "xw_story_lvl";
+    /** Its level makes it stronger, as an ordinary enemy's does (Normal and up). */
+    public static final String FOE_LEVEL_COUNTS = "xw_story_lvl_counts";
     /** Karma Level per enemy level, and a boss's extra levels. */
     public static final int KL_PER_LEVEL = 400, BOSS_LEVELS = 5;
 
-    static int foeLevel(Run r, StoryDefs.Spawn sp) {
-        int k = r.mission == null ? 0 : r.mission.karma();
-        return Math.max(1, k / KL_PER_LEVEL + 1) + (sp.boss() ? BOSS_LEVELS : 0);
+    static int foeLevel(Run r, StoryDefs.Spawn sp) { return foeLevel(r, sp, 0); }
+
+    /**
+     * The level, by difficulty (the user: on Very Hard they were far too low - each mode harder the higher you go): Story
+     * keeps the mission's own; from Normal up they're at least as strong as the party (its average Character Level),
+     * more so the higher the mode, and the mission's own level is raised too. Bosses get more extra levels the harder it is.
+     */
+    static int foeLevel(Run r, StoryDefs.Spawn sp, int party) { return foeLevel(r.mission == null ? 0 : r.mission.karma(), r.diff, sp.boss(), party); }
+
+    /** (The rule, on its own: the mission's Karma Level, the difficulty, a boss or not, the party's level.) */
+    public static int foeLevel(int karma, int diff, boolean boss, int party) {
+        int base = Math.max(1, karma / KL_PER_LEVEL + 1);
+        int d = Math.max(0, Math.min(Story.DIFFS.length - 1, diff));
+        int lvl = switch (d) {
+            case 0 -> base;
+            case 1 -> Math.max(base, Math.round(party * 0.75F));
+            case 2 -> Math.max(Math.round(base * 1.4F) + 2, Math.round(party * 0.95F) + 2);
+            case 3 -> Math.max(Math.round(base * 1.8F) + 5, Math.round(party * 1.1F) + 5);
+            default -> Math.max(Math.round(base * 2.5F) + 10, Math.round(party * 1.3F) + 10);
+        };
+        return lvl + (boss ? BOSS_DIFF_LEVELS[d] : 0);
+    }
+    /** A boss's extra levels, by difficulty. */
+    static final int[] BOSS_DIFF_LEVELS = {BOSS_LEVELS, 6, 8, 10, 15};
+
+    /** The party's average Character Level (the players in the run). */
+    static int partyLevel(MinecraftServer s, Run r) {
+        int n = 0, sum = 0;
+        if (s != null) for (ServerPlayer p : players(s, r)) { sum += com.xenowarriors.stats.Stats.characterLevel(p); n++; }
+        return n == 0 ? 1 : sum / n;
     }
 
     /** Stronger with the mission's level and the party's size; bosses get a name and a boss-sized health pool. The enemies' level is set by the mission (not the party's power). */
@@ -1297,7 +1326,10 @@ public final class StoryRun {
         m.addTag("xw_pack");
         m.setPersistenceRequired();
         m.getPersistentData().putString("xw_story_run", r.host.toString());
-        if (!"dummy".equals(sp.e())) m.getPersistentData().putInt(FOE_LEVEL, foeLevel(r, sp));   // (a set level for the mission - not pulled toward the party's)
+        if (!"dummy".equals(sp.e())) {
+            m.getPersistentData().putInt(FOE_LEVEL, foeLevel(r, sp, partyLevel(m.getServer(), r)));   // (a set level for the mission and its difficulty)
+            if (r.diff > 0) m.getPersistentData().putBoolean(FOE_LEVEL_COUNTS, true);              // (from Normal up the level counts: more health, harder hits - EnemyScaling)
+        }
         int lvl = r.mission == null ? 1 : r.mission.lvl();
         var mh = m.getAttribute(Attributes.MAX_HEALTH);
         if (mh != null && !"dummy".equals(sp.e())) {

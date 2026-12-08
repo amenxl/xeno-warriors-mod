@@ -47,6 +47,11 @@ final class PackDecTests {
             com.xenowarriors.story.StoryCards.show(p, "kyle");
             PackTests.check("title cards: only the first time, kept through dying (with what lasts past a respawn)", com.xenowarriors.story.StoryCards.shown == c0 + 1
                     && p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getList("xw_cards_seen", 8).size() == 1, "shown " + (com.xenowarriors.story.StoryCards.shown - c0));
+            int[] lv = new int[5], lv1 = new int[5];
+            boolean up = true;
+            for (int d = 0; d < 5; d++) { lv[d] = com.xenowarriors.story.StoryRun.foeLevel(2000, d, false, 40); lv1[d] = com.xenowarriors.story.StoryRun.foeLevel(2000, d, true, 1); if (d > 0 && (lv[d] <= lv[d - 1] || lv1[d] < lv1[d - 1])) up = false; }
+            PackTests.check("story difficulty: each mode's enemies are higher level than the one below (a level-40 party on Very Hard meets level 45+)", up && lv[3] >= 45,
+                    java.util.Arrays.toString(lv) + " bosses, level-1 party " + java.util.Arrays.toString(lv1));
             PackTests.check("totems of undying stack", new ItemStack(Items.TOTEM_OF_UNDYING).getMaxStackSize() == 16, "max " + new ItemStack(Items.TOTEM_OF_UNDYING).getMaxStackSize());
             PackTests.check("party limit goes up to 30", com.xenowarriors.bot.OffDuty.clampLimit(99) == 30, "");
             PackTests.check("Nightfall's nameless guardian isn't a Tower (or Journey) enemy", !com.xenowarriors.collection.Catalog.inTower("efn:guardian")

@@ -122,7 +122,14 @@ public final class EnemyScaling {
         }
         if (tag0.contains(com.xenowarriors.story.StoryRun.FOE_LEVEL)) {      // a story mission's enemy: its set level, whoever's in the party
             int sl = tag0.getInt(com.xenowarriors.story.StoryRun.FOE_LEVEL);
-            tag0.putInt(LVL, sl);                                            // (its strength is the mission's own - StoryRun.prepare: no level modifiers on top, as before)
+            tag0.putInt(LVL, sl);
+            if (tag0.getBoolean(com.xenowarriors.story.StoryRun.FOE_LEVEL_COUNTS)) {   // (Normal and harder: the level makes it stronger, as any enemy's does)
+                float eff = Stat.effective(sl);
+                mod(m.getAttribute(Attributes.MAX_HEALTH), HP, eff * 0.10, AttributeModifier.Operation.MULTIPLY_BASE);
+                mod(m.getAttribute(Attributes.ATTACK_DAMAGE), DMG, eff * 0.06, AttributeModifier.Operation.MULTIPLY_BASE);
+                mod(m.getAttribute(Attributes.ARMOR), ARM, Math.min(20, eff * 0.25), AttributeModifier.Operation.ADDITION);
+                m.setHealth(m.getMaxHealth());
+            }                                            // (its strength is the mission's own - StoryRun.prepare: no level modifiers on top, as before)
             ModNetwork.sendToTrackingEntityAndSelf(new EnemyLevelPacket(m.getId(), sl), m);
             return;
         }
