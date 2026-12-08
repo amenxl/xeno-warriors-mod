@@ -47,6 +47,9 @@ public final class Deliveries {
 
     /** (Tests) delivered so far. */
     public static int delivered;
+    /** (Tests) everything on its way arrives now. */
+    public static void dueForTest(ServerPlayer p) { ListTag l = pending(p); for (int k = 0; k < l.size(); k++) l.getCompound(k).putLong("at", 0); save(p, l); }
+    public static int pendingForTest(ServerPlayer p) { return pending(p).size(); }
 
     private static CompoundTag root(Player p) { return p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG); }
     private static ListTag pending(Player p) { return root(p).getList(KEY, 10); }

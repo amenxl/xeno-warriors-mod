@@ -74,6 +74,7 @@ final class PackDownTests {
         titleCards(mc, l);
         bases(mc, l);
         soulSnatch(mc, l);
+        PackDecTests.run(mc, l);
     }
 
     /** Skills that only boosted you are passive forms now: off the slots, on the toggle wheel, kept up for Karma, off when it runs out. */

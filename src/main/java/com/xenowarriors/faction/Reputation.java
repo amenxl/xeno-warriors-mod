@@ -120,6 +120,13 @@ public final class Reputation {
         return p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getInt("xw_tasks_" + f.name().toLowerCase(java.util.Locale.ROOT));
     }
 
+    /** (Tests) */
+    public static void setTasksForTest(ServerPlayer p, Faction f, int n) {
+        var root = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        root.putInt("xw_tasks_" + f.name().toLowerCase(java.util.Locale.ROOT), n);
+        p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, root);
+    }
+
     /** A task done for this faction (counts towards their forgiving you). */
     public static void taskDone(ServerPlayer p, Faction f) {
         var root = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);

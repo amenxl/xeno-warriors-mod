@@ -110,6 +110,9 @@ public final class Garage {
 
     /** (Tests) */
     public static int bought, summoned, upgraded;
+    public static void clearForTest(ServerPlayer p) { for (net.minecraft.nbt.Tag x : cars(p)) { VehicleEntity v = out(p, (CompoundTag) x); if (v != null) v.discard(); } save(p, new CompoundTag()); }
+    /** (Tests) that vehicle out in the world, or null. */
+    public static VehicleEntity outForTest(ServerPlayer p, int slot) { CompoundTag c = find(cars(p), slot); return c == null ? null : out(p, c); }
 
     public static void buy(ServerPlayer p, String kindId) {
         VehicleKind k = null;
