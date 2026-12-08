@@ -89,6 +89,7 @@ final class PackLooksTests {
                     int ef = net.minecraftforge.fml.ModList.get().isLoaded("epicfight") ? com.xenowarriors.client.compat.epicfight.DetailPatchedLayer.wingDraws : -1;
                     PackTests.log("looks ssj gold " + f[0] + ": " + g + "| gold wing draws " + com.xenowarriors.client.render.CharacterDetailLayer.goldWingDraws
                             + ", EF wing draws " + ef + ", gold copies " + com.xenowarriors.client.race.GoldTint.made);
+                    PackTests.log("looks ssj gold detail " + f[0] + ": " + com.xenowarriors.client.render.CharacterDetailLayer.GOLD_DEBUG);
                 }, 3));
             }
             for (String r : new String[]{RaceLook.NAMEK, RaceLook.MAJIN, RaceLook.FROST, RaceLook.BIO, RaceLook.GLIND, RaceLook.SAIYAN}) {

@@ -605,6 +605,8 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
 
     /** (Tests) wings drawn in Super Saiyan gold. */
     public static int goldWingDraws;
+    /** (Tests) the last gold check of each character drawn. */
+    public static final java.util.Map<String, String> GOLD_DEBUG = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static void styleHairForEf(DetailModel m, AbstractClientPlayer p, float age) {
         if (m == null) return;
@@ -816,6 +818,9 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
         // Super Saiyan: their wings and tail go gold (drawn on their own, in a gold copy of the sheet)
         java.util.List<net.minecraft.client.model.geom.ModelPart> goldParts = !darkMode && com.xenowarriors.client.race.GoldTint.on(player) ? goldParts(model, type) : java.util.List.of();
         for (var gp : goldParts) gp.visible = false;
+        if (recordFaces || com.xenowarriors.client.compat.DmzForms.testForm != null)                               // (tests: who got gold parts, and their wings' state)
+            GOLD_DEBUG.put(type.getId(), "on=" + com.xenowarriors.client.race.GoldTint.on(player) + " parts=" + goldParts.size() + " wings=" + model.hasWings()
+                    + (model.hasWings() ? " vis=" + model.rightWing.visible : "") + " model=" + (model.sourcePath == null ? "-" : model.sourcePath.substring(model.sourcePath.lastIndexOf('/') + 1)));
         if (darkMode) model.root.render(poseStack, buffer, packedLight, overlay, com.xenowarriors.client.mikiko.DarkModeClient.R,
                 com.xenowarriors.client.mikiko.DarkModeClient.G, com.xenowarriors.client.mikiko.DarkModeClient.B, 1F);   // Dark mode: his dreads and gear gone dark red-black
         else model.root.render(poseStack, buffer, packedLight, overlay);

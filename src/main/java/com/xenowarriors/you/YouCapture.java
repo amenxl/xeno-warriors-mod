@@ -83,7 +83,8 @@ public final class YouCapture {
             if (t == null) { p.displayClientMessage(Component.translatable("message.xenowarriors.no_target"), true); return false; }
             String why = why(p, t);
             if (why != null) { p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.GRAY), true); return false; }
-            if (!com.xenowarriors.party.Parties.petRoom(p)) return false;
+            com.xenowarriors.bot.PartyBotEntity by = com.xenowarriors.bot.PartyBots.botOf(p);
+            if (!com.xenowarriors.party.Parties.petRoom(by != null && by.owner() != null ? by.owner() : p)) return false;   // (a bot's capture: room in its owner's party)
             capture(p, (Mob) t);
             return true;
         }
@@ -91,27 +92,50 @@ public final class YouCapture {
 
     public static void capture(ServerPlayer p, Mob m) {
         ServerLevel l = p.serverLevel();
+        com.xenowarriors.bot.PartyBotEntity by = com.xenowarriors.bot.PartyBots.botOf(p);   // (a bot's Capture: the creature is its owner's - your party's)
+        ServerPlayer who = by != null && by.owner() != null ? by.owner() : p;
         var from = p.getEyePosition().subtract(0, 0.3, 0);
         var to = m.position().add(0, m.getBbHeight() / 2, 0);
         Vector3f c = new Vector3f(0.6F, 0.95F, 1F);
         for (int i = 0; i <= 20; i++) { var q = from.lerp(to, i / 20.0); l.sendParticles(new DustParticleOptions(c, 1.1F), q.x, q.y, q.z, 1, 0, 0, 0, 0); }
-        m.getPersistentData().putUUID(OWNER, p.getUUID());
+        m.getPersistentData().putUUID(OWNER, who.getUUID());
         m.getPersistentData().putBoolean(SIT, false);
         m.setPersistenceRequired();
         m.setTarget(null);
         m.setHealth(m.getMaxHealth());
         m.clearFire();
         m.removeEffect(net.minecraft.world.effect.MobEffects.WEAKNESS); m.removeEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
-        if (!m.hasCustomName()) m.setCustomName(Component.literal(p.getName().getString() + "'s " + m.getType().getDescription().getString()).withStyle(ChatFormatting.AQUA));
+        if (!m.hasCustomName()) m.setCustomName(Component.literal(who.getName().getString() + "'s " + m.getType().getDescription().getString()).withStyle(ChatFormatting.AQUA));
         configure(m);
-        LIVE.computeIfAbsent(p.getUUID(), k -> new HashSet<>()).add(m.getUUID());
+        LIVE.computeIfAbsent(who.getUUID(), k -> new HashSet<>()).add(m.getUUID());
+        standDown(who, m, by);
         captured++;
         l.sendParticles(ParticleTypes.HEART, m.getX(), m.getY() + m.getBbHeight() + 0.3, m.getZ(), 6, .4, .3, .4, 0);
         l.sendParticles(ParticleTypes.SOUL, m.getX(), m.getY() + 1, m.getZ(), 20, .4, .7, .4, 0.03);
         l.playSound(null, m.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8F, 1.6F);
         l.playSound(null, m.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1F, 1.2F);
-        p.displayClientMessage(Component.literal("Captured! The " + m.getType().getDescription().getString() + " is yours now - sneak + right-click it to make it wait or follow").withStyle(ChatFormatting.AQUA), false);
-        countsAsKill(p, m);
+        who.displayClientMessage(Component.literal((by != null ? by.character().getDisplayName().getString() + " captured it! " : "Captured! ") + "The " + m.getType().getDescription().getString()
+                + " is yours now - sneak + right-click it to make it wait or follow").withStyle(ChatFormatting.AQUA), false);
+        countsAsKill(who, m);
+    }
+
+    /** (Tests) attackers called off a capture. */
+    public static int stoodDown;
+
+    /**
+     * Captured: everyone on your side who was going for it stops (bots, other captures, pets) - and one of your bots
+     * says so, so you know it's on your side now.
+     */
+    static void standDown(ServerPlayer owner, Mob m, com.xenowarriors.bot.PartyBotEntity by) {
+        com.xenowarriors.bot.PartyBotEntity saw = null;
+        for (Mob x : m.level().getEntitiesOfClass(Mob.class, m.getBoundingBox().inflate(48), x -> x != m && x.getTarget() == m)) {
+            if (x instanceof net.minecraft.world.entity.monster.Enemy && !(x instanceof com.xenowarriors.bot.PartyBotEntity) && ownerOf(x) == null) continue;   // (its enemies don't care)
+            if (!com.xenowarriors.combat.Allies.isAlly(owner, x) && !(x instanceof com.xenowarriors.bot.PartyBotEntity pb && owner.getUUID().equals(pb.ownerId()))) continue;
+            x.setTarget(null);
+            if (x instanceof com.xenowarriors.bot.PartyBotEntity pb) { pb.setLastHurtByMob(null); if (saw == null && pb != by) saw = pb; }
+            stoodDown++;
+        }
+        if (saw != null) owner.sendSystemMessage(Component.literal("").append(saw.label()).append(": \"It's been captured - it's one of us now. Leaving it be!\"").withStyle(ChatFormatting.GRAY));
     }
 
     /** (Tests) captures counted as kills for missions. */
@@ -243,6 +267,8 @@ public final class YouCapture {
     public static void onTarget(LivingChangeTargetEvent event) {
         if (event.getEntity().level().isClientSide || event.getNewTarget() == null) return;
         if (ownerOf(event.getNewTarget()) != null && event.getEntity() instanceof net.minecraft.world.entity.animal.AbstractGolem) { event.setCanceled(true); return; }   // (golems leave a captured monster be)
+        if (event.getEntity() instanceof com.xenowarriors.bot.PartyBotEntity pb && ownerOf(event.getNewTarget()) != null && !pb.sparring()
+                && com.xenowarriors.combat.Allies.isAlly(pb, event.getNewTarget())) { event.setCanceled(true); return; }   // (your bots never go for one captured on your side)
         if (ownerOf(event.getEntity()) == null) return;
         if (sitting(event.getEntity()) || com.xenowarriors.combat.Allies.isAlly(event.getEntity(), event.getNewTarget())) event.setCanceled(true);
     }

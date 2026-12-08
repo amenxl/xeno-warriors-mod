@@ -291,7 +291,9 @@ public class DetailModel {
             out.normalize();
             ssj2(st, out, fan, lean, twist, jag, scale);
         }
-        if (bang) pickBang();
+        int styled = 0;
+        for (Strand st : strands) if (st.style != null) styled++;
+        if (bang && styled >= 8) pickBang();                                       // (short hair, a few spikes: no bang - it'd be a big share of it hanging down)
         SSJ2_LOOKS.put(who, String.format(java.util.Locale.ROOT, "%.2f %.2f %.2f %.2f %.2f %s", fan, lean, twist, jag, scale, bang));
     }
 
@@ -307,6 +309,21 @@ public class DetailModel {
 
     /** (Tests) hair locks found on the head, and how many pieces were left out as not hair (horns, hair clips...). */
     public int headLocks, headLeftOut;
+
+    /** A lock longer than this (model units) is long hair: it doesn't stand up for the forms. */
+    static final float LONG_LOCK = 9F;
+    /** (Tests) long locks left hanging. */
+    public int headLong;
+
+    /** A lock's length: its longest piece. */
+    private static float lockLength(JsonObject node) {
+        float m = 0F;
+        if (node.has("cubes")) for (JsonElement ce : node.getAsJsonArray("cubes")) {
+            if (!ce.isJsonObject() || !ce.getAsJsonObject().has("size")) continue;
+            for (float v : floats(ce.getAsJsonObject().getAsJsonArray("size"))) m = Math.max(m, v);
+        }
+        return m;
+    }
 
     /** How far (RGB) a lock's colour may be from the hair's to count as hair. */
     static final float HAIR_COLOUR_REACH = 110F;
@@ -328,6 +345,7 @@ public class DetailModel {
         java.util.Set<String> notHair = NOT_HAIR.getOrDefault(name, java.util.Set.of());
         try {
             java.util.List<String> names = new java.util.ArrayList<>();
+            java.util.List<Float> lens = new java.util.ArrayList<>();
             java.util.List<float[]> cols = new java.util.ArrayList<>();               // {r, g, b, pixels, share on the hair mask}
             for (JsonElement e : hd.getAsJsonArray("children")) {
                 if (!e.isJsonObject()) continue;
@@ -339,6 +357,7 @@ public class DetailModel {
                 if (!head.hasChild(nm)) continue;
                 if (notHair.contains(nm)) { headLeftOut++; continue; }
                 names.add(nm);
+                lens.add(lockLength(c));
                 float[] col = new float[6];
                 if (tex != null) lockColour(c, tex, mask, tex.getWidth() / (float) size, col);
                 if (col[3] > 0F) { col[0] /= col[3]; col[1] /= col[3]; col[2] /= col[3]; col[4] /= col[3]; }   // (sums -> its mean colour, its share on the mask)
@@ -371,10 +390,20 @@ public class DetailModel {
                 if (out > total * 0.25F) java.util.Arrays.fill(keep, true);            // (a lot left out: it's two-tone hair, all of it)
             }
             java.util.Map<String, Strand> byRoot = new java.util.HashMap<>();
+            java.util.Map<ModelPart, Float> partLen = new java.util.IdentityHashMap<>();
+            int first = strands.size();
             for (int k = 0; k < names.size(); k++) {
                 if (!keep[k]) { headLeftOut++; continue; }
-                strandPart(head.getChild(names.get(k)), byRoot);
+                ModelPart part = head.getChild(names.get(k));
+                partLen.put(part, lens.get(k));
+                strandPart(part, byRoot);
                 headLocks++;
+            }
+            for (int k = first; k < strands.size(); k++) {                            // long hair (a ponytail, locks to the waist) stays down: only the short locks spike up
+                Strand st = strands.get(k);
+                float len = 0F;
+                for (ModelPart part : st.parts) len += partLen.getOrDefault(part, 0F);
+                if (len > LONG_LOCK) { st.style = null; headLong++; }
             }
             if (headLocks > 0) { headHair = true; pickBang(); }
         } finally {
@@ -707,7 +736,7 @@ public class DetailModel {
     private static boolean wholeLimbs;
     /** Set while loading a cel-outline copy: every cube grows by this much. */
     private static float inflate;
-    private String sourcePath;
+    String sourcePath;
     private boolean sourceWhole;
 
     /** An inflated copy of this model for the cel-shading outline (null if it can't be rebuilt). */
