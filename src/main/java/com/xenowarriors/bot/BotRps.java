@@ -87,6 +87,14 @@ public final class BotRps {
         else botGame(o, bots.get(0), bots.get(1));
     }
 
+    /** You asked for a game (BotPartyGames.request): this bot plays you now. False if there's no party game here or one's already waiting on you. */
+    static boolean request(ServerPlayer o, PartyBotEntity b) {
+        Game g = GAMES.get(o.getUUID());
+        if (g == null || g.vsYou != null) return false;
+        challenge(o, g, b, o.level().getGameTime());
+        return true;
+    }
+
     // ---------------------------------------------------------------- bot vs bot
 
     static void botGame(ServerPlayer o, PartyBotEntity a, PartyBotEntity b) {

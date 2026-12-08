@@ -98,6 +98,7 @@ public abstract class HumanoidModelMixin {
         com.xenowarriors.client.EntityPoses.apply((HumanoidModel<?>) self, entity, ageInTicks);
         com.xenowarriors.client.vehicle.VehicleRiderPose.apply((HumanoidModel<?>) self, entity, ageInTicks);   // riding on top / hanging on
         com.xenowarriors.client.portrait.PortraitPoses.apply((HumanoidModel<?>) self, entity);   // portrait hero pose (wins)
+        com.xenowarriors.client.NeckClamp.apply((HumanoidModel<?>) self, entity);   // (last: no head tipped past what a neck can do)
     }
 
     /** Standing straight, arms down, looking straight ahead. */

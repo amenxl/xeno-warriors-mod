@@ -27,6 +27,44 @@ final class PackDecTests {
         botsAtBase(mc, l);
         hardAnyone(mc, l);
         styleOfLifeSkulls(mc, l);
+        partyRequestsAndNeck(mc, l);
+    }
+
+    /** Asking for a party game yourself; a head never tipped past what a neck can do. */
+    static void partyRequestsAndNeck(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> {
+            var r = mc.getEntityRenderDispatcher().getRenderer(mc.player);
+            if (r instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> lr && lr.getModel() instanceof net.minecraft.client.model.HumanoidModel<?> m) {
+                m.body.xRot = 0F;
+                m.head.xRot = 1.57F;
+                com.xenowarriors.client.NeckClamp.apply(m, mc.player);
+                float down = m.head.xRot;
+                m.head.xRot = -1.9F;
+                com.xenowarriors.client.NeckClamp.apply(m, mc.player);
+                float up = m.head.xRot;
+                PackTests.check("heads: never tipped back or down past what a neck can do (no more face to the sky / top of the head)",
+                        down <= com.xenowarriors.client.NeckClamp.DOWN + 0.001F && up >= -com.xenowarriors.client.NeckClamp.UP - 0.001F && m.hat.xRot == m.head.xRot, "down " + down + " up " + up);
+            } else PackTests.check("heads: the player's model", false, String.valueOf(r));
+        }, 3));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            int none = com.xenowarriors.bot.BotPartyGames.requestForTest(p, 2);
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.SAM, null);
+            if (b != null) b.moveTo(p.getX() + 2, p.getY(), p.getZ() + 1, 0, 0);
+            boolean on = com.xenowarriors.bot.BotPartyTime.start(p);
+            int r0 = com.xenowarriors.bot.BotPartyGames.requested;
+            int got = com.xenowarriors.bot.BotPartyGames.requestForTest(p, 2);
+            PackTests.check("party games: at a party you can ask for one (Memory) and a bot plays it with you now - not without a party",
+                    none == 0 && on && got == 1 && com.xenowarriors.bot.BotPartyGames.playingForTest(p) && com.xenowarriors.bot.BotPartyGames.requested == r0 + 1,
+                    "no party " + none + " party " + on + " got " + got + " playing " + com.xenowarriors.bot.BotPartyGames.playingForTest(p));
+        }), 30));
+        l.add(new Step("dec_party_request", () -> {}, 3));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            int again = com.xenowarriors.bot.BotPartyGames.requestForTest(p, 6);
+            PackTests.check("party games: not a second one while you're in one", again == 0, "again " + again);
+            com.xenowarriors.bot.BotPartyTime.endEarlyForTest(p);
+            PackTests.clear(p);
+        }), 20));
     }
 
     /** Kamatsu Norio Style of Life: every note hit lands on who you're locked on to; an attack can come up as a skull note - hit it and it lands, let it pass and it's dodged. */

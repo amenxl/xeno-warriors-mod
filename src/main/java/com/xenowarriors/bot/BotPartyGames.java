@@ -74,6 +74,63 @@ public final class BotPartyGames {
         Games g = new Games();
         g.next = now + FIRST;
         GAMES.put(o.getUUID(), g);
+        menu(o);                                                                 // (you can ask for a game any time)
+    }
+
+    // ---------------------------------------------------------------- asking for a game yourself
+
+    /** The games you can ask for: {kind, name, what it is}. (6: rock, paper, scissors - BotRps.) */
+    public static final String[][] MENU = {
+            {"1", "Arm wrestling", "Mash left click to push their arm down"},
+            {"2", "Memory", "Flip two cards at a time and find the pairs"},
+            {"3", "Go Fish", "Ask for characters you hold - four of a kind is a book"},
+            {"4", "Rap battle", "Hit the arrows to the beat - beat their score"},
+            {"5", "Dance-off", "Hit the arrows to the beat - beat their score"},
+            {"6", "Rock, paper, scissors", "Best of three"}};
+    /** (Tests) games you asked for that started. */
+    public static int requested;
+
+    /** A line of buttons in chat: click one to play it with a bot at the party (/xenopartygame play <kind>, /xenopartygame menu for this again). */
+    public static void menu(ServerPlayer o) {
+        net.minecraft.network.chat.MutableComponent line = Component.literal("Party games - click one to play: ").withStyle(ChatFormatting.LIGHT_PURPLE);
+        for (String[] m : MENU) {
+            line.append(Component.literal("[" + m[1] + "]").withStyle(s -> s.withColor(ChatFormatting.AQUA).withUnderlined(true)
+                    .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/xenopartygame play " + m[0]))
+                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal(m[2])))));
+            line.append(" ");
+        }
+        o.sendSystemMessage(line);
+    }
+
+    /** You asked for a game: the nearest free bot at the party plays it with you, now. */
+    static int request(ServerPlayer o, int kind) {
+        Games g = GAMES.get(o.getUUID());
+        if (g == null) { o.displayClientMessage(Component.literal("There's no party going on - throw one first").withStyle(ChatFormatting.RED), true); return 0; }
+        if (g.bot != null && g.playing || BotRps.waitingForTest(o) || com.xenowarriors.game.PvpGames.inGame(o) || com.xenowarriors.game.Rhythm.busy(o)) {
+            o.displayClientMessage(Component.literal("You're already in a game - finish that one first").withStyle(ChatFormatting.RED), true);
+            return 0;
+        }
+        PartyBotEntity b = null;
+        double best = 24 * 24;
+        for (PartyBotEntity x : PartyBots.bots(o)) {
+            if (x.level() != o.level() || x.downed() || x.getTarget() != null || !x.isAlive()) continue;
+            double d = x.distanceToSqr(o);
+            if (d < best) { best = d; b = x; }
+        }
+        if (b == null) { o.displayClientMessage(Component.literal("No bot at the party is free to play right now").withStyle(ChatFormatting.RED), true); return 0; }
+        if (g.bot != null) com.xenowarriors.network.RequestPopupPacket.dismiss(o, "/xenopartygame yes " + g.kind);   // (a bot's own challenge waiting: yours instead)
+        long now = o.level().getGameTime();
+        if (kind == 6) {
+            if (!BotRps.request(o, b)) { o.displayClientMessage(Component.literal("Rock, paper, scissors isn't on at this party").withStyle(ChatFormatting.RED), true); return 0; }
+            g.bot = null;
+            requested++;
+            return 1;
+        }
+        g.kind = kind; g.bot = b.getUUID(); g.asked = now;
+        say(o, b, switch (kind) { case 1 -> "Arm wrestling? You're on!"; case 2 -> "Memory? Sure - let's go!"; case 3 -> "Go Fish? I'll deal!"; case 4 -> "A rap battle? Bring it!"; default -> "A dance-off? Let's see your moves!"; });
+        start(o, g, b);
+        requested++;
+        return 1;
     }
 
     /** A picnic: now and then one game (arm wrestling, Memory, Go Fish, a rap battle or dance-off), rarer than at a party. */
@@ -311,6 +368,8 @@ public final class BotPartyGames {
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("xenopartygame")
+                .then(Commands.literal("play").then(Commands.argument("kind", IntegerArgumentType.integer(1, 6)).executes(c -> request(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "kind")))))
+                .then(Commands.literal("menu").executes(c -> { menu(c.getSource().getPlayerOrException()); return 1; }))
                 .then(Commands.literal("yes").then(Commands.argument("kind", IntegerArgumentType.integer(1, 5)).executes(c -> answer(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "kind"), true))))
                 .then(Commands.literal("no").then(Commands.argument("kind", IntegerArgumentType.integer(1, 5)).executes(c -> answer(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "kind"), false)))));
     }
@@ -319,6 +378,8 @@ public final class BotPartyGames {
     public static void nowForTest(ServerPlayer o, int kind) { Games g = GAMES.get(o.getUUID()); if (g != null) { g.next = 0; g.bot = null; g.playing = false; forceKind = kind; } }
     public static boolean askingForTest(ServerPlayer o) { Games g = GAMES.get(o.getUUID()); return g != null && g.bot != null && !g.playing; }
     public static int answerForTest(ServerPlayer o, int kind) { return answer(o, kind, true); }
+    public static int requestForTest(ServerPlayer o, int kind) { return request(o, kind); }
+    public static boolean playingForTest(ServerPlayer o) { Games g = GAMES.get(o.getUUID()); return g != null && g.bot != null && g.playing; }
     public static void ageForTest(ServerPlayer o, int ticks) { Games g = GAMES.get(o.getUUID()); if (g != null) g.started -= ticks; }
 
     /** The world closed (back to the title screen / another world): nothing of this one carries over. (ServerReset) */
