@@ -354,7 +354,7 @@ public final class Story {
             if (s2Path(pd.id()) && !s2) continue;                                  // (Season 2 locked: not even listed)
             CompoundTag c = new CompoundTag();
             c.putString("id", pd.id()); c.putString("title", pd.title());
-            c.putInt("season", pd.id().startsWith("s2_") ? 2 : 1);
+            c.putInt("season", pd.id().equals("s2_spr") ? 3 : pd.id().startsWith("s2_") ? 2 : 1);   // (Sky Patrol Recarnet: a season of its own, its own tab)
             int status = pathDone(p, pd.id()) ? 3 : pd.id().equals(cur) ? 2 : av.contains(pd.id()) ? 1 : 0;
             c.putInt("status", status);
             ListTag ms = new ListTag();

@@ -53,13 +53,14 @@ public class StoryScreen extends Screen {
         clearWidgets();
         CompoundTag st = StoryClient.state;
         String cur = st.getString("cur");
-        if (!st.getBoolean("s2")) season = 1;
+        if (!st.getBoolean("s2") || (season == 3 && !hasSeason(3))) season = 1;
         if (sel == null || path(sel) == null) sel = !cur.isEmpty() && path(cur) != null ? cur : paths().isEmpty() ? null : paths().get(0).getString("id");
         if (st.getBoolean("s2") && st.getBoolean("active")) {                       // the season tabs
-            for (int sn = 1; sn <= 2; sn++) {
+            int tabs = hasSeason(3) ? 3 : 2;
+            for (int sn = 1; sn <= tabs; sn++) {
                 final int k = sn;
-                int tx = Math.max(width / 2 - 64, 12 + font.width(TITLE + season) + 10);   // (never over the title on a narrow window)
-                addRenderableWidget(Button.builder(Component.literal((season == k ? "▶ " : "") + "Season " + k), b -> { season = k; sel = null; init(); })
+                int tx = Math.max(width / 2 - 64 - (tabs - 2) * 40, 12 + font.width(title()) + 10);   // (never over the title on a narrow window)
+                addRenderableWidget(Button.builder(Component.literal((season == k ? "▶ " : "") + tabName(k)), b -> { season = k; sel = null; init(); })
                         .bounds(tx + (k - 1) * 66, 5, 62, 18).build());
             }
         }
@@ -102,6 +103,13 @@ public class StoryScreen extends Screen {
 
     private static final int CARD_W = 160, LIST_X = 12, LIST_Y = 34;
     private static final String TITLE = "STORY MODE - SEASON ";
+    /** Tab 3 is Sky Patrol Recarnet, a season of its own. */
+    static String tabName(int k) { return k == 3 ? "SP Recarnet" : "Season " + k; }
+    private String title() { return season == 3 ? "STORY MODE - SKY PATROL RECARNET" : TITLE + season; }
+    private static boolean hasSeason(int k) {
+        for (Tag t : StoryClient.state.getList("paths", Tag.TAG_COMPOUND)) if (((CompoundTag) t).getInt("season") == k) return true;
+        return false;
+    }
     /** A card's height: a little shorter when the season has a lot of storylines. */
     private int cardH() { return paths().size() > 6 ? 27 : 30; }
 
@@ -274,12 +282,12 @@ public class StoryScreen extends Screen {
         g.fillGradient(0, 0, width, 28, 0xFF1C1C2A, 0xFF121220);
         g.fill(0, 28, width, 29, 0xFF000000 | 0xE8B030);
         CompoundTag st = StoryClient.state;
-        g.drawString(font, TITLE + season, 12, 10, 0xFFE8B030, true);
+        g.drawString(font, title(), 12, 10, 0xFFE8B030, true);
         // your Karma Level: in the header's right end - or, where the Mode buttons are, in the footer's left corner
         String kl = "Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(st.getLong("karma"));
         int klw = font.width(kl) + 12;
         boolean modeBtns = st.getInt("diffMax") > 0 && st.getBoolean("active") && !st.contains("obj");
-        int tabsEnd = st.getBoolean("s2") && st.getBoolean("active") ? Math.max(width / 2 - 64, 12 + font.width(TITLE + season) + 10) + 128 : 12 + font.width(TITLE + season);
+        int tabsEnd = st.getBoolean("s2") && st.getBoolean("active") ? Math.max(width / 2 - 64 - (hasSeason(3) ? 40 : 0), 12 + font.width(title()) + 10) + (hasSeason(3) ? 194 : 128) : 12 + font.width(title());
         int kx, ky;
         if (!modeBtns && width - 12 - klw > tabsEnd + 6) { kx = width - 12 - klw; ky = 6; }
         else { kx = LIST_X; ky = height - 24; }

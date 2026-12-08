@@ -167,7 +167,7 @@ final class PackStoryTests {
         }), 20));
         // the Season 2 tab and its banners
         l.add(new Step(null, () -> PackTests.server(com.xenowarriors.story.StoryRun::openMenu), 20));
-        for (String[] sh : new String[][]{{"2", "s2_xeno"}, {"2", "s2_sp"}, {"1", "past"}}) {
+        for (String[] sh : new String[][]{{"2", "s2_xeno"}, {"2", "s2_sp"}, {"1", "past"}, {"3", "s2_spr"}}) {   // (3: Sky Patrol Recarnet's own tab)
             l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.story.StoryScreen ss) ss.showForTest(Integer.parseInt(sh[0]), sh[1]); }, 10));
             l.add(new Step("story_banner_" + sh[1], () -> {}, 5));
         }
