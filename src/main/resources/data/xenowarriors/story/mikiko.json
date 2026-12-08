@@ -16,7 +16,7 @@
           {"s": "zane", "t": "And me! Zane the Magical Mage! I need money to harness my magical power!"},
           {"s": "mikiko", "t": "Magic, huh? Where I'm from we call that Karma. Watch - fire!"},
           {"s": "zane", "t": "INCREDIBLE!! You must teach me!"},
-          {"s": "mikiko", "t": "Interview's tomorrow, 12:00 at the farm. See y'all there."}
+          {"s": "mikiko", "t": "Interview's tomorrow, 12:00 at the farm. Here - take a flyer. See y'all there."}
         ]},
         {"type": "scene", "place": "farm", "npcs": ["mikiko", "zane", "fox_girl"], "lines": [
           {"s": "fox_girl", "n": "Kitsune", "t": "Welcome. I'm Kitsune. Next - you. State what you can do.", "group": "Welcome. I'm Kitsune. You lot - state what you can do.", "duo": "Welcome. I'm Kitsune. {names} - state what you can do.", "trio": "Welcome. I'm Kitsune. {names}. One at a time - state what you can do.", "full": "Welcome. I'm Kitsune. {names}... four of you. State what you can do."},

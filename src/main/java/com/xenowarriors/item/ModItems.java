@@ -102,6 +102,17 @@ public final class ModItems {
             tip.add(net.minecraft.network.chat.Component.literal("Residency & travel pass: Royal Capital, Section 1").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
     });
+    /** Mikiko's flyers for Kitsune's Farm (the user's drawing): use it to look at it. */
+    public static final RegistryObject<Item> FARM_FLYER = ITEMS.register("farm_flyer", () -> new Item(new Item.Properties().stacksTo(16)) {
+        @Override public net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack> use(net.minecraft.world.level.Level l, net.minecraft.world.entity.player.Player p, net.minecraft.world.InteractionHand h) {
+            if (p instanceof net.minecraft.server.level.ServerPlayer sp) com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.TitleCardPacket("farm_flyer"), sp);
+            return net.minecraft.world.InteractionResultHolder.sidedSuccess(p.getItemInHand(h), l.isClientSide);
+        }
+        @Override public void appendHoverText(net.minecraft.world.item.ItemStack s, net.minecraft.world.level.Level l, java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag f) {
+            tip.add(net.minecraft.network.chat.Component.literal("Kitsune's Farm - now hiring! Farm work: cutting grass, selling fruit.").withStyle(net.minecraft.ChatFormatting.GRAY));
+            tip.add(net.minecraft.network.chat.Component.literal("Use it to look at it").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        }
+    });
     public static final RegistryObject<Item> FOX_SHARD = ITEMS.register("fox_shard", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> FOX_SHARD_ORE = ITEMS.register("fox_shard_ore",
             () -> new net.minecraft.world.item.BlockItem(com.xenowarriors.sky.ModBlocks.FOX_SHARD_ORE.get(), new Item.Properties()));
