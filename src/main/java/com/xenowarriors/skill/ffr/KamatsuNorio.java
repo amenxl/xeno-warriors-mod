@@ -311,7 +311,8 @@ public class KamatsuNorio implements Skill {
         LivingEntity t = targetOf(p, d);
         if (t instanceof Player tp && dancing(tp)) t = null;
         if (d.idx >= 0) {                                                          // (back to back: the enemy round you two, on your side first - no teleporting off)
-            LivingEntity e = teamTarget(p, p.server.getPlayerList().getPlayer(d.leader != null ? d.leader : d.player) instanceof ServerPlayer lp ? lp : p);
+            ServerPlayer lead = d.leader == null ? null : p.server.getPlayerList().getPlayer(d.leader);
+            LivingEntity e = teamTarget(p, lead != null ? lead : p);
             if (e == null) return;
             noteHits++;
             if (e.distanceTo(p) <= REACH + e.getBbWidth() / 2) hit(p, e, dmg);

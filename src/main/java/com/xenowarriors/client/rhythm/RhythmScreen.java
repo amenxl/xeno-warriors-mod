@@ -57,7 +57,7 @@ public class RhythmScreen extends Screen {
     public static int lastScore = -1;
 
     static final class Note {
-        final long t; final int lane; final boolean you;
+        final long t; final int lane; boolean you;
         boolean hit, missed, played;
         /** a skull note (Kamatsu Norio: you were attacked) - hit it and the attack lands; let it pass to dodge */
         boolean skull;
