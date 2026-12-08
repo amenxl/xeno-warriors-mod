@@ -19,7 +19,7 @@ public class DojoPracticeScreen extends Screen {
 
     public static void open() { Minecraft.getInstance().setScreen(new DojoPracticeScreen()); }
 
-    static boolean unlocked() { return com.xenowarriors.character.Seasons.unlockedForTab(7); }
+    static boolean unlocked() { return true; }   // (the Style of Life songs: always - they don't wait for Season 7)
 
     @Override protected void init() {
         clearWidgets();

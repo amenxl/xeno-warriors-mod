@@ -88,7 +88,7 @@ public class KamatsuNorio implements Skill {
             com.xenowarriors.skill.ServerScheduler.later(14 + n * 8, () -> end(p, d, new com.xenowarriors.game.Rhythm.Result(true, hits[0] * 300, Math.round(1000F * hits[0] / n), false)));
             ok = true;
         } else {
-            String song = com.xenowarriors.character.Seasons.unlocked(p.server, 7) && !SONGS.isEmpty() ? SONGS.get(p.getRandom().nextInt(SONGS.size())) : null;   // (Season 7: real songs)
+            String song = SONGS.isEmpty() ? null : SONGS.get(p.getRandom().nextInt(SONGS.size()));   // (always one of its songs - no longer waiting for Season 7)
             ok = com.xenowarriors.game.Rhythm.startFight(p, lv, p.getRandom().nextLong(), song, k -> note(p, d, k), r -> end(p, d, r));
         }
         if (!ok) return false;

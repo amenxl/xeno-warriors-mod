@@ -67,7 +67,12 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
         var costume = com.xenowarriors.client.you.YouCostume.of(player);           // one of your own in a show character's clothes: only the parts it covers
         if (costume != null) com.xenowarriors.client.you.YouCostume.drawn++;
         boolean headOff = costume != null && !costume.head() || com.xenowarriors.client.render.CharacterArmorLayer.coveringHelmet(player);   // (under another mod's helmet: no hair)
-        if (mesh[0] != null && (!RIGID || legacy || !headOff)) mesh[0].draw(pose, buffers, detailType, light, 1F, 1F, 1F, 1F, overlay, patch.getArmature(), poses);
+        // Mikiko's Dark mode: his dreads and gear dark red-black, as without Epic Fight
+        boolean dark = com.xenowarriors.client.ClientCharacterData.get(player) == com.xenowarriors.character.CharacterType.MIKIKO
+                && com.xenowarriors.client.mikiko.DarkModeClient.dark(player.getId());
+        float dr = dark ? com.xenowarriors.client.mikiko.DarkModeClient.R : 1F, dg = dark ? com.xenowarriors.client.mikiko.DarkModeClient.G : 1F, db = dark ? com.xenowarriors.client.mikiko.DarkModeClient.B : 1F;
+        if (dark) darkDraws++;
+        if (mesh[0] != null && (!RIGID || legacy || !headOff)) mesh[0].draw(pose, buffers, detailType, light, dr, dg, db, 1F, overlay, patch.getArmature(), poses);
         if (com.xenowarriors.client.compat.DmzForms.ssj4Own(player)) {
             // Super Saiyan 4's red fur on Epic Fight's body too: laid on its skin (the same mesh again, as a decal)
             var body = (slim(player) ? yesman.epicfight.api.client.model.Meshes.ALEX : yesman.epicfight.api.client.model.Meshes.BIPED).get();
@@ -81,14 +86,17 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
             boolean giLegs = com.xenowarriors.client.render.CharacterArmorLayer.foreignWorn(player, net.minecraft.world.entity.EquipmentSlot.LEGS);
             Rig.hideTorso = giTop || costume != null && !costume.body(); Rig.hideArms = giTop || costume != null && !costume.arms(); Rig.hideLegs = giLegs || costume != null && !costume.legs();
             rig.m.backSwords(player);       // (Chase's swords off his back while drawn)
+            CharacterDetailLayer.styleHairForEf(rig.m, player, player.tickCount + partial);   // (Super Saiyan: the hair stays spiked up through the moves)
             boolean helmet = com.xenowarriors.client.render.CharacterArmorLayer.coveringHelmet(player);   // (another mod's helmet: the hair tucked away under it)
             if (rig.m.hair != null) rig.m.hair.visible = !helmet;
             if (rig.m.bangs != null) rig.m.bangs.visible = !helmet;
             rig.m.strandsVisible(!helmet);
             for (net.minecraft.client.model.geom.ModelPart strand : rig.m.hoodPokers) strand.visible = !helmet;
+            float[] was = Rig.tint.clone();
+            Rig.tint[0] = dr; Rig.tint[1] = dg; Rig.tint[2] = db;
             try {
                 if (rig.draw(patch, pose, buffers.getBuffer(detailType), light, overlay, poses, hood)) { rigDraws++; lastRig = rig.info; }
-            } finally { Rig.hideTorso = Rig.hideArms = Rig.hideLegs = false; }
+            } finally { Rig.hideTorso = Rig.hideArms = Rig.hideLegs = false; Rig.tint[0] = was[0]; Rig.tint[1] = was[1]; Rig.tint[2] = was[2]; }
             Rig.race(player, patch.getArmature(), pose, buffers, light, overlay, poses, rig.head);   // Namekian antennae, Saiyan tail...
             if (rig.head && !com.xenowarriors.client.render.CharacterArmorLayer.coveringHelmet(player)) Rig.formHair(player, rig.m.hair != null, patch.getArmature(), pose, buffers, light, overlay, poses);   // Super Saiyan hair
             var mask = rig.head && rig.m.hair != null ? CharacterDetailLayer.formHairMask(player) : null;
@@ -135,6 +143,8 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
     public static boolean RIGID = true;
     /** (tests) Mikiko's / Rhalix's form-coloured hair drawn on Epic Fight's head. */
     public static int ownFormHairDraws;
+    /** (tests) Mikiko drawn in Dark mode on Epic Fight's body. */
+    public static int darkDraws;
     /** (tests) rig draws. */
     public static int rigDraws;
     /** (tests) long coats' skirts drawn as flaps. */
@@ -247,7 +257,7 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
             return true;
         }
 
-        private static final float[] tint = {1F, 1F, 1F};
+        static final float[] tint = {1F, 1F, 1F};
 
         /** Their DragonMineZ race's parts on Epic Fight's bones: head parts on the head, the Saiyan tail on the hips. */
         static void race(AbstractClientPlayer p, yesman.epicfight.api.model.Armature armature, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers,

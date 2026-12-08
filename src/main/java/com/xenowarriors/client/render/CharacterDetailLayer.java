@@ -593,6 +593,14 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
         return s[0];
     }
 
+    /** (Epic Fight's renderer) its copy of the model's hair in the Super Saiyan style the player's in (spiked up, gold or not). */
+    public static void styleHairForEf(DetailModel m, AbstractClientPlayer p, float age) {
+        if (m == null) return;
+        int ssj = com.xenowarriors.client.compat.DmzForms.hairStyle(p);
+        float w = hairStyleWeight(p, ssj, age);
+        m.animateHair(0F, 0F, age, lastStyle(p), w);
+    }
+
     private static int lastStyle(AbstractClientPlayer p) {
         float[] s = SSJ.get(p.getId());
         return s == null ? 0 : (int) s[2];

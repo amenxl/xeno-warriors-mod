@@ -69,7 +69,6 @@ public final class DiscoDojo {
         int lv;
         try { lv = Math.max(1, Math.min(5, Integer.parseInt(a[1]))); } catch (NumberFormatException x) { return; }
         if (!inside(p)) { p.displayClientMessage(Component.literal("Practice is at the Disco Dojo").withStyle(ChatFormatting.RED), true); return; }
-        if (!com.xenowarriors.character.Seasons.unlocked(p.server, 7)) { p.displayClientMessage(Component.literal("Season 7 content is locked").withStyle(ChatFormatting.RED), true); return; }
         if (KamatsuNorio.dancing(p) || com.xenowarriors.game.Rhythm.busy(p)) return;
         String song = a[0];
         boolean ok = com.xenowarriors.game.Rhythm.startPractice(p, lv, p.getRandom().nextLong(), song, r -> {
