@@ -507,9 +507,16 @@ final class PackDownTests {
             p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(dark));
         }), 20));
         l.add(new Step("down_new_weapons2", () -> PackTests.server(p -> {
-            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.DARK_BLADE.get()));   // (the Dark Blade's 3D model, in hand)
             p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.EMPTY);
         }), 10));
+        l.add(new Step(null, () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT), 10));
+        l.add(new Step("down_dark_blade_3p", () -> {}, 2));
+        l.add(new Step(null, () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON), 10));
+        l.add(new Step("down_dark_blade_1p", () -> {}, 2));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        }), 5));
     }
 
     /** The Mountain Village: what breaks there (even what a player mines) is put back, quickly, by the people around. */
