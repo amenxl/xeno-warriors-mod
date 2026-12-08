@@ -1342,6 +1342,29 @@ final class PackNov20dTests {
             p.teleportTo(p.serverLevel(), c.getX() + 5.5, c.getY() + 3.2, c.getZ() + 8.5, 145F, 12F);
         }), 30));
         l.add(new Step("sp_hideout_s2_b", () -> {}, 5));
+        // ---- the reclining healing pod, someone lying back in it
+        int[] lean0 = {0};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var tower = p.server.getLevel(com.xenowarriors.tower.Tower.LEVEL);
+            if (tower == null) return;
+            BlockPos c = com.xenowarriors.story.StoryScenes.center(7, "sp_hideout_s2");
+            BlockPos base = c.offset(-2, 1, -6);
+            tower.setBlock(base.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            var st = com.xenowarriors.sky.ModBlocks.HEALING_POD_RECLINE.get().defaultBlockState().setValue(com.xenowarriors.gov.HealingPodBlock.FACING, net.minecraft.core.Direction.SOUTH);
+            tower.setBlock(base, st, 3);
+            tower.setBlock(base.above(), st.setValue(com.xenowarriors.gov.HealingPodBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+            var v = net.minecraft.world.entity.EntityType.VILLAGER.create(tower);
+            if (v == null) return;
+            v.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 1.5, 0, 0);
+            v.setHealth(5F);
+            tower.addFreshEntity(v);
+            String why = com.xenowarriors.gov.HealingPods.start(tower, base, v, 400, null);
+            PackTests.check("reclining healing pod: someone gets in", why == null, String.valueOf(why));
+            p.teleportTo(tower, base.getX() + 3.5, base.getY() + 1.6, base.getZ() + 3.5, 135F, 15F);
+        }), 40));
+        l.add(new Step(null, () -> lean0[0] = com.xenowarriors.client.gov.ReclinePodLean.leaned, 10));
+        l.add(new Step("healing_pod_recline", () -> PackTests.check("reclining healing pod: whoever's inside lies back in it", com.xenowarriors.client.gov.ReclinePodLean.leaned > lean0[0],
+                "leaned " + (com.xenowarriors.client.gov.ReclinePodLean.leaned - lean0[0])), 5));
         // ---- and its island in the Recarnet's Royal Capital, with the bridge from the palace
         l.add(new Step(null, () -> PackTests.server(p -> {
             var rec = p.server.getLevel(com.xenowarriors.recarnet.Recarnet.LEVEL);

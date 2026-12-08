@@ -373,6 +373,7 @@
   "skill.xenowarriors.full_output_beam.desc": "Ultima's ultimate: a second of charging, then a huge green beam that tears through everything in a line. Bigger and stronger with every output step - strongest in Overload.",
   "skill.xenowarriors.full_output_beam.how": "Press the ultimate key and aim.",
   "block.xenowarriors.healing_pod": "Healing Pod",
+  "block.xenowarriors.healing_pod_recline": "Reclining Healing Pod",
   "item.xenowarriors.healing_pod": "Healing Pod",
   "entity.xenowarriors.gov_agent": "Government Agent",
   "entity.xenowarriors.ultima_prototype": "Ultima Prototype",

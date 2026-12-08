@@ -59,7 +59,8 @@ public final class GovShop {
                     () -> new ItemStack(GovItems.ELITE_KARMA_SCANNER.get()), 1, com.xenowarriors.faction.Reputation.Tier.HONORED),
             new Offer("Omni Karma Scanner", "Visor: NO LIMIT - reads any Karma Level, never breaks, 128 blocks", 250000,
                     () -> new ItemStack(GovItems.OMNI_KARMA_SCANNER.get()), 1, com.xenowarriors.faction.Reputation.Tier.REVERED),
-            new Offer("Gov ID", "Staff pass: Government characters walk a facility without the alarm", 1500, () -> new ItemStack(com.xenowarriors.item.ModItems.GOV_ID.get())));
+            new Offer("Gov ID", "Staff pass: Government characters walk a facility without the alarm", 1500, () -> new ItemStack(com.xenowarriors.item.ModItems.GOV_ID.get())),
+            new Offer("Reclining Healing Pod", "The pod you lie back in, for your base", 8000, () -> new ItemStack(com.xenowarriors.item.ModItems.HEALING_POD_RECLINE.get())));
 
     /** Can this player buy this offer with their Government standing? (creative: always) */
     public static boolean standingOk(ServerPlayer p, Offer o) {

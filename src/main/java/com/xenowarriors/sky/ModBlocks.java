@@ -86,5 +86,10 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(30F, 1200F).requiresCorrectToolForDrops()   // (tough: slow to break, blast-proof)
                     .sound(SoundType.METAL).lightLevel(s -> s.getValue(com.xenowarriors.gov.HealingPodBlock.OCCUPIED) ? 14 : 10).noOcclusion()));
 
+    /** The reclining healing pod (Rhalix's in the Season 2 manga): the same pod, its capsule leaning back - you lie back in it. */
+    public static final RegistryObject<Block> HEALING_POD_RECLINE = BLOCKS.register("healing_pod_recline", () -> new com.xenowarriors.gov.ReclinePodBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(30F, 1200F).requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL).lightLevel(s -> s.getValue(com.xenowarriors.gov.HealingPodBlock.OCCUPIED) ? 14 : 10).noOcclusion()));
+
     private ModBlocks() {}
 }

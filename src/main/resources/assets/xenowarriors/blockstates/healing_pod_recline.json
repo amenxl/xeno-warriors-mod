@@ -1,0 +1,176 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "half": "lower",
+    "facing": "north"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline",
+    "y": 0
+   }
+  },
+  {
+   "when": {
+    "half": "lower",
+    "facing": "north",
+    "open": "false"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline_glass",
+    "y": 0
+   }
+  },
+  {
+   "when": {
+    "half": "lower",
+    "facing": "north",
+    "occupied": "true",
+    "open": "false"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline_liquid",
+    "y": 0
+   }
+  },
+  {
+   "when": {
+    "half": "upper",
+    "facing": "north"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline_upper",
+    "y": 0
+   }
+  },
+  {
+   "when": {
+    "half": "lower",
+    "facing": "east"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "half": "lower",
+    "facing": "east",
+    "open": "false"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline_glass",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "half": "lower",
+    "facing": "east",
+    "occupied": "true",
+    "open": "false"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline_liquid",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "half": "upper",
+    "facing": "east"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline_upper",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "half": "lower",
+    "facing": "south"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "half": "lower",
+    "facing": "south",
+    "open": "false"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline_glass",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "half": "lower",
+    "facing": "south",
+    "occupied": "true",
+    "open": "false"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline_liquid",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "half": "upper",
+    "facing": "south"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline_upper",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "half": "lower",
+    "facing": "west"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "half": "lower",
+    "facing": "west",
+    "open": "false"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline_glass",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "half": "lower",
+    "facing": "west",
+    "occupied": "true",
+    "open": "false"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline_liquid",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "half": "upper",
+    "facing": "west"
+   },
+   "apply": {
+    "model": "xenowarriors:block/healing_pod_recline_upper",
+    "y": 270
+   }
+  }
+ ]
+}
