@@ -104,6 +104,7 @@ public final class SkyHaterSieges {
         SIEGES.add(s);
         RECENT.put(key, now);
         for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(ground, 160)) {
+            com.xenowarriors.story.StoryCards.show(p, "sky_haters");
             p.sendSystemMessage(Component.literal("Sky Haters are building a tower up to a sky island! Stop them before they reach the Skylanders!")
                     .withStyle(ChatFormatting.RED));
             level.playSound(null, p.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 8F, 1.3F);

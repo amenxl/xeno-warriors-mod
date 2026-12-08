@@ -182,9 +182,11 @@ public final class SkyHaterRaids {
             r.raiders.add(h.getUUID());
         }
         level.playSound(null, r.center, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 48F, captain ? 0.8F : 1F);
-        for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(r.center, AREA))
+        for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(r.center, AREA)) {
+            com.xenowarriors.story.StoryCards.show(p, "sky_haters");                     // (the first raid you see: their logo)
             p.displayClientMessage(Component.literal(captain ? "The Sky Hater Captain is coming down!" : "Sky Haters are gliding in!")
                     .withStyle(ChatFormatting.RED), true);
+        }
     }
 
     private static void end(Raid r, boolean won) {

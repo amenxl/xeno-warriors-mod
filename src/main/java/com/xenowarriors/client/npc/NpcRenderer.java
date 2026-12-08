@@ -63,6 +63,11 @@ public class NpcRenderer<T extends Mob> extends HumanoidMobRenderer<T, PlayerMod
     }
 
     private static final ResourceLocation ARMBAND_TEX = XenoWarriors.id("textures/entity/npc/armband.png");
+    private static final ResourceLocation PATCH_TEX = XenoWarriors.id("textures/entity/npc/sky_haters_patch.png");
+    /** Which Sky Haters wear the logo on their back: about half, and everyone in armor (the raid captains). */
+    public static boolean backPatch(com.xenowarriors.npc.HumanNpcEntity h) {
+        return !h.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty() || (h.getUUID().getLeastSignificantBits() & 1L) == 0L;
+    }
     private static net.minecraft.client.model.geom.ModelPart armband;
 
     private static net.minecraft.client.model.geom.ModelPart armband() {
@@ -200,6 +205,20 @@ public class NpcRenderer<T extends Mob> extends HumanoidMobRenderer<T, PlayerMod
                 p.leftArm.translateAndRotate(pose);
                 armband().render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(ARMBAND_TEX)), light, overlay);
                 pose.popPose();
+                if (backPatch(h)) {                                                    // and some the Sky Haters' logo on their back
+                    pose.pushPose();
+                    p.body.translateAndRotate(pose);
+                    float z = (h.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty() ? 2.05F : 3.1F) / 16F,
+                            hw = 3.7F / 16F, y0 = 1.4F / 16F, y1 = y0 + hw;              // (logo 2:1, across the shoulders)
+                    var vc = buffers.getBuffer(RenderType.entityCutoutNoCull(PATCH_TEX));
+                    var last = pose.last();
+                    var m4 = last.pose(); var n3 = last.normal();
+                    vc.vertex(m4, hw, y0, z).color(255, 255, 255, 255).uv(0F, 0F).overlayCoords(overlay).uv2(light).normal(n3, 0, 0, 1).endVertex();
+                    vc.vertex(m4, hw, y1, z).color(255, 255, 255, 255).uv(0F, 1F).overlayCoords(overlay).uv2(light).normal(n3, 0, 0, 1).endVertex();
+                    vc.vertex(m4, -hw, y1, z).color(255, 255, 255, 255).uv(1F, 1F).overlayCoords(overlay).uv2(light).normal(n3, 0, 0, 1).endVertex();
+                    vc.vertex(m4, -hw, y0, z).color(255, 255, 255, 255).uv(1F, 0F).overlayCoords(overlay).uv2(light).normal(n3, 0, 0, 1).endVertex();
+                    pose.popPose();
+                }
             }
         }
     }
