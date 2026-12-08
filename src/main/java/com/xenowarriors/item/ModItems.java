@@ -378,6 +378,22 @@ public final class ModItems {
     public static final RegistryObject<Item> BASE_KIT_DOME_LAB = ITEMS.register("base_kit_dome_lab",
             () -> new com.xenowarriors.home.BaseKitItem(com.xenowarriors.home.BaseKits.Kind.DOME_LAB, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
+    /** Base Kit: Training Grounds (the shop) - builds a whole base round a Home Chest (home.BaseKits). */
+    public static final RegistryObject<Item> BASE_KIT_TRAINING_GROUNDS = ITEMS.register("base_kit_training_grounds",
+            () -> new com.xenowarriors.home.BaseKitItem(com.xenowarriors.home.BaseKits.Kind.TRAINING_GROUNDS, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    /** Base Kit: Mountain Dojo (the shop) - builds a whole base round a Home Chest (home.BaseKits). */
+    public static final RegistryObject<Item> BASE_KIT_MOUNTAIN_DOJO = ITEMS.register("base_kit_mountain_dojo",
+            () -> new com.xenowarriors.home.BaseKitItem(com.xenowarriors.home.BaseKits.Kind.MOUNTAIN_DOJO, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    /** Base Kit: Desert Oasis (the shop) - builds a whole base round a Home Chest (home.BaseKits). */
+    public static final RegistryObject<Item> BASE_KIT_DESERT_OASIS = ITEMS.register("base_kit_desert_oasis",
+            () -> new com.xenowarriors.home.BaseKitItem(com.xenowarriors.home.BaseKits.Kind.DESERT_OASIS, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    /** The Home Key (every Base Kit leaves one in its chest; the shop sells spares): your bases - go to one, name them (home.HomeKeys). */
+    public static final RegistryObject<Item> HOME_KEY = ITEMS.register("home_key",
+            () -> new com.xenowarriors.home.HomeKeyItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+
     /** The Season 7 songs' discs (locked until /xeno season unlock 7: not in the tab, loot, shops, the phone or bots' playlists). */
     public static final java.util.Set<String> SEASON_7_DISCS = java.util.Set.of("music_disc_athrea_beat", "music_disc_fox_king", "music_disc_angel_of_death_showcase", "music_disc_bounce", "music_disc_holy_matrimony_battle", "music_disc_rap_note", "music_disc_ranrea_ada", "music_disc_ranrea_eyecatcher_jingle", "music_disc_skybreak_pursuit", "music_disc_immortal_sin", "music_disc_the_blade_within", "music_disc_untitled_song", "music_disc_updated_demon", "music_disc_fighting_ultima", "music_disc_jigg_in_ya_boots", "music_disc_tonight_its_goin_down");
 
@@ -485,6 +501,7 @@ public final class ModItems {
             event.accept(FOX_WHISTLE);
             event.accept(BASE_KIT_CABIN); event.accept(BASE_KIT_SKY_ISLAND); event.accept(BASE_KIT_VILLAGE); event.accept(BASE_KIT_CASTLE);
             event.accept(BASE_KIT_TREEHOUSE); event.accept(BASE_KIT_BUNKER); event.accept(BASE_KIT_LAKE_HOUSE); event.accept(BASE_KIT_DOME_LAB);
+            event.accept(BASE_KIT_TRAINING_GROUNDS); event.accept(BASE_KIT_MOUNTAIN_DOJO); event.accept(BASE_KIT_DESERT_OASIS); event.accept(HOME_KEY);
             event.accept(MUSIC_DISC_ZACK_EYECATCHER);
             event.accept(MUSIC_DISC_THINKING_OF_YOU);
             event.accept(MUSIC_DISC_STEP_INTO_THIS_NEW_WORLD);

@@ -1076,7 +1076,10 @@ final class PackDownTests {
             v.moveTo(p.getX() + 4, p.getY(), p.getZ() + 4, 0, 0); v.addTag("xw_pack"); v.addTag("xw_village_checked"); p.serverLevel().addFreshEntity(v);   // (stays a villager: not swapped for a townsperson)
         }), 20));
         l.add(new Step(null, () -> PackTests.server(p -> { PackTests.log("party crowd before: " + p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(20),
-                e -> e.getTags().contains("xw_pack")).stream().map(e -> e.getType().toShortString()).toList()); com.xenowarriors.bot.BotPartyTime.start(p); }), 60));
+                e -> e.getTags().contains("xw_pack")).stream().map(e -> e.getType().toShortString()).toList()); boolean on = com.xenowarriors.bot.BotPartyTime.start(p);
+            var sam = com.xenowarriors.bot.PartyBots.bots(p).stream().filter(b -> b.character() == CharacterType.SAM).findFirst().orElse(null);
+            PackTests.log("party start: " + on + " barrels " + com.xenowarriors.bot.BotPartyTime.barrelsForTest(p) + " bond " + com.xenowarriors.party.Bonds.level(p, "sam")
+                    + " sam " + (sam == null ? "none" : PackTests.f(sam.distanceTo(p))) + " grief " + com.xenowarriors.modes.ModeRules.canGrief(p.level())); }), 60));
         l.add(new Step(null, () -> PackTests.server(p -> PackTests.log("party crowd: " + p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(20),
                 e -> e.getTags().contains("xw_pack")).stream().map(e -> e.getType().toShortString() + "@" + (int) e.distanceTo(p)).toList() + " joined " + com.xenowarriors.bot.PartyCrowd.joined)), 2));
         l.add(new Step("party_crowd", () -> {
@@ -1091,6 +1094,7 @@ final class PackDownTests {
             for (var m : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, p.getBoundingBox().inflate(40))) m.discard();
             com.xenowarriors.bot.BotPartyTime.endInForTest(p, 20 * 15);
         }), 120));
+        l.add(new Step(null, () -> PackTests.server(p -> PackTests.log("party before food check: active " + com.xenowarriors.bot.BotPartyTime.active(p) + " barrels " + com.xenowarriors.bot.BotPartyTime.barrelsForTest(p))), 1));
         l.add(new Step("party_food", () -> PackTests.check("party: near the end the bots take the leftover food", com.xenowarriors.bot.PartyCrowd.grabbed > 0, "grabbed " + com.xenowarriors.bot.PartyCrowd.grabbed), 3));
         l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.bot.BotPartyTime.endEarlyForTest(p); PackTests.clear(p); }), 10));
         boolean[] darkOpen = {false};
@@ -1601,9 +1605,15 @@ final class PackDownTests {
             PackTests.check("nimbus: a bot that can't fly rides its Flying Nimbus", !b.naturalFlier() && b.nimbus() || b.naturalFlier() || b.dmzFly(), "got " + got + " nimbus " + b.nimbus());
             nb[0] = b;
         }), 2));
+        final double[] nimbusH = {-1};
+        final boolean[] nimbusFloat = {false};
         for (int k = 0; k < 30; k++) l.add(new Step(null, () -> PackTests.server(p -> {
             var b = nb[0];
-            if (b != null && b.nimbus()) com.xenowarriors.bot.BotMoves.flyToForTest(b, new net.minecraft.world.phys.Vec3(p.getX() + 6, p.getY(), p.getZ()), 0.5);
+            if (b != null && b.nimbus()) {
+                com.xenowarriors.bot.BotMoves.flyToForTest(b, new net.minecraft.world.phys.Vec3(p.getX() + 6, p.getY(), p.getZ()), 0.5);
+                nimbusH[0] = com.xenowarriors.bot.BotMoves.heightAboveGround(b);          // (read while it's flying: once it's near you its own AI may land it)
+                nimbusFloat[0] = b.isNoGravity();
+            }
         }), 1));
         l.add(new Step("bot_nimbus_low", () -> PackTests.check("nimbus: drawn standing on the cloud (riding, cloud a block under its feet)",
                 nb[0] == null || !nb[0].nimbus() || mc.level == null || !(mc.level.getEntity(nb[0].getId()) instanceof com.xenowarriors.bot.PartyBotEntity cb)
@@ -1614,8 +1624,8 @@ final class PackDownTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             var b = nb[0];
             if (b == null || !b.nimbus()) return;
-            double h = com.xenowarriors.bot.BotMoves.heightAboveGround(b);
-            PackTests.check("nimbus: flying low, it keeps the cloud off the ground (stands on it about a block up)", h > 0.95 && h < 1.6 && b.isNoGravity(), "height " + h);
+            double h = nimbusH[0];
+            PackTests.check("nimbus: flying low, it keeps the cloud off the ground (stands on it about a block up)", h > 0.95 && h < 1.6 && nimbusFloat[0], "height " + h + " flying " + nimbusFloat[0]);
         }), 1));
         l.add(new Step(null, () -> PackTests.server(p -> { if (nb[0] != null) nb[0].discard(); }), 2));
 

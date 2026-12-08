@@ -84,11 +84,13 @@ final class PackDecTests {
                     Object sd = sdc.getConstructor(net.minecraft.world.entity.player.Player.class).newInstance(p);
                     Object st = sdc.getMethod("getStats").invoke(sd);
                     int lv0 = (Integer) sdc.getMethod("getLevel").invoke(sd);
-                    for (String k : new String[]{"setStrength", "setStrikePower", "setResistance", "setVitality", "setKiPower", "setEnergy"}) st.getClass().getMethod(k, int.class).invoke(st, 20000);
-                    int lv = (Integer) sdc.getMethod("getLevel").invoke(sd), room = (Integer) sdc.getMethod("getRemainingAssignableStats").invoke(sd);
                     int max = (Integer) sdc.getMethod("getConfiguredMaxValue").invoke(sd);
-                    PackTests.check("dmz: no level cap - past the max value (" + max + ") the level keeps going and there's room for more points", lv > max && room > 0,
-                            "fresh " + lv0 + " with 120,000 stats " + lv + " room " + room);
+                    int each = (int) Math.min(Integer.MAX_VALUE / 8L, max * 3L / 2);              // (six stats at 1.5x the max value: past where the level used to stop)
+                    for (String k : new String[]{"setStrength", "setStrikePower", "setResistance", "setVitality", "setKiPower", "setEnergy"}) st.getClass().getMethod(k, int.class).invoke(st, each);
+                    int str = (Integer) st.getClass().getMethod("getStrength").invoke(st);
+                    int lv = (Integer) sdc.getMethod("getLevel").invoke(sd), room = (Integer) sdc.getMethod("getRemainingAssignableStats").invoke(sd);
+                    PackTests.check("dmz: no level cap - past the max value (" + max + ") stats and the level keep going and there's room for more points", str == each && lv > max && room > 0,
+                            "fresh " + lv0 + " stat " + str + "/" + each + " level " + lv + " room " + room);
                 } catch (Throwable t) { PackTests.check("dmz: no level cap", false, String.valueOf(t)); }
             }
         }), 40));
@@ -208,10 +210,13 @@ final class PackDecTests {
     static void newBaseKits(Minecraft mc, List<Step> l) {
         final BlockPos[] chest = new BlockPos[1], origin = new BlockPos[1];
         Object[][] kits = {
-                {com.xenowarriors.home.BaseKits.Kind.TREEHOUSE, 140, 0, "treehouse", new int[]{0, 8, 0}, "dark_oak_log", 40, 30},
-                {com.xenowarriors.home.BaseKits.Kind.LAKE_HOUSE, 140, 120, "lake_house", new int[]{-8, 0, 17}, "water", 30, 45},
-                {com.xenowarriors.home.BaseKits.Kind.BUNKER, -140, 120, "bunker", new int[]{0, -13, 0}, "deepslate_tiles", 18, 25},
-                {com.xenowarriors.home.BaseKits.Kind.DOME_LAB, -140, 0, "dome_lab", new int[]{0, 12, 0}, "white_concrete", 30, 40}};
+                {com.xenowarriors.home.BaseKits.Kind.TREEHOUSE, 140, 0, "treehouse", new int[]{0, 8, 0}, "dark_oak_log", 40, 30, 0},
+                {com.xenowarriors.home.BaseKits.Kind.LAKE_HOUSE, 140, 120, "lake_house", new int[]{-8, 0, 17}, "water", 30, 45, 0},
+                {com.xenowarriors.home.BaseKits.Kind.BUNKER, -140, 120, "bunker", new int[]{0, -13, 0}, "deepslate_tiles", 18, 25, 2},
+                {com.xenowarriors.home.BaseKits.Kind.DOME_LAB, -140, 0, "dome_lab", new int[]{0, 12, 0}, "white_concrete", 30, 40, 2},
+                {com.xenowarriors.home.BaseKits.Kind.TRAINING_GROUNDS, 0, -150, "training_grounds", new int[]{20, 0, 0}, "lodestone", 30, 40, 3},
+                {com.xenowarriors.home.BaseKits.Kind.MOUNTAIN_DOJO, 150, -150, "mountain_dojo", new int[]{3, 3, 18}, "red_terracotta", 25, 40, 0},
+                {com.xenowarriors.home.BaseKits.Kind.DESERT_OASIS, -150, -150, "desert_oasis", new int[]{0, 10, -16}, "gold_block", 30, 40, 2}};
         for (Object[] k : kits) {
             var kind = (com.xenowarriors.home.BaseKits.Kind) k[0];
             l.add(new Step(null, () -> PackTests.server(p -> {
@@ -221,7 +226,9 @@ final class PackDecTests {
                 int x = origin[0].getX() + (Integer) k[1], z = origin[0].getZ() + (Integer) k[2];
                 lv.getChunk(x >> 4, z >> 4);
                 BlockPos g = new BlockPos(x, lv.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+                int pods0 = com.xenowarriors.home.BaseKits.pods;
                 boolean built = com.xenowarriors.home.BaseKits.build(lv, p, g, kind);
+                int pods = com.xenowarriors.home.BaseKits.pods - pods0;
                 int[] o = (int[]) k[4];
                 var st = lv.getBlockState(g.offset(o[0], o[1], o[2]));
                 String want = (String) k[5];
@@ -233,11 +240,81 @@ final class PackDecTests {
                     var b = g.offset(dx, dy, dz);
                     if (lv.getBlockEntity(b) instanceof com.xenowarriors.home.HomeChestBlockEntity be && p.getUUID().equals(be.owner())) { chest[0] = b; break; }
                 }
+                // its healing pods (both halves standing), its Home Key, its name
+                int standing = 0;
+                for (int dx = -30; dx <= 30; dx++) for (int dz = -30; dz <= 30; dz++) for (int dy = -16; dy <= 12; dy++) {
+                    var b = lv.getBlockState(g.offset(dx, dy, dz));
+                    if (b.is(com.xenowarriors.sky.ModBlocks.HEALING_POD.get()) && b.getValue(com.xenowarriors.gov.HealingPodBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER
+                            && lv.getBlockState(g.offset(dx, dy + 1, dz)).is(com.xenowarriors.sky.ModBlocks.HEALING_POD.get())) standing++;
+                }
+                int wantPods = (Integer) k[8];
+                PackTests.check("base kits: a " + kind.title + " comes with its healing pods (" + wantPods + ")", pods == wantPods && standing == wantPods, "placed " + pods + " standing " + standing);
+                boolean key = false;
+                if (chest[0] != null && lv.getBlockEntity(chest[0]) instanceof com.xenowarriors.home.HomeChestBlockEntity be)
+                    for (int i = 0; i < be.getContainerSize(); i++) key |= be.getItem(i).is(com.xenowarriors.item.ModItems.HOME_KEY.get());
+                var base = chest[0] == null ? null : com.xenowarriors.home.HomeBases.at(lv, chest[0]);
+                String name = base == null ? "-" : com.xenowarriors.home.HomeBases.name(p.server, base);
+                PackTests.check("base kits: a " + kind.title + " leaves a Home Key in its chest, the base named after it", key && name.equals(kind.title), "key " + key + " name " + name);
                 p.teleportTo(lv, x + 0.5, g.getY() + (Integer) k[6], z + (Integer) k[7] + 0.5, 180F, 35F);
                 p.getAbilities().flying = true; p.onUpdateAbilities();
             }), 60));
             l.add(new Step("dec_base_" + k[3], () -> {}, 5));
         }
+        homeKey(mc, l, chest);
         l.add(new Step(null, () -> PackTests.server(p -> { if (chest[0] != null) p.serverLevel().setBlock(chest[0], Blocks.AIR.defaultBlockState(), 3); }), 5));
+    }
+
+    /** The Home Key, on the last kit's base: its list, a name, a trip there (and none without a key). */
+    static void homeKey(Minecraft mc, List<Step> l, BlockPos[] chest) {
+        final String[] key = new String[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var lv = p.serverLevel();
+            var base = chest[0] == null ? null : com.xenowarriors.home.HomeBases.at(lv, chest[0]);
+            if (base == null) { PackTests.check("home key: the base is there", false, "no base"); return; }
+            key[0] = com.xenowarriors.home.HomeBases.key(base);
+            boolean listed = com.xenowarriors.home.HomeKeys.bases(p).contains(base);
+            com.xenowarriors.home.HomeKeys.rename(p, key[0] + "|  \u00a7cMy Oasis | by the spring  ");
+            String n1 = com.xenowarriors.home.HomeBases.name(p.server, base);
+            com.xenowarriors.home.HomeKeys.rename(p, key[0] + "|" + "x".repeat(50));
+            String n2 = com.xenowarriors.home.HomeBases.name(p.server, base);
+            com.xenowarriors.home.HomeKeys.rename(p, key[0] + "|   ");
+            String n3 = com.xenowarriors.home.HomeBases.name(p.server, base);
+            com.xenowarriors.home.HomeKeys.rename(p, key[0] + "|Oasis Home");
+            String n4 = com.xenowarriors.home.HomeBases.name(p.server, base);
+            PackTests.check("home key: it lists your bases; you can name them (no colour codes, 32 letters at most, blank is Home Base) and rename them",
+                    listed && n1.equals("My Oasis | by the spring") && n2.length() == 32 && n3.equals("Home Base") && n4.equals("Oasis Home"),
+                    "listed " + listed + " '" + n1 + "' " + n2.length() + " '" + n3 + "' '" + n4 + "'");
+            // no key: no trip; with one: there, standing beside the chest
+            p.getInventory().clearOrCountMatchingItems(s -> s.is(com.xenowarriors.item.ModItems.HOME_KEY.get()), -1, p.inventoryMenu.getCraftSlots());
+            p.getCooldowns().removeCooldown(com.xenowarriors.item.ModItems.HOME_KEY.get());
+            p.teleportTo(lv, chest[0].getX() + 120.5, chest[0].getY() + 30, chest[0].getZ() + 0.5, 0F, 0F);
+            int t0 = com.xenowarriors.home.HomeKeys.trips;
+            com.xenowarriors.home.HomeKeys.go(p, key[0]);
+            boolean stayed = com.xenowarriors.home.HomeKeys.trips == t0 && p.distanceToSqr(chest[0].getCenter()) > 100 * 100;
+            p.getInventory().add(new ItemStack(com.xenowarriors.item.ModItems.HOME_KEY.get()));
+            com.xenowarriors.home.HomeKeys.go(p, key[0]);
+            double d = Math.sqrt(p.distanceToSqr(chest[0].getCenter()));
+            var feet = p.blockPosition();
+            boolean room = lv.getBlockState(feet).getCollisionShape(lv, feet).isEmpty() && lv.getBlockState(feet.above()).getCollisionShape(lv, feet.above()).isEmpty();
+            boolean cool = p.getCooldowns().isOnCooldown(com.xenowarriors.item.ModItems.HOME_KEY.get());
+            int t1 = com.xenowarriors.home.HomeKeys.trips;
+            com.xenowarriors.home.HomeKeys.go(p, key[0]);                              // (recharging: no second trip)
+            PackTests.check("home key: Go takes you to the base's Home Chest (not without a key; then it recharges)",
+                    stayed && t1 == t0 + 1 && d < 6 && room && cool && com.xenowarriors.home.HomeKeys.trips == t1,
+                    "stayed " + stayed + " trips " + (t1 - t0) + " dist " + String.format("%.1f", d) + " room " + room + " cool " + cool);
+            boolean sold = false;
+            for (var o : com.xenowarriors.shop.Shopkeepers.offers()) sold |= o.item().get().is(com.xenowarriors.item.ModItems.HOME_KEY.get());
+            PackTests.check("home key: the shop sells spares", sold, "sold " + sold);
+            com.xenowarriors.home.HomeKeys.sync(p);
+            p.setYRot(180F); p.setXRot(10F);
+        }), 20));
+        l.add(new Step(null, () -> mc.setScreen(new com.xenowarriors.client.HomeKeyScreen()), 10));
+        l.add(new Step("dec_homekey", () -> {
+            var t = com.xenowarriors.network.PhoneDataPacket.client("homekey").getList("bases", 10);
+            boolean shown = false;
+            for (int i = 0; i < t.size(); i++) shown |= t.getCompound(i).getString("name").equals("Oasis Home") && t.getCompound(i).getBoolean("here");
+            PackTests.check("home key: its screen lists the base by name (you're here)", mc.screen instanceof com.xenowarriors.client.HomeKeyScreen && shown, "screen " + mc.screen + " bases " + t.size());
+        }, 5));
+        l.add(new Step(null, () -> mc.setScreen(null), 5));
     }
 }

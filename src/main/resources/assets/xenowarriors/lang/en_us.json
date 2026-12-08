@@ -1441,5 +1441,9 @@
   "item.xenowarriors.base_kit_treehouse": "Base Kit: Treehouse",
   "item.xenowarriors.base_kit_bunker": "Base Kit: Underground Bunker",
   "item.xenowarriors.base_kit_lake_house": "Base Kit: Lake House",
-  "item.xenowarriors.base_kit_dome_lab": "Base Kit: Dome Lab"
+  "item.xenowarriors.base_kit_dome_lab": "Base Kit: Dome Lab",
+  "item.xenowarriors.base_kit_training_grounds": "Base Kit: Training Grounds",
+  "item.xenowarriors.base_kit_mountain_dojo": "Base Kit: Mountain Dojo",
+  "item.xenowarriors.base_kit_desert_oasis": "Base Kit: Desert Oasis",
+  "item.xenowarriors.home_key": "Home Key"
 }

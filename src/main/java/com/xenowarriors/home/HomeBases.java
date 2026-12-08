@@ -54,6 +54,8 @@ public final class HomeBases extends SavedData {
     }
 
     private final List<Base> bases = new ArrayList<>();
+    /** The names players gave their bases (by key()). */
+    private final Map<String, String> names = new HashMap<>();
     /** The running server's bases (null: none loaded yet). */
     private static volatile List<Base> cache = List.of();
 
@@ -72,7 +74,9 @@ public final class HomeBases extends SavedData {
             CompoundTag c = (CompoundTag) e;
             ResourceLocation d = ResourceLocation.tryParse(c.getString("dim"));
             if (d == null || !c.hasUUID("owner")) continue;
-            h.bases.add(new Base(ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, d), BlockPos.of(c.getLong("pos")), c.getUUID("owner")));
+            Base b = new Base(ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, d), BlockPos.of(c.getLong("pos")), c.getUUID("owner"));
+            h.bases.add(b);
+            if (!c.getString("name").isEmpty()) h.names.put(key(b), c.getString("name"));
         }
         return h;
     }
@@ -85,6 +89,8 @@ public final class HomeBases extends SavedData {
             c.putString("dim", b.dim.location().toString());
             c.putLong("pos", b.pos.asLong());
             c.putUUID("owner", b.owner);
+            String n = names.get(key(b));
+            if (n != null) c.putString("name", n);
             l.add(c);
         }
         t.put("bases", l);
@@ -129,7 +135,52 @@ public final class HomeBases extends SavedData {
     /** Its Home Chest is gone: so is the base. */
     public static void unclaim(MinecraftServer s, Level l, BlockPos pos) {
         HomeBases h = get(s);
-        if (h.bases.removeIf(b -> b.dim == l.dimension() && b.pos.equals(pos))) { h.setDirty(); cache = List.copyOf(h.bases); }
+        if (h.bases.removeIf(b -> b.dim == l.dimension() && b.pos.equals(pos))) { h.names.remove(l.dimension().location() + "|" + pos.asLong()); h.setDirty(); cache = List.copyOf(h.bases); }
+    }
+
+    // ------------------------------------------------------------------ names (the Home Key)
+
+    public static final String DEFAULT_NAME = "Home Base";
+    public static final int NAME_MAX = 32;
+
+    /** A base's key: "<dimension>|<chest pos as a long>". */
+    public static String key(Base b) { return b.dim.location() + "|" + b.pos.asLong(); }
+
+    /** A player's bases, oldest first. */
+    public static List<Base> owned(MinecraftServer s, UUID owner) {
+        List<Base> l = new ArrayList<>();
+        for (Base b : get(s).bases) if (b.owner.equals(owner)) l.add(b);
+        return l;
+    }
+
+    /** The base with this key, or null. */
+    public static Base byKey(MinecraftServer s, String key) {
+        for (Base b : get(s).bases) if (key(b).equals(key)) return b;
+        return null;
+    }
+
+    public static String name(MinecraftServer s, Base b) {
+        String n = get(s).names.get(key(b));
+        return n == null || n.isEmpty() ? DEFAULT_NAME : n;
+    }
+
+    /** Names it (no colour codes, trimmed, at most NAME_MAX letters; blank: back to the default). */
+    public static void rename(MinecraftServer s, Base b, String name) {
+        String n = clean(name);
+        HomeBases h = get(s);
+        if (n.isEmpty()) h.names.remove(key(b)); else h.names.put(key(b), n);
+        h.setDirty();
+    }
+
+    /** Names it only if it has no name yet (a Base Kit names its base after itself). */
+    public static void nameIfUnset(MinecraftServer s, Level l, BlockPos pos, String name) {
+        HomeBases h = get(s);
+        for (Base b : h.bases) if (b.dim == l.dimension() && b.pos.equals(pos)) { if (!h.names.containsKey(key(b))) { h.names.put(key(b), clean(name)); h.setDirty(); } return; }
+    }
+
+    static String clean(String name) {
+        String n = name == null ? "" : name.replaceAll("\u00a7.?", "").replaceAll("\\p{Cntrl}", "").trim();
+        return n.length() > NAME_MAX ? n.substring(0, NAME_MAX).trim() : n;
     }
 
     /** The bases near a spot (for the rings). */

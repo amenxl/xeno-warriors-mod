@@ -31,9 +31,12 @@ public final class BaseKits {
         VILLAGE("village", "Small Village", "Eight houses down two roads round a plaza and its well, fields, an animal pen and orchards.", true, 20000),
         CASTLE("castle", "Castle", "High walls, four big towers, a gatehouse, a three-floor keep, barracks, a smithy and stables - with an armory's worth of gear in the chest.", true, 30000),
         TREEHOUSE("treehouse", "Treehouse", "A giant tree: a cabin on a big deck round its trunk, a lookout up in the leaves, and a rope bridge to a second tree.", true, 8000),
-        BUNKER("bunker", "Underground Bunker", "A hatch down a long ladder to hidden rooms: a command hall, an armory, bunks, a grow room and a generator - with gear in the chest.", true, 15000),
+        BUNKER("bunker", "Underground Bunker", "A hatch down a long ladder to hidden rooms: a command hall with two healing pods, an armory, bunks, a grow room and a generator - with gear in the chest.", true, 15000),
         LAKE_HOUSE("lake_house", "Lake House", "A bright house by its own lake: a deck over the water, a long dock and a boathouse.", true, 10000),
-        DOME_LAB("dome_lab", "Dome Lab", "A big white dome: a lab, a library, a loft with beds - a garage dome on one side and a landing pad on the other.", true, 18000);
+        DOME_LAB("dome_lab", "Dome Lab", "A big white dome: a lab with two healing pods, a library, a loft with beds - a garage dome on one side and a landing pad on the other.", true, 18000),
+        TRAINING_GROUNDS("training_grounds", "Training Grounds", "A sparring ring, a training hall with weights and dummies, a medical bay with three healing pods, an archery range and a round gravity room.", true, 14000),
+        MOUNTAIN_DOJO("mountain_dojo", "Mountain Dojo", "A dojo hall under a sweeping roof, a red gate, cherry trees, a koi pond, stone lanterns and a sleeping hall.", true, 9000),
+        DESERT_OASIS("desert_oasis", "Desert Oasis", "Sand and palms round a spring: a domed sandstone house, market stalls, and a little clinic with two healing pods.", true, 7000);
         public final String id, title, blurb;
         public final boolean loot;
         public final long price;
@@ -41,13 +44,13 @@ public final class BaseKits {
     }
 
     /** How far out (blocks) each one reaches from its middle, and how high above the ground. */
-    static int reach(Kind k) { return switch (k) { case CABIN -> 14; case SKY_ISLAND -> 26; case VILLAGE -> 50; case CASTLE -> 50; case TREEHOUSE -> 20; case BUNKER -> 17; case LAKE_HOUSE -> 28; case DOME_LAB -> 26; }; }
-    static int height(Kind k) { return switch (k) { case CABIN -> 20; case SKY_ISLAND -> SKY_Y + 14; case VILLAGE -> 16; case CASTLE -> 30; case TREEHOUSE -> 34; case BUNKER -> 8; case LAKE_HOUSE -> 14; case DOME_LAB -> 16; }; }
+    static int reach(Kind k) { return switch (k) { case CABIN -> 14; case SKY_ISLAND -> 26; case VILLAGE -> 50; case CASTLE -> 50; case TREEHOUSE -> 20; case BUNKER -> 17; case LAKE_HOUSE -> 28; case DOME_LAB -> 26; case TRAINING_GROUNDS -> 28; case MOUNTAIN_DOJO -> 26; case DESERT_OASIS -> 24; }; }
+    static int height(Kind k) { return switch (k) { case CABIN -> 20; case SKY_ISLAND -> SKY_Y + 14; case VILLAGE -> 16; case CASTLE -> 30; case TREEHOUSE -> 34; case BUNKER -> 8; case LAKE_HOUSE -> 14; case DOME_LAB -> 16; case TRAINING_GROUNDS -> 14; case MOUNTAIN_DOJO -> 16; case DESERT_OASIS -> 14; }; }
     /** How far down it goes. */
     static int depth(Kind k) { return k == Kind.BUNKER ? 16 : 8; }
 
-    /** (Tests) bases built. */
-    public static int built;
+    /** (Tests) bases built; healing pods placed with them. */
+    public static int built, pods;
 
     /** Why it can't go up here (null: it can). */
     public static String why(ServerLevel l, ServerPlayer p, BlockPos ground, Kind k) {
@@ -113,6 +116,15 @@ public final class BaseKits {
                 if (get(x + dx, y + dy, z + dz).isAir()) set(x + dx, y + dy, z + dz, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
             }
         }
+        /** A healing pod (two blocks tall) on the floor at (x, y, z), its door facing that way. */
+        void pod(int x, int y, int z, Direction facing) {
+            BlockState pod = com.xenowarriors.sky.ModBlocks.HEALING_POD.get().defaultBlockState().setValue(com.xenowarriors.gov.HealingPodBlock.FACING, facing);
+            l.setBlock(o.offset(x, y, z), pod.setValue(com.xenowarriors.gov.HealingPodBlock.HALF, DoubleBlockHalf.LOWER), 2 | 16);
+            l.setBlock(o.offset(x, y + 1, z), pod.setValue(com.xenowarriors.gov.HealingPodBlock.HALF, DoubleBlockHalf.UPPER), 2 | 16);
+            pods++;
+        }
+        /** The same drawing, moved over (so a building can be drawn round its own middle). */
+        Draw at(int x, int z) { return new Draw(l, o.offset(x, 0, z)); }
         /** A field: farmland round a water source, ripe wheat on it. */
         void farm(int x0, int y, int z0, int w, int d) {
             for (int x = x0; x < x0 + w; x++) for (int z = z0; z < z0 + d; z++) {
@@ -137,6 +149,9 @@ public final class BaseKits {
             case BUNKER -> bunker(d);
             case LAKE_HOUSE -> lakeHouse(d);
             case DOME_LAB -> domeLab(d);
+            case TRAINING_GROUNDS -> trainingGrounds(d);
+            case MOUNTAIN_DOJO -> mountainDojo(d);
+            case DESERT_OASIS -> desertOasis(d);
         };
         BlockPos at = ground.offset(chest);
         l.setBlock(at, com.xenowarriors.sky.ModBlocks.HOME_CHEST.get().defaultBlockState().setValue(HomeChestBlock.FACING, Direction.SOUTH), 3);
@@ -145,6 +160,8 @@ public final class BaseKits {
         HomeBases.claim(l.getServer(), l, at, p.getUUID());
         com.xenowarriors.bot.BotHome.placed(p, l, at);
         if (k.loot) { List<ItemStack> loot = loot(k); for (int i = 0; i < loot.size() && i < be.getContainerSize(); i++) be.setItem(i, loot.get(i)); }
+        HomeKeys.leaveIn(be);                                                    // (every kit: a Home Key in the chest)
+        HomeBases.nameIfUnset(l.getServer(), l, at, k.title);
         built++;
         return true;
     }
@@ -175,6 +192,9 @@ public final class BaseKits {
                 l.add(new ItemStack(Items.REDSTONE, 32)); l.add(new ItemStack(Items.IRON_INGOT, 16)); l.add(new ItemStack(Items.GLASS, 32)); l.add(new ItemStack(Items.LAPIS_LAZULI, 16));
                 l.add(new ItemStack(Items.GLOWSTONE_DUST, 16)); l.add(new ItemStack(Items.BLAZE_POWDER, 4)); l.add(new ItemStack(Items.BREAD, 16)); l.add(new ItemStack(Items.BOOK, 8));
             }
+            case TRAINING_GROUNDS -> { l.add(new ItemStack(Items.IRON_SWORD)); l.add(new ItemStack(Items.SHIELD)); l.add(new ItemStack(Items.BOW)); l.add(new ItemStack(Items.ARROW, 32)); l.add(new ItemStack(Items.COOKED_BEEF, 24)); l.add(new ItemStack(Items.GOLDEN_APPLE, 2)); }
+            case MOUNTAIN_DOJO -> { l.add(new ItemStack(Items.BAMBOO, 16)); l.add(new ItemStack(Items.CHERRY_SAPLING, 4)); l.add(new ItemStack(Items.COOKED_SALMON, 16)); l.add(new ItemStack(Items.BREAD, 16)); l.add(new ItemStack(Items.IRON_SWORD)); }
+            case DESERT_OASIS -> { l.add(new ItemStack(Items.MELON_SLICE, 24)); l.add(new ItemStack(Items.WATER_BUCKET)); l.add(new ItemStack(Items.CACTUS, 8)); l.add(new ItemStack(Items.BREAD, 16)); l.add(new ItemStack(Items.EMERALD, 4)); }
             default -> {}
         }
         return l;
@@ -337,7 +357,8 @@ public final class BaseKits {
             d.set(0, y, -9, ladder(Direction.SOUTH));
         }
         d.set(0, 1, -9, ladder(Direction.SOUTH));
-        // the command hall
+        // the command hall (two healing pods by the ladder)
+        d.pod(-4, F + 1, -10, Direction.SOUTH); d.pod(4, F + 1, -10, Direction.SOUTH);
         d.set(-3, F + 1, -6, Blocks.CRAFTING_TABLE); d.set(-2, F + 1, -6, Blocks.CARTOGRAPHY_TABLE); d.set(2, F + 1, -6, Blocks.LECTERN);
         d.fill(-2, F + 1, 3, 2, F + 1, 3, Blocks.DARK_OAK_PLANKS);
         for (int x = -2; x <= 2; x += 2) { d.stair(x, F + 1, 2, Blocks.DARK_OAK_STAIRS, Direction.SOUTH); }
@@ -448,6 +469,7 @@ public final class BaseKits {
         d.set(-7, 1, -2, Blocks.BREWING_STAND); d.set(-7, 1, 0, Blocks.CAULDRON); d.set(-7, 1, 2, Blocks.CRAFTING_TABLE);
         d.set(-6, 1, 4, Blocks.SMITHING_TABLE); d.set(-5, 1, 6, Blocks.STONECUTTER);
         for (int z = -3; z <= 3; z += 3) { d.set(-9, 1, z, Blocks.REDSTONE_LAMP); d.set(-9, 0, z, Blocks.REDSTONE_BLOCK); }
+        d.pod(-6, 1, -6, Direction.EAST); d.pod(-4, 1, -8, Direction.SOUTH);                   // (two healing pods in the lab)
         // the library (east half): an enchanting table in its ring of shelves
         d.set(6, 1, 0, Blocks.ENCHANTING_TABLE);
         for (int x = 4; x <= 8; x++) for (int z = -2; z <= 2; z++) if ((x == 4 || x == 8 || Math.abs(z) == 2) && !(x == 4 && z == 0)) d.set(x, 1, z, Blocks.BOOKSHELF);
@@ -469,6 +491,181 @@ public final class BaseKits {
             d.set(x, 0, z, h ? Blocks.YELLOW_CONCRETE : dx * dx + z * z > 25 ? Blocks.YELLOW_CONCRETE : Blocks.GRAY_CONCRETE);
         }
         return new BlockPos(0, 1, 2);
+    }
+
+    /**
+     * Training Grounds: a raised sparring ring in the middle; north, a training hall (weights, dummies, a medical bay with
+     * three healing pods, the Home Chest); south, an archery range; east, a round gravity room; west, bunks.
+     */
+    static BlockPos trainingGrounds(Draw d) {
+        d.ground(28, 18);
+        // the ring: stone bricks, a smooth floor a step up, posts and chains round it
+        for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) {
+            int dd = x * x + z * z;
+            if (dd > 81) continue;
+            d.set(x, 0, z, dd > 64 ? Blocks.STONE_BRICKS : Blocks.SMOOTH_STONE);
+            d.set(x, 1, z, dd > 64 ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        }
+        for (int[] q : new int[][]{{-6, -6}, {6, -6}, {-6, 6}, {6, 6}}) { d.fill(q[0], 2, q[1], q[0], 4, q[1], Blocks.STONE_BRICK_WALL); d.set(q[0], 5, q[1], Blocks.LANTERN); }
+        // the hall to the north: 21 x 11
+        Draw h = d.at(0, -20);
+        h.fill(-10, 0, -5, 10, 0, 5, Blocks.POLISHED_ANDESITE);
+        h.walls(-10, 1, -5, 10, 5, 5, Blocks.STONE_BRICKS);
+        h.fill(-9, 1, -4, 9, 5, 4, Blocks.AIR);
+        for (int x = -8; x <= 8; x += 4) { h.fill(x, 2, -5, x, 3, -5, Blocks.GLASS_PANE); h.fill(x, 2, 5, x, 3, 5, Blocks.GLASS_PANE); }
+        h.door(0, 1, 5, Blocks.SPRUCE_DOOR, Direction.SOUTH);
+        roof(h, -11, 11, -6, 6, 6, Blocks.DARK_OAK_STAIRS, Blocks.DARK_OAK_PLANKS);
+        // its left half: weights and dummies; its right half: the medical bay behind a glass wall
+        for (int x = -8; x <= -3; x += 2) h.set(x, 1, -3, Blocks.ANVIL);
+        for (int x = -8; x <= -2; x += 3) { h.set(x, 1, 2, Blocks.HAY_BLOCK); h.set(x, 2, 2, Blocks.TARGET); h.set(x, 3, 2, Blocks.CARVED_PUMPKIN); }
+        h.fill(3, 1, -4, 3, 4, 4, Blocks.WHITE_STAINED_GLASS);
+        h.set(3, 1, 0, Blocks.AIR); h.set(3, 2, 0, Blocks.AIR);
+        h.pod(5, 1, -4, Direction.SOUTH); h.pod(7, 1, -4, Direction.SOUTH); h.pod(9, 1, -4, Direction.SOUTH);
+        h.fill(4, 0, -4, 9, 0, 4, Blocks.WHITE_CONCRETE);
+        h.set(9, 1, 3, Blocks.BREWING_STAND); h.set(8, 1, 4, Blocks.CAULDRON);
+        for (int x : new int[]{-1, 6}) { h.fill(x, 6, 0, x, 11, 0, Blocks.CHAIN); h.set(x, 5, 0, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true)); }   // (hung on chains from the ridge)
+        // the archery range south: targets in a row, a shooting line
+        for (int x = -8; x <= 8; x += 4) { d.set(x, 1, 24, Blocks.HAY_BLOCK); d.set(x, 2, 24, Blocks.TARGET); }
+        d.fill(-9, 0, 14, 9, 0, 14, Blocks.STONE_BRICKS);
+        // the gravity room east: a round iron room, a lodestone in its middle
+        Draw g = d.at(20, 0);
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) {
+            int dd = x * x + z * z;
+            if (dd > 25) continue;
+            g.set(x, 0, z, dd <= 1 ? Blocks.LODESTONE : Blocks.POLISHED_DEEPSLATE);
+            if (dd > 16) g.fill(x, 1, z, x, 4, z, (x + z) % 3 == 0 ? Blocks.TINTED_GLASS : Blocks.IRON_BLOCK);
+            else g.fill(x, 1, z, x, 4, z, Blocks.AIR);
+            g.set(x, 5, z, Blocks.IRON_BLOCK);
+        }
+        g.set(0, 4, 0, Blocks.GLOWSTONE);
+        g.set(-5, 1, 0, Blocks.AIR); g.set(-5, 2, 0, Blocks.AIR);
+        // the bunks west
+        Draw w = d.at(-20, 0);
+        w.fill(-4, 0, -6, 4, 0, 6, Blocks.SPRUCE_PLANKS);
+        w.walls(-4, 1, -6, 4, 4, 6, Blocks.SPRUCE_PLANKS);
+        w.fill(-3, 1, -5, 3, 4, 5, Blocks.AIR);
+        w.fill(-4, 5, -6, 4, 5, 6, Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        w.door(4, 1, 0, Blocks.SPRUCE_DOOR, Direction.EAST);
+        for (int z = -4; z <= 4; z += 2) w.bed(-3, 1, z, Blocks.RED_BED, Direction.WEST);
+        w.set(0, 4, 0, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        return new BlockPos(-6, 1, -20);
+    }
+
+    /** Mountain Dojo: a dojo hall under a sweeping roof, a red gate before it, cherry trees, a koi pond, stone lanterns, a sleeping hall. */
+    static BlockPos mountainDojo(Draw d) {
+        d.ground(26, 20);
+        // the path and the red gate
+        for (int z = 7; z <= 24; z++) for (int x = -1; x <= 1; x++) d.set(x, 0, z, Blocks.GRAVEL);
+        for (int sx : new int[]{-3, 3}) d.fill(sx, 1, 18, sx, 6, 18, Blocks.RED_TERRACOTTA);
+        d.fill(-5, 7, 18, 5, 7, 18, Blocks.RED_TERRACOTTA);
+        d.fill(-6, 8, 18, 6, 8, 18, Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        d.fill(-3, 5, 18, 3, 5, 18, Blocks.RED_TERRACOTTA);
+        // the dojo hall: 19 x 13, white walls in a dark frame, a wide sweeping roof
+        int X = 9, Z = 6;
+        d.fill(-X, 0, -Z, X, 0, Z, Blocks.SPRUCE_PLANKS);
+        d.walls(-X, 1, -Z, X, 5, Z, Blocks.WHITE_TERRACOTTA);
+        for (int x = -X; x <= X; x += 3) for (int z : new int[]{-Z, Z}) d.fill(x, 1, z, x, 5, z, Blocks.DARK_OAK_LOG);
+        for (int z = -Z; z <= Z; z += 3) for (int x : new int[]{-X, X}) d.fill(x, 1, z, x, 5, z, Blocks.DARK_OAK_LOG);
+        d.fill(-X + 1, 1, -Z + 1, X - 1, 5, Z - 1, Blocks.AIR);
+        d.fill(-X + 1, 0, -Z + 1, X - 1, 0, Z - 1, Blocks.STRIPPED_BAMBOO_BLOCK);   // (a mat floor)
+        for (int x = -X + 2; x <= X - 2; x += 3) { d.fill(x, 2, Z, x, 3, Z, Blocks.AIR); }
+        d.fill(-1, 1, Z, 1, 3, Z, Blocks.AIR);
+        roof(d, -X - 2, X + 2, -Z - 2, Z + 2, 6, Blocks.DARK_OAK_STAIRS, Blocks.DARK_OAK_PLANKS);
+        for (int x = -X - 2; x <= X + 2; x += X * 2 + 4) for (int z : new int[]{-Z - 2, Z + 2}) d.set(x, 6, z, Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));   // (the eaves turn up at the corners)
+        // inside: the scroll wall, the sparring mats, weapon racks
+        d.fill(-4, 2, -Z + 1, 4, 4, -Z + 1, Blocks.BOOKSHELF);
+        d.set(0, 3, -Z + 2, Blocks.RED_WALL_BANNER.defaultBlockState().setValue(WallBannerBlock.FACING, Direction.SOUTH));
+        for (int x : new int[]{-7, 7}) { d.set(x, 1, -3, Blocks.SPRUCE_FENCE); d.set(x, 2, -3, Blocks.SPRUCE_FENCE); d.set(x, 3, -3, Blocks.LIGHTNING_ROD); }   // (weapon racks)
+        for (int x : new int[]{-3, 3}) { d.fill(x, 6, 0, x, 13, 0, Blocks.CHAIN); d.set(x, 5, 0, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true)); }   // (hung on chains from the ridge)
+        // the sleeping hall behind: a long low building
+        Draw sl = d.at(0, -14);
+        sl.fill(-7, 0, -3, 7, 0, 3, Blocks.SPRUCE_PLANKS);
+        sl.walls(-7, 1, -3, 7, 3, 3, Blocks.WHITE_TERRACOTTA);
+        sl.fill(-6, 1, -2, 6, 3, 2, Blocks.AIR);
+        roof(sl, -8, 8, -4, 4, 4, Blocks.DARK_OAK_STAIRS, Blocks.DARK_OAK_PLANKS);
+        sl.door(0, 1, 3, Blocks.SPRUCE_DOOR, Direction.SOUTH);
+        for (int x = -5; x <= 5; x += 2) if (x != 1 && x != -1) sl.bed(x, 1, -2, Blocks.WHITE_BED, Direction.NORTH);
+        sl.set(6, 1, 2, Blocks.BARREL); sl.set(-6, 1, 2, Blocks.LANTERN);
+        // the koi pond (east), lily pads; cherry trees; stone lanterns along the path
+        for (int x = 12; x <= 22; x++) for (int z = -4; z <= 6; z++) {
+            double e = (x - 17) * (x - 17) / 25.0 + (z - 1) * (z - 1) / 25.0;
+            if (e > 1) continue;
+            d.set(x, 0, z, Blocks.WATER); d.set(x, -1, z, e > 0.7 ? Blocks.GRAVEL : Blocks.WATER); d.set(x, -2, z, Blocks.CLAY);
+            if ((x * 5 + z * 3) % 9 == 0 && e < 0.7) d.set(x, 1, z, Blocks.LILY_PAD);
+        }
+        for (int[] q : new int[][]{{-16, 6}, {-14, -8}, {-20, 0}, {16, 14}, {-12, 16}}) cherry(d, q[0], 1, q[1]);
+        for (int z = 10; z <= 22; z += 6) for (int sx : new int[]{-3, 3}) { d.set(sx, 1, z, Blocks.STONE_BRICK_WALL); d.set(sx, 2, z, Blocks.LANTERN); }
+        for (int z = -10; z <= 10; z += 2) { d.fill(-24, 1, z, -24, 4, z, Blocks.BAMBOO_BLOCK); }
+        return new BlockPos(5, 1, -3);
+    }
+
+    /** A cherry tree. */
+    private static void cherry(Draw d, int x, int y, int z) {
+        for (int dy = 0; dy < 5; dy++) d.set(x, y + dy, z, Blocks.CHERRY_LOG);
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) for (int dy = 3; dy <= 6; dy++) {
+            int r = dy >= 6 ? 1 : dy == 3 ? 2 : 3;
+            if (dx * dx + dz * dz > r * r + 1) continue;
+            if (d.get(x + dx, y + dy, z + dz).isAir()) d.set(x + dx, y + dy, z + dz, Blocks.CHERRY_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+        }
+    }
+
+    /** Desert Oasis: sand and palms round a spring - a domed sandstone house, market stalls, a little clinic with two healing pods. */
+    static BlockPos desertOasis(Draw d) {
+        d.ground(24, 18);
+        for (int x = -24; x <= 24; x++) for (int z = -24; z <= 24; z++) if (x * x + z * z <= 576) { d.set(x, 0, z, Blocks.SAND); d.set(x, -1, z, Blocks.SANDSTONE); }
+        // the spring in the middle
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) {
+            int dd = x * x + z * z;
+            if (dd > 36) continue;
+            if (dd > 25) { d.set(x, 0, z, Blocks.SMOOTH_SANDSTONE); continue; }
+            d.set(x, 0, z, Blocks.WATER); d.set(x, -1, z, Blocks.WATER); d.set(x, -2, z, Blocks.SAND);
+        }
+        for (int[] q : new int[][]{{-8, -3}, {8, 2}, {-3, 8}, {9, -8}, {-20, 0}, {15, -14}}) palm(d, q[0], 1, q[1]);
+        // the house north: sandstone with a dome
+        Draw h = d.at(0, -16);
+        h.fill(-6, 0, -5, 6, 0, 5, Blocks.SMOOTH_SANDSTONE);
+        h.walls(-6, 1, -5, 6, 5, 5, Blocks.CUT_SANDSTONE);
+        h.fill(-5, 1, -4, 5, 5, 4, Blocks.AIR);
+        h.fill(-6, 6, -5, 6, 6, 5, Blocks.SMOOTH_SANDSTONE);
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) for (int y = 7; y <= 10; y++) {
+            double dd = Math.sqrt(x * x + z * z + (y - 6.5) * (y - 6.5) * 1.6);
+            if (dd <= 4.6 && dd > 3.6) h.set(x, y, z, Blocks.SMOOTH_SANDSTONE);
+        }
+        h.set(0, 10, 0, Blocks.GOLD_BLOCK);
+        for (int x : new int[]{-3, 3}) { h.fill(x, 2, 5, x, 3, 5, Blocks.AIR); h.fill(x, 2, -5, x, 3, -5, Blocks.AIR); }
+        h.fill(-1, 1, 5, 1, 3, 5, Blocks.AIR);
+        h.set(-4, 1, -3, Blocks.CRAFTING_TABLE); h.set(-3, 1, -4, Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, Direction.SOUTH));
+        h.bed(4, 1, -3, Blocks.ORANGE_BED, Direction.NORTH); h.set(2, 1, -4, Blocks.BARREL);
+        for (int x = -5; x <= 5; x += 2) h.set(x, 1, 3, Blocks.YELLOW_CARPET);
+        h.set(0, 5, 0, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        // market stalls east: posts and wool awnings
+        Block[] cols = {Blocks.RED_WOOL, Blocks.YELLOW_WOOL, Blocks.LIGHT_BLUE_WOOL};
+        for (int i = 0; i < 3; i++) {
+            int z = -8 + i * 7;
+            for (int[] q : new int[][]{{13, z - 2}, {17, z - 2}, {13, z + 2}, {17, z + 2}}) d.fill(q[0], 1, q[1], q[0], 3, q[1], Blocks.OAK_FENCE);
+            d.fill(13, 4, z - 2, 17, 4, z + 2, cols[i]);
+            d.fill(14, 1, z - 1, 16, 1, z - 1, Blocks.BARREL);
+        }
+        // the clinic south-west: two healing pods
+        Draw c = d.at(-14, 12);
+        c.fill(-4, 0, -3, 4, 0, 3, Blocks.WHITE_CONCRETE);
+        c.walls(-4, 1, -3, 4, 4, 3, Blocks.SMOOTH_SANDSTONE);
+        c.fill(-3, 1, -2, 3, 4, 2, Blocks.AIR);
+        c.fill(-4, 5, -3, 4, 5, 3, Blocks.SMOOTH_SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        c.door(4, 1, 0, Blocks.BIRCH_DOOR, Direction.EAST);
+        c.fill(-4, 3, 0, -4, 3, 0, Blocks.RED_STAINED_GLASS);
+        c.pod(-2, 1, -2, Direction.SOUTH); c.pod(0, 1, -2, Direction.SOUTH);
+        c.set(2, 1, 2, Blocks.BREWING_STAND); c.set(0, 4, 0, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        return new BlockPos(-3, 1, -18);
+    }
+
+    /** A palm: a leaning trunk and a crown of leaves. */
+    private static void palm(Draw d, int x, int y, int z) {
+        for (int dy = 0; dy < 6; dy++) d.set(x + (dy >= 4 ? 1 : 0), y + dy, z, Blocks.JUNGLE_LOG);
+        int tx = x + 1, ty = y + 6;
+        d.set(tx, ty, z, Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+        for (int[] q : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+            for (int k = 1; k <= 3; k++) d.set(tx + q[0] * k, ty - (k == 3 ? 1 : 0), z + q[1] * k, Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
     }
 
     /** A hemisphere shell of white concrete, radius r, centred at (cx, 0, cz). */

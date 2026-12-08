@@ -102,6 +102,10 @@ public final class Shopkeepers {
         l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.BASE_KIT_BUNKER.get()), com.xenowarriors.home.BaseKits.Kind.BUNKER.price));
         l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.BASE_KIT_LAKE_HOUSE.get()), com.xenowarriors.home.BaseKits.Kind.LAKE_HOUSE.price));
         l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.BASE_KIT_DOME_LAB.get()), com.xenowarriors.home.BaseKits.Kind.DOME_LAB.price));
+        l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.BASE_KIT_TRAINING_GROUNDS.get()), com.xenowarriors.home.BaseKits.Kind.TRAINING_GROUNDS.price));
+        l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.BASE_KIT_MOUNTAIN_DOJO.get()), com.xenowarriors.home.BaseKits.Kind.MOUNTAIN_DOJO.price));
+        l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.BASE_KIT_DESERT_OASIS.get()), com.xenowarriors.home.BaseKits.Kind.DESERT_OASIS.price));
+        l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.HOME_KEY.get()), com.xenowarriors.home.HomeKeys.PRICE));
         return l;
     }
 
