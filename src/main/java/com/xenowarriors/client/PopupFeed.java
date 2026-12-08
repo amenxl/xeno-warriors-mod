@@ -160,16 +160,16 @@ public final class PopupFeed implements IGuiOverlay {
         for (int i = m - 1; i >= 0; i--) {
             Pop p = NEWS.get(i);
             boolean msg = p.style == PopupPacket.MSG;
-            int nh = msg ? 27 : 17, w = msg ? 196 : nw;
+            int nh = msg ? 27 : 17, cw = msg ? 196 : nw;
             int age = (int) (now - p.born), depth = m - 1 - i;
             long life = (msg ? 4500 + p.text.length() * 45L : NEWS_LIFE) - depth * 900L;
             if (age > life) { NEWS.remove(i); continue; }
             float alpha = Mth.clamp((life - age) / (float) FADE, 0F, 1F) * (msg ? (depth == 0 ? 0.85F : 0.7F) : depth == 0 ? 0.62F : 0.5F);
             float slide = ease(Mth.clamp(age / (float) SLIDE, 0F, 1F));
-            int x = Math.round(4 - (1F - slide) * (w + 10));
+            int x = Math.round(4 - (1F - slide) * (cw + 10));
             y -= nh + ngap;
             if (y < 2) continue;
-            drawNews(g, font, p, x, y, w, nh, alpha);
+            drawNews(g, font, p, x, y, cw, nh, alpha);
         }
     }
 
