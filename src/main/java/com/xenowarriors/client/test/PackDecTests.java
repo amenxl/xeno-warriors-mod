@@ -89,9 +89,9 @@ final class PackDecTests {
                     int each = (int) Math.min(Integer.MAX_VALUE / 8L, max * 3L / 2);              // (six stats at 1.5x the max value: past where the level used to stop)
                     for (String k : new String[]{"setStrength", "setStrikePower", "setResistance", "setVitality", "setKiPower", "setEnergy"}) st.getClass().getMethod(k, int.class).invoke(st, each);
                     int str = (Integer) st.getClass().getMethod("getStrength").invoke(st);
-                    int lv = (Integer) sdc.getMethod("getLevel").invoke(sd), room = (Integer) sdc.getMethod("getRemainingAssignableStats").invoke(sd);
-                    PackTests.check("dmz: no level cap - past the max value (" + max + ") stats and the level keep going and there's room for more points", str == each && lv > max && room > 0,
-                            "fresh " + lv0 + " stat " + str + "/" + each + " level " + lv + " room " + room);
+                    int dlv = (Integer) sdc.getMethod("getLevel").invoke(sd), room = (Integer) sdc.getMethod("getRemainingAssignableStats").invoke(sd);
+                    PackTests.check("dmz: no level cap - past the max value (" + max + ") stats and the level keep going and there's room for more points", str == each && dlv > max && room > 0,
+                            "fresh " + lv0 + " stat " + str + "/" + each + " level " + dlv + " room " + room);
                 } catch (Throwable t) { PackTests.check("dmz: no level cap", false, String.valueOf(t)); }
             }
         }), 40));
