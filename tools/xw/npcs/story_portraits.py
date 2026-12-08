@@ -7,6 +7,10 @@ from PIL import Image
 RES = '/home/claude/xeno-warriors-mod/src/main/resources/assets/xenowarriors/'
 # people who are a playable character in one of their looks (key -> model, skin, face): Aniri is Ultima's "aniri" look
 CHAR = {'aniri': ('ultima_aniri', 'ultima_aniri', 'ultima')}
+# story people drawn with one of the townsfolk's looks (key -> that look)
+LOOK = {'brinta': 'woman', 'gracie': 'redhair', 'euphoria': 'girl', 'examiner': 'briefcase', 'council': 'briefcase', 'skylander_guy': 'messy',
+        'sku': 'briefcase', 'genezer': 'messy', 'lead_chef': 'woman', 'luma': 'woman', 'kiara': 'redhair', 'injuri': 'woman', 'notad': 'capboy',
+        'village_girl': 'girl'}
 for key in sys.argv[1:]:
     if key in CHAR:
         m, sk, fc = CHAR[key]
@@ -15,10 +19,11 @@ for key in sys.argv[1:]:
         im = U.preview(mj, Image.open(T + sk + '.png').convert('RGBA'), Image.open(T + sk + '_details.png').convert('RGBA'),
                        Image.open(T + fc + '_face.png').convert('RGBA'), yaws=(18,), scale=8).convert('RGBA')
     else:
-        mj = json.load(open(RES + f'models/detail/npc/{key}.json'))
+        k = LOOK.get(key, key)
+        mj = json.load(open(RES + f'models/detail/npc/{k}.json'))
         T = RES + 'textures/entity/npc/'
-        im = U.preview(mj, Image.open(T + key + '.png').convert('RGBA'), Image.open(T + key + '_details.png').convert('RGBA'),
-                       Image.open(T + key + '_face.png').convert('RGBA'), yaws=(18,), scale=8).convert('RGBA')
+        im = U.preview(mj, Image.open(T + k + '.png').convert('RGBA'), Image.open(T + k + '_details.png').convert('RGBA'),
+                       Image.open(T + k + '_face.png').convert('RGBA'), yaws=(18,), scale=8).convert('RGBA')
     bb = im.getbbox() if False else None
     W, H = im.size
     # the head: the top of the figure (find the first non-background row)

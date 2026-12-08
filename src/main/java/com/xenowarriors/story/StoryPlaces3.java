@@ -619,4 +619,101 @@ final class StoryPlaces3 {
         set(l, c.offset(13, 3, 6), b(Blocks.BLACK_CONCRETE)); set(l, c.offset(13, 4, 6), b(Blocks.BLUE_STAINED_GLASS));
         set(l, c.offset(12, 3, 7), b(Blocks.JUKEBOX));
     }
+
+    // ------------------------------------------------------------------ Kyle's old home (Year 85)
+
+    /**
+     * Kyle's home in the past (Year 85, Aurora's underclass city): peeling cream walls, holes in the ceiling, a worn wooden
+     * floor with scraps of paper, a long scratched table with four chairs and one mug on a doily, an old green couch under
+     * the window with its torn blue curtains (the city outside), a boxy TV on its stand, a dusty bookcase, two doors.
+     */
+    static void kyleHome(ServerLevel l, BlockPos c, RandomSource r) {
+        int x0 = -11, x1 = 11, zb = -10, zf = 9, h = 7;
+        room(l, c, x0, x1, zb, zf, h, b(Blocks.STRIPPED_SPRUCE_LOG), b(Blocks.WHITE_TERRACOTTA), b(Blocks.SPRUCE_PLANKS), b(Blocks.BIRCH_PLANKS));
+        for (int x = x0 + 1; x < x1; x++) for (int z = zb + 1; z < zf; z++) set(l, c.offset(x, 0, z), b(r.nextInt(5) == 0 ? Blocks.DARK_OAK_PLANKS : Blocks.SPRUCE_PLANKS));
+        for (int i = 0; i < 30; i++) {                                                  // the peeling walls
+            boolean side = r.nextBoolean();
+            int x = side ? (r.nextBoolean() ? x0 : x1) : x0 + 1 + r.nextInt(x1 - x0 - 1), z = side ? zb + 1 + r.nextInt(zf - zb - 1) : zb;
+            set(l, c.offset(x, 2 + r.nextInt(h - 2), z), b(r.nextBoolean() ? Blocks.BROWN_TERRACOTTA : Blocks.LIGHT_GRAY_TERRACOTTA));
+        }
+        for (int i = 0; i < 5; i++) set(l, c.offset(-8 + r.nextInt(16), h + 1, -8 + r.nextInt(14)), b(Blocks.AIR));   // (holes in the ceiling)
+        for (int i = 0; i < 6; i++) set(l, c.offset(-9 + r.nextInt(18), 1, -7 + r.nextInt(14)), b(r.nextBoolean() ? Blocks.WHITE_CARPET : Blocks.LIGHT_GRAY_CARPET));   // (scraps on the floor)
+        // the window with its torn blue curtains, the couch under it
+        fill(l, c, -3, 3, zb, 2, 5, zb, b(Blocks.GLASS));
+        fill(l, c, -3, 3, zb - 1, 2, 5, zb - 1, b(Blocks.AIR));
+        for (int x : new int[]{-4, 3}) fill(l, c, x, 2 + (x > 0 ? 1 : 0), zb + 1, x, 6, zb + 1, b(Blocks.LIGHT_BLUE_WOOL));
+        for (int x = -4; x <= 2; x++) {
+            set(l, c.offset(x, 1, zb + 1), stair(Blocks.MOSSY_STONE_BRICK_STAIRS, Direction.SOUTH, false));
+            set(l, c.offset(x, 2, zb + 1), b(Blocks.GREEN_TERRACOTTA));
+        }
+        for (int x : new int[]{-5, 3}) set(l, c.offset(x, 1, zb + 1), b(Blocks.GREEN_TERRACOTTA));
+        // the long table, four chairs, the mug on its doily
+        fill(l, c, -3, 1, -2, 2, 1, 2, b(Blocks.SPRUCE_FENCE));
+        fill(l, c, -2, 1, -2, 1, 1, 2, b(Blocks.AIR));
+        fill(l, c, -2, 1, -1, 1, 1, 1, b(Blocks.AIR));
+        fill(l, c, -3, 2, -2, 2, 2, 2, slab(Blocks.DARK_OAK_SLAB, false));
+        set(l, c.offset(0, 3, 0), b(Blocks.WHITE_CARPET));
+        set(l, c.offset(0, 3, -1), b(Blocks.FLOWER_POT));                               // (the mug)
+        for (int z : new int[]{-1, 1}) {
+            set(l, c.offset(-4, 1, z), stair(Blocks.SPRUCE_STAIRS, Direction.WEST, false));
+            set(l, c.offset(3, 1, z), stair(Blocks.SPRUCE_STAIRS, Direction.EAST, false));
+        }
+        // the boxy TV on its stand, the dusty bookcase, the doors
+        fill(l, c, 6, 1, zb + 1, 8, 1, zb + 1, b(Blocks.DARK_OAK_PLANKS));
+        fill(l, c, 6, 2, zb + 1, 7, 3, zb + 1, b(Blocks.BLACK_CONCRETE));
+        set(l, c.offset(6, 2, zb + 2), b(Blocks.GRAY_STAINED_GLASS));
+        fill(l, c, x1 - 1, 1, -6, x1 - 1, 4, -4, b(Blocks.BOOKSHELF));
+        set(l, c.offset(x1 - 1, 4, -5), b(Blocks.COBWEB));
+        fill(l, c, x0, 1, -3, x0, 3, -2, b(Blocks.AIR));                                // (the open doorway on the left)
+        fill(l, c, x0 - 1, 1, -3, x0 - 1, 3, -2, b(Blocks.BLACK_CONCRETE));
+        fill(l, c, x1, 1, 3, x1, 3, 4, b(Blocks.SPRUCE_PLANKS));                          // (the old door on the right)
+        set(l, c.offset(-9, 5, zb + 1), b(Blocks.GREEN_GLAZED_TERRACOTTA));             // (the painting)
+        set(l, c.offset(0, h, 0), b(Blocks.CHAIN)); set(l, c.offset(0, h - 1, 0), b(Blocks.LANTERN));
+    }
+
+    // ------------------------------------------------------------------ Ava and Persephone's school
+
+    /**
+     * Ava and Persephone's classroom in Aurora (Year 90), at sunset: a warm wooden floor, rows of wooden desks and chairs,
+     * the green chalkboard with cork boards either side, a clock and two framed mottos, the teacher's desk, lockers and a
+     * shelf of files, a TV on a bookcase, tall windows with pink curtains and the sun coming through, the sliding doors.
+     */
+    static void avaSchool(ServerLevel l, BlockPos c, RandomSource r) {
+        int x0 = -12, x1 = 12, zb = -11, zf = 10, h = 8;
+        room(l, c, x0, x1, zb, zf, h, b(Blocks.STRIPPED_OAK_LOG), b(Blocks.WHITE_TERRACOTTA), b(Blocks.SPRUCE_PLANKS), b(Blocks.WHITE_CONCRETE));
+        for (int x = x0 + 1; x < x1; x++) for (int z = zb + 1; z < zf; z++) set(l, c.offset(x, 0, z), b(Blocks.STRIPPED_OAK_LOG).setValue(RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.Z));
+        for (int x = -6; x <= 6; x += 6) fill(l, c, x - 2, h + 1, -6, x + 2, h + 1, -6, b(Blocks.SEA_LANTERN));   // (the long lights)
+        // the chalkboard, the cork boards either side, the clock and the two mottos above
+        fill(l, c, -5, 2, zb + 1, 5, 2, zb + 1, b(Blocks.SPRUCE_PLANKS));
+        fill(l, c, -4, 3, zb + 1, 4, 5, zb + 1, b(Blocks.GREEN_TERRACOTTA));
+        for (int s : new int[]{-1, 1}) {
+            fill(l, c, s * 6, 3, zb + 1, s * 7, 5, zb + 1, b(Blocks.ORANGE_TERRACOTTA));
+            set(l, c.offset(s * 7, 4, zb + 1), b(Blocks.WHITE_CONCRETE));
+        }
+        set(l, c.offset(-4, 7, zb + 1), b(Blocks.WHITE_GLAZED_TERRACOTTA));             // the clock
+        set(l, c.offset(-1, 7, zb + 1), b(Blocks.WHITE_CONCRETE)); set(l, c.offset(2, 7, zb + 1), b(Blocks.WHITE_CONCRETE));
+        // the teacher's desk; the lockers and file shelf; the TV on its bookcase
+        fill(l, c, -1, 1, zb + 3, 1, 1, zb + 3, b(Blocks.OAK_PLANKS));
+        fill(l, c, -1, 2, zb + 3, 1, 2, zb + 3, slab(Blocks.OAK_SLAB, false));
+        fill(l, c, -10, 1, zb + 1, -9, 3, zb + 1, b(Blocks.YELLOW_TERRACOTTA));
+        fill(l, c, -8, 1, zb + 1, -7, 1, zb + 1, b(Blocks.WHITE_CONCRETE));
+        set(l, c.offset(-8, 2, zb + 1), b(Blocks.CHISELED_BOOKSHELF)); set(l, c.offset(-7, 2, zb + 1), b(Blocks.CHISELED_BOOKSHELF));
+        fill(l, c, 8, 1, zb + 1, 10, 2, zb + 1, b(Blocks.BOOKSHELF));
+        fill(l, c, 8, 3, zb + 1, 9, 4, zb + 1, b(Blocks.BLACK_CONCRETE));
+        // rows of desks and chairs
+        for (int x = -9; x <= 9; x += 3) for (int z = -5; z <= 7; z += 3) {
+            if (Math.abs(x) == 0 && z > 4) continue;
+            set(l, c.offset(x, 1, z), b(Blocks.IRON_BARS));
+            set(l, c.offset(x, 2, z), slab(Blocks.OAK_SLAB, false));
+            set(l, c.offset(x, 1, z + 1), stair(Blocks.OAK_STAIRS, Direction.SOUTH, false));
+        }
+        // the tall windows on the left with pink curtains, the sun coming in; the sliding doors on the right
+        fill(l, c, x0, 2, -9, x0, 7, 6, b(Blocks.ORANGE_STAINED_GLASS));
+        fill(l, c, x0 - 1, 2, -9, x0 - 1, 7, 6, b(Blocks.OCHRE_FROGLIGHT));
+        for (int z = -9; z <= 6; z += 5) fill(l, c, x0, 2, z, x0, 7, z, b(Blocks.WHITE_CONCRETE));
+        for (int z : new int[]{-10, 7}) fill(l, c, x0 + 1, 2, z, x0 + 1, 7, z, b(Blocks.PINK_WOOL));
+        fill(l, c, x1, 1, -2, x1, 4, 3, b(Blocks.OAK_PLANKS));
+        fill(l, c, x1, 2, -1, x1, 3, 0, b(Blocks.GLASS)); fill(l, c, x1, 2, 2, x1, 3, 2, b(Blocks.GLASS));
+        fill(l, c, x1, 6, -2, x1, 7, 3, b(Blocks.GLASS));
+    }
 }

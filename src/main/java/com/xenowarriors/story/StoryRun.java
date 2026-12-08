@@ -1351,7 +1351,8 @@ public final class StoryRun {
             Map.entry("ongaku", "Ongaku"), Map.entry("student1", "Student 1"), Map.entry("student2", "Student 2"), Map.entry("tatsu", "Tatsu"), Map.entry("peri", "Peri"),
             Map.entry("natturo", "Natturo"), Map.entry("luma", "Luma"), Map.entry("kiara", "Kiara"), Map.entry("injuri", "Injuri"), Map.entry("notad", "Notad"),
             Map.entry("cindy", "Cindy"), Map.entry("arling", "King Arling"), Map.entry("maddie_guard", "Maddie"), Map.entry("recruiter", "3602"),
-            Map.entry("village_girl", "Village Girl"), Map.entry("char_rhalix", "Rhalix"), Map.entry("char_fox_girl", "Fox Girl"));
+            Map.entry("village_girl", "Village Girl"), Map.entry("char_rhalix", "Rhalix"), Map.entry("char_fox_girl", "Fox Girl"),
+            Map.entry("brinta", "Brinta Williams"));
     /** Their looks (one of NpcLooks's, or their own from the user's pictures - tools/xw/npcs/npcs.py and story_people.py). */
     static final Map<String, String> PEOPLE_LOOK = Map.ofEntries(Map.entry("hannah", "hannah"), Map.entry("mimicry", "mimicry"), Map.entry("minta", "minta"),
             Map.entry("gracie", "redhair"), Map.entry("euphoria", "girl"), Map.entry("examiner", "briefcase"), Map.entry("council", "briefcase"),
@@ -1362,7 +1363,8 @@ public final class StoryRun {
             Map.entry("ongaku", "ongaku"), Map.entry("student1", "student1"), Map.entry("student2", "student2"), Map.entry("tatsu", "tatsu"), Map.entry("peri", "peri"),
             Map.entry("natturo", "natturo"), Map.entry("luma", "woman"), Map.entry("kiara", "redhair"), Map.entry("injuri", "woman"), Map.entry("notad", "capboy"),
             Map.entry("cindy", "cindy"), Map.entry("arling", "arling"), Map.entry("maddie_guard", "maddie_guard"), Map.entry("recruiter", "recruiter"),
-            Map.entry("village_girl", "girl"), Map.entry("char_rhalix", "char_rhalix"), Map.entry("char_fox_girl", "char_fox_girl"));
+            Map.entry("village_girl", "girl"), Map.entry("char_rhalix", "char_rhalix"), Map.entry("char_fox_girl", "char_fox_girl"),
+            Map.entry("brinta", "woman"));
 
     /** A story person's weapon, when they fight ("look:<key>" foes). */
     static final Map<String, java.util.function.Supplier<net.minecraft.world.item.Item>> PEOPLE_WEAPON = Map.of(

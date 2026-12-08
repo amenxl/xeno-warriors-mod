@@ -17,6 +17,36 @@
       "steps": [
         {
           "type": "scene",
+          "place": "ava_school",
+          "npcs": [
+            "ava",
+            "persephone"
+          ],
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "Year 90. A classroom in Aurora, after school. The sun's going down."
+            },
+            {
+              "s": "ava",
+              "t": "*cough* ...Don't look at me like that. It's nothing."
+            },
+            {
+              "s": "persephone",
+              "t": "It's the virus. The medicine isn't working anymore, is it?"
+            },
+            {
+              "s": "ava",
+              "t": "You don't have to sit with the poor girl, you know. You could have any friends you want."
+            },
+            {
+              "s": "persephone",
+              "t": "I've got the one I want. Come on - I'll walk you home."
+            }
+          ]
+        },
+        {
+          "type": "scene",
           "place": "underclass_city",
           "npcs": [
             "ava",
@@ -682,6 +712,83 @@
         "bond": {
           "yuri": 15,
           "mikiko": 10
+        }
+      }
+    },
+    {
+      "id": "h7",
+      "as": "kyle",
+      "title": "The Weapon of Will",
+      "karma": 13500,
+      "lvl": 9,
+      "extra": true,
+      "desc": "Year 85. Kyle's mother, Brinta, in her house in the underclass city. She has a lesson for him.",
+      "steps": [
+        {
+          "type": "scene",
+          "place": "kyle_home",
+          "npcs": [
+            "kyle",
+            "npc:brinta"
+          ],
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "Year 85. A run-down house in Aurora's underclass city."
+            },
+            {
+              "s": "brinta",
+              "t": "Another family wants to adopt you, Kyle. You know what to do. Bring me what they have."
+            },
+            {
+              "s": "kyle",
+              "t": "...Yes, Mother."
+            },
+            {
+              "s": "brinta",
+              "t": "Your will is your greatest weapon. Sharpen it to break others' wills - and use them as weapons."
+            },
+            {
+              "s": "narrator",
+              "t": "Kyle coughs. The Aurora virus - it killed his father at twenty-three."
+            },
+            {
+              "s": "brinta",
+              "t": "I'll take it out of you. Government tech. You'll never need medicine again."
+            }
+          ]
+        },
+        {
+          "type": "scene",
+          "place": "kyle_home",
+          "npcs": [
+            "kyle",
+            "npc:brinta"
+          ],
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "Years later. Brinta can barely breathe. Her medicine sits on the table."
+            },
+            {
+              "s": "brinta",
+              "t": "Kyle... the medicine..."
+            },
+            {
+              "s": "kyle",
+              "t": "If you need medicine to live, then you're useless."
+            },
+            {
+              "s": "narrator",
+              "t": "He leaves it there and walks out. He has a draft test to take."
+            }
+          ]
+        }
+      ],
+      "reward": {
+        "money": 200,
+        "bond": {
+          "kyle": 5
         }
       }
     }

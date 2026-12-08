@@ -23,7 +23,7 @@ public final class StoryScenes {
             "royal_palace", "f2_ruins", "palace_balcony", "night_sky", "aurora_mall", "underclass_city", "village_city", "capital_arcade", "akuma_hq", "lab_hallway", "keepers_palace",
             "gov_hall", "gov_hall_moon", "gov_hall_breach", "tenjo_village", "tenjo_house", "kyle_office", "vr_room", "kyrie_room",
             "run_farm", "run_rooftops", "run_facility", "hekublade_inside", "gov_stairwell", "sp_hideout_s2",
-            "training_grounds", "sam_room", "ongaku_room", "max_tech_house", "natturo_base", "lexy_mom_house", "doc_office", "rhalix_room", "rhalix_room_broken", "auction_club");
+            "training_grounds", "sam_room", "ongaku_room", "max_tech_house", "natturo_base", "lexy_mom_house", "doc_office", "rhalix_room", "rhalix_room_broken", "auction_club", "kyle_home", "ava_school");
     public static final int R = 22, Y = 100, SPACING = 512, Z0 = 60000, PLACE_GAP = 160;
 
     /** How far a place reaches (its floor's radius): bigger places for the big fights, so a crowd doesn't all end up in one spot. */
@@ -70,6 +70,7 @@ public final class StoryScenes {
             case "training_grounds" -> "The Royal Training Grounds"; case "sam_room" -> "Sam's Room"; case "ongaku_room" -> "Ongaku's Room";
             case "max_tech_house" -> "Max & Technica's House"; case "natturo_base" -> "Natturo's Hideout"; case "lexy_mom_house" -> "Lexy's Mom's House";
             case "doc_office" -> "Doctor Sku's Office"; case "rhalix_room", "rhalix_room_broken" -> "King Rhalix's Room"; case "auction_club" -> "The Cyber Auction";
+            case "kyle_home" -> "Kyle's Home (Year 85)"; case "ava_school" -> "Aurora School (Year 90)";
             case "sr_tunnels" -> "SR Hideout - the Tunnels"; case "sr_barracks" -> "SR Hideout - the Barracks"; case "sr_cells" -> "SR Hideout - the Cells";
             case "run_farm" -> "The Farm Road"; case "run_rooftops" -> "The Capital Rooftops"; case "run_facility" -> "The Facility's Escape Route"; default -> place;
         };
@@ -254,7 +255,7 @@ public final class StoryScenes {
             case "aurora_mall" -> { floor = b(Blocks.BLUE_TERRACOTTA); floor2 = b(Blocks.PURPLE_TERRACOTTA); edge = b(Blocks.STONE); }
             case "village_city" -> { floor = b(Blocks.GRAY_CONCRETE); floor2 = b(Blocks.LIGHT_GRAY_CONCRETE); edge = b(Blocks.STONE); }
             case "tenjo_house", "kyle_office", "vr_room", "kyrie_room", "gov_stairwell", "sp_hideout_s2",
-                 "sam_room", "ongaku_room", "natturo_base", "lexy_mom_house", "doc_office", "rhalix_room", "rhalix_room_broken", "auction_club" -> { floor = b(Blocks.STONE); floor2 = b(Blocks.STONE); edge = b(Blocks.STONE); }
+                 "sam_room", "ongaku_room", "natturo_base", "lexy_mom_house", "doc_office", "rhalix_room", "rhalix_room_broken", "auction_club", "kyle_home", "ava_school" -> { floor = b(Blocks.STONE); floor2 = b(Blocks.STONE); edge = b(Blocks.STONE); }
             case "training_grounds", "max_tech_house" -> { floor = b(Blocks.SAND); floor2 = b(Blocks.SANDSTONE); edge = b(Blocks.SANDSTONE); }
             case "tenjo_village" -> { floor = b(Blocks.GRASS_BLOCK); floor2 = b(Blocks.GRASS_BLOCK); edge = b(Blocks.DIRT); }
             case "keepers_palace" -> { floor = b(Blocks.GRASS_BLOCK); floor2 = b(Blocks.GRASS_BLOCK); edge = b(Blocks.DIRT); }
@@ -332,6 +333,8 @@ public final class StoryScenes {
             case "rhalix_room" -> StoryPlaces3.rhalixRoom(l, c, rnd, false);
             case "rhalix_room_broken" -> StoryPlaces3.rhalixRoom(l, c, rnd, true);
             case "auction_club" -> StoryPlaces3.auctionClub(l, c, rnd);
+            case "kyle_home" -> StoryPlaces3.kyleHome(l, c, rnd);
+            case "ava_school" -> StoryPlaces3.avaSchool(l, c, rnd);
             default -> {}
         }
         if (PARKOUR.contains(place)) parkour(l, c, rnd, R, place);
