@@ -1210,13 +1210,14 @@ public final class StoryRun {
     /**
      * The outfit a story person wears in this storyline (its index; 0 = their usual look): Kyrie's Season 2 dress in Season 2,
      * Lexy's Sky Rebellion outfit while the SR has her, Sintrie in her Government clothes, Technica in hers in the
-     * Government's own story, Max and Sam's Royal Capital disguises. (Flashbacks and single missions: pastLook.)
+     * Government's own story (and as Kyle's Skylander while he's controlling her), Max and Sam's Royal Capital disguises. (Flashbacks and single missions: pastLook.)
      */
     static int storyOutfit(Run r, String ch) {
         String key = null, path = r.path == null ? "" : r.path, mid = r.mission == null ? "" : r.mission.id();
         if (ch.equals("kyrie") && path.startsWith("s2")) key = "s2";
         else if (ch.equals("lexy") && (path.equals("s2_royals") || path.equals("s2_spr"))) key = "s2";
         else if (ch.equals("max") && path.equals("s2_sp")) key = "gov";
+        else if (ch.equals("technica") && mid.equals("p4")) key = "s2kyle";              // (Kyle's project: Tech under his control)
         else if (ch.equals("technica") && path.equals("gov")) key = "gov";
         else if ((ch.equals("max") || ch.equals("sam")) && mid.equals("r4") && CAPITAL_PLACES.contains(r.place)) key = "royal";
         if (key == null) return 0;

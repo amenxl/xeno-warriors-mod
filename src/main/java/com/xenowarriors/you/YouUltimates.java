@@ -26,7 +26,7 @@ import java.util.Set;
 /**
  * More ultimates for made characters - all of their element, picked for the ultimate slot in Character Customization >
  * Skills once their level is reached. The later the level, the harder they hit (on one target, before DragonMineZ and
- * race scaling: Storm ~24, Meteor ~60, Prison ~90, Dragon ~140, Avatar ~180+, Cataclysm ~250):
+ * race scaling; 2.5x what they were, Dec 2026 - they felt weak: Storm ~60, Meteor ~150, Prison ~225, Dragon ~350, Avatar ~450+, Cataclysm ~625):
  * <ul>
  * <li>Meteor Fall (Lv 25): four meteors of your element rain down where you aim, then a fifth, bigger one.</li>
  * <li>Element Prison (Lv 40): a dome of your element closes over where you aim - everyone inside is dragged to its
@@ -58,7 +58,7 @@ public final class YouUltimates {
     // ------------------------------------------------------------------ Meteor Fall
 
     public static final class Meteor implements Skill {
-        public static final float HIT = 10F, LAST = 20F;
+        public static final float HIT = 25F, LAST = 50F;
         private final Element el;
         public Meteor(Element el) { this.el = el; }
         @Override public String getId() { return "you_ult_meteor"; }
@@ -106,7 +106,7 @@ public final class YouUltimates {
 
     public static final class Prison implements Skill {
         public static final double RADIUS = 6;
-        public static final float TICK = 5F, COLLAPSE = 50F;
+        public static final float TICK = 12.5F, COLLAPSE = 125F;
         private final Element el;
         public Prison(Element el) { this.el = el; }
         @Override public String getId() { return "you_ult_prison"; }
@@ -158,7 +158,7 @@ public final class YouUltimates {
     public static final class Dragon implements Skill {
         public static final double RANGE = 20;
         public static final int PASSES = 5;
-        public static final float PASS = 20F, BURST = 40F;
+        public static final float PASS = 50F, BURST = 100F;
         private final Element el;
         public Dragon(Element el) { this.el = el; }
         @Override public String getId() { return "you_ult_dragon"; }
@@ -221,7 +221,7 @@ public final class YouUltimates {
 
     public static final class Avatar implements Skill {
         public static final int TICKS = 12 * 20;
-        public static final float PULSE = 10F, END = 60F;
+        public static final float PULSE = 25F, END = 150F;
         private final Element el;
         public Avatar(Element el) { this.el = el; }
         @Override public String getId() { return "you_ult_avatar"; }
@@ -263,7 +263,7 @@ public final class YouUltimates {
 
     public static final class Cataclysm implements Skill {
         public static final double RADIUS = 30;
-        public static final float HIT = 250F;
+        public static final float HIT = 625F;
         private final Element el;
         public Cataclysm(Element el) { this.el = el; }
         @Override public String getId() { return "you_ult_cataclysm"; }

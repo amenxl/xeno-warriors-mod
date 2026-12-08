@@ -128,7 +128,7 @@ public final class YouSkillSet {
         private final Element el; private final float scale;
         public Storm(Element el, float scale) { this.el = el; this.scale = scale; }
         @Override public String getId() { return "you_storm"; }
-        @Override public float baseDamage() { return 3 * 4F * scale; }
+        @Override public float baseDamage() { return 3 * 10F * scale; }
         @Override public Component getName() { return Component.literal(el.title() + " Storm"); }
         @Override public int getCooldownTicks() { return 90 * 20; }
         @Override public int getKarmaCost() { return 60; }
@@ -142,7 +142,7 @@ public final class YouSkillSet {
                     if (!p.isAlive()) return;
                     l.sendParticles(dust(el.color, 2F), p.getX(), p.getY() + 1, p.getZ(), 90, r * 0.5, 0.8, r * 0.5, 0.05);
                     l.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.7F, 1.5F);
-                    for (LivingEntity t : SpUtil.around(p, p.position(), r)) { Elements.castFrom(p, t, el); t.hurt(p.damageSources().playerAttack(p), 4F * scale); }
+                    for (LivingEntity t : SpUtil.around(p, p.position(), r)) { Elements.castFrom(p, t, el); t.hurt(p.damageSources().playerAttack(p), 10F * scale); }   // (2.5x, Dec 2026: it felt weak)
                 });
             }
             return true;
