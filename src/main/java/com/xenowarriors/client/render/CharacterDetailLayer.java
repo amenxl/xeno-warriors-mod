@@ -355,6 +355,8 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
 
     /** (Tests) every character shows this expression (null = off). */
     public static String testExpr;
+    /** Set while Character Customization draws the character (client/menu/MenuPoses.face): the face for its pose. */
+    public static String menuExpr;
 
     /**
      * The face now, then now and then its alternate (the same expression with a little extra: a blush, a sparkle, an anger
@@ -385,6 +387,7 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
 
     private static String expression0(AbstractClientPlayer p, CharacterType type) {
         if (testExpr != null) return testExpr;
+        if (menuExpr != null && p == net.minecraft.client.Minecraft.getInstance().player) return menuExpr;
         if (previewExpr != null && ClientCharacterData.isPreviewing()) return previewExpr;
         String dmz = com.xenowarriors.client.race.DmzFaces.face(p);       // DragonMineZ moments: powering up, Ki attacks, minigames, transforming...
         if (dmz != null) return dmz;

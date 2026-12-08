@@ -74,7 +74,37 @@ final class MenuPoses {
     }
 
     /** Degrees they turn on arriving (a full spin for some tabs). */
-    static float spin(int tab) { return tab == SKILLS ? 360F : tab == OUTFITS ? -360F : 0F; }
+    static float spin(int tab) { return SPIN; }
+    /** Every tab change: a full spin (which way: the way you're going along the tabs). */
+    static final float SPIN = 360F;
+
+    /**
+     * The face for a tab's pose {@code t} seconds in, {@code pk} seconds after arriving: the arrival move's face first,
+     * then the pose's own - with a blink now and then.
+     */
+    static String face(int tab, float t, float pk) {
+        if (pk < 0.75F) return switch (tab) {                                   // the arrival move
+            case STATS -> "excited";                                            // (the fist pump)
+            case SKILLS -> "grin";                                              // (the spin)
+            case PASSIVES -> "calm";                                            // (the deep breath in)
+            case RL -> "shout";                                                 // (the step in and punch)
+            case ABIL -> "nervous";                                             // (scratching their head)
+            case OUTFITS -> "happy";                                            // (the twirl)
+            case KA -> "powerup";                                               // (crouch and rise)
+            default -> null;
+        };
+        if (tab != PASSIVES && (t % 4.3F) < 0.14F) return "blink";               // (a blink now and then - not with eyes already shut)
+        return switch (tab) {
+            case STATS -> "smug";                                               // proud, hands on hips
+            case SKILLS -> "determined";                                        // presenting a move
+            case PASSIVES -> "meditate";                                        // calm, eyes closed
+            case RL -> (t % 2.6F) / 2.6F < 0.12F ? "shout" : "fierce";          // fighting stance - a shout with each jab
+            case ABIL -> "thinking";                                            // hand to the chin
+            case OUTFITS -> "happy";                                            // showing it off
+            case KA -> "concentrate";                                           // gathering power
+            default -> null;
+        };
+    }
 
     /** How far they hop (fractions of their size; negative = dip) on arriving. */
     static float hop(int tab) { return switch (tab) { case STATS -> 0.06F; case SKILLS -> 0.08F; case KA -> -0.05F; case ABIL -> 0F; default -> 0.02F; }; }

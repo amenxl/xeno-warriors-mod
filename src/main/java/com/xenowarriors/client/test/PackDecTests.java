@@ -29,6 +29,7 @@ final class PackDecTests {
         styleOfLifeSkulls(mc, l);
         styleOfLifeTeam(mc, l);
         danceFloor(mc, l);
+        customFaces(mc, l);
         partyRequestsAndNeck(mc, l);
     }
 
@@ -110,6 +111,23 @@ final class PackDecTests {
             p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             p.setHealth(p.getMaxHealth());
         }), 5));
+    }
+
+    /** Character Customization: a face for every pose (and for each tab's arrival move), a spin on every tab change. */
+    static void customFaces(Minecraft mc, List<Step> l) {
+        final com.xenowarriors.client.menu.CharacterCustomScreen[] cs = new com.xenowarriors.client.menu.CharacterCustomScreen[1];
+        l.add(new Step(null, () -> { cs[0] = new com.xenowarriors.client.menu.CharacterCustomScreen(null); mc.setScreen(cs[0]); }, 40));
+        l.add(new Step(null, () -> {
+            String f = cs[0].lastFace;
+            PackTests.check("custom menu: the Stats pose wears its own face (proud)", "smug".equals(f) || "blink".equals(f), "face " + f);
+            cs[0].testTab(1);
+        }, 4));
+        l.add(new Step("dec_custom_spin", () -> PackTests.check("custom menu: arriving on a tab, a spin and the arrival move's face (Skills: a grin)", "grin".equals(cs[0].lastFace), "face " + cs[0].lastFace), 30));
+        l.add(new Step(null, () -> {
+            String f = cs[0].lastFace;
+            PackTests.check("custom menu: then the Skills pose's own face (determined)", "determined".equals(f) || "blink".equals(f), "face " + f);
+            mc.setScreen(null);
+        }, 5));
     }
 
     /** Asking for a party game yourself; a head never tipped past what a neck can do. */

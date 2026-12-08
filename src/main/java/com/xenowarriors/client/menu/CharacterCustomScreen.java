@@ -103,6 +103,8 @@ public class CharacterCustomScreen extends Screen {
     private int tabDir = 1;
     private float pillX = -1, pillW;
 
+    /** (Tests) the face the character wore last frame. */
+    public String lastFace;
     /** UI test: switch tabs. */
     public void testTab(int t) { setTab(posOf(t)); }
 
@@ -486,7 +488,7 @@ public class CharacterCustomScreen extends Screen {
             MenuPoses.lerp(pose, poseFrom, MenuPoses.base(pid, t), blend);
             for (int k = 0; k < MenuPoses.N; k++) pose[k] += acc[k] * bump;
             float sk = Mth.clamp(pk / 0.75F, 0F, 1F);
-            float spin = pk < 0.75F ? MenuPoses.spin(pid) * sk * sk * (3F - 2F * sk) : 0F;
+            float spin = pk < 0.75F && poseAt > opened ? MenuPoses.SPIN * tabDir * sk * sk * (3F - 2F * sk) : 0F;   // (every tab change: a spin, the way you're going)
             float hop = MenuPoses.hop(pid) * bump, rw = 0F, rs = 0F;
             if (pid == T_OUTFITS && reactAt >= 0) {
                 rs = (now - reactAt) / 1000F;
@@ -500,8 +502,12 @@ public class CharacterCustomScreen extends Screen {
             float size = h * camNow[2], feet = h * camNow[1] - hop * size;
             float yaw = camNow[3] + (mx - w / 2F) / w * 10F + spin
                     + (cur() == T_OUTFITS ? Mth.sin(t * 0.5F) * 35F * ct * (1F - rw) : 0F);   // (Outfits: slowly turns so you see it all round - not while reacting)
+            // the face: its own for each tab's pose, another for the move on arriving, the reaction's while it lasts
+            String face = rw > 0F ? (reactBored ? "bored" : "excited") : MenuPoses.face(pid, t, pk);
+            com.xenowarriors.client.render.CharacterDetailLayer.menuExpr = face;
+            lastFace = face;
             try { PortraitScreen.drawCharacterCam(g, mc.player, type, (int) cx, (int) feet, (int) size, yaw, camNow[4], pose); }
-            finally { Cel.force = false; }
+            finally { Cel.force = false; com.xenowarriors.client.render.CharacterDetailLayer.menuExpr = null; }
             if (rw > 0F) emote(g, cx + size * 0.32F, feet - size * 1.98F, rs, rw, us);
         }
 
