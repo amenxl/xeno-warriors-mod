@@ -129,6 +129,19 @@ public class StoryDialogueScreen extends Screen {
     }
 
     /** A picture for the name a line's speaker goes by ("Aniri Tenjo" -> textures/gui/story/portrait_aniri.png), if there is one. */
+    /** The portraits' ring round a live face: the panel's colour outside the circle, a dark rim, a band of their colour. */
+    static void ringFrame(GuiGraphics g, int x, int y, int size, int color) {
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200);
+        g.blit(com.xenowarriors.XenoWarriors.id("textures/gui/story/ring_mask.png"), x, y, 0, 0, size, size, size, size);
+        g.setColor(((color >> 16) & 255) / 255F, ((color >> 8) & 255) / 255F, (color & 255) / 255F, 1F);
+        g.blit(com.xenowarriors.XenoWarriors.id("textures/gui/story/ring_band.png"), x, y, 0, 0, size, size, size, size);
+        g.setColor(1F, 1F, 1F, 1F);
+        g.pose().popPose();
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+    }
+
     private ResourceLocation named(CompoundTag l) {
         if (!l.contains("n")) return null;
         String n = l.getString("n").trim().toLowerCase(java.util.Locale.ROOT);
@@ -186,7 +199,10 @@ public class StoryDialogueScreen extends Screen {
             ResourceLocation named = named(l);                                    // (someone shown by another name with a picture of their own: Aniri, before he was Ultima)
             if (named != null) g.blit(named, px, py, 0, 0, ps, ps, ps, ps);
             else if (pr != null && minecraft.getResourceManager().getResource(pr).isPresent()) g.blit(pr, px, py, 0, 0, ps, ps, ps, ps);
-            else if (t != CharacterType.NONE) com.xenowarriors.client.journey.JourneyScreen.face(g, t, px, py, ps);
+            else if (t != CharacterType.NONE) {                                    // (your own character - no picture made for it: their face, live, in the same ring as everyone's)
+                com.xenowarriors.client.journey.JourneyScreen.face(g, t, px, py, ps);
+                ringFrame(g, px, py, ps, t == CharacterType.YOU ? ClientCharacterData.color(minecraft.player) : t.getColor());
+            }
             else if (minecraft.getResourceManager().getResource(com.xenowarriors.XenoWarriors.id("textures/gui/story/portrait_" + s + ".png")).isPresent())   // (someone who isn't a character: Henery)
                 g.blit(com.xenowarriors.XenoWarriors.id("textures/gui/story/portrait_" + s + ".png"), px, py, 0, 0, ps, ps, ps, ps);
             else { g.fill(px, py, px + ps, py + ps, 0xFF2A2A38); g.drawCenteredString(font, speakerName(l).substring(0, 1), px + ps / 2, py + ps / 2 - 4, col); }
