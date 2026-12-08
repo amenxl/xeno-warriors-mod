@@ -1342,6 +1342,21 @@ final class PackNov20dTests {
             p.teleportTo(p.serverLevel(), c.getX() + 5.5, c.getY() + 3.2, c.getZ() + 8.5, 145F, 12F);
         }), 30));
         l.add(new Step("sp_hideout_s2_b", () -> {}, 5));
+        // ---- and its island in the Recarnet's Royal Capital, with the bridge from the palace
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var rec = p.server.getLevel(com.xenowarriors.recarnet.Recarnet.LEVEL);
+            if (rec == null) { PackTests.check("Recarnet: the Sky Patrol's hideout island (no Recarnet)", true, ""); return; }
+            com.xenowarriors.recarnet.SpHideoutIsland.forgetForTest(rec);
+            boolean now = com.xenowarriors.recarnet.SpHideoutIsland.ensure(rec), again = com.xenowarriors.recarnet.SpHideoutIsland.ensure(rec);
+            BlockPos c = com.xenowarriors.recarnet.SpHideoutIsland.center();
+            boolean tree = rec.getBlockState(c.offset(-12, 5, 3)).is(net.minecraft.world.level.block.Blocks.MANGROVE_LOG),
+                    bridge = rec.getBlockState(new BlockPos(0, c.getY(), -65)).is(net.minecraft.world.level.block.Blocks.SMOOTH_QUARTZ),
+                    ground = !rec.getBlockState(c.offset(0, -3, 20)).isAir();
+            PackTests.check("Recarnet: the Sky Patrol's new hideout on its island by the palace, a bridge over (built once)", now && !again && tree && bridge && ground,
+                    now + " " + again + " " + tree + " " + bridge + " " + ground);
+            p.teleportTo(rec, 0.5, c.getY() + 6, -58.5, 180F, 15F);
+        }), 100));
+        l.add(new Step("recarnet_sp_hideout", () -> {}, 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
             p.teleportTo(p.server.overworld(), PackTests.HOME[0], PackTests.HOME[1], PackTests.HOME[2], 0F, 0F);
             p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);

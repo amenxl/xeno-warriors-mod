@@ -217,6 +217,9 @@ public final class StoryScenes {
 
     static boolean inside(int x, int z, int r) { return x * x + z * z <= r * r; }
 
+    /** The Sky Patrol's new hideout (after Season 2) at c - for its island in the Recarnet's Royal Capital. */
+    public static void buildSpHideoutS2(ServerLevel l, BlockPos c) { StoryPlaces2.spHideoutS2(l, c, RandomSource.create(1)); }
+
     static void build(ServerLevel l, BlockPos c, String place) {
         buildRaw(l, c, place);
         if (place.startsWith("run_")) return;                                    // (its course does its own)

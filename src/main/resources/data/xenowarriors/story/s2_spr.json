@@ -1,7 +1,7 @@
 {
   "path": "s2_spr",
   "title": "Sky Patrol Recarnet",
-  "hub": "royal_capital",
+  "hub": "sp_hideout_s2",
   "npcs": ["rhalix", "kyrie", "sam", "max", "technica"],
   "missions": [
     {
