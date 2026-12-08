@@ -68,6 +68,7 @@ public final class BotCrafting {
         final int material;                    // repair: how many materials it uses
         int token;
         public boolean makesTable;             // craft: it makes itself a crafting table first (none about)
+        public boolean fromBase;               // craft: some of what it needs is in the chests at your base (it takes it out first)
         Idea(String kind, ResourceLocation recipe, ItemStack result, int missing, Component missingWhat, ItemStack missingItem, float gain, int slot, int material) {
             this.kind = kind; this.recipe = recipe; this.result = result; this.missing = missing; this.missingWhat = missingWhat; this.missingItem = missingItem;
             this.gain = gain; this.slot = slot; this.material = material;
@@ -331,6 +332,8 @@ public final class BotCrafting {
     private static ItemStack craftOneOf(PartyBotEntity b, java.util.Set<String> wanted) {
         if (!(b.level() instanceof ServerLevel s)) return null;
         boolean table = hasStation(b, Items.CRAFTING_TABLE, Blocks.CRAFTING_TABLE);
+        SimpleContainer stock = null;
+        boolean stockRead = false;
         for (CraftingRecipe r : s.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
             if (r.isSpecial()) continue;
             ItemStack res;
@@ -338,7 +341,11 @@ public final class BotCrafting {
             if (res.isEmpty() || !wanted.contains(String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(res.getItem())))) continue;
             List<Ingredient> ing = new ArrayList<>();
             for (Ingredient i : r.getIngredients()) if (!i.isEmpty()) ing.add(i);
-            if (ing.isEmpty() || !match(b.inventory, ing, null).isEmpty()) continue;
+            if (ing.isEmpty()) continue;
+            if (!match(b.inventory, ing, null).isEmpty()) {                       // short: the chests at your base, if it's there
+                if (!stockRead) { stockRead = true; stock = baseStock(b); }
+                if (stock == null || !match(stock, ing, null).isEmpty() || !takeFromBase(b, ing)) continue;
+            }
             if (!r.canCraftInDimensions(2, 2) && !table) {                        // (a 3x3 one: its own table from planks or a log, if that still leaves enough)
                 SimpleContainer copy = copyOf(b.inventory);
                 if (!makeTable(copy) || !match(copy, ing, null).isEmpty() || !makeTable(b.inventory)) continue;
@@ -400,6 +407,8 @@ public final class BotCrafting {
         if (!(b.level() instanceof ServerLevel s)) return out;
         boolean table = hasStation(b, Items.CRAFTING_TABLE, Blocks.CRAFTING_TABLE);
         boolean full = freeSlots(b.inventory) == 0;                             // (a full bag: nothing new made - it would only end up on the ground)
+        SimpleContainer stock = null;                                           // (its bag and the chests at your base, together - looked at only if it's short)
+        boolean stockRead = false;
         for (CraftingRecipe r : full ? List.<CraftingRecipe>of() : candidates(s)) {
             ItemStack res = r.getResultItem(s.registryAccess());
             float gain = gain(b, res);
@@ -408,6 +417,11 @@ public final class BotCrafting {
             for (Ingredient i : r.getIngredients()) if (!i.isEmpty()) ing.add(i);
             if (ing.isEmpty()) continue;
             List<Ingredient> missing = match(b.inventory, ing, null);
+            boolean fromBase = false;
+            if (!missing.isEmpty()) {                                           // short: maybe the chests at your base have it
+                if (!stockRead) { stockRead = true; stock = baseStock(b); }
+                if (stock != null && match(stock, ing, null).isEmpty() && freeSlots(b.inventory) >= missing.size()) { missing = List.of(); fromBase = true; }
+            }
             boolean big = !r.canCraftInDimensions(2, 2), selfTable = false;
             if (big && !table && missing.isEmpty()) {                            // no table about: it can make its own from its planks or a log, if that still leaves it enough
                 SimpleContainer copy = copyOf(b.inventory);
@@ -420,6 +434,7 @@ public final class BotCrafting {
             else if (big && !table && !selfTable) { whatItem = new ItemStack(Items.CRAFTING_TABLE); what = Component.literal("a crafting table (in its bag or close by)"); }
             Idea idea = new Idea("craft", r.getId(), res.copy(), short_, what, whatItem, gain, -1, 0);
             idea.makesTable = selfTable;
+            idea.fromBase = fromBase;
             out.add(idea);
         }
         repairs(b, out);
@@ -855,6 +870,7 @@ public final class BotCrafting {
         if (freeSlots(b.inventory) == 0 && !b.inventory.canAddItem(r.getResultItem(s.registryAccess()))) return null;   // (a full bag: nothing more made)
         List<Ingredient> ing = new ArrayList<>();
         for (Ingredient x : r.getIngredients()) if (!x.isEmpty()) ing.add(x);
+        if (i.fromBase && !takeFromBase(b, ing)) return null;                   // (what it's short of: out of the chests at your base first)
         if (!r.canCraftInDimensions(2, 2) && !hasStation(b, Items.CRAFTING_TABLE, Blocks.CRAFTING_TABLE)) {
             SimpleContainer copy = copyOf(b.inventory);                          // its own table first (none about) - if that leaves it enough
             if (!makeTable(copy) || !match(copy, ing, null).isEmpty() || !makeTable(b.inventory)) return null;
@@ -871,6 +887,77 @@ public final class BotCrafting {
         for (ItemStack x : back) put(b, x);
         put(b, res);
         return res;
+    }
+
+    // ---------------------------------------------------------------- the chests at your base
+
+    /** How far round a bot it looks for chests at your base. */
+    public static final int BASE_REACH = 32;
+    /** (Tests) things crafted with something from the chests at your base, and items taken out of them for it. */
+    public static int baseCrafts, baseTaken;
+
+    /**
+     * The chests (chests, barrels, Home Chests) at your base within {@value #BASE_REACH} blocks of the bot - only when it's
+     * standing in your base (a Home Chest's area), and only ones inside it.
+     */
+    static List<net.minecraft.world.Container> baseChests(PartyBotEntity b) {
+        List<net.minecraft.world.Container> out = new ArrayList<>();
+        ServerPlayer o = b.owner();
+        if (o == null || !(b.level() instanceof ServerLevel l)) return out;
+        var base = com.xenowarriors.home.HomeBases.at(l, b.blockPosition());
+        if (base == null || !o.getUUID().equals(base.owner())) return out;
+        int cx = b.blockPosition().getX() >> 4, cz = b.blockPosition().getZ() >> 4, r = BASE_REACH >> 4;
+        for (int x = cx - r; x <= cx + r; x++) for (int z = cz - r; z <= cz + r; z++) {
+            if (!l.hasChunk(x, z)) continue;
+            for (var be : l.getChunk(x, z).getBlockEntities().values()) {
+                if (!(be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity || be instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity
+                        || be instanceof com.xenowarriors.home.HomeChestBlockEntity) || !(be instanceof net.minecraft.world.Container c)) continue;
+                if (be.getBlockPos().distSqr(b.blockPosition()) > BASE_REACH * BASE_REACH) continue;
+                var at = com.xenowarriors.home.HomeBases.at(l, be.getBlockPos());
+                if (at == null || !base.equals(at)) continue;
+                out.add(c);
+            }
+        }
+        return out;
+    }
+
+    /** Its bag and the chests at your base, together (copies), or null if there are no chests there. */
+    static SimpleContainer baseStock(PartyBotEntity b) {
+        List<net.minecraft.world.Container> cs = baseChests(b);
+        if (cs.isEmpty()) return null;
+        List<ItemStack> all = new ArrayList<>();
+        for (int i = 0; i < b.inventory.getContainerSize(); i++) all.add(b.inventory.getItem(i).copy());
+        for (var c : cs) for (int i = 0; i < c.getContainerSize(); i++) if (!c.getItem(i).isEmpty()) all.add(c.getItem(i).copy());
+        SimpleContainer sc = new SimpleContainer(Math.max(1, all.size()));
+        for (int i = 0; i < all.size(); i++) sc.setItem(i, all.get(i));
+        return sc;
+    }
+
+    /** Takes what it's short of for these ingredients out of the chests at your base into its bag. True if it has it all now. */
+    static boolean takeFromBase(PartyBotEntity b, List<Ingredient> ing) {
+        List<Ingredient> missing = match(b.inventory, ing, null);
+        if (missing.isEmpty()) return true;
+        List<net.minecraft.world.Container> cs = baseChests(b);
+        for (Ingredient x : missing) {
+            boolean got = false;
+            for (var c : cs) {
+                for (int i = 0; i < c.getContainerSize() && !got; i++) {
+                    ItemStack s = c.getItem(i);
+                    if (s.isEmpty() || !x.test(s)) continue;
+                    ItemStack one = c.removeItem(i, 1);
+                    ItemStack left = b.inventory.addItem(one);
+                    if (!left.isEmpty()) { ItemStack back = c.getItem(i); if (back.isEmpty()) c.setItem(i, left); else back.grow(left.getCount()); return false; }
+                    c.setChanged();
+                    baseTaken++;
+                    got = true;
+                }
+                if (got) break;
+            }
+            if (!got) return false;
+        }
+        baseCrafts++;
+        PartyBots.testLog(b, "craft: took " + missing.size() + " item(s) from the chests at the base");
+        return match(b.inventory, ing, null).isEmpty();
     }
 
     private static void put(PartyBotEntity b, ItemStack s) {

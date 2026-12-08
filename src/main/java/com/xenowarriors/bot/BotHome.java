@@ -26,7 +26,8 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * Taking loot home: when a bot's bag is nearly full (three free slots or fewer), it takes what it doesn't need -
- * ore, blocks, mob drops; never its food, gear, potions, torches, arrows or Xeno Warriors items - to the nearest Home
+ * ore, blocks, mob drops; never its food, gear, potions, torches, arrows or Xeno Warriors items (its spare phones, battery
+ * packs, Space Pods, earrings and so on go too - BotSpares - and near a Home Chest it takes what it's missing) - to the nearest Home
  * Chest you placed in that world. Within {@value #WALK} blocks it walks over and puts it in (an errand, when it's
  * calm); further off, it packs it up and sends it home there and then. Full chest: it tells you.
  */
@@ -115,6 +116,8 @@ public final class BotHome {
             if (!rest.isEmpty()) break;                                              // (the chest is full)
         }
         moved += n;
+        String spare = BotSpares.store(b, chest);                                   // (and its spares go with it)
+        if (!spare.isEmpty()) n++;
         return n;
     }
 
@@ -146,6 +149,10 @@ public final class BotHome {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer o) || o instanceof FakePlayer || o.tickCount % 100 != 37) return;
         long now = o.level().getGameTime();
         for (PartyBotEntity b : PartyBots.bots(o)) {
+            if (!b.journey() && b.level() == o.level() && b.isAlive() && !b.downed()) {       // (at home: spares into the Home Chest, what it's missing out)
+                HomeChestBlockEntity near = nearest(o, b, WALK);
+                if (near != null) BotSpares.atChest(b, o, near);
+            }
             if (b.journey() || b.level() != o.level() || b.errand != null || !nearlyFull(b) || !hasLoot(b)) continue;
             if (now < b.getPersistentData().getLong(NEXT) || BotErrands.danger(b) != null) continue;
             b.getPersistentData().putLong(NEXT, now + 20 * 60);                        // (once a minute at most)
@@ -166,6 +173,8 @@ public final class BotHome {
             tell(o, b, n > 0 ? "sent " + n + " stack" + (n == 1 ? "" : "s") + " of loot home to the Home Chest (" + d + " blocks away)" : "couldn't send loot home: the Home Chest is full");
         }
     }
+
+    static void tellPublic(ServerPlayer o, PartyBotEntity b, String s) { tell(o, b, s); }
 
     private static void tell(ServerPlayer o, PartyBotEntity b, String s) {
         o.displayClientMessage(Component.empty().append(b.label()).append(" " + s).withStyle(ChatFormatting.GOLD), false);
