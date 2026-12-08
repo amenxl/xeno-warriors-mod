@@ -72,7 +72,17 @@ final class PackLooksTests {
                     {"lssj", "ssjfullpower"}, {"buffed", "buffed"}};
             for (String[] f : forms) {
                 l.add(new Step(null, () -> { DmzForms.testForm = f[1]; RaceLook.testRace = ""; CharacterDetailLayer.testExpr = null; }, 12));
-                l.add(new Step("looks_" + n + "_form_" + f[0], () -> {}, 3));
+                l.add(new Step("looks_" + n + "_form_" + f[0], () -> {
+                    if (!f[0].startsWith("ssj") || f[0].equals("ssj4")) return;
+                    StringBuilder g = new StringBuilder();                                       // (Super Saiyan gold: who's gold, what drew it)
+                    if (mc.level != null) for (var en : mc.level.entitiesForRendering()) if (en instanceof PartyBotEntity b) {
+                        var a = com.xenowarriors.client.bot.BotAvatars.of(b);
+                        g.append(b.character().getId()).append('=').append(a != null && com.xenowarriors.client.race.GoldTint.on(a)).append(' ');
+                    }
+                    int ef = net.minecraftforge.fml.ModList.get().isLoaded("epicfight") ? com.xenowarriors.client.compat.epicfight.DetailPatchedLayer.wingDraws : -1;
+                    PackTests.log("looks ssj gold " + f[0] + ": " + g + "| gold wing draws " + com.xenowarriors.client.render.CharacterDetailLayer.goldWingDraws
+                            + ", EF wing draws " + ef + ", gold copies " + com.xenowarriors.client.race.GoldTint.made);
+                }, 3));
             }
             for (String r : new String[]{RaceLook.NAMEK, RaceLook.MAJIN, RaceLook.FROST, RaceLook.BIO, RaceLook.GLIND, RaceLook.SAIYAN}) {
                 l.add(new Step(null, () -> { DmzForms.testForm = ""; RaceLook.testRace = r; CharacterDetailLayer.testExpr = null; }, 12));
