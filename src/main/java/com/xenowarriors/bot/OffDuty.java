@@ -604,7 +604,7 @@ public final class OffDuty {
         return false;
     }
 
-    static String verbOf(Act a) { return verb(a); }
+    public static String verbOf(Act a) { return verb(a); }
 
     private static String verb(Act a) {
         return switch (a) {

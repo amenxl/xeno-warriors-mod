@@ -74,6 +74,8 @@ public final class StoryRun {
         boolean sky;
         final List<UUID> foes = new ArrayList<>(), allies = new ArrayList<>(), npcs = new ArrayList<>();
         final Map<UUID, Float> escapes = new HashMap<>();
+        /** Who reads the dialogue on and picks its choice: the host - or, at a choice, the one playing their own character. */
+        UUID controller;
         /** The dialogue waiting on the host: what comes after the choice being shown, and that choice. */
         List<StoryDefs.Line> rest = new ArrayList<>();
         StoryDefs.Line asking;
@@ -176,8 +178,47 @@ public final class StoryRun {
         });
     }
 
-    /** Can this character be on your side in this run's mission? Your own characters always; the story's people only if they're in it. */
+    private static final Map<String, Set<String>> VILLAINS = new HashMap<>();
+
+    /** A storyline's villains: the characters you fight in it ("sr:kill", "sr:ava@kyrie" - Ava, not Kyrie; Ultima's prototype and VR self are him too). */
+    static Set<String> villains(String path) {
+        if (path == null) return Set.of();
+        return VILLAINS.computeIfAbsent(path, pp -> {
+            Set<String> out = new HashSet<>();
+            StoryDefs.Path pd = StoryDefs.path(pp);
+            if (pd == null) return out;
+            for (StoryDefs.Mission m : pd.missions()) for (StoryDefs.Step st : m.steps()) for (List<StoryDefs.Spawn> w : st.waves()) for (StoryDefs.Spawn sp : w) {
+                String e = sp.e();
+                if (e == null) continue;
+                if (e.startsWith("sr:")) e = e.substring(3);
+                else if (e.startsWith("look:")) e = e.substring(5);
+                int at = e.indexOf('@');
+                if (at >= 0) e = e.substring(0, at);
+                if (e.equals("ultima_proto") || e.equals("vr_ultima")) e = "ultima";
+                CharacterType t = CharacterType.byId(e);
+                if (t != CharacterType.NONE && t != CharacterType.YOU) out.add(t.getId());
+            }
+            return out;
+        });
+    }
+
+    /** Hard is where you can play a story's villain in it (the Hard difficulty or harder). */
+    static final int VILLAIN_DIFF = 2;
+
+    /** Why this character can't be played in this storyline on this difficulty - they're its villain - or null. */
+    static String villainReason(String path, int diff, CharacterType t) {
+        if (t == null || diff >= VILLAIN_DIFF || !villains(path).contains(t.getId())) return null;
+        StoryDefs.Path pd = StoryDefs.path(path);
+        return t.getDisplayName().getString() + " is the villain of " + (pd == null ? "this story" : "\"" + pd.title() + "\"") + " - you can play them in it on Hard (or harder)";
+    }
+
+    /** (Tests) */
+    public static Set<String> villainsForTest(String path) { return villains(path); }
+    public static String villainReasonForTest(String path, int diff, String id) { return villainReason(path, diff, CharacterType.byId(id)); }
+
+    /** Can this character be on your side in this run's mission? Your own characters always; the story's people only if they're in it (and its villains only on Hard). */
     static boolean allowed(Run r, CharacterType t) {
+        if (r != null && !r.hub && r.mission != null && villainReason(r.path, r.diff, t) != null) return false;
         if (r != null && !r.hub && r.mission != null && r.mission.solo() != null && t != null) return t.getId().equals(r.mission.solo());   // (a solo mission: only them)
         if (r != null && !r.hub && r.mission != null && r.mission.as() != null && t != null && t.getId().equals(r.mission.as())) return true;   // (its protagonist)
         if (r == null || r.hub || r.mission == null || t == null || t == CharacterType.YOU || t == CharacterType.NONE) return true;
@@ -188,7 +229,8 @@ public final class StoryRun {
     public static String notInMission(Player p, CharacterType t) {
         Run r = runOf(p);
         if (r == null || allowed(r, t)) return null;
-        return t.getDisplayName().getString() + " isn't in \"" + r.mission.title() + "\"";
+        String v = r.hub || r.mission == null ? null : villainReason(r.path, r.diff, t);
+        return v != null ? v : t.getDisplayName().getString() + " isn't in \"" + r.mission.title() + "\"";
     }
 
     /** A protagonist's mission ("play as" someone): that character can be in the party only as a player - never a bot. */
@@ -294,7 +336,10 @@ public final class StoryRun {
             CompoundTag c = new CompoundTag();
             c.putString("id", ct.getId());
             c.putBoolean("on", now == ct);
-            c.putString("why", m.as() != null ? "" : pickReason(p, ct));          // (a protagonist's mission switches you itself)
+            String v = villainReason(Story.current(p), Story.difficulty(p), ct);
+            c.putString("why", v != null ? v : m.as() != null ? "" : pickReason(p, ct));          // (a protagonist's mission switches you itself)
+            if (v == null && m.as() == null && com.xenowarriors.bot.SwitchQueue.busy(p, ct))
+                c.putString("busy", com.xenowarriors.bot.OffDuty.status(p, ct));     // (busy: you can still take them for the mission - they go back to it after)
             l.add(c);
         }
         t.put("list", l);
@@ -324,16 +369,28 @@ public final class StoryRun {
         boolean listed = false;
         for (net.minecraft.nbt.Tag x : who.getList("list", 10)) if (((CompoundTag) x).getString("id").equals(id)) listed = true;
         if (!listed) { p.displayClientMessage(Component.literal(t.getDisplayName().getString() + " isn't in \"" + m.title() + "\"").withStyle(ChatFormatting.RED), true); return; }
-        com.xenowarriors.network.SelectCharacterPacket.select(p, t);
+        String v = villainReason(Story.current(p), Story.difficulty(p), t);
+        if (v != null) { p.displayClientMessage(Component.literal(v).withStyle(ChatFormatting.RED), true); return; }
+        boolean busy = com.xenowarriors.character.ModCapabilities.getType(p) != CharacterType.NONE && com.xenowarriors.bot.SwitchQueue.busy(p, t);
+        String doing = busy ? com.xenowarriors.bot.OffDuty.verbOf(com.xenowarriors.bot.OffDuty.act(p, t)) : null;
+        CompoundTag back = busy ? backOf(p) : null;                                // (busy: borrowed for the mission - who you were is remembered, to switch back after)
+        com.xenowarriors.network.SelectCharacterPacket.select(p, t, busy);
         if (com.xenowarriors.character.ModCapabilities.getType(p) == t) {
+            if (busy) {
+                if (com.xenowarriors.bot.SwitchQueue.queued(p) == t) com.xenowarriors.bot.SwitchQueue.clear(p);
+                CompoundTag pers = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+                if (!pers.contains(AS_BACK)) { pers.put(AS_BACK, back); p.getPersistentData().put(Player.PERSISTED_NBT_TAG, pers); }
+                p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " puts " + doing + " on hold for \"" + m.title() + "\" - after the mission you're back to who you were, and they go back to it.").withStyle(ChatFormatting.LIGHT_PURPLE));
+                borrowed++;
+            }
             p.displayClientMessage(Component.literal("Playing " + t.getDisplayName().getString() + " for \"" + m.title() + "\"").withStyle(ChatFormatting.GREEN), true);
             picked++;
         }
         Story.sync(p);
     }
 
-    /** (Tests) characters picked from the Story menu. */
-    public static int picked;
+    /** (Tests) characters picked from the Story menu; busy ones borrowed for a mission. */
+    public static int picked, borrowed;
 
     /** (Tests) the cast of a storyline's mission. */
     public static Set<String> castForTest(String path, int mission) { StoryDefs.Path pd = StoryDefs.path(path); return pd == null ? Set.of() : cast(pd.missions().get(mission)); }
@@ -388,8 +445,8 @@ public final class StoryRun {
     public static void begin(ServerPlayer host) {
         Run in = runOf(host);
         if (in != null) {                        // (already on one: show the scene's lines again, if it's waiting on them)
-            if (in.host.equals(host.getUUID()) && in.last != null && (in.phase == SCENE || in.escaping)) {
-                CompoundTag t = in.last.copy(); t.putBoolean("host", true);
+            if ((in.host.equals(host.getUUID()) || host.getUUID().equals(in.controller)) && in.last != null && (in.phase == SCENE || in.escaping)) {
+                CompoundTag t = in.last.copy(); t.putBoolean("host", host.getUUID().equals(controller(host.server, in)));
                 ModNetwork.sendToPlayer(new StoryDialoguePacket(t), host);
             }
             return;
@@ -406,10 +463,12 @@ public final class StoryRun {
             return;
         }
         Run r = new Run(host.getUUID(), Story.current(host), m, freeSlot(), false);
+        r.diff = Story.difficulty(host);
         playAs(host, m);                                                       // (a protagonist's mission: the host plays them for it)
         CharacterType ht = com.xenowarriors.character.ModCapabilities.getType(host);
         if (!allowed(r, ht)) {
-            host.displayClientMessage(Component.literal(m.solo() != null ? "\"" + m.title() + "\" is " + CharacterType.byId(m.solo()).getDisplayName().getString() + "'s alone - play as " + CharacterType.byId(m.solo()).getDisplayName().getString() + " to start it"
+            String v = villainReason(r.path, r.diff, ht);
+            host.displayClientMessage(Component.literal(v != null ? v + " - play someone else to start it" : m.solo() != null ? "\"" + m.title() + "\" is " + CharacterType.byId(m.solo()).getDisplayName().getString() + "'s alone - play as " + CharacterType.byId(m.solo()).getDisplayName().getString() + " to start it"
                     : ht.getDisplayName().getString() + " isn't in \"" + m.title() + "\" - play your own character (or someone who's in it) to start it").withStyle(ChatFormatting.RED), false);
             return;
         }
@@ -419,10 +478,11 @@ public final class StoryRun {
         for (ServerPlayer p : party(host)) {
             if (p == host) continue;
             CharacterType pt = com.xenowarriors.character.ModCapabilities.getType(p);
-            if (!allowed(r, pt)) {                                                 // (playing someone who isn't in this mission: not brought along)
+            if (!allowed(r, pt)) {                                                 // (playing someone who isn't in this mission - or its villain: not brought along)
+                boolean villain = villainReason(r.path, r.diff, pt) != null;
                 p.sendSystemMessage(Component.literal(host.getGameProfile().getName() + " started \"" + m.title() + "\" - but " + pt.getDisplayName().getString()
-                        + " isn't in it. Switch to your own character and ask them to start it again to come along.").withStyle(ChatFormatting.GOLD));
-                host.sendSystemMessage(Component.literal(p.getGameProfile().getName() + " is playing " + pt.getDisplayName().getString() + ", who isn't in this mission - they stay behind.").withStyle(ChatFormatting.GOLD));
+                        + (villain ? " is its villain (playable in it on Hard)" : " isn't in it") + ". Switch to your own character and ask them to start it again to come along.").withStyle(ChatFormatting.GOLD));
+                host.sendSystemMessage(Component.literal(p.getGameProfile().getName() + " is playing " + pt.getDisplayName().getString() + (villain ? ", this story's villain" : ", who isn't in this mission") + " - they stay behind.").withStyle(ChatFormatting.GOLD));
                 continue;
             }
             enter(p, r);
@@ -464,10 +524,7 @@ public final class StoryRun {
         if (cur == t) return;
         CompoundTag pers = host.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         if (!pers.contains(AS_BACK)) {                                         // (already lent someone: keep the real one)
-            CompoundTag back = new CompoundTag();
-            back.putString("type", cur.getId());
-            host.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> { back.putInt("slot", d.youSlot); back.putInt("outfit", d.outfit); });
-            pers.put(AS_BACK, back);
+            pers.put(AS_BACK, backOf(host));
             host.getPersistentData().put(Player.PERSISTED_NBT_TAG, pers);
         }
         com.xenowarriors.character.CharacterManager.setCharacter(host, t);
@@ -475,6 +532,14 @@ public final class StoryRun {
         com.xenowarriors.character.CharacterManager.syncToTrackingAndSelf(host);
         playedAs++;
         title(host, "You're " + t.getDisplayName().getString(), why);
+    }
+
+    /** Who this player is now (character, You slot, outfit): what restoreAs puts them back to. */
+    static CompoundTag backOf(ServerPlayer p) {
+        CompoundTag back = new CompoundTag();
+        back.putString("type", com.xenowarriors.character.ModCapabilities.getType(p).getId());
+        p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> { back.putInt("slot", d.youSlot); back.putInt("outfit", d.outfit); });
+        return back;
     }
 
     /** Back to who they were playing before a protagonist's mission (on its end, or when they log back in). */
@@ -496,7 +561,10 @@ public final class StoryRun {
 
     @SubscribeEvent
     public static void onLoginAs(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) com.xenowarriors.skill.ServerScheduler.later(40, () -> { if (!p.hasDisconnected() && !inRun(p) && !StorySides.forcedAs(p)) restoreAs(p); });
+        if (e.getEntity() instanceof ServerPlayer p) {
+            unspectate(p);                                                     // (left during a cutscene they weren't in)
+            com.xenowarriors.skill.ServerScheduler.later(40, () -> { if (!p.hasDisconnected() && !inRun(p) && !StorySides.forcedAs(p)) restoreAs(p); });
+        }
     }
 
     private static void rhythmStep(MinecraftServer s, Run r, String opp, int level, String mode) {
@@ -772,16 +840,66 @@ public final class StoryRun {
         return out;
     }
 
-    /** Sends lines up to (and including) the next choice to everyone; the rest waits for the host. */
+    /**
+     * Who picks the story's choices: a player playing their own character (one of yours - not a story character) - the
+     * host if they are, else the first one in the party who is. Null: everyone's playing story characters - no choices.
+     */
+    static ServerPlayer chooser(MinecraftServer s, Run r) {
+        ServerPlayer h = s.getPlayerList().getPlayer(r.host);
+        if (h != null && com.xenowarriors.character.ModCapabilities.getType(h) == CharacterType.YOU) return h;
+        for (ServerPlayer p : players(s, r)) if (com.xenowarriors.character.ModCapabilities.getType(p) == CharacterType.YOU) return p;
+        return null;
+    }
+
+    /** Who reads the dialogue on now: the one picking its choice - or the host, if they've gone (or there's no choice). */
+    static UUID controller(MinecraftServer s, Run r) {
+        if (r.controller == null || r.controller.equals(r.host)) return r.host;
+        ServerPlayer c = s.getPlayerList().getPlayer(r.controller);
+        return c != null && players(s, r).contains(c) ? r.controller : r.host;
+    }
+
+    /** (Tests) a scene with a choice in it, for this player's run: true if it went its first way without asking (nobody playing their own character). */
+    public static boolean autoChoiceForTest(ServerPlayer p) {
+        Run r = runOf(p);
+        if (r == null) return false;
+        int a = autoChoices;
+        StoryDefs.Line after = new StoryDefs.Line("narrator", null, "(test) after the choice", Map.of(), null, null, List.of());
+        StoryDefs.Line q = new StoryDefs.Line("narrator", null, "(test) which way?", Map.of(), null, null,
+                List.of(new StoryDefs.Choice("First", "xw_test_autochoice", List.of(after)), new StoryDefs.Choice("Second", null, List.of())));
+        dialogue(p.server, r, List.of(q, after), "test");
+        return r.asking == null && autoChoices == a + 1 && Story.flag(p, "xw_test_autochoice");
+    }
+
+    /** (Tests) choices made for a party with nobody playing their own character. */
+    public static int autoChoices;
+
+    /** Sends lines up to (and including) the next choice to everyone; the rest waits for the host (or, at a choice, whoever picks it). */
     private static void dialogue(MinecraftServer s, Run r, List<StoryDefs.Line> lines, String ctx) {
         quiet(s, r);
         List<StoryDefs.Line> chunk = new ArrayList<>();
         r.asking = null;
+        ServerPlayer picker = chooser(s, r);
+        lines = new ArrayList<>(lines);
         int i = 0;
         for (; i < lines.size(); i++) {
-            chunk.add(lines.get(i));
-            if (!lines.get(i).choice().isEmpty()) { r.asking = lines.get(i); i++; break; }
+            StoryDefs.Line l = lines.get(i);
+            if (!l.choice().isEmpty() && picker == null) {                        // (nobody playing their own character: no choice - the story goes its first way)
+                StoryDefs.Choice c = l.choice().get(0);
+                if (c.set() != null) for (ServerPlayer m : players(s, r)) Story.setFlag(m, c.set());
+                List<StoryDefs.Line> after = new ArrayList<>(c.reply());
+                after.addAll(lines.subList(i + 1, lines.size()));
+                List<StoryDefs.Line> head = new ArrayList<>(lines.subList(0, i));
+                head.addAll(filter(s, r, after));
+                lines = head;
+                autoChoices++;
+                i--;
+                continue;
+            }
+            chunk.add(l);
+            if (!l.choice().isEmpty()) { r.asking = l; i++; break; }
         }
+        r.controller = r.asking != null && picker != null ? picker.getUUID() : r.host;
+        if (chunk.isEmpty() && i >= lines.size()) { r.rest = new ArrayList<>(); r.ctx = ctx; finishDialogue(s, r, ctx); return; }
         r.rest = new ArrayList<>(lines.subList(Math.min(i, lines.size()), lines.size()));
         r.ctx = ctx;
         CompoundTag t = lineTag(s, r, chunk);
@@ -789,12 +907,62 @@ public final class StoryRun {
         t.putString("place", r.place == null ? "" : StoryScenes.title(r.place));
         StoryDefs.Step cs = r.cur();
         if (cs != null && (cs.cine() || testCine) && (ctx.equals("step") || ctx.equals("escape"))) t.putBoolean("cine", true);   // (a big moment: a cutscene)
+        boolean sceneCut = cs != null && t.getBoolean("cine") && ctx.equals("step");
+        for (ServerPlayer p : players(s, r)) {                                    // (a cutscene you're not in: you watch it, unseen - spectating)
+            if (sceneCut && !inScene(cs, com.xenowarriors.character.ModCapabilities.getType(p))) spectate(p); else unspectate(p);
+        }
         r.last = t.copy();
         for (ServerPlayer p : players(s, r)) {
             CompoundTag mine = t.copy();
-            mine.putBoolean("host", p.getUUID().equals(r.host));
+            mine.putBoolean("host", p.getUUID().equals(controller(s, r)));
             ModNetwork.sendToPlayer(new StoryDialoguePacket(mine), p);
         }
+    }
+
+    // ------------------------------------------------------------------ cutscenes you're not in
+
+    static final String SPEC_BACK = "xw_story_spec";
+    /** (Tests) */
+    public static int spectated, unspectated;
+
+    /** Is this character in this scene: someone in it (there, talking, met) - or anyone, if "you" have lines in it? */
+    static boolean inScene(StoryDefs.Step st, CharacterType t) {
+        Set<String> in = new HashSet<>();
+        java.util.function.Consumer<String> add = tok -> {
+            if (tok == null || tok.startsWith("npc:")) return;
+            String k = tok.endsWith(SIT_MARK) ? tok.substring(0, tok.length() - SIT_MARK.length()) : tok;
+            in.add(bodyOf(k)); in.add(soulOf(k));
+        };
+        st.npcs().forEach(add); st.allies().forEach(add); st.meet().forEach(add);
+        for (StoryDefs.Line l : st.lines()) { add.accept(l.s()); for (StoryDefs.Choice c : l.choice()) for (StoryDefs.Line r : c.reply()) add.accept(r.s()); }
+        return in.contains("you") || in.contains(t.getId());
+    }
+
+    /** Out of sight for a cutscene they're not in: spectator mode (body, armour and weapons unseen) - their own game mode kept, for after. */
+    static void spectate(ServerPlayer p) {
+        if (p instanceof net.minecraftforge.common.util.FakePlayer || p.isSpectator()) return;
+        CompoundTag pers = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        pers.putString(SPEC_BACK, p.gameMode.getGameModeForPlayer().getName());
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, pers);
+        p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        spectated++;
+    }
+
+    /** Back in their own game mode after a cutscene they weren't in. */
+    public static void unspectate(ServerPlayer p) {
+        CompoundTag pers = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        if (!pers.contains(SPEC_BACK)) return;
+        net.minecraft.world.level.GameType g = net.minecraft.world.level.GameType.byName(pers.getString(SPEC_BACK), net.minecraft.world.level.GameType.SURVIVAL);
+        pers.remove(SPEC_BACK);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, pers);
+        if (p.isSpectator()) p.setGameMode(g);
+        unspectated++;
+    }
+
+    /** (Tests) whether this character is in this mission step's scene. */
+    public static boolean inSceneForTest(String path, String mission, int step, String id) {
+        StoryDefs.Path pd = StoryDefs.path(path);
+        return pd != null && inScene(pd.missions().get(pd.indexOf(mission)).steps().get(step), CharacterType.byId(id));
     }
 
     /** (Tests) every scene a cutscene. */
@@ -860,7 +1028,7 @@ public final class StoryRun {
         if (ctx.startsWith("rerace:")) { StorySides.rematchDone(p, ctx, choice); return; }   // (after a race: the next level right away)
         if (ctx.startsWith("seg:")) { StoryVehicles.choice(p, choice); return; }   // (a flight segment: helicopter or run)
         Run r = runOf(p);
-        if (r == null || !p.getUUID().equals(r.host) || !ctx.equals(r.ctx)) return;
+        if (r == null || !p.getUUID().equals(controller(p.server, r)) || !ctx.equals(r.ctx)) return;
         MinecraftServer s = p.server;
         List<StoryDefs.Line> more = new ArrayList<>();
         if (r.asking != null) {
@@ -872,7 +1040,13 @@ public final class StoryRun {
         more.addAll(r.rest);
         more = filter(s, r, more);
         if (!more.isEmpty()) { dialogue(s, r, more, ctx); return; }
-        r.asking = null; r.rest = new ArrayList<>();
+        finishDialogue(s, r, ctx);
+    }
+
+    /** The dialogue's over: the step goes on (or the boss's escape). */
+    private static void finishDialogue(MinecraftServer s, Run r, String ctx) {
+        r.asking = null; r.rest = new ArrayList<>(); r.controller = r.host;
+        for (ServerPlayer p : players(s, r)) unspectate(p);
         if (ctx.equals("escape")) { r.escaping = false; advanceWave(s, r); return; }
         if (ctx.equals("step")) {
             StoryDefs.Step st = r.cur();
@@ -1434,15 +1608,18 @@ public final class StoryRun {
         Run r = runOf(p);
         if (r == null) { StorySides.cancel(p); return; }
         if (r.host.equals(p.getUUID())) close(p.server, r, why);
-        else { r.members.remove(p.getUUID()); MEMBER.remove(p.getUUID()); sendHome(p); if (why != null) p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.GRAY), true); Story.sync(p); }
+        else {
+            r.members.remove(p.getUUID()); MEMBER.remove(p.getUUID()); unspectate(p); sendHome(p);
+            com.xenowarriors.skill.ServerScheduler.later(5, () -> { if (!p.hasDisconnected() && !inRun(p) && !StorySides.forcedAs(p)) restoreAs(p); }); if (why != null) p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.GRAY), true); Story.sync(p); }
     }
 
     static void close(MinecraftServer s, Run r, String why) {
         unsplit(s, r);
         ServerLevel bl = world(s);
         if (bl != null) for (var en : r.broken.entrySet()) bl.setBlock(en.getKey(), en.getValue(), 2);   // (the buildings put back as they were)
-        ServerPlayer asHost = s.getPlayerList().getPlayer(r.host);
-        if (asHost != null) com.xenowarriors.skill.ServerScheduler.later(5, () -> { if (!asHost.hasDisconnected() && !inRun(asHost) && !StorySides.forcedAs(asHost)) restoreAs(asHost); });   // (back to who they were playing)
+        for (ServerPlayer p : players(s, r)) unspectate(p);
+        for (ServerPlayer back : players(s, r))                                 // (back to who they were playing - a protagonist's, or a busy character borrowed for it)
+            com.xenowarriors.skill.ServerScheduler.later(5, () -> { if (!back.hasDisconnected() && !inRun(back) && !StorySides.forcedAs(back)) restoreAs(back); });
         r.broken.clear();
         clearFoes(s, r);
         clearNpcs(s, r);

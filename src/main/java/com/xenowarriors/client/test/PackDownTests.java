@@ -597,6 +597,17 @@ final class PackDownTests {
         l.add(new Step("down_play_as", () -> PackTests.server(p -> {
             var t = com.xenowarriors.character.ModCapabilities.getType(p);
             PackTests.check("story: A New Hekublade is played as Mikiko (switched in for it)", t == CharacterType.MIKIKO && com.xenowarriors.story.StoryRun.inRun(p), "playing " + t);
+            {
+                var vf = com.xenowarriors.story.StoryRun.villainsForTest("finale"), vr = com.xenowarriors.story.StoryRun.villainsForTest("rhalix");
+                PackTests.check("story: a storyline's villains can't be played in it below Hard (Ultima in the finale; Kill and Ava - not Kyrie - in Rhalix's)",
+                        vf.contains("ultima") && vr.contains("kill") && vr.contains("ava") && !vr.contains("kyrie") && !vr.contains("rhalix")
+                                && com.xenowarriors.story.StoryRun.villainReasonForTest("finale", 1, "ultima") != null && com.xenowarriors.story.StoryRun.villainReasonForTest("finale", 2, "ultima") == null
+                                && com.xenowarriors.story.StoryRun.villainReasonForTest("finale", 1, "kyle") == null, vf + " " + vr);
+                PackTests.check("story: a cutscene you're not in - Rhalix's Day One: Rhalix is in it, Kyle and your own character aren't; a scene with your lines has everyone",
+                        com.xenowarriors.story.StoryRun.inSceneForTest("rhalix", "r1", 0, "rhalix") && !com.xenowarriors.story.StoryRun.inSceneForTest("rhalix", "r1", 0, "kyle")
+                                && !com.xenowarriors.story.StoryRun.inSceneForTest("rhalix", "r1", 0, "you") && com.xenowarriors.story.StoryRun.inSceneForTest("rhalix", "r2", 9, "kyle"), "");
+            }
+            PackTests.check("story: no choices when nobody's playing their own character (it goes the first way)", com.xenowarriors.story.StoryRun.autoChoiceForTest(p), "auto " + com.xenowarriors.story.StoryRun.autoChoices);
             com.xenowarriors.story.StoryRun.quit(p, null);
         }), 30));
         l.add(new Step(null, () -> PackTests.server(p -> {

@@ -198,7 +198,7 @@ public class StoryDialogueScreen extends Screen {
         List<FormattedCharSequence> wrapped = font.split(Component.literal(vis).withStyle(narr ? net.minecraft.ChatFormatting.ITALIC : net.minecraft.ChatFormatting.RESET), bx + bw - tx - 10);
         int ty = by + 22;
         for (FormattedCharSequence w : wrapped) { g.drawString(font, w, tx, ty, narr ? 0xFFC8C8D8 : 0xFFF0F0F0, false); ty += 10; if (ty > by + bh - 10) break; }
-        String hint = choosing() ? (host ? "Pick one" : "Waiting for the host to choose...") : !typed() ? "" : last() ? (host ? "Click to continue" : "Click to close - the host moves the story on") : "Click / Space";
+        String hint = choosing() ? (host ? "Pick one" : "Waiting for whoever's playing their own character to choose...") : !typed() ? "" : last() ? (host ? "Click to continue" : "Click to close - the host moves the story on") : "Click / Space";
         g.drawString(font, hint, bx + bw - font.width(hint) - 6, by + bh - 11, 0xFF8890A0, false);
         if (!tag.getString("place").isEmpty()) g.drawString(font, tag.getString("place"), 8, 8, 0xFFE8B030, true);
         super.render(g, mx, my, pt);

@@ -26,7 +26,10 @@ public record SelectCharacterPacket(CharacterType type) {
     }
 
     /** Switch this player to a character (with every check: combat, season, bots, fusion, someone else playing them, busy off duty). */
-    public static void select(ServerPlayer player, CharacterType type) {
+    public static void select(ServerPlayer player, CharacterType type) { select(player, type, false); }
+
+    /** ignoreBusy: (a story mission borrowing a busy character) they're switched to without the off-duty queue - and keep what they were doing, to go back to after. */
+    public static void select(ServerPlayer player, CharacterType type, boolean ignoreBusy) {
         SelectCharacterPacket msg = new SelectCharacterPacket(type);
         if (msg.type == CharacterType.NONE || msg.type == CharacterType.YOU) return;   // (You characters go through their slots screen)
         CharacterType now = com.xenowarriors.character.ModCapabilities.getType(player);
@@ -68,7 +71,7 @@ public record SelectCharacterPacket(CharacterType type) {
             ModNetwork.sendToPlayer(new OpenSelectScreenPacket(), player);
             return;
         }
-        if (now != CharacterType.NONE) {                                        // busy off duty: a strong bond takes them off it, otherwise it's queued
+        if (now != CharacterType.NONE && !ignoreBusy) {                        // busy off duty: a strong bond takes them off it, otherwise it's queued
             String busy = com.xenowarriors.bot.SwitchQueue.check(player, msg.type);
             if (busy != null) { player.displayClientMessage(net.minecraft.network.chat.Component.literal(busy).withStyle(net.minecraft.ChatFormatting.GOLD), false); return; }
         }

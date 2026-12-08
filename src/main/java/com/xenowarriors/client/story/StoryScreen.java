@@ -188,7 +188,7 @@ public class StoryScreen extends Screen {
             if (hov) {
                 String name = id.equals("you") ? "Your own characters" : CharacterType.byId(id).getDisplayName().getString();
                 String line = on ? "Playing them now" : as ? "This part of the story is theirs - you're switched to them when it starts"
-                        : id.equals("you") ? "Click to pick one of yours" : ok ? "Click to play them for this mission" : c.getString("why");
+                        : id.equals("you") ? "Click to pick one of yours" : ok ? (c.contains("busy") ? "Busy (" + c.getString("busy") + ") - click to play them for this mission anyway; you switch back after and they go back to it" : "Click to play them for this mission") : c.getString("why");
                 tip = Component.literal(name + "\n").withStyle(net.minecraft.ChatFormatting.YELLOW).append(Component.literal(line).withStyle(ok || on ? net.minecraft.ChatFormatting.GRAY : net.minecraft.ChatFormatting.RED));
             }
             chips.add(new Chip(id, cx, cy, ok && !as, on));
