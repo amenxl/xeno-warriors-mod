@@ -41,6 +41,12 @@ final class PackDecTests {
                     full == -25 && half == -12 && floor == -6 && bonus == 5, "full " + full + " after 5 tasks " + half + " after 20 " + floor + " (a gain stays " + bonus + ")");
             com.xenowarriors.faction.Reputation.setTasksForTest(p, gov, 0);
             com.xenowarriors.faction.Reputation.set(p, gov, r0);
+            com.xenowarriors.story.StoryCards.forgetForTest(p);
+            int c0 = com.xenowarriors.story.StoryCards.shown;
+            com.xenowarriors.story.StoryCards.show(p, "kyle");
+            com.xenowarriors.story.StoryCards.show(p, "kyle");
+            PackTests.check("title cards: only the first time, kept through dying (with what lasts past a respawn)", com.xenowarriors.story.StoryCards.shown == c0 + 1
+                    && p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getList("xw_cards_seen", 8).size() == 1, "shown " + (com.xenowarriors.story.StoryCards.shown - c0));
             PackTests.check("totems of undying stack", new ItemStack(Items.TOTEM_OF_UNDYING).getMaxStackSize() == 16, "max " + new ItemStack(Items.TOTEM_OF_UNDYING).getMaxStackSize());
             PackTests.check("party limit goes up to 30", com.xenowarriors.bot.OffDuty.clampLimit(99) == 30, "");
             PackTests.check("Nightfall's nameless guardian isn't a Tower (or Journey) enemy", !com.xenowarriors.collection.Catalog.inTower("efn:guardian")

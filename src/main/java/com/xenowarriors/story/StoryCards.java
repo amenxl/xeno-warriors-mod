@@ -10,7 +10,7 @@ import java.util.Set;
 /**
  * The show's title cards (the user's art, textures/gui/titlecard/<key>.png): the first time someone shows up in your
  * story - met, standing in a scene, or one of the foes you fight - their card slides across the screen (client
- * TitleCardOverlay), once per player. Season 2 storylines use the Season 2 cards (Rhalix, Kyrie, Sintrie), and Rhalix's
+ * TitleCardOverlay), once per player - ever (through dying and coming back too). Season 2 storylines use the Season 2 cards (Rhalix, Kyrie, Sintrie), and Rhalix's
  * Lunar training his Moon Goddess Apprentice card.
  */
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = com.xenowarriors.XenoWarriors.MOD_ID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.FORGE)
@@ -49,16 +49,33 @@ public final class StoryCards {
     /** Shows the card if this player hasn't seen it. */
     public static void show(ServerPlayer p, String card) {
         if (card == null || p instanceof FakePlayer || !CARDS.contains(card)) return;
-        ListTag seen = p.getPersistentData().getList(SEEN, 8);
-        for (int i = 0; i < seen.size(); i++) if (seen.getString(i).equals(card)) return;
+        if (seen(p, card)) return;
+        net.minecraft.nbt.CompoundTag root = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        ListTag seen = root.getList(SEEN, 8);
         seen.add(StringTag.valueOf(card));
-        p.getPersistentData().put(SEEN, seen);
+        root.put(SEEN, seen);
+        p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, root);
         com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.TitleCardPacket(card), p);
         shown++;
     }
 
+    /**
+     * Seen this card already - ever (kept where it lasts through dying: it used to be forgotten when you respawned, so
+     * the cards came back; the old list still counts).
+     */
+    public static boolean seen(ServerPlayer p, String card) {
+        for (ListTag l : new ListTag[]{p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getList(SEEN, 8), p.getPersistentData().getList(SEEN, 8)})
+            for (int i = 0; i < l.size(); i++) if (l.getString(i).equals(card)) return true;
+        return false;
+    }
+
     /** (Tests) forget the cards this player has seen. */
-    public static void forgetForTest(ServerPlayer p) { p.getPersistentData().remove(SEEN); }
+    public static void forgetForTest(ServerPlayer p) {
+        p.getPersistentData().remove(SEEN);
+        net.minecraft.nbt.CompoundTag root = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        root.remove(SEEN);
+        p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, root);
+    }
 
     /** A storyline's own Xeno Warriors Recarnet logo (the user's: red and orange the Freedom Fighters, purple and yellow the Sky Patrol, dark red and grey the SR, green and purple the Government), shown when you start it. */
     public static String logoFor(String path) {
