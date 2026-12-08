@@ -1,4 +1,4 @@
-"""Freedom Fighters Recarnet's people who aren't characters (Dec 2026, from the script - no pictures yet): Komatsu Norio
+"""Freedom Fighters Recarnet's people who aren't characters (Dec 2026; from the user's pictures where there are some): Komatsu Norio
 (the disco master of the Disco Dojo), Gale Manchester Aurora (the President's rich grandson) and Jacob Matador (the F1
 interrogator in a vest). Built with spr_people's builder.
 Run: python3 ffr_people.py [keys...]  (then story_portraits2.py komatsu gale jacob, tools/xw/cel/make_cel_npc.py)."""
@@ -10,32 +10,57 @@ from npcs import shell, pants, shoes, tee, hair, fringe_locks, crown_spikes, clo
 from PIL import Image, ImageDraw
 import ultima as U
 
-# ================================================================== Komatsu Norio ("the genuine and passionate ultimate disco dancer")
-# brown skin; a big round black afro; gold shades; a white disco suit - wide open collar over a red shirt, a gold chain,
-# flared trousers - and white platform shoes
-KM_W, KM_W2, KM_R, KM_G = '#f4f2ec', '#d8d4ca', '#d42a3a', '#e8c040'
-SPECS['komatsu'] = dict(name='Komatsu Norio', skin='#8a5a3a', eyes='#2a1a10', hair=['#141210', '#1e1a16'],
-    paint=clothes(KM_W, 12, KM_W, 12, KM_W2, 2, extra=lambda part, face, x, y, W, H, o:
-        ((KM_R if face == 'front' and 2 <= x <= 5 and y < 7 else KM_G if face == 'front' and y == 3 and 2 <= x <= 5 else None) if part == 'body' else None)),
-    brow=['kkkkkk...', '.......k.'], mouth=['kwwwwwk', '.kkkkk.'], mouth_x=12, mouth_y=23)
+# ================================================================== Komatsu Norio (the user's picture, Dec 2026)
+# tan-brown skin; a huge round black afro with little grey triangle-and-dot clips in it; a red wraparound visor over
+# his eyes; a big grin, a grey moustache and goatee with a black pointed beard; a red-and-black checked shirt, short
+# sleeves, under an open black vest; black fingerless gloves; wide dark maroon trousers; red-brown boots
+KM_R, KM_K, KM_V, KM_V2, KM_P, KM_B = '#a8242c', '#1a1416', '#d01818', '#7a0c10', '#3a1614', '#5a2418'
+def km_check(part, face, x, y, W, H, o):
+    if part == 'body': return KM_R if (x + y) % 2 == 0 else KM_K                    # the checked shirt
+    if part in ('rarm', 'larm'):
+        if y < 4: return KM_R if (x + y) % 2 == 0 else KM_K                          # (short sleeves)
+        if y >= 9: return KM_K                                                       # (gloves)
+    return None
+SPECS['komatsu'] = dict(name='Komatsu Norio', skin='#b07052', eyes='#2a1a10', hair=['#0e0d10', '#1a1820'],
+    paint=clothes(KM_R, 4, KM_P, 12, KM_B, 2, extra=km_check),
+    brow=['.........', '.........'], mouth=['kwwwwwk', '.kkkkk.'], mouth_x=12, mouth_y=24)
 def km_fit(f):
-    hair(f, '#1e1a16', '#141210', fringe=False, back_len=26.5, side_len=27.0)
-    f.add('head', [-5.6, 29.5, -5.0], [5.6, 37.0, 5.6], '#1a1614')                # the afro
-    f.add('head', [-4.8, 36.6, -4.2], [4.8, 38.2, 4.8], '#1a1614')
-    f.add('head', [-6.2, 28.0, -3.6], [6.2, 34.6, 4.6], '#1a1614')
-    for s in (1, -1):                                                              # gold shades
-        f.add('head', [s * 0.4 if s > 0 else -3.6, 26.6, -4.75], [3.6 if s > 0 else -0.4, 28.6, -4.35], '#2a2210', {'front': lambda x, y: '#f0d060' if x < .3 and y > .5 else '#5a4410'})
-    f.add('head', [-0.5, 27.9, -4.75], [0.5, 28.2, -4.4], KM_G)                    # (over his eyes: y 26.75-28.5 on the face)
-    col = lambda x, y: KM_R if .3 < x < .7 and y > .45 else (KM_G if .3 < x < .7 and abs(y - .55) < .05 else KM_W)
-    shell(f, 'body', [-4, 11.4, -2], [4, 24, 2], 0.34, KM_W, {'front': col})
-    for s in (1, -1):                                                              # the big disco collar
-        f.add('body', [s * 1.2 if s > 0 else -3.8, 22.4, -2.7], [3.8 if s > 0 else -1.2, 24.6, -2.3], KM_W, rot=[0, 0, s * 18], origin=[s * 2.5, 23.5, -2.5])
-    f.add('body', [-1.6, 19.6, -2.62], [1.6, 20.0, -2.34], KM_G)                   # the chain
-    f.add('body', [-4.5, 11.4, -2.5], [4.5, 12.4, 2.5], '#2a2420', {'front': lambda x, y: KM_G if .42 < x < .58 else '#2a2420'})
-    f.both('right_arm', [3.55, 12.4, -2.45], [8.45, 24.45, 2.45], KM_W)
-    f.both('right_arm', [3.3, 12.0, -2.7], [8.7, 13.6, 2.7], KM_W2)                # flared cuffs
-    pants(f, KM_W, 1.8, KM_W2, baggy=0.55)                                        # flares
-    shoes(f, '#f8f8f4', '#c8c0b0', 2.6)                                            # platforms
+    A = '#0e0d10'
+    f.add('head', [-6.4, 30.6, -5.2], [6.4, 37.6, 6.6], A)                            # the afro: a big round ball of hair
+    f.add('head', [-6.4, 27.4, -3.9], [6.4, 30.6, 6.6], A)                            # (its lower sides and back, behind the face)
+    f.add('head', [-7.1, 29.4, -3.4], [7.1, 36.4, 5.9], A)
+    f.add('head', [-5.5, 37.6, -4.3], [5.5, 38.8, 5.7], A)
+    f.add('head', [-5.4, 31.0, -5.7], [5.4, 36.8, -5.2], A)
+    f.add('head', [-5.0, 28.85, -5.15], [5.0, 31.0, -4.4], A)                         # (down over his forehead to the visor)
+    f.add('head', [-4.6, 38.8, -3.0], [4.6, 39.4, 4.4], A)
+    G = '#7a7478'                                                                     # the grey clips: little triangles and dots
+    for x, y, w in ((-4.9, 35.6, 0.9), (-3.7, 35.2, 0.4), (-3.0, 35.0, 0.3), (1.6, 35.9, 0.4), (3.0, 35.2, 0.3), (3.8, 34.6, 0.9), (4.9, 34.2, 0.4)):
+        f.add('head', [x, y, -5.85], [x + w, y + w, -5.6], G)
+    f.add('head', [-4.6, 37.0, -4.5], [-3.6, 38.0, -4.2], G)
+    # the visor: red, wrapped round to his ears, darker stripes across it
+    vis = lambda x, y: '#ff6060' if y > .78 and x < .5 else (KM_V2 if (x > .45 and x < .52) or (x > .6 and x < .64) or (x > .7 and x < .73) else KM_V)
+    f.add('head', [-4.7, 26.4, -4.9], [4.7, 28.9, -4.35], KM_V, {'front': vis})
+    for sx in (1, -1): f.add('head', [4.35 if sx > 0 else -4.85, 26.6, -4.6], [4.85 if sx > 0 else -4.35, 28.7, -1.2], KM_V2)
+    # the moustache and goatee (grey) and the pointed black beard
+    B = '#5e5c60'
+    f.add('head', [-1.5, 26.05, -4.3], [1.5, 26.4, -4.05], B)
+    for sx in (1, -1): f.add('head', [1.05 if sx > 0 else -1.5, 24.3, -4.3], [1.5 if sx > 0 else -1.05, 26.4, -4.05], B)
+    f.add('head', [-1.5, 24.0, -4.3], [1.5, 24.45, -3.2], B)
+    f.add('head', [-0.95, 22.6, -4.45], [0.95, 24.3, -3.4], '#121014')
+    f.add('head', [-0.45, 21.8, -4.3], [0.45, 22.7, -3.7], '#121014')
+    # the open black vest over the checked shirt
+    V = '#141216'
+    for sx in (1, -1):
+        f.add('body', [1.5 if sx > 0 else -4.35, 12.6, -2.4], [4.35 if sx > 0 else -1.5, 24.3, -2.1], V)
+        f.add('body', [4.05 if sx > 0 else -4.35, 12.6, -2.4], [4.35 if sx > 0 else -4.05, 24.3, 2.4], V)
+    f.add('body', [-4.35, 12.6, 2.1], [4.35, 24.3, 2.4], V)
+    for sx in (1, -1): f.add('body', [2.2 if sx > 0 else -4.35, 22.6, -2.6], [4.35 if sx > 0 else -2.2, 24.5, 2.6], V)   # (over the shoulders)
+    f.add('body', [-4.5, 11.6, -2.5], [4.5, 12.6, 2.5], '#0e0c10')                  # the belt
+    f.both('right_arm', [3.55, 11.9, -2.45], [8.45, 14.4, 2.45], '#121014')         # fingerless gloves
+    pants(f, KM_P, 2.9, None, baggy=0.6)                                             # wide trousers
+    f.both('right_leg', [-0.75, 0, -2.95], [4.75, 2.9, 2.75], KM_B)                  # big red-brown boots under them
+    f.both('right_leg', [0.0, 0, -3.6], [4.0, 1.7, -2.95], KM_B)
+    f.both('right_leg', [-0.85, 0, -3.7], [4.85, 0.45, 2.85], '#141214')
 SPECS['komatsu']['fit'] = km_fit
 
 # ================================================================== Gale Manchester Aurora (the user's picture, Dec 2026)
