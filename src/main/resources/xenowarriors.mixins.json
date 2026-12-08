@@ -46,6 +46,7 @@
     "BigModPacketMixin",
     "compat.DragonMineZKiGriefMixin",
     "compat.DragonMineZKiGriefGateMixin",
+    "compat.DragonMineZQuestCleanupMixin",
     "PlayerHungerMixin",
     "compat.DragonMineZTamagamiPillarsMixin",
     "ServerPlayerChatMixin"

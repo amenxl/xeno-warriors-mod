@@ -20,6 +20,9 @@ public final class DmzQuests {
             XenoWarriors.LOGGER.info("XW dmz quests: dimension {} counted as met in {} ({} so far)", dimension, level.dimension().location(), waived);
     }
 
+    /** (Tests) times DragonMineZ's quest-entity cleanup walked a copy of the entity list (DragonMineZQuestCleanupMixin). */
+    public static int cleanupCopies;
+
     public static int waivedCount() { return waived; }
 
     private static int biomesWaived;
