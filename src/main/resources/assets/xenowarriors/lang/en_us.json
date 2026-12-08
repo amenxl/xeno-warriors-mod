@@ -1437,5 +1437,9 @@
   "item.xenowarriors.base_kit_cabin": "Base Kit: Cozy Cabin",
   "item.xenowarriors.base_kit_sky_island": "Base Kit: Sky Island",
   "item.xenowarriors.base_kit_village": "Base Kit: Small Village",
-  "item.xenowarriors.base_kit_castle": "Base Kit: Castle"
+  "item.xenowarriors.base_kit_castle": "Base Kit: Castle",
+  "item.xenowarriors.base_kit_treehouse": "Base Kit: Treehouse",
+  "item.xenowarriors.base_kit_bunker": "Base Kit: Underground Bunker",
+  "item.xenowarriors.base_kit_lake_house": "Base Kit: Lake House",
+  "item.xenowarriors.base_kit_dome_lab": "Base Kit: Dome Lab"
 }

@@ -362,6 +362,22 @@ public final class ModItems {
     public static final RegistryObject<Item> BASE_KIT_CASTLE = ITEMS.register("base_kit_castle",
             () -> new com.xenowarriors.home.BaseKitItem(com.xenowarriors.home.BaseKits.Kind.CASTLE, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
+    /** Base Kit: Treehouse (the shop) - builds a whole base round a Home Chest (home.BaseKits). */
+    public static final RegistryObject<Item> BASE_KIT_TREEHOUSE = ITEMS.register("base_kit_treehouse",
+            () -> new com.xenowarriors.home.BaseKitItem(com.xenowarriors.home.BaseKits.Kind.TREEHOUSE, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    /** Base Kit: Underground Bunker (the shop) - builds a whole base round a Home Chest (home.BaseKits). */
+    public static final RegistryObject<Item> BASE_KIT_BUNKER = ITEMS.register("base_kit_bunker",
+            () -> new com.xenowarriors.home.BaseKitItem(com.xenowarriors.home.BaseKits.Kind.BUNKER, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    /** Base Kit: Lake House (the shop) - builds a whole base round a Home Chest (home.BaseKits). */
+    public static final RegistryObject<Item> BASE_KIT_LAKE_HOUSE = ITEMS.register("base_kit_lake_house",
+            () -> new com.xenowarriors.home.BaseKitItem(com.xenowarriors.home.BaseKits.Kind.LAKE_HOUSE, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    /** Base Kit: Dome Lab (the shop) - builds a whole base round a Home Chest (home.BaseKits). */
+    public static final RegistryObject<Item> BASE_KIT_DOME_LAB = ITEMS.register("base_kit_dome_lab",
+            () -> new com.xenowarriors.home.BaseKitItem(com.xenowarriors.home.BaseKits.Kind.DOME_LAB, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
     /** The Season 7 songs' discs (locked until /xeno season unlock 7: not in the tab, loot, shops, the phone or bots' playlists). */
     public static final java.util.Set<String> SEASON_7_DISCS = java.util.Set.of("music_disc_athrea_beat", "music_disc_fox_king", "music_disc_angel_of_death_showcase", "music_disc_bounce", "music_disc_holy_matrimony_battle", "music_disc_rap_note", "music_disc_ranrea_ada", "music_disc_ranrea_eyecatcher_jingle", "music_disc_skybreak_pursuit", "music_disc_immortal_sin", "music_disc_the_blade_within", "music_disc_untitled_song", "music_disc_updated_demon", "music_disc_fighting_ultima", "music_disc_jigg_in_ya_boots", "music_disc_tonight_its_goin_down");
 
@@ -468,6 +484,7 @@ public final class ModItems {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(FOX_WHISTLE);
             event.accept(BASE_KIT_CABIN); event.accept(BASE_KIT_SKY_ISLAND); event.accept(BASE_KIT_VILLAGE); event.accept(BASE_KIT_CASTLE);
+            event.accept(BASE_KIT_TREEHOUSE); event.accept(BASE_KIT_BUNKER); event.accept(BASE_KIT_LAKE_HOUSE); event.accept(BASE_KIT_DOME_LAB);
             event.accept(MUSIC_DISC_ZACK_EYECATCHER);
             event.accept(MUSIC_DISC_THINKING_OF_YOU);
             event.accept(MUSIC_DISC_STEP_INTO_THIS_NEW_WORLD);

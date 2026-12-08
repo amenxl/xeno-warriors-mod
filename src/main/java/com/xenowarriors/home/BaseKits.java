@@ -19,8 +19,8 @@ import java.util.List;
 
 /**
  * The bases a Base Kit builds (BaseKitItem), each round its Home Chest - the base's middle:
- * a Cozy Cabin, a Sky Island (up in the air, a ladder up to it), a Small Village (four houses, a farm, a plaza) and a
- * Castle (walls, four towers, a keep). The Village and the Castle come with supplies in the chest; the Sky Island a few.
+ * a Cozy Cabin, a Sky Island (up in the air, a ladder up to it), a Small Village, a Castle, a Treehouse, an Underground
+ * Bunker, a Lake House and a Dome Lab. All but the Cabin come with supplies in the chest.
  */
 public final class BaseKits {
     private BaseKits() {}
@@ -29,7 +29,11 @@ public final class BaseKits {
         CABIN("cabin", "Cozy Cabin", "A two-floor wooden lodge: a fireplace, a kitchen corner, a bedroom, a loft and a porch.", false, 4000),
         SKY_ISLAND("sky_island", "Sky Island", "A big floating island: a two-floor house, a pond, orchards and fields - a ladder up from the ground.", true, 12000),
         VILLAGE("village", "Small Village", "Eight houses down two roads round a plaza and its well, fields, an animal pen and orchards.", true, 20000),
-        CASTLE("castle", "Castle", "High walls, four big towers, a gatehouse, a three-floor keep, barracks, a smithy and stables - with an armory's worth of gear in the chest.", true, 30000);
+        CASTLE("castle", "Castle", "High walls, four big towers, a gatehouse, a three-floor keep, barracks, a smithy and stables - with an armory's worth of gear in the chest.", true, 30000),
+        TREEHOUSE("treehouse", "Treehouse", "A giant tree: a cabin on a big deck round its trunk, a lookout up in the leaves, and a rope bridge to a second tree.", true, 8000),
+        BUNKER("bunker", "Underground Bunker", "A hatch down a long ladder to hidden rooms: a command hall, an armory, bunks, a grow room and a generator - with gear in the chest.", true, 15000),
+        LAKE_HOUSE("lake_house", "Lake House", "A bright house by its own lake: a deck over the water, a long dock and a boathouse.", true, 10000),
+        DOME_LAB("dome_lab", "Dome Lab", "A big white dome: a lab, a library, a loft with beds - a garage dome on one side and a landing pad on the other.", true, 18000);
         public final String id, title, blurb;
         public final boolean loot;
         public final long price;
@@ -37,8 +41,10 @@ public final class BaseKits {
     }
 
     /** How far out (blocks) each one reaches from its middle, and how high above the ground. */
-    static int reach(Kind k) { return switch (k) { case CABIN -> 14; case SKY_ISLAND -> 26; case VILLAGE -> 50; case CASTLE -> 50; }; }
-    static int height(Kind k) { return switch (k) { case CABIN -> 20; case SKY_ISLAND -> SKY_Y + 14; case VILLAGE -> 16; case CASTLE -> 30; }; }
+    static int reach(Kind k) { return switch (k) { case CABIN -> 14; case SKY_ISLAND -> 26; case VILLAGE -> 50; case CASTLE -> 50; case TREEHOUSE -> 20; case BUNKER -> 17; case LAKE_HOUSE -> 28; case DOME_LAB -> 26; }; }
+    static int height(Kind k) { return switch (k) { case CABIN -> 20; case SKY_ISLAND -> SKY_Y + 14; case VILLAGE -> 16; case CASTLE -> 30; case TREEHOUSE -> 34; case BUNKER -> 8; case LAKE_HOUSE -> 14; case DOME_LAB -> 16; }; }
+    /** How far down it goes. */
+    static int depth(Kind k) { return k == Kind.BUNKER ? 16 : 8; }
 
     /** (Tests) bases built. */
     public static int built;
@@ -47,7 +53,7 @@ public final class BaseKits {
     public static String why(ServerLevel l, ServerPlayer p, BlockPos ground, Kind k) {
         if (l.dimension() != Level.OVERWORLD && l.dimension() != com.xenowarriors.recarnet.Recarnet.LEVEL) return "A base can only go up in the Overworld or the Recarnet";
         if (!com.xenowarriors.modes.ModeRules.canGrief(l) || com.xenowarriors.story.StoryScenes.inArea(p)) return "No base can go up here";
-        if (ground.getY() + height(k) + 2 >= l.getMaxBuildHeight() || ground.getY() - 8 <= l.getMinBuildHeight()) return "Not at this height";
+        if (ground.getY() + height(k) + 2 >= l.getMaxBuildHeight() || ground.getY() - depth(k) <= l.getMinBuildHeight()) return "Not at this height";
         HomeBases.Base c = HomeBases.crowding(l, ground, null);
         if (c != null) {
             long dx = ground.getX() - c.pos().getX(), dz = ground.getZ() - c.pos().getZ();
@@ -127,6 +133,10 @@ public final class BaseKits {
             case SKY_ISLAND -> skyIsland(d);
             case VILLAGE -> village(d);
             case CASTLE -> castle(d);
+            case TREEHOUSE -> treehouse(d);
+            case BUNKER -> bunker(d);
+            case LAKE_HOUSE -> lakeHouse(d);
+            case DOME_LAB -> domeLab(d);
         };
         BlockPos at = ground.offset(chest);
         l.setBlock(at, com.xenowarriors.sky.ModBlocks.HOME_CHEST.get().defaultBlockState().setValue(HomeChestBlock.FACING, Direction.SOUTH), 3);
@@ -153,6 +163,17 @@ public final class BaseKits {
                 l.add(new ItemStack(Items.IRON_SWORD)); l.add(new ItemStack(Items.SHIELD)); l.add(new ItemStack(Items.BOW)); l.add(new ItemStack(Items.ARROW, 32));
                 l.add(new ItemStack(Items.DIAMOND, 4)); l.add(new ItemStack(Items.GOLD_INGOT, 12)); l.add(new ItemStack(Items.GOLDEN_APPLE, 2)); l.add(new ItemStack(Items.BREAD, 32));
                 l.add(new ItemStack(Items.TORCH, 32));
+            }
+            case TREEHOUSE -> { l.add(new ItemStack(Items.BREAD, 16)); l.add(new ItemStack(Items.APPLE, 16)); l.add(new ItemStack(Items.OAK_SAPLING, 8)); l.add(new ItemStack(Items.LADDER, 16)); l.add(new ItemStack(Items.LANTERN, 8)); }
+            case BUNKER -> {
+                l.add(new ItemStack(Items.IRON_HELMET)); l.add(new ItemStack(Items.IRON_CHESTPLATE)); l.add(new ItemStack(Items.IRON_LEGGINGS)); l.add(new ItemStack(Items.IRON_BOOTS));
+                l.add(new ItemStack(Items.CROSSBOW)); l.add(new ItemStack(Items.ARROW, 32)); l.add(new ItemStack(Items.IRON_SWORD)); l.add(new ItemStack(Items.SHIELD));
+                l.add(new ItemStack(Items.COOKED_BEEF, 24)); l.add(new ItemStack(Items.BREAD, 24)); l.add(new ItemStack(Items.TORCH, 32)); l.add(new ItemStack(Items.REDSTONE, 16));
+            }
+            case LAKE_HOUSE -> { l.add(new ItemStack(Items.FISHING_ROD)); l.add(new ItemStack(Items.FISHING_ROD)); l.add(new ItemStack(Items.OAK_BOAT)); l.add(new ItemStack(Items.COOKED_COD, 16)); l.add(new ItemStack(Items.BREAD, 16)); l.add(new ItemStack(Items.WATER_BUCKET)); }
+            case DOME_LAB -> {
+                l.add(new ItemStack(Items.REDSTONE, 32)); l.add(new ItemStack(Items.IRON_INGOT, 16)); l.add(new ItemStack(Items.GLASS, 32)); l.add(new ItemStack(Items.LAPIS_LAZULI, 16));
+                l.add(new ItemStack(Items.GLOWSTONE_DUST, 16)); l.add(new ItemStack(Items.BLAZE_POWDER, 4)); l.add(new ItemStack(Items.BREAD, 16)); l.add(new ItemStack(Items.BOOK, 8));
             }
             default -> {}
         }
@@ -208,6 +229,255 @@ public final class BaseKits {
         d.stair(0, 6, 2, Blocks.SPRUCE_STAIRS, Direction.NORTH); d.set(0, 6, 4, Blocks.LANTERN);
         d.set(-X + 1, 6, Z - 1, Blocks.BARREL); d.set(-X + 2, 6, Z - 1, Blocks.BARREL);
         return new BlockPos(0, 1, 0);
+    }
+
+    // ------------------------------------------------------------------ the newer kits
+
+    private static BlockState ladder(Direction facing) { return Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, facing); }
+    private static BlockState leaves(Block b) { return b.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true); }
+    private static BlockState slab(Block b, SlabType t) { return b.defaultBlockState().setValue(SlabBlock.TYPE, t); }
+
+    /**
+     * Treehouse: a giant dark oak (3 x 3 trunk), a 15-wide deck at 12 up with a cabin round the trunk, a ladder up the
+     * trunk from the ground into the cabin and on up to a lookout in the leaves; a rope bridge to a second tree's perch.
+     */
+    static BlockPos treehouse(Draw d) {
+        d.ground(18, 34);
+        int P = 12;                                                             // (the deck's height)
+        // the second tree and its perch, east (first: the big canopy mustn't be cut by it)
+        d.fill(14, 1, 0, 14, P + 4, 0, Blocks.OAK_LOG);
+        for (int x = 12; x <= 16; x++) for (int z = -2; z <= 2; z++) if (Math.abs(x - 14) + Math.abs(z) <= 3 && !(x == 14 && z == 0)) d.set(x, P, z, Blocks.SPRUCE_PLANKS);
+        for (int x = 11; x <= 17; x++) for (int z = -3; z <= 3; z++) for (int y = P + 4; y <= P + 8; y++) {
+            int dx = x - 14, dy = y - (P + 6);
+            if (dx * dx + z * z + dy * dy * 2 <= 10 && d.get(x, y, z).isAir()) d.set(x, y, z, leaves(Blocks.OAK_LEAVES));
+        }
+        d.set(15, P + 1, 1, Blocks.BARREL); d.set(13, P + 1, -1, Blocks.LANTERN); d.set(16, P + 1, -1, Blocks.TARGET);
+        // the big trunk, with roots
+        d.fill(-1, 1, -1, 1, 26, 1, Blocks.DARK_OAK_LOG);
+        for (int[] q : new int[][]{{-2, 0}, {2, 0}, {0, -2}, {0, 2}}) d.fill(q[0], 1, q[1], q[0], 2, q[1], Blocks.DARK_OAK_LOG);
+        d.set(-2, 1, -2, Blocks.DARK_OAK_LOG); d.set(2, 1, 2, Blocks.DARK_OAK_LOG);
+        // the deck, its rails, and the rope bridge east
+        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
+            int dd = x * x + z * z;
+            if (dd > 52 || (Math.abs(x) <= 1 && Math.abs(z) <= 1)) continue;
+            d.set(x, P, z, Blocks.SPRUCE_PLANKS);
+            if (dd > 40 && !(z == 0 && x > 0)) d.set(x, P + 1, z, Blocks.SPRUCE_FENCE);
+        }
+        for (int x = 8; x <= 11; x++) {
+            d.set(x, P, 0, slab(Blocks.SPRUCE_SLAB, SlabType.TOP));
+            d.set(x, P + 1, -1, Blocks.SPRUCE_FENCE); d.set(x, P + 1, 1, Blocks.SPRUCE_FENCE);
+        }
+        for (int[] q : new int[][]{{-5, -5}, {5, -5}, {-5, 5}, {5, 5}}) d.fill(q[0], 1, q[1], q[0], P - 1, q[1], Blocks.SPRUCE_LOG);   // (posts under the deck)
+        // the cabin round the trunk: 9 x 9
+        d.walls(-4, P + 1, -4, 4, P + 5, 4, Blocks.SPRUCE_PLANKS);
+        for (int[] q : new int[][]{{-4, -4}, {4, -4}, {-4, 4}, {4, 4}}) d.fill(q[0], P + 1, q[1], q[0], P + 5, q[1], Blocks.STRIPPED_DARK_OAK_LOG);
+        for (int k : new int[]{-2, 2}) { d.fill(k, P + 2, -4, k, P + 3, -4, Blocks.GLASS_PANE); d.fill(k, P + 2, 4, k, P + 3, 4, Blocks.GLASS_PANE); d.fill(-4, P + 2, k, -4, P + 3, k, Blocks.GLASS_PANE); d.fill(4, P + 2, k, 4, P + 3, k, Blocks.GLASS_PANE); }
+        d.door(4, P + 1, 0, Blocks.SPRUCE_DOOR, Direction.EAST);                 // (out onto the bridge side)
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) if (!(Math.abs(x) <= 1 && Math.abs(z) <= 1)) d.set(x, P + 6, z, slab(Blocks.DARK_OAK_SLAB, SlabType.BOTTOM));
+        // the ladder: up the trunk's south face from the ground, through the deck into the cabin
+        d.set(0, P, 2, Blocks.AIR);
+        for (int y = 1; y <= P + 1; y++) d.set(0, y, 2, ladder(Direction.SOUTH));
+        // and on up its north face, through the roof, to the lookout
+        int L = P + 9;
+        d.set(0, P + 6, -2, Blocks.AIR);
+        for (int y = P + 1; y <= L; y++) d.set(0, y, -2, ladder(Direction.NORTH));
+        d.set(0, L + 1, -2, ladder(Direction.NORTH));                             // (one above the lookout's floor: easy to step off)
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+            if ((Math.abs(x) <= 1 && Math.abs(z) <= 1) || (x == 0 && z == -2) || x * x + z * z > 12) continue;
+            d.set(x, L, z, Blocks.SPRUCE_PLANKS);
+            if (x * x + z * z > 6) d.set(x, L + 1, z, Blocks.SPRUCE_FENCE);
+        }
+        d.set(2, L + 1, 2, Blocks.LANTERN); d.set(-2, L + 1, 2, Blocks.LANTERN);
+        // the canopy over it all
+        for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) for (int y = L + 2; y <= L + 11; y++) {
+            int dy = y - (L + 6);
+            if (x * x + z * z + dy * dy * 3 <= 70 && d.get(x, y, z).isAir()) d.set(x, y, z, leaves(Blocks.DARK_OAK_LEAVES));
+        }
+        // inside: a bed, the kitchen corner, a table
+        d.bed(-3, P + 1, -3, Blocks.GREEN_BED, Direction.NORTH);
+        d.bed(-3, P + 1, 3, Blocks.GREEN_BED, Direction.SOUTH);
+        d.set(3, P + 1, -3, Blocks.CRAFTING_TABLE); d.set(2, P + 1, -3, Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, Direction.SOUTH));
+        d.set(-3, P + 1, 0, Blocks.BARREL); d.set(-2, P + 5, -2, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));   // (hung from the roof)
+        d.set(2, P + 5, 2, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        d.set(-6, P + 1, -2, Blocks.LANTERN); d.set(-6, P + 1, 2, Blocks.LANTERN);
+        return new BlockPos(3, P + 1, 3);
+    }
+
+    /**
+     * Underground Bunker: a hatch hut on the surface and a ladder 13 down to a sealed shell of rooms - the command hall
+     * (with the Home Chest), an armory, bunks, a grow room under glowstone, and a generator's lamps overhead.
+     */
+    static BlockPos bunker(Draw d) {
+        d.ground(10, 8);
+        int F = -13, C = -7;                                                    // (the floor and the ceiling inside)
+        d.fill(-16, F - 1, -12, 16, C + 2, 12, Blocks.POLISHED_DEEPSLATE);       // the shell
+        d.fill(-15, F + 1, -11, 15, C, 11, Blocks.AIR);
+        d.fill(-15, F, -11, 15, F, 11, Blocks.POLISHED_DEEPSLATE);
+        for (int x = -15; x <= 15; x++) for (int z = -11; z <= 11; z++) if ((x + z) % 2 == 0) d.set(x, F, z, Blocks.DEEPSLATE_TILES);
+        // the walls between the rooms, with doorways
+        d.fill(-7, F + 1, -11, -7, C, 11, Blocks.DEEPSLATE_BRICKS); d.fill(7, F + 1, -11, 7, C, 11, Blocks.DEEPSLATE_BRICKS);
+        d.fill(7, F + 1, 1, 15, C, 1, Blocks.DEEPSLATE_BRICKS);
+        d.fill(-7, F + 1, 0, -7, F + 2, 0, Blocks.AIR); d.fill(7, F + 1, -5, 7, F + 2, -5, Blocks.AIR); d.fill(7, F + 1, 5, 7, F + 2, 5, Blocks.AIR);
+        // the generator's lamps: lit by redstone blocks set into the ceiling over them
+        for (int x = -12; x <= 12; x += 4) for (int z = -8; z <= 8; z += 4) {
+            if (x == -8 || x == 8 || (x == 0 && z == -8)) continue;              // (the walls; the shaft)
+            d.set(x, C, z, Blocks.REDSTONE_LAMP);
+            d.set(x, C + 1, z, Blocks.REDSTONE_BLOCK);
+        }
+        // the hatch hut up top, and the shaft down (a ladder on its north side)
+        d.fill(-2, 0, -11, 2, 0, -6, Blocks.STONE_BRICKS);
+        d.walls(-2, 1, -11, 2, 4, -6, Blocks.STONE_BRICKS);
+        d.fill(-1, 1, -10, 1, 4, -7, Blocks.AIR);
+        d.fill(-2, 5, -11, 2, 5, -6, slab(Blocks.STONE_BRICK_SLAB, SlabType.BOTTOM));
+        d.door(0, 1, -6, Blocks.SPRUCE_DOOR, Direction.SOUTH);
+        d.set(-1, 3, -7, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, false));
+        for (int y = F + 1; y <= 1; y++) d.set(0, y, -10, Blocks.STONE_BRICKS);   // (what the ladder hangs on)
+        for (int y = F + 1; y <= 0; y++) {
+            for (int[] q : new int[][]{{-1, -9}, {1, -9}, {0, -8}}) if (y > C) d.set(q[0], y, q[1], Blocks.STONE_BRICKS);   // (the shaft's sides, down through the earth)
+            d.set(0, y, -9, ladder(Direction.SOUTH));
+        }
+        d.set(0, 1, -9, ladder(Direction.SOUTH));
+        // the command hall
+        d.set(-3, F + 1, -6, Blocks.CRAFTING_TABLE); d.set(-2, F + 1, -6, Blocks.CARTOGRAPHY_TABLE); d.set(2, F + 1, -6, Blocks.LECTERN);
+        d.fill(-2, F + 1, 3, 2, F + 1, 3, Blocks.DARK_OAK_PLANKS);
+        for (int x = -2; x <= 2; x += 2) { d.stair(x, F + 1, 2, Blocks.DARK_OAK_STAIRS, Direction.SOUTH); }
+        d.set(-5, F + 1, 9, Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, Direction.NORTH));
+        d.set(-4, F + 1, 9, Blocks.SMOKER.defaultBlockState().setValue(SmokerBlock.FACING, Direction.NORTH));
+        d.set(4, F + 1, 9, Blocks.BARREL); d.set(5, F + 1, 9, Blocks.BARREL);
+        // the armory (west)
+        d.set(-14, F + 1, -9, Blocks.ANVIL); d.set(-14, F + 1, -7, Blocks.GRINDSTONE); d.set(-14, F + 1, -5, Blocks.SMITHING_TABLE);
+        d.set(-14, F + 1, -3, Blocks.BLAST_FURNACE.defaultBlockState().setValue(BlastFurnaceBlock.FACING, Direction.EAST));
+        for (int z = 2; z <= 10; z += 2) { d.set(-14, F + 1, z, Blocks.BARREL); d.set(-14, F + 2, z, Blocks.BARREL); }
+        d.fill(-12, F + 1, 9, -9, F + 1, 9, Blocks.TARGET);
+        // the bunks (east, north half): bunk beds two high
+        for (int x = 9; x <= 14; x += 2) {
+            d.bed(x, F + 1, -10, Blocks.GRAY_BED, Direction.NORTH);
+            d.set(x, F + 3, -9, Blocks.DARK_OAK_PLANKS); d.set(x, F + 3, -10, Blocks.DARK_OAK_PLANKS);
+            d.bed(x, F + 4, -10, Blocks.GRAY_BED, Direction.NORTH);
+        }
+        d.set(14, F + 1, -1, Blocks.BARREL); d.set(9, F + 1, -1, Blocks.BARREL);
+        // the grow room (east, south half): a field under glowstone
+        d.farm(9, F, 4, 6, 6);
+        for (int x = 9; x <= 14; x += 2) for (int z = 4; z <= 9; z += 2) d.set(x, C, z, Blocks.GLOWSTONE);
+        return new BlockPos(0, F + 1, 0);
+    }
+
+    /** Lake House: a bright two-room house by its own lake - a deck over the water, a long dock and a boathouse at its end. */
+    static BlockPos lakeHouse(Draw d) {
+        d.ground(28, 16);
+        // the lake: south of the house, 3 deep, a sandy bed
+        int cz = 17;
+        for (int x = -18; x <= 18; x++) for (int z = 6; z <= 28; z++) {
+            double e = x * x / 324.0 + (z - cz) * (z - cz) / 100.0;
+            if (e > 1) continue;
+            boolean shore = e > 0.8;
+            d.set(x, 0, z, Blocks.WATER); d.set(x, -1, z, shore ? Blocks.SAND : Blocks.WATER); d.set(x, -2, z, shore ? Blocks.SAND : Blocks.WATER);
+            d.set(x, shore ? -2 : -3, z, Blocks.SAND); d.set(x, -4, z, Blocks.CLAY);
+            if (!shore && (x * 7 + z * 3) % 11 == 0) d.set(x, -2, z, Blocks.SEAGRASS);
+        }
+        // the house: 15 x 13 of birch, a gable roof
+        int X = 7, Z = 6;
+        d.fill(-X, 0, -Z, X, 0, Z, Blocks.BIRCH_PLANKS);
+        d.walls(-X, 1, -Z, X, 5, Z, Blocks.BIRCH_PLANKS);
+        for (int x = -X; x <= X; x += X) for (int z : new int[]{-Z, Z}) d.fill(x, 1, z, x, 5, z, Blocks.STRIPPED_BIRCH_LOG);
+        for (int z : new int[]{-Z, Z}) for (int x : new int[]{-X, X}) d.fill(x, 1, z, x, 5, z, Blocks.STRIPPED_BIRCH_LOG);
+        d.fill(-X + 1, 1, -Z + 1, X - 1, 5, Z - 1, Blocks.AIR);
+        d.fill(-5, 2, Z, 5, 4, Z, Blocks.GLASS_PANE);                             // (the big windows over the lake)
+        d.door(0, 1, Z, Blocks.BIRCH_DOOR, Direction.SOUTH);
+        for (int x : new int[]{-4, 4}) d.fill(x, 2, -Z, x, 3, -Z, Blocks.GLASS_PANE);
+        for (int z : new int[]{-3, 3}) for (int x : new int[]{-X, X}) d.fill(x, 2, z, x, 3, z, Blocks.GLASS_PANE);
+        d.door(-X, 1, 4, Blocks.BIRCH_DOOR, Direction.WEST);
+        roof(d, -X - 1, X + 1, -Z - 1, Z + 1, 6, Blocks.DARK_OAK_STAIRS, Blocks.DARK_OAK_PLANKS);
+        // inside: the living room (a fireplace, sofas), the kitchen, the bedroom behind a wall
+        d.fill(2, 1, -Z + 1, 2, 5, Z - 1, Blocks.BIRCH_PLANKS);
+        d.door(2, 1, 0, Blocks.BIRCH_DOOR, Direction.EAST);
+        d.bed(X - 1, 1, -Z + 2, Blocks.LIGHT_BLUE_BED, Direction.NORTH);
+        d.bed(X - 3, 1, -Z + 2, Blocks.LIGHT_BLUE_BED, Direction.NORTH);
+        d.set(X - 1, 1, Z - 1, Blocks.BARREL); d.set(X - 2, 1, Z - 1, Blocks.BOOKSHELF); d.set(4, 4, 0, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        d.fill(-X + 1, 1, -1, -X + 1, 3, 1, Blocks.BRICKS);
+        d.set(-X + 1, 1, 0, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.SIGNAL_FIRE, false)); d.set(-X + 1, 2, 0, Blocks.AIR);
+        d.stair(-3, 1, 3, Blocks.BIRCH_STAIRS, Direction.NORTH); d.stair(-2, 1, 3, Blocks.BIRCH_STAIRS, Direction.NORTH);
+        d.set(-4, 1, -Z + 1, Blocks.CRAFTING_TABLE); d.set(-3, 1, -Z + 1, Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, Direction.SOUTH));
+        d.set(-2, 1, -Z + 1, Blocks.SMOKER.defaultBlockState().setValue(SmokerBlock.FACING, Direction.SOUTH)); d.set(-1, 1, -Z + 1, Blocks.BARREL);
+        d.set(-3, 4, 0, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        // the deck out over the water, the dock, the boathouse
+        d.fill(-6, 0, Z + 1, 6, 0, Z + 4, Blocks.SPRUCE_PLANKS);
+        for (int x = -6; x <= 6; x++) d.set(x, 1, Z + 4, x == 0 || x == 1 ? Blocks.AIR : Blocks.SPRUCE_FENCE);
+        for (int z = Z + 1; z <= Z + 3; z++) { d.set(-6, 1, z, Blocks.SPRUCE_FENCE); d.set(6, 1, z, Blocks.SPRUCE_FENCE); }
+        d.set(-5, 1, Z + 2, Blocks.LANTERN); d.set(5, 1, Z + 2, Blocks.LANTERN);
+        for (int z = Z + 5; z <= 23; z++) { d.set(0, 0, z, Blocks.SPRUCE_PLANKS); d.set(1, 0, z, Blocks.SPRUCE_PLANKS); if (z % 4 == 0) { d.fill(-1, -3, z, -1, 1, z, Blocks.SPRUCE_LOG); d.fill(2, -3, z, 2, 1, z, Blocks.SPRUCE_LOG); } }
+        for (int[] q : new int[][]{{-2, 20}, {3, 20}, {-2, 25}, {3, 25}}) d.fill(q[0], -3, q[1], q[0], 3, q[1], Blocks.SPRUCE_LOG);
+        d.fill(-3, 4, 19, 4, 4, 26, slab(Blocks.SPRUCE_SLAB, SlabType.BOTTOM));
+        d.fill(-2, 0, 24, 3, 0, 25, Blocks.SPRUCE_PLANKS);
+        d.set(2, 1, 24, Blocks.BARREL); d.set(-2, 3, 22, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        // a few trees round the back
+        for (int[] q : new int[][]{{-14, -10}, {12, -12}, {-20, 2}, {20, -2}}) d.tree(q[0], 1, q[1]);
+        return new BlockPos(-4, 1, -2);
+    }
+
+    /**
+     * Dome Lab: a big white dome (a window band and a yellow ring round it) - the lab floor, a library, a loft with beds
+     * up a ladder - a small garage dome on its east side and a landing pad to the west.
+     */
+    static BlockPos domeLab(Draw d) {
+        d.ground(25, 16);
+        int R = 11;
+        dome(d, 0, 0, R);
+        // the floor, a yellow ring, the window band, the door (south)
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) if (x * x + z * z <= (R - 1) * (R - 1)) d.set(x, 0, z, x * x + z * z <= 9 ? Blocks.YELLOW_CONCRETE : Blocks.SMOOTH_STONE);
+        for (int x = -R - 1; x <= R + 1; x++) for (int z = -R - 1; z <= R + 1; z++) {
+            double r = Math.sqrt(x * x + z * z);
+            for (int y = 1; y <= R; y++) {
+                if (!d.get(x, y, z).is(Blocks.WHITE_CONCRETE)) continue;
+                if (y == 1) d.set(x, y, z, Blocks.YELLOW_CONCRETE);
+                else if ((y == 3 || y == 4) && r > R - 2) d.set(x, y, z, Blocks.LIGHT_BLUE_STAINED_GLASS);
+            }
+        }
+        d.door(0, 1, R, Blocks.IRON_DOOR, Direction.SOUTH);                      // (in the shell itself; pressure plates either side open it)
+        d.set(0, 0, R + 1, Blocks.SMOOTH_STONE); d.set(0, 1, R + 1, Blocks.STONE_PRESSURE_PLATE); d.set(0, 1, R - 1, Blocks.STONE_PRESSURE_PLATE);
+        // the loft: a ring at 6 up, a ladder up to it
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
+            double r = Math.sqrt(x * x + z * z);
+            if (r >= 4 && r <= R - 2.6 && z < 0) d.set(x, 6, z, slab(Blocks.SMOOTH_QUARTZ_SLAB, SlabType.TOP));
+        }
+        for (int y = 1; y <= 6; y++) { d.set(0, y, -4, Blocks.QUARTZ_PILLAR); d.set(0, y, -3, ladder(Direction.SOUTH)); }
+        d.set(0, 6, -3, ladder(Direction.SOUTH)); d.set(0, 7, -4, Blocks.AIR);
+        d.bed(-4, 7, -6, Blocks.YELLOW_BED, Direction.NORTH); d.bed(4, 7, -6, Blocks.YELLOW_BED, Direction.NORTH);
+        d.set(-2, 7, -7, Blocks.BARREL); d.set(2, 7, -7, Blocks.BARREL);
+        // the lab (west half): brewing, enchanting, redstone lamps lit from below the floor
+        d.set(-7, 1, -2, Blocks.BREWING_STAND); d.set(-7, 1, 0, Blocks.CAULDRON); d.set(-7, 1, 2, Blocks.CRAFTING_TABLE);
+        d.set(-6, 1, 4, Blocks.SMITHING_TABLE); d.set(-5, 1, 6, Blocks.STONECUTTER);
+        for (int z = -3; z <= 3; z += 3) { d.set(-9, 1, z, Blocks.REDSTONE_LAMP); d.set(-9, 0, z, Blocks.REDSTONE_BLOCK); }
+        // the library (east half): an enchanting table in its ring of shelves
+        d.set(6, 1, 0, Blocks.ENCHANTING_TABLE);
+        for (int x = 4; x <= 8; x++) for (int z = -2; z <= 2; z++) if ((x == 4 || x == 8 || Math.abs(z) == 2) && !(x == 4 && z == 0)) d.set(x, 1, z, Blocks.BOOKSHELF);
+        d.set(5, 1, 4, Blocks.LECTERN); d.set(7, 1, 4, Blocks.CARTOGRAPHY_TABLE);
+        // the light up top
+        d.fill(-1, R - 1, -1, 1, R - 1, 1, Blocks.GLOWSTONE);
+        for (int[] q : new int[][]{{-5, 5}, {5, 6}, {-3, -7}, {3, -7}}) d.set(q[0], 1, q[1], Blocks.LANTERN);
+        // the garage dome (east), open toward the front
+        int gx = 18;
+        dome(d, gx, 0, 6);
+        for (int x = gx - 5; x <= gx + 5; x++) for (int z = -5; z <= 5; z++) if ((x - gx) * (x - gx) + z * z <= 25) d.set(x, 0, z, Blocks.IRON_BLOCK);
+        for (int y = 1; y <= 3; y++) for (int x = gx - 2; x <= gx + 2; x++) for (int z = 3; z <= 7; z++) if (d.get(x, y, z).is(Blocks.WHITE_CONCRETE)) d.set(x, y, z, Blocks.AIR);
+        d.set(gx, 5, 0, Blocks.GLOWSTONE); d.set(gx - 4, 1, -2, Blocks.ANVIL); d.set(gx + 4, 1, -2, Blocks.BARREL);
+        // the landing pad (west)
+        for (int x = -24; x <= -12; x++) for (int z = -6; z <= 6; z++) {
+            int dx = x + 18;
+            if (dx * dx + z * z > 36) continue;
+            boolean h = (Math.abs(dx) == 2 && Math.abs(z) <= 2) || (z == 0 && Math.abs(dx) <= 2);
+            d.set(x, 0, z, h ? Blocks.YELLOW_CONCRETE : dx * dx + z * z > 25 ? Blocks.YELLOW_CONCRETE : Blocks.GRAY_CONCRETE);
+        }
+        return new BlockPos(0, 1, 2);
+    }
+
+    /** A hemisphere shell of white concrete, radius r, centred at (cx, 0, cz). */
+    private static void dome(Draw d, int cx, int cz, int r) {
+        for (int x = -r - 1; x <= r + 1; x++) for (int z = -r - 1; z <= r + 1; z++) for (int y = 1; y <= r + 1; y++) {
+            double dd = Math.sqrt(x * x + z * z + (y - 0.5) * (y - 0.5));
+            if (dd <= r + 0.5 && dd > r - 0.5) d.set(cx + x, y, cz + z, Blocks.WHITE_CONCRETE);
+            else if (dd <= r - 0.5) d.set(cx + x, y, cz + z, Blocks.AIR);
+        }
     }
 
     /** A gable roof along x over x0..x1 / z0..z1 (z0 = -z1), its eaves at y. */
