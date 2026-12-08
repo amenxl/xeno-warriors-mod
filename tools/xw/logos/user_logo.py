@@ -7,9 +7,14 @@ src, out = sys.argv[1], sys.argv[2]
 th = float(sys.argv[3]) if len(sys.argv) > 3 else 40
 a = np.asarray(Image.open(src).convert("RGB")).astype(float)
 m = a.max(axis=2)
-lab, _ = ndimage.label(m < th)                                   # the dark background, reached from the edges
-edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
-bg = np.isin(lab, list(edge))
+def from_edge(mask):
+    lab, _ = ndimage.label(mask)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    return np.isin(lab, list(edge))
+# the background, reached from the edges: its colour band (darkish), plus near-black only where it's the picture's own
+# vignette at the edges - not the logo's black outline, which stops the fill
+black = from_edge(m < 22)
+bg = from_edge(((m >= 22) & (m < th)) | black)
 dist = ndimage.distance_transform_edt(bg)
 alpha = np.where(bg, np.clip(1 - dist / 6, 0, 1) * np.clip((m - 8) / 40, 0, 1), 1.0)   # (its glow fades out)
 im = Image.fromarray(np.dstack([a, alpha * 255]).astype(np.uint8), "RGBA")

@@ -91,7 +91,7 @@ def sky_rebellion():
         d.line(P([(q[0] - gx, q[1] - gy), (q[0] + gx, q[1] + gy)]), fill=INK, width=7 * S)
         d.line(P([(q[0] - gx, q[1] - gy), (q[0] + gx, q[1] + gy)]), fill=(200, 150, 50, 255), width=4 * S)
     word(im, 'SKY REBELLION', 128, 104, 22, (255, 120, 110), (160, 30, 36))
-    save(glow(im, (180, 30, 40)), 'logo_sky_rebellion')
+    # (logo_sky_rebellion is the user's own now, Dec 2026)
 
 
 # ---------------------------------------------------------------- Disco Dojo: a disco ball over a dojo roof
@@ -153,7 +153,7 @@ def wanderers():
         side = (math.cos(rr + math.pi / 2) * 5, math.sin(rr + math.pi / 2) * 5)
         outlined_poly(d, [tip, (cx + side[0], cy + side[1]), (cx - side[0], cy - side[1])], col + (255,), 1)
     word(im, 'WANDERERS', 128, 104, 24, (180, 210, 255), (80, 110, 210))
-    save(glow(im, (100, 140, 220)), 'logo_wanderers')
+    # (logo_wanderers is the user's own now, Dec 2026)
 
 
 # ---------------------------------------------------------------- Xeno Warriors: a big X of two blades around a karma orb
@@ -193,7 +193,7 @@ def royal_skylanders():
         d.ellipse(P([(x - 4, y - 4), (x + 4, y + 4)]), fill=col + (255,), outline=INK, width=1 * S)
     d.rectangle(P([(cx - 28, cy + 12), (cx + 28, cy + 20)]), fill=(210, 160, 40, 255), outline=INK, width=2 * S)
     word(im, 'ROYAL SKYLANDERS', 128, 104, 20, (255, 236, 160), (210, 150, 40))
-    save(glow(im, (240, 196, 60)), 'logo_royal_skylanders')
+    # (logo_royal_skylanders is the user's own now, Dec 2026)
 
 # ---------------------------------------------------------------- Keepers: an old key with a watching eye in its bow, between two blades
 def keepers():
