@@ -48,12 +48,18 @@
         {"type": "scene", "place": "gov_facility", "npcs": ["mikiko", "npc:hannah", "kyle"], "lines": [
           {"s": "hannah", "n": "Gov Girl", "t": "Third-degree burns. The pod will fix him - he's a Skylander."},
           {"s": "hannah", "n": "Gov Girl", "t": "Our best bet against Ultima is his sister, Yuri. She worked on him in C1. She might be alive."},
+          {"s": "narrator", "t": "A purple hallway. The Gov Girl stops dead and salutes - a man in a white coat with a big C2 on his shirt is waving at you."},
+          {"s": "hannah", "n": "Gov Girl", "t": "(hissing) Salute, idiot! That's Lieutenant Kyle!"},
+          {"s": "narrator", "t": "Kyle doesn't care. He throws an arm round Mikiko's shoulders like they're old friends."},
           {"s": "kyle", "t": "Well, well. The Xeno Warrior. Your Skylander friend - mind if I do some research on him?"},
           {"s": "mikiko", "t": "Heck no!"},
           {"s": "kyle", "t": "No matter. I already have another Skylander in the works. My old pal Sintrie will love it."},
           {"s": "mikiko", "t": "(I don't trust this guy.)"}
         ]},
         {"type": "scene", "place": "gov_facility", "npcs": ["mikiko", "rhalix", "npc:hannah"], "lines": [
+          {"s": "narrator", "t": "The healing pod glows green. Rhalix opens his eyes inside it, sees Mikiko - and grins."},
+          {"s": "narrator", "t": "One punch. The glass cracks right across."},
+          {"s": "hannah", "n": "Gov Girl", "t": "THAT WAS GOVERNMENT PROPERTY!!"},
           {"s": "rhalix", "t": "Nothing a little Netsu can't fix. Let's go find Yuri."},
           {"s": "hannah", "n": "Gov Girl", "t": "You can't just walk out of a Government hideout! You need to see the boss!"},
           {"s": "mikiko", "t": "Really? Who's gonna stop us?"},
@@ -85,6 +91,13 @@
       "id": "x3", "title": "Finding Yuri", "karma": 21500, "lvl": 9,
       "desc": "Aurora is crawling with Government patrols. Somewhere in it is the girl who built Ultima.",
       "steps": [
+        {"type": "scene", "place": "aurora_street", "npcs": ["mikiko", "rhalix"], "lines": [
+          {"s": "narrator", "t": "Aurora. Glass towers, a sky full of clouds, and people everywhere."},
+          {"s": "mikiko", "t": "(arms up) FREEDOM! Smell that air!"},
+          {"s": "narrator", "t": "People are staring at the two of them. Rhalix keeps his hands in his pockets."},
+          {"s": "rhalix", "t": "Can you not? We're trying not to get noticed."},
+          {"s": "narrator", "t": "Mikiko goes up in flames - and the two of them take off over the rooftops. A woman hanging out her laundry just stares."}
+        ]},
         {"type": "fight", "place": "aurora_street", "obj": "Search Aurora for Yuri (past the Gov patrols)", "allies": ["rhalix", "sam", "max"], "waves": [
           [{"e": "gov", "n": 4}],
           [{"e": "gov", "n": 3}, {"e": "gov_elite", "n": 1}]
