@@ -36,7 +36,7 @@ public enum CharacterType {
     LOGAN("logan", 0xFFE8C040),
     KILL("kill", 0xFF6A2A8A),
     KEITA("keita", 0xFF2A3AA0),
-    /** Added November 2026: Kyle (C2's modified human), Zack and Kaitlyn (Ai-oni's demons), Chase (the Keeper), Senju (the SR's
+    /** Added November 2026: Kyle (C2's modified human), Zack and Kaitlyn (the Akuma Squad (Ai-oni's group)), Chase (the Keeper), Senju (the SR's
      *  leader), and Ava and Persephone (the demon sisters of the Sky Rebellion). */
     KYLE("kyle", 0xFF8A5AE0),
     ZACK("zack", 0xFF7A1E2E),

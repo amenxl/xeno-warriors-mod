@@ -638,7 +638,7 @@ public class CharacterCustomScreen extends Screen {
     private static String[][] affiliations(CharacterType t) {
         String[] XW = {"Xeno Warriors", "logo_xeno_warriors"}, FF = {"Freedom Fighters", "logo_freedom_fighters"},
                 SP = {"Sky Patrol", "logo_sky_patrol"}, GOV = {"Government", "logo_government"}, OR = {"Orenji Clan", "logo_orenji"},
-                SR = {"Sky Rebellion", "logo_sky_rebellion"}, DD = {"Disco Dojo", "logo_disco_dojo"}, DEM = {"Ai-oni's Demons", "logo_demons"}, WAN = {"Wanderers", "logo_wanderers"}, ROY = {"Royal Skylanders", "logo_royal_skylanders"};
+                SR = {"Sky Rebellion", "logo_sky_rebellion"}, DD = {"Disco Dojo", "logo_disco_dojo"}, DEM = {"Akuma Squad", "logo_demons"}, WAN = {"Wanderers", "logo_wanderers"}, ROY = {"Royal Skylanders", "logo_royal_skylanders"};
         return switch (t) {
             case MIKIKO -> new String[][]{XW, FF};
             case RHALIX -> new String[][]{XW, SP};
@@ -659,7 +659,7 @@ public class CharacterCustomScreen extends Screen {
             case FOX_GIRL -> new String[][]{FF};
             case ATHREA, RANREA -> new String[][]{SP};
             case SAINEA, KOIXEA -> new String[][]{ROY};
-            case DEMON_BARRY -> new String[][]{DEM};
+            case DEMON_BARRY -> new String[][]{WAN};                       // (he never joined the Akuma Squad)
             default -> new String[0][];
         };
     }

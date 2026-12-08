@@ -75,7 +75,7 @@ public final class PhoneThemes {
             case FOX_GIRL -> th(c, LEAVES, "logo_freedom_fighters", FARM);
             case ATHREA, RANREA -> th(c, PETALS, "logo_sky_patrol", FASHION);
             case SAINEA, KOIXEA -> th(c, PETALS, "logo_royal_skylanders", ROYAL);
-            case DEMON_BARRY -> th(c, EMBERS, "logo_demons", BEAST);
+            case DEMON_BARRY -> th(c, EMBERS, "logo_wanderers", BEAST);
             default -> th(c, STARS, "", PhoneSettings.TONES[0]);
         };
     }

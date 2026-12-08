@@ -35,7 +35,7 @@ import org.joml.Vector3f;
 import java.util.*;
 
 /**
- * The seven characters added in November 2026: Kyle (C2's modified human), Zack and Kaitlyn (Ai-oni's demons), Chase
+ * The seven characters added in November 2026: Kyle (C2's modified human), Zack and Kaitlyn (the Akuma Squad (Ai-oni's group)), Chase
  * (the Keeper with two swords), Senju (the Sky Rebellion's leader), and Ava and Persephone (the demon sisters of the
  * Sky Rebellion). Their skills, ultimates, KAs (Zack's Infinite Loop, Kaitlyn's Raised Hand), their transform-key forms
  * (Demon Form, Senju's Heavenly Demon), Kyle's Modification Surge and Chase's Hidden Will.

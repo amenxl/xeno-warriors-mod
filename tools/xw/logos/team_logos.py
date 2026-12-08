@@ -136,7 +136,7 @@ def demons():
         d.line(P([(128 + sgn * 4, 38), (128 + sgn * 22, 34)]), fill=INK, width=3 * S)               # brows
     d.polygon(P([(114, 64), (142, 64), (138, 72), (118, 72)]), fill=INK)
     for x in (118, 136): d.polygon(P([(x, 64), (x + 4, 64), (x + 2, 70)]), fill=(250, 250, 250, 255))   # fangs
-    word(im, "AI-ONI'S DEMONS", 128, 106, 20, (255, 110, 110), (150, 10, 30))
+    word(im, "AKUMA SQUAD", 128, 106, 20, (255, 110, 110), (150, 10, 30))
     save(glow(im, (200, 20, 40)), 'logo_demons')
 
 
