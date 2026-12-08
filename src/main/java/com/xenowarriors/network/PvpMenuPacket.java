@@ -12,7 +12,7 @@ public record PvpMenuPacket(int targetId, String name) {
     public static void encode(PvpMenuPacket m, FriendlyByteBuf b) { b.writeVarInt(m.targetId); b.writeUtf(m.name, 64); }
     public static PvpMenuPacket decode(FriendlyByteBuf b) { return new PvpMenuPacket(b.readVarInt(), b.readUtf(64)); }
     public static void handle(PvpMenuPacket m, Supplier<NetworkEvent.Context> ctx) {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.xenowarriors.client.party.PvpScreens.Menu(m.targetId(), m.name())));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.xenowarriors.client.party.PvpScreens.openMenu(m.targetId(), m.name()));
         ctx.get().setPacketHandled(true);
     }
 }

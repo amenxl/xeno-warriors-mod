@@ -15,6 +15,9 @@ public final class PvpScreens {
     private PvpScreens() {}
 
     /** Right-clicked a player at a party: what to ask them. */
+    /** (From PvpMenuPacket) opens the menu - kept here so the packet never names a client class (a dedicated server couldn't load it). */
+    public static void openMenu(int target, String name) { net.minecraft.client.Minecraft.getInstance().setScreen(new Menu(target, name)); }
+
     public static class Menu extends Screen {
         final int target; final String name;
         public Menu(int target, String name) { super(Component.literal("Party game")); this.target = target; this.name = name; }

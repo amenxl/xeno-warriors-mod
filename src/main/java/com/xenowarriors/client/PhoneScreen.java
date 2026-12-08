@@ -672,6 +672,9 @@ public class PhoneScreen extends Screen {
     static net.minecraft.client.resources.sounds.SoundInstance playing;
     static String playingId = "";
 
+    /** (KfStatePacket) the Kusini's Farm app's state came: show it if the phone's open. */
+    public static void kfUpdated() { if (Minecraft.getInstance().screen instanceof PhoneScreen s) s.refreshApp(); }
+
     static List<net.minecraft.world.item.RecordItem> songs() {
         List<net.minecraft.world.item.RecordItem> l = new ArrayList<>();
         for (var e : net.minecraftforge.registries.ForgeRegistries.ITEMS.getEntries())

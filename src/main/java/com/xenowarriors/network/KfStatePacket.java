@@ -15,7 +15,7 @@ public record KfStatePacket(CompoundTag tag) {
     public static void handle(KfStatePacket m, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> {
             CLIENT = m.tag;
-            if (net.minecraft.client.Minecraft.getInstance().screen instanceof com.xenowarriors.client.PhoneScreen s) s.refreshApp();
+            com.xenowarriors.client.PhoneScreen.kfUpdated();                       // (a client class's own method: a dedicated server never loads it)
         }));
         ctx.get().setPacketHandled(true);
     }
