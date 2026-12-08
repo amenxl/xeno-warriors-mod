@@ -193,6 +193,16 @@ public class PhoneScreen extends Screen {
     private int appY(int i) { return top() + 74 + (i / 3) * 52; }
     static final int BUBBLE = 15;
 
+    private static final java.util.Map<String, java.util.Optional<net.minecraft.resources.ResourceLocation>> ICONS = new java.util.HashMap<>();
+
+    /** An app's icon picture (textures/gui/phone/app_<name>.png), if it has one. */
+    static net.minecraft.resources.ResourceLocation appIcon(String label) {
+        return ICONS.computeIfAbsent(label, k -> {
+            var id = com.xenowarriors.XenoWarriors.id("textures/gui/phone/app_" + k.toLowerCase(java.util.Locale.ROOT).replace(' ', '_') + ".png");
+            return Minecraft.getInstance().getResourceManager().getResource(id).isPresent() ? java.util.Optional.of(id) : java.util.Optional.empty();
+        }).orElse(null);
+    }
+
     /** A round app bubble you can press. */
     private final class Bubble extends net.minecraft.client.gui.components.AbstractButton {
         final App app;
@@ -203,11 +213,19 @@ public class PhoneScreen extends Screen {
             int cx = getX() + BUBBLE, cy = getY() + BUBBLE;
             boolean hot = isHoveredOrFocused();
             disc(g, cx, cy + 1, BUBBLE, 0x50000000);                               // (its shadow)
-            disc(g, cx, cy, BUBBLE, hot ? lighter(app.color()) : app.color());
-            disc(g, cx - 4, cy - 5, 5, 0x30FFFFFF);                                  // (a shine)
-            g.pose().pushPose(); g.pose().translate(cx, cy - 6, 0); g.pose().scale(1.6F, 1.6F, 1F);
-            g.drawCenteredString(font, app.icon(), 0, 0, 0xFFFFFFFF);
-            g.pose().popPose();
+            net.minecraft.resources.ResourceLocation art = appIcon(app.label());
+            if (art != null) {                                                       // (the app's own icon - the user's art)
+                int r = hot ? BUBBLE + 1 : BUBBLE;
+                com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                g.blit(art, cx - r, cy - r, r * 2, r * 2, 0, 0, 64, 64, 64, 64);
+                com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+            } else {
+                disc(g, cx, cy, BUBBLE, hot ? lighter(app.color()) : app.color());
+                disc(g, cx - 4, cy - 5, 5, 0x30FFFFFF);                              // (a shine)
+                g.pose().pushPose(); g.pose().translate(cx, cy - 6, 0); g.pose().scale(1.6F, 1.6F, 1F);
+                g.drawCenteredString(font, app.icon(), 0, 0, 0xFFFFFFFF);
+                g.pose().popPose();
+            }
             float k = Math.min(0.7F, (W / 3F - 4) / Math.max(1, font.width(app.label())));
             g.pose().pushPose(); g.pose().translate(cx, cy + BUBBLE + 3, 0); g.pose().scale(k, k, 1F);
             g.drawCenteredString(font, app.label(), 0, 0, 0xFFFFFFFF);
