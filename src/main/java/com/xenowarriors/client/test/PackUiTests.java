@@ -43,6 +43,9 @@ final class PackUiTests {
 
     // ------------------------------------------------------------------ the checks
 
+    /** A phone's app icon: a round button with a glyph in it and its name written under it (not a label inside). */
+    private static boolean iconTile(AbstractWidget a) { return a.getClass().getName().endsWith("PhoneScreen$Bubble"); }
+
     /** Lays the screen out at w x h, draws it (mouse off to the side: no hover tooltips) and lists what overlaps. */
     private static List<String> check(Minecraft mc, Screen s, int w, int h) {
         List<String> issues = new ArrayList<>();
@@ -59,7 +62,7 @@ final class PackUiTests {
             for (AbstractWidget a : ws) {
                 if (a.getX() < 0 || a.getY() < 0 || a.getX() + a.getWidth() > w || a.getY() + a.getHeight() > h)
                     issues.add("button off-screen '" + a.getMessage().getString() + "' at " + a.getX() + "," + a.getY() + " " + a.getWidth() + "x" + a.getHeight());
-                if (a instanceof AbstractButton && mc.font.width(a.getMessage()) > a.getWidth() - 4)
+                if (a instanceof AbstractButton && mc.font.width(a.getMessage()) > a.getWidth() - 4 && !iconTile(a))
                     issues.add("label too long for its button '" + a.getMessage().getString() + "' (" + mc.font.width(a.getMessage()) + " in " + a.getWidth() + ")");
             }
             for (int i = 0; i < ws.size(); i++) for (int j = i + 1; j < ws.size(); j++) {
@@ -73,11 +76,13 @@ final class PackUiTests {
             for (int i = 0; i < texts.size(); i++) for (int j = i + 1; j < texts.size(); j++) {
                 var a = texts.get(i); var b = texts.get(j);
                 if (a.s().equals(b.s())) continue;                          // (the same text drawn again: an outline, a glow)
+                if (a.s().strip().length() == 1 || b.s().strip().length() == 1) continue;   // (a menu's big drop-cap letters: drawn to sit into the line)
                 float ox = Math.min(a.x1(), b.x1()) - Math.max(a.x0(), b.x0()), oy = Math.min(a.y1(), b.y1()) - Math.max(a.y0(), b.y0());
                 if (ox > 2 && oy > 2) issues.add("text over text '" + cut(a.s()) + "' " + box(a) + " & '" + cut(b.s()) + "' " + box(b));
             }
             for (UiTextRecorder.Text t : texts) for (AbstractWidget a : ws) {
                 if (a instanceof net.minecraft.client.gui.components.EditBox) continue;   // (what's typed in a text box is its own)
+                if (iconTile(a) || !a.getClass().getName().startsWith("com.xenowarriors")) continue;   // (an app icon with its glyph and its name under it; vanilla's own buttons)
                 String label = a.getMessage().getString();
                 if (!label.isEmpty() && (label.contains(t.s()) || t.s().contains(label))) continue;   // (its own label)
                 float ox = Math.min(t.x1(), a.getX() + a.getWidth() - 1) - Math.max(t.x0(), a.getX() + 1), oy = Math.min(t.y1(), a.getY() + a.getHeight() - 1) - Math.max(t.y0(), a.getY() + 1);
