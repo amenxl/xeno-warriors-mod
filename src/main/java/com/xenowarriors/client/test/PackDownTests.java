@@ -69,6 +69,7 @@ final class PackDownTests {
         requestHandOff(mc, l);
         raceMates(mc, l);
         hubAndMilk(mc, l);
+        ssjSight(mc, l);
     }
 
     /** Skills that only boosted you are passive forms now: off the slots, on the toggle wheel, kept up for Karma, off when it runs out. */
@@ -2403,6 +2404,24 @@ final class PackDownTests {
                     && p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST) && (p.isCreative() ? milk == 3 : milk == 2 && buckets >= 1), drank + " milk " + milk + " buckets " + buckets);
             p.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST);
             p.getInventory().clearOrCountMatchingItems(s -> s.is(net.minecraft.world.item.Items.MILK_BUCKET) || s.is(net.minecraft.world.item.Items.BUCKET), -1, p.inventoryMenu.getCraftSlots());
+        }), 30));
+    }
+
+    /** DragonMineZ: a Saiyan who's never gone Super Saiyan can learn it (by seeing it - here, the learning itself). */
+    static void ssjSight(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (!net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")) { PackTests.check("SSJ by sight: (no DragonMineZ)", true, ""); return; }
+            Batch3Tests.clearBots(p);
+            var b = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.GARRY, null);
+            if (b == null) { PackTests.check("SSJ by sight: a bot", false, ""); return; }
+            String set = com.xenowarriors.compat.DmzBotForms.setupForTest(b, "saiyan", 0);
+            int before = com.xenowarriors.compat.DmzBotForms.superLevelForTest(b);
+            String r = com.xenowarriors.compat.DmzBotForms.ssjLearnForTest(b);
+            int after = com.xenowarriors.compat.DmzBotForms.superLevelForTest(b);
+            String again = com.xenowarriors.compat.DmzBotForms.ssjLearnForTest(b);
+            PackTests.check("SSJ by sight: a Saiyan bot without it learns Super Saiyan (super forms 0 -> 1), and only once", before == 0 && after == 1 && r.equals("true true") && again.startsWith("false"),
+                    set + " | " + before + " -> " + after + " (" + r + ", again " + again + ")");
+            Batch3Tests.clearBots(p);
         }), 30));
     }
 }

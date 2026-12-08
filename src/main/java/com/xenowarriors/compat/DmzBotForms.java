@@ -158,6 +158,70 @@ public final class DmzBotForms {
         }
     }
 
+    // ------------------------------------------------------------------ Super Saiyan, by seeing it (DmzSsjSight)
+
+    /** DragonMineZ's form skill that unlocks Super Saiyan (its level 1). */
+    public static final String SUPER = "superforms";
+
+    /** A Saiyan (any Saiyan race) who hasn't got Super Saiyan yet - and could learn it: true. With learn, they get it now. */
+    static boolean ssj(Object sd, boolean learn) throws Exception {
+        String race = String.valueOf(m(m(sd, "getCharacter"), "getRaceName"));
+        if (!race.toLowerCase(Locale.ROOT).contains("saiyan")) return false;
+        Object rc = raceCharacter.invoke(null, race);
+        if (rc == null || !(Boolean) hasFormSkill.invoke(rc, SUPER)) return false;
+        Object skills = m(sd, "getSkills");
+        if (((Number) m(skills, "getSkillLevel", SUPER)).intValue() > 0) return false;
+        if (!learn) return true;
+        m(skills, "setSkillLevel", SUPER, 1);
+        try { m(sd, "updateTransformationSkillLimits", race); } catch (Throwable ignored) {}
+        return true;
+    }
+
+    /** A player could learn Super Saiyan by seeing it. */
+    static boolean ssjCanLearn(ServerPlayer p) {
+        if (!ready()) return false;
+        try { Object sd = DmzPerCharacter.live(p); return sd != null && ssj(sd, false); } catch (Throwable t) { return false; }
+    }
+
+    /** A bot could. */
+    static boolean ssjCanLearn(PartyBotEntity b) {
+        if (!ready()) return false;
+        DmzBotQuests.Data d = DmzBotQuests.open(b, false);
+        if (d == null || d.live) return false;
+        try { return ssj(d.sd, false); } catch (Throwable t) { return false; }
+    }
+
+    /** The player learns it now (synced to their game). */
+    static boolean ssjLearn(ServerPlayer p) {
+        if (!ready()) return false;
+        try {
+            Object sd = DmzPerCharacter.live(p);
+            if (sd == null || !ssj(sd, true)) return false;
+            DmzPerCharacter.syncAll(p);
+            note(p.getGameProfile().getName() + " learned Super Saiyan by seeing it");
+            return true;
+        } catch (Throwable t) { XenoWarriors.LOGGER.warn("Couldn't teach Super Saiyan", t); return false; }
+    }
+
+    /** The bot learns it now (its saved character). */
+    static boolean ssjLearn(PartyBotEntity b) {
+        if (!ready()) return false;
+        DmzBotQuests.Data d = DmzBotQuests.open(b, false);
+        if (d == null || d.live) return false;
+        try {
+            if (!ssj(d.sd, true)) return false;
+            save(d, "Skills");
+            note(d.key + " learned Super Saiyan by seeing it");
+            return true;
+        } catch (Throwable t) { XenoWarriors.LOGGER.warn("A bot couldn't learn Super Saiyan", t); return false; }
+    }
+
+    /** (Tests) a Saiyan bot learns it now (as if it had seen it): could it, did it. */
+    public static String ssjLearnForTest(PartyBotEntity b) { boolean can = ssjCanLearn(b); return can + " " + ssjLearn(b); }
+
+    /** (Tests) its super forms level (-1: unknown). */
+    public static int superLevelForTest(PartyBotEntity b) { return levelForTest(b, SUPER); }
+
     // ------------------------------------------------------------------ mastery
 
     /** bot -> "group|form" -> mastery earned and not saved yet */
