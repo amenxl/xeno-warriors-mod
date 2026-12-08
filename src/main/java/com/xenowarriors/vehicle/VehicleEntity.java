@@ -44,6 +44,7 @@ public class VehicleEntity extends Mob implements GeoEntity {
     private static final EntityDataAccessor<java.util.Optional<UUID>> HELM = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.OPTIONAL_UUID);   // (a ship: who has the helm)
     private static final EntityDataAccessor<Integer> ATTACH = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);   // (Technica's bike: its attachments, TechnicaBike bits)
     private static final EntityDataAccessor<Float> BOOST = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.FLOAT);   // (a story segment's vehicle: its top speed times this - the difficulty)
+    private static final EntityDataAccessor<Integer> UPG = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);   // (a personal (Garage) vehicle's upgrades: Garage.pack)
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     public final VehicleKind kind;
     private UUID owner;
@@ -68,19 +69,47 @@ public class VehicleEntity extends Mob implements GeoEntity {
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0).add(Attributes.ARMOR, k.base() == VehicleKind.GOV_TRUCK ? 14 : k.ship() ? 10 : 6);
     }
 
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(VARIANT, 0); entityData.define(ATTACH, 0); entityData.define(BOOST, 1F); entityData.define(HELM, java.util.Optional.empty()); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(VARIANT, 0); entityData.define(ATTACH, 0); entityData.define(BOOST, 1F); entityData.define(UPG, 0); entityData.define(HELM, java.util.Optional.empty()); }
 
     /** Technica's bike: its attachments (TechnicaBike bits). */
     public int attachments() { return entityData.get(ATTACH); }
-    public boolean has(int bit) { return kind.technica() && (attachments() & (1 << bit)) != 0; }
+    public boolean has(int bit) {
+        if (kind.technica()) return (attachments() & (1 << bit)) != 0;
+        int g = Garage.guns(upgrades());                                       // (a personal vehicle's weapons: blasters, then a rocket pod too)
+        return bit == TechnicaBike.GUNS && g >= 1 || bit == TechnicaBike.ROCKETS && g >= 2;
+    }
     public void setAttachments(int a) {
         entityData.set(ATTACH, a);
-        var h = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
-        if (h != null) { double want = kind.health * (has(TechnicaBike.PLATING) ? 2.0 : 1.0); if (h.getBaseValue() != want) { h.setBaseValue(want); setHealth(getMaxHealth()); } }
+        fitHealth();
     }
+
+    /** A personal (Garage) vehicle's upgrades, packed (Garage.pack): 0 for any other. */
+    public int upgrades() { return entityData.get(UPG); }
+    public void setUpgrades(int u) { entityData.set(UPG, u); fitHealth(); }
+    /** Which of its owner's Garage vehicles this is (-1: not one). */
+    public int garageSlot = -1;
+    /** One of a player's own Garage vehicles. */
+    public boolean garage() { return garageSlot >= 0; }
+
+    /** Its max health: Technica's Armor Plating doubles it, a Garage vehicle's armor adds a third a level. */
+    private void fitHealth() {
+        var h = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (h == null) return;
+        double want = kind.health * (has(TechnicaBike.PLATING) ? 2.0 : 1.0) * (1 + Garage.ARMOR_HP * Garage.armor(upgrades()));
+        if (h.getBaseValue() != want) { boolean full = getHealth() >= getMaxHealth() - 0.01F; h.setBaseValue(want); if (full || getHealth() > getMaxHealth()) setHealth(getMaxHealth()); }
+    }
+
+    /** Acceleration (a Garage vehicle's engine adds to it). */
+    public double accel() { return kind.accel * (1 + Garage.ENGINE_ACCEL * Garage.engine(upgrades())); }
+
+    /** Nitro (a Garage vehicle's): the driver's game - fuel 0-100, and whether it's boosting now. */
+    public float nitroFuel = 100F;
+    public boolean boosting;
     public UUID owner() { return owner; }
     /** Top speed (Technica's Nitro adds a third). */
-    public double topSpeed() { return kind.maxSpeed * (has(TechnicaBike.NITRO) ? 1.33 : 1.0) * entityData.get(BOOST); }
+    public double topSpeed() {
+        return kind.maxSpeed * (has(TechnicaBike.NITRO) ? 1.33 : 1.0) * entityData.get(BOOST) * (1 + Garage.ENGINE_SPEED * Garage.engine(upgrades())) * (boosting ? Garage.NITRO_SPEED : 1.0);
+    }
     /** A story segment's vehicle (StoryVehicles): faster on harder difficulties. */
     public void setBoost(float b) { entityData.set(BOOST, b); }
     /** Tagged on a story segment's vehicles (yours and the chasers): nothing drops, nobody packs them up or steals them. */
@@ -271,6 +300,12 @@ public class VehicleEntity extends Mob implements GeoEntity {
                 return InteractionResult.CONSUME;
             }
             if (!getPassengers().isEmpty()) return InteractionResult.CONSUME;
+            if (garage()) {                                                  // (a Garage vehicle: parked back in your garage - your phone calls it again)
+                p.displayClientMessage(Component.literal("Your " + kind.title.toLowerCase() + " is back in your garage - call it with your phone's Garage app.").withStyle(ChatFormatting.GRAY), true);
+                Garage.parked(this);
+                discard();
+                return InteractionResult.CONSUME;
+            }
             if (!kind.technica()) {                                          // (Technica's bike just goes away: her key calls it back)
                 ItemStack it = VehicleItem.make(kind, variant());
                 if (!p.addItem(it)) spawnAtLocation(it);
@@ -361,8 +396,10 @@ public class VehicleEntity extends Mob implements GeoEntity {
         // server without allow-flight (a dedicated server's default) unless the vehicle has no gravity there.
         if (!level().isClientSide && (kind.heli() || canHover()) && !isNoGravity()) setNoGravity(true);
         double fwd = p.zza, side = p.xxa;
+        if (level().isClientSide) nitro(fwd);
         double target = fwd > 0 ? topSpeed() : fwd < 0 ? -topSpeed() * 0.4 : 0;
-        double a = fwd == 0 ? kind.accel * 0.6 : (Math.signum(target - speed) != Math.signum(speed) && speed != 0 ? kind.accel * 2.2 : kind.accel);
+        double a = fwd == 0 ? accel() * 0.6 : (Math.signum(target - speed) != Math.signum(speed) && speed != 0 ? accel() * 2.2 : accel());
+        if (boosting) a *= 2.5;
         speed += Mth.clamp(target - speed, -a, a);
         // Only the side that moves it (the driver's game) turns it: the server gets the driver's yaw with the position, and
         // turning it again here made it face further round than it was going (and jitter for everyone watching).
@@ -375,7 +412,7 @@ public class VehicleEntity extends Mob implements GeoEntity {
             double want = level().isClientSide ? (VehicleControls.up ? 0.32 : VehicleControls.down ? -0.32 : 0) : climb;
             climb += Mth.clamp(want - climb, -0.04, 0.04);
             double sw = -side * topSpeed() * 0.45;                      // A/D: slides sideways (A = left)
-            strafe += Mth.clamp(sw - strafe, -kind.accel * 1.5, kind.accel * 1.5);
+            strafe += Mth.clamp(sw - strafe, -accel() * 1.5, accel() * 1.5);
         } else {
             strafe = 0;
             if (canHover() && level().isClientSide) {
@@ -397,6 +434,23 @@ public class VehicleEntity extends Mob implements GeoEntity {
 
     /** Mk II land vehicles: flying right now (driver's side). */
     private boolean hovering;
+
+    /**
+     * A Garage vehicle with Nitro, on the road (not flying): the Sprint key boosts it while there's fuel - it burns down
+     * as you boost and fills back up when you don't. (The driver's game: it's what moves the vehicle.)
+     */
+    private void nitro(double fwd) {
+        boolean can = Garage.nitro(upgrades()) && !kind.heli() && !hovering && fwd > 0;
+        boosting = can && VehicleControls.down && nitroFuel > 0;
+        if (boosting) nitroFuel = Math.max(0F, nitroFuel - Garage.NITRO_BURN);
+        else nitroFuel = Math.min(100F, nitroFuel + Garage.NITRO_REFILL);
+        if (boosting && tickCount % 2 == 0) {                                  // (flames out of the back)
+            float yaw = getYRot() * Mth.DEG_TO_RAD;
+            double bx = getX() + Mth.sin(yaw) * kind.width * 0.55, bz = getZ() - Mth.cos(yaw) * kind.width * 0.55;
+            level().addParticle(ParticleTypes.FLAME, bx, getY() + 0.4, bz, Mth.sin(yaw) * 0.15, 0.02, -Mth.cos(yaw) * 0.15);
+            level().addParticle(ParticleTypes.SMOKE, bx, getY() + 0.45, bz, 0, 0.03, 0);
+        }
+    }
 
     /** Always faces where it's going: no body turning on its own like a mob's (that's what drew it sideways). */
     @Override
@@ -538,6 +592,7 @@ public class VehicleEntity extends Mob implements GeoEntity {
             rotorRot += rotorSpin;
             VehicleFx.tick(this);
         } else {
+            if (garage() && tickCount % 40 == 7 && !Garage.stillOurs(this)) { discard(); return; }   // (an old copy: it's been called somewhere else since)
             if (kind.corrupt()) CorruptShips.tick(this);
             else if (PirateRaids.is(this)) PirateRaids.tick(this);
             else if (kind.ship()) Ships.tick(this);
@@ -592,7 +647,8 @@ public class VehicleEntity extends Mob implements GeoEntity {
         if (com.xenowarriors.raid.FactionRaids.sameRaid(this, src.getEntity())) return false;   // (nor your own raid's)
         if (PirateRaids.is(this) && src.getEntity() != null && src.getEntity().getTags().contains(PirateRaids.PIRATE)) return false;   // (nor pirates their own)
         lastHurtBy = src.getMsgId() + " by " + (src.getEntity() == null ? "-" : src.getEntity().getType().toShortString()) + " direct " + (src.getDirectEntity() == null ? "-" : src.getDirectEntity().getType().toShortString());
-        float hp = getHealth() - amount * (src.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? 1.5F : kind.corrupt() ? 1.0F : 0.6F) * (has(TechnicaBike.PLATING) ? 0.7F : 1F);
+        float hp = getHealth() - amount * (src.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? 1.5F : kind.corrupt() ? 1.0F : 0.6F) * (has(TechnicaBike.PLATING) ? 0.7F : 1F)
+                * (1F - Garage.ARMOR_CUT * Garage.armor(upgrades()));
         if (hp > 0) { setHealth(hp); level().playSound(null, blockPosition(), SoundEvents.IRON_GOLEM_HURT, SoundSource.NEUTRAL, 0.5F, 1.4F); return true; }
         // wrecked: it bursts into smoke and drops back into its item (bought vehicles aren't lost for good)
         ejectPassengers();
@@ -600,6 +656,7 @@ public class VehicleEntity extends Mob implements GeoEntity {
         ((ServerLevel) level()).sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 1, getZ(), 3, 0.5, 0.3, 0.5, 0);
         level().playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.NEUTRAL, 0.8F, 1.2F);
         if (story()) { com.xenowarriors.story.StoryVehicles.wrecked(this); discard(); return true; }   // (a story segment's: nothing drops)
+        if (garage()) { Garage.wrecked(this); discard(); return true; }   // (a Garage vehicle: back to the garage for repairs - nothing drops)
         if (kind.corrupt()) CorruptShips.sunk(this, src);                // (the ghost ship: its loot, no item)
         else if (PirateRaids.is(this) && level() instanceof ServerLevel psl) { PirateRaids.sink(this, psl, false); return true; }   // (the pirates': their loot, no ship for you)
         else if (kind.technica()) { /* (Technica's bike: nothing drops - her key calls it back) */ }
@@ -614,6 +671,7 @@ public class VehicleEntity extends Mob implements GeoEntity {
         super.addAdditionalSaveData(t);
         t.putInt("Variant", variant());
         t.putInt("Attach", attachments());
+        if (garage()) { t.putInt("GarageSlot", garageSlot); t.putInt("Upgrades", upgrades()); }
         if (owner != null) t.putUUID("Owner", owner);
         if (home != null) { t.putDouble("HomeX", home.x); t.putDouble("HomeY", home.y); t.putDouble("HomeZ", home.z); }
     }
@@ -623,6 +681,7 @@ public class VehicleEntity extends Mob implements GeoEntity {
         super.readAdditionalSaveData(t);
         setVariant(t.getInt("Variant"));
         if (t.contains("Attach")) setAttachments(t.getInt("Attach"));
+        if (t.contains("GarageSlot")) { garageSlot = t.getInt("GarageSlot"); setUpgrades(t.getInt("Upgrades")); }
         if (t.hasUUID("Owner")) owner = t.getUUID("Owner");
         if (t.contains("HomeX")) home = new Vec3(t.getDouble("HomeX"), t.getDouble("HomeY"), t.getDouble("HomeZ"));
     }

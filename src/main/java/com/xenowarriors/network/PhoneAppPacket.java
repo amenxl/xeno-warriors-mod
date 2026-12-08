@@ -12,6 +12,10 @@ import java.util.function.Supplier;
  */
 public record PhoneAppPacket(int action, String arg) {
     public static final int SPEAKER = 0, KF_ASK = 1, KF_ACCEPT = 2, KF_DECLINE = 3, KF_REQUEST = 4, DOJO_PRACTICE = 5;
+    /** The Garage app: its state; buy ("<kind id>"); an upgrade ("<slot>|<engine|armor|nitro|paint|decal|guns>"); call it to you / park it ("<slot>"). */
+    public static final int GARAGE_REQUEST = 6, GARAGE_BUY = 7, GARAGE_UPGRADE = 8, GARAGE_SUMMON = 9, GARAGE_PARK = 10;
+    /** The Delivery app: its state; an order ("<catalogue index>"). */
+    public static final int DELIVERY_REQUEST = 11, DELIVERY_ORDER = 12;
     public static void encode(PhoneAppPacket m, FriendlyByteBuf b) { b.writeVarInt(m.action); b.writeUtf(m.arg, 200); }
     public static PhoneAppPacket decode(FriendlyByteBuf b) { return new PhoneAppPacket(b.readVarInt(), b.readUtf(200)); }
     public static void handle(PhoneAppPacket m, Supplier<NetworkEvent.Context> ctx) {
@@ -23,6 +27,13 @@ public record PhoneAppPacket(int action, String arg) {
             case KF_DECLINE -> com.xenowarriors.story.FoxGirlFarm.decline(p);
             case KF_REQUEST -> com.xenowarriors.story.FoxGirlFarm.sync(p);
             case DOJO_PRACTICE -> com.xenowarriors.skill.ffr.DiscoDojo.practice(p, m.arg);
+            case GARAGE_REQUEST -> com.xenowarriors.vehicle.Garage.sync(p);
+            case GARAGE_BUY -> com.xenowarriors.vehicle.Garage.buy(p, m.arg);
+            case GARAGE_UPGRADE -> com.xenowarriors.vehicle.Garage.upgrade(p, m.arg);
+            case GARAGE_SUMMON -> com.xenowarriors.vehicle.Garage.summon(p, m.arg);
+            case GARAGE_PARK -> com.xenowarriors.vehicle.Garage.park(p, m.arg);
+            case DELIVERY_REQUEST -> com.xenowarriors.home.Deliveries.sync(p);
+            case DELIVERY_ORDER -> com.xenowarriors.home.Deliveries.order(p, m.arg);
             default -> {}
         }
         ctx.get().setPacketHandled(true);

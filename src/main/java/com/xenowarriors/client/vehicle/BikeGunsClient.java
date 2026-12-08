@@ -12,7 +12,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Driving Technica's motorcycle: attack fires its Twin Blasters (hold to keep firing), use fires a rocket. */
+/** Driving Technica's motorcycle (or a Garage vehicle with weapons): attack fires its blasters (hold to keep firing), use fires a rocket. */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class BikeGunsClient {
     private BikeGunsClient() {}
@@ -21,7 +21,7 @@ public final class BikeGunsClient {
 
     private static boolean driving() {
         var p = Minecraft.getInstance().player;
-        return p != null && p.getVehicle() instanceof VehicleEntity v && v.kind.technica() && v.getFirstPassenger() == p;
+        return p != null && p.getVehicle() instanceof VehicleEntity v && (v.kind.technica() || v.has(com.xenowarriors.vehicle.TechnicaBike.GUNS)) && v.getFirstPassenger() == p;   // (or a Garage vehicle with weapons)
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

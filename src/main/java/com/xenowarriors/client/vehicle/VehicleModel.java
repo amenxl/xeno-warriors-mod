@@ -12,7 +12,14 @@ import software.bernie.geckolib.model.GeoModel;
 /** Vehicle models: wheels roll with the distance driven, rotors spin up when someone's flying. */
 public class VehicleModel extends GeoModel<VehicleEntity> {
     @Override public ResourceLocation getModelResource(VehicleEntity e) { return XenoWarriors.id("geo/" + e.kind.geo() + ".geo.json"); }
-    @Override public ResourceLocation getTextureResource(VehicleEntity e) { return XenoWarriors.id("textures/entity/vehicle/" + e.kind.id + "_" + e.kind.variant(e.variant()) + ".png"); }
+    @Override public ResourceLocation getTextureResource(VehicleEntity e) {
+        int d = com.xenowarriors.vehicle.Garage.decal(e.upgrades());           // (a Garage vehicle's decals: its paint with them on)
+        return XenoWarriors.id("textures/entity/vehicle/" + e.kind.id + "_" + e.kind.variant(e.variant()) + (d > 0 ? "_" + DECAL_FILES[d] : "") + ".png");
+    }
+    /** The decal textures' suffixes (Garage.DECALS; tools/xw/vehicles/decals.py makes them). */
+    public static final String[] DECAL_FILES = {"", "stripes", "flames", "stars"};
+    /** Its glow mask: the plain paint's (decals don't change what glows). */
+    public static ResourceLocation glowMask(VehicleEntity e) { return XenoWarriors.id("textures/entity/vehicle/" + e.kind.id + "_" + e.kind.variant(e.variant()) + "_glowmask.png"); }
     @Override public ResourceLocation getAnimationResource(VehicleEntity e) { return XenoWarriors.id("animations/" + e.kind.model + ".animation.json"); }
 
     /** The local player sits in one of this vehicle's seats (not on top / hanging on) and looks through their own eyes. */

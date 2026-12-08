@@ -43,6 +43,9 @@ public final class BotHome {
 
     private static CompoundTag persisted(Player p) { return p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG); }
 
+    /** Your Home Chests (by world: "d" dimension, "p" position) - a copy. */
+    public static ListTag chests(Player p) { return persisted(p).getList(CHESTS, 10).copy(); }
+
     /** A Home Chest you placed: remembered (by world) for your bots. */
     public static void placed(Player p, Level level, BlockPos pos) {
         CompoundTag pers = persisted(p);

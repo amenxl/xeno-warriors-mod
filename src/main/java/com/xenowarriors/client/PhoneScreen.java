@@ -54,7 +54,25 @@ public class PhoneScreen extends Screen {
     }
 
     /** On the home screen (no app open). */
-    private boolean home() { return team == null && !factions && requests == null && !settings && !contacts && sides == null && !music && !kf; }
+    private boolean home() { return team == null && !factions && requests == null && !settings && !contacts && sides == null && !music && !kf && !garage && !delivery; }
+
+    /** The Garage app (your own vehicles) and the Delivery app (orders to your Home Chest). */
+    private boolean garage, delivery;
+    /** Garage: the vehicle being looked at (its slot; -1 the list), or the shop. */
+    private int garageSel = -1;
+    private boolean garageShop;
+
+    /** (Tests too) opens the Garage app (asks the server for its state). */
+    public static void openGarage() {
+        ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.GARAGE_REQUEST, ""));
+        PhoneScreen s = new PhoneScreen(); s.garage = true; Minecraft.getInstance().setScreen(s);
+    }
+
+    /** (Tests too) opens the Delivery app (asks the server for its state). */
+    public static void openDelivery() {
+        ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.DELIVERY_REQUEST, ""));
+        PhoneScreen s = new PhoneScreen(); s.delivery = true; Minecraft.getInstance().setScreen(s);
+    }
 
     /** The Music app; the KF (Kusini's Farm) app. */
     private boolean music, kf;
@@ -69,7 +87,7 @@ public class PhoneScreen extends Screen {
     }
 
     /** The KF state came: redraw that app. */
-    public void refreshApp() { if (kf) init(); }
+    public void refreshApp() { if (kf || garage || delivery) init(); }
 
     /** (Tests too) opens the Settings app. */
     public static void openSettings() { PhoneScreen s = new PhoneScreen(); s.settings = true; Minecraft.getInstance().setScreen(s); }
@@ -134,6 +152,8 @@ public class PhoneScreen extends Screen {
         if (settings) { initSettings(); return; }
         if (music) { initMusic(); return; }
         if (kf) { initKf(); return; }
+        if (garage) { initGarage(); return; }
+        if (delivery) { initDelivery(); return; }
         if (team != null) { initTeam(); return; }
         if (factions) { initFactions(); return; }
         if (requests != null) { initRequests(); return; }
@@ -185,12 +205,14 @@ public class PhoneScreen extends Screen {
                 new App("Requests", 0xFFF0912E, "\u2709", "What your bots are asking you for - bring it and give it to them for bond", PhoneScreen::openRequests),
                 new App("Side Missions", 0xFF8A4AD8, "\u2694", "Every side mission, how many you've done - and start one from here", PhoneScreen::openSides),
                 new App("Music", 0xFFE0408A, "\u266B", "Play the Xeno Warriors songs - on your phone, or on a Bluetooth speaker near you", PhoneScreen::openMusic),
+                new App("Garage", 0xFF3A9AA8, "\u26DF", "Your own cars, bikes and helicopters: buy one, upgrade it, and call it to you", PhoneScreen::openGarage),
+                new App("Delivery", 0xFFB8862E, "\u2302", "Order supplies with Money - a courier drops them in your Home Chest", PhoneScreen::openDelivery),
                 new App("Settings", 0xFF6A7080, "\u2699", "Wallpaper, ringtone, alerts, clock, colour", PhoneScreen::openSettings));
     }
 
     /** Where app i's bubble sits (its middle): three across, two rows, under the notification. */
     private int appX(int i) { return left() + W / 6 + (i % 3) * (W / 3); }
-    private int appY(int i) { return top() + 74 + (i / 3) * 52; }
+    private int appY(int i) { return top() + 74 + (i / 3) * (apps().size() > 9 ? 38 : 52); }   // (four rows: closer together)
     static final int BUBBLE = 15;
 
     private static final java.util.Map<String, java.util.Optional<net.minecraft.resources.ResourceLocation>> ICONS = new java.util.HashMap<>();
@@ -660,13 +682,15 @@ public class PhoneScreen extends Screen {
         if (dot) disc(g, x + 5 + (int) (font.width(clock()) * 0.6F) + 5, y + 5, 2, accent());
         g.fill(x + W / 2 - 14, y - 2, x + W / 2 + 14, y + 2, 0xFF050507);  // notch
         if (!home()) {
-            g.drawCenteredString(font, music ? "Music" : kf ? "Kusini's Farm" : settings ? "Settings" : team != null ? "Teammates" : factions ? "Factions" : requests != null ? "Requests" : sides != null ? "Side Missions" : "Phone", x + W / 2, y + 13, 0xFFFFFF);
+            g.drawCenteredString(font, music ? "Music" : kf ? "Kusini's Farm" : garage ? "Garage" : delivery ? "Delivery" : settings ? "Settings" : team != null ? "Teammates" : factions ? "Factions" : requests != null ? "Requests" : sides != null ? "Side Missions" : "Phone", x + W / 2, y + 13, 0xFFFFFF);
             g.fill(x + W / 2 - 20, y + 23, x + W / 2 + 20, y + 24, accent());  // (an accent line under the title)
         } else renderHome(g);
         if (sides != null) renderSides(g);
         if (settings) renderSettings(g);
         if (music) renderMusic(g);
         if (kf) renderKf(g);
+        if (garage) renderGarage(g);
+        if (delivery) renderDelivery(g);
         if (team != null) renderTeam(g);
         if (factions) renderFactions(g);
         if (requests != null) renderRequests(g);
@@ -765,6 +789,134 @@ public class PhoneScreen extends Screen {
         small(g, now, left() + 8, top() + 28, 0xFFC0C8D8, W - 16);
         if (phonePlaying()) for (var r : songs()) if (String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(r)).equals(playingId)) small(g, songName(r), left() + 8, top() + 35, accent(), W - 16);
         if (!speaker) small(g, "No Bluetooth speaker nearby", left() + 8, top() + H - 42, 0xFF8890A0, W - 16);
+    }
+
+    // ---------------------------------------------------------------- Garage: your own vehicles
+
+    private static net.minecraft.nbt.CompoundTag garageCar(net.minecraft.nbt.CompoundTag st, int slot) {
+        for (var t : st.getList("cars", 10)) if (((net.minecraft.nbt.CompoundTag) t).getInt("slot") == slot) return (net.minecraft.nbt.CompoundTag) t;
+        return null;
+    }
+
+    private void garageSend(int action, String arg) { ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(action, arg)); }
+
+    private void initGarage() {
+        var st = com.xenowarriors.network.PhoneDataPacket.client("garage");
+        int x = left() + 8, bw = W - 16;
+        if (garageShop) {
+            int y = top() + 40;
+            for (var t : st.getList("shop", 10)) {
+                var o = (net.minecraft.nbt.CompoundTag) t;
+                String id = o.getString("id");
+                Button b = Button.builder(Component.literal(o.getString("title") + " - " + com.xenowarriors.economy.Money.fmt(o.getLong("price"))), bb -> { garageSend(com.xenowarriors.network.PhoneAppPacket.GARAGE_BUY, id); garageShop = false; })
+                        .bounds(x, y, bw, 17).build();
+                b.active = st.getList("cars", 10).size() < st.getInt("max") && (st.getLong("money") >= o.getLong("price") || creative());
+                addRenderableWidget(b);
+                y += 20;
+            }
+            addRenderableWidget(Button.builder(Component.literal("Back to your garage"), b -> { garageShop = false; init(); }).bounds(x, top() + H - 30, bw, 16).build());
+            return;
+        }
+        var car = garageSel < 0 ? null : garageCar(st, garageSel);
+        if (car == null) {
+            garageSel = -1;
+            int y = top() + 40;
+            for (var t : st.getList("cars", 10)) {
+                var o = (net.minecraft.nbt.CompoundTag) t;
+                int slot = o.getInt("slot");
+                String state = o.getInt("fix") > 0 ? "  (repairs " + o.getInt("fix") + "s)" : o.getBoolean("out") ? "  (out)" : "";
+                addRenderableWidget(Button.builder(Component.literal(o.getString("title") + state), b -> { garageSel = slot; init(); }).bounds(x, y, bw, 17).build());
+                y += 20;
+            }
+            Button buy = Button.builder(Component.literal("Buy a vehicle"), b -> { garageShop = true; init(); }).bounds(x, top() + H - 30, bw, 16).build();
+            buy.active = st.getList("cars", 10).size() < st.getInt("max");
+            addRenderableWidget(buy);
+            return;
+        }
+        int slot = garageSel, y = top() + 96, hw = bw / 2 - 2;
+        String[][] ups = {{"engine", "Engine"}, {"armor", "Armor"}, {"nitro", "Nitro"}, {"paint", "Paint"}, {"decal", "Decals"}, {"guns", "Weapons"}};
+        for (int i = 0; i < ups.length; i++) {
+            long price = car.getLong("p_" + ups[i][0]);
+            String what = ups[i][0];
+            String tail = price >= 0 ? " " + com.xenowarriors.economy.Money.fmt(price) : what.equals("nitro") && !car.getBoolean("nitro") ? " -" : " \u2714";   // (maxed / fitted: a tick; not for this one: a dash)
+            Button b = Button.builder(Component.literal(ups[i][1] + tail),
+                    bb -> garageSend(com.xenowarriors.network.PhoneAppPacket.GARAGE_UPGRADE, slot + "|" + what)).bounds(x + (i % 2) * (hw + 4), y + (i / 2) * 19, hw, 17).build();
+            b.active = price >= 0 && (st.getLong("money") >= price || creative());
+            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(switch (what) {
+                case "engine" -> "Faster, quicker off the mark (up to level 3)";
+                case "armor" -> "More health, takes less damage (up to level 3)";
+                case "nitro" -> "Hold the Sprint key while driving to boost (not for helicopters)";
+                case "paint" -> "A new colour";
+                case "decal" -> "Racing stripes, flames, stars - or none";
+                default -> "Blasters (attack fires them while you drive), then a Rocket Pod (use fires it)";
+            })));
+            addRenderableWidget(b);
+        }
+        int by = top() + H - 30;
+        Button call = Button.builder(Component.literal("Call it"), b -> garageSend(com.xenowarriors.network.PhoneAppPacket.GARAGE_SUMMON, String.valueOf(slot))).bounds(x, by, bw / 3 - 2, 16).build();
+        call.active = car.getInt("fix") <= 0;
+        call.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Bring it to where you are")));
+        addRenderableWidget(call);
+        Button park = Button.builder(Component.literal("Park"), b -> garageSend(com.xenowarriors.network.PhoneAppPacket.GARAGE_PARK, String.valueOf(slot))).bounds(x + bw / 3 + 1, by, bw / 3 - 2, 16).build();
+        park.active = car.getBoolean("out");
+        park.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Send it back to your garage")));
+        addRenderableWidget(park);
+        addRenderableWidget(Button.builder(Component.literal("All"), b -> { garageSel = -1; init(); }).bounds(x + 2 * bw / 3 + 2, by, bw / 3 - 2, 16).build());
+    }
+
+    private boolean creative() { return minecraft != null && minecraft.player != null && minecraft.player.isCreative(); }
+
+    private void renderGarage(GuiGraphics g) {
+        var st = com.xenowarriors.network.PhoneDataPacket.client("garage");
+        int x = left() + 8, w = W - 16, y = top() + 28;
+        small(g, "Money: " + com.xenowarriors.economy.Money.fmt(st.getLong("money")), x, y, 0xFFFFE080, w);
+        if (garageShop) { small(g, "Buy a vehicle (Money):", x, y + 2 + 7, 0xFFC0C8D8, w); return; }
+        var car = garageSel < 0 ? null : garageCar(st, garageSel);
+        if (car == null) {
+            int n = st.getList("cars", 10).size();
+            small(g, n == 0 ? "No vehicles yet - buy one below" : "Your vehicles (" + n + "/" + st.getInt("max") + ")", x, y + 9, 0xFFC0C8D8, w);
+            return;
+        }
+        y += 9;
+        small(g, car.getString("title") + " - " + car.getString("paint"), x, y, 0xFFFFFFFF, w); y += 8;
+        small(g, "Engine " + car.getInt("eng") + "/3   Armor " + car.getInt("arm") + "/3", x, y, 0xFFC0C8D8, w); y += 8;
+        small(g, "Nitro: " + (car.getBoolean("nitro") ? "yes (Sprint key)" : "no"), x, y, 0xFFC0C8D8, w); y += 8;
+        small(g, "Decals: " + com.xenowarriors.vehicle.Garage.DECALS[Math.max(0, Math.min(3, car.getInt("decal")))], x, y, 0xFFC0C8D8, w); y += 8;
+        small(g, "Weapons: " + com.xenowarriors.vehicle.Garage.GUNS[Math.max(0, Math.min(2, car.getInt("guns")))], x, y, 0xFFC0C8D8, w); y += 8;
+        String state = car.getInt("fix") > 0 ? "Being repaired: " + car.getInt("fix") + "s" : car.getBoolean("out") ? "Out (call it to bring it here)" : "In the garage";
+        small(g, state, x, y, car.getInt("fix") > 0 ? 0xFFFF9050 : 0xFF88DDFF, w);
+    }
+
+    // ---------------------------------------------------------------- Delivery: orders to your Home Chest
+
+    static final int DELIVERY_PER_PAGE = 7;
+
+    private void initDelivery() {
+        var st = com.xenowarriors.network.PhoneDataPacket.client("delivery");
+        var items = st.getList("items", 10);
+        int x = left() + 8, bw = W - 16, y = top() + 46;
+        int pages = Math.max(1, (items.size() + DELIVERY_PER_PAGE - 1) / DELIVERY_PER_PAGE);
+        page = Math.max(0, Math.min(page, pages - 1));
+        for (int i = page * DELIVERY_PER_PAGE; i < Math.min(items.size(), (page + 1) * DELIVERY_PER_PAGE); i++) {
+            var o = items.getCompound(i);
+            int idx = i;
+            Button b = Button.builder(Component.literal(o.getInt("n") + " " + o.getString("name") + " - " + com.xenowarriors.economy.Money.fmt(o.getLong("price"))),
+                    bb -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.DELIVERY_ORDER, String.valueOf(idx)))).bounds(x, y, bw, 15).build();
+            b.active = st.getBoolean("chest") && st.getInt("pending") < st.getInt("maxPending") && (st.getLong("money") >= o.getLong("price") || creative());
+            addRenderableWidget(b);
+            y += 17;
+        }
+        if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + H - 28, 20, 14).build());
+        if (page < pages - 1) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 28, top() + H - 28, 20, 14).build());
+    }
+
+    private void renderDelivery(GuiGraphics g) {
+        var st = com.xenowarriors.network.PhoneDataPacket.client("delivery");
+        int x = left() + 8, w = W - 16, y = top() + 28;
+        small(g, "Money: " + com.xenowarriors.economy.Money.fmt(st.getLong("money")), x, y, 0xFFFFE080, w);
+        String line = !st.getBoolean("chest") ? "You need a Home Chest for deliveries" : st.getInt("pending") > 0
+                ? st.getInt("pending") + " on the way - next in " + st.getInt("next") + "s" : "Delivered to your Home Chest";
+        small(g, line, x, y + 9, st.getBoolean("chest") ? 0xFF88DDFF : 0xFFFF7070, w);
     }
 
     // ---------------------------------------------------------------- KF: Kusini's Farm (Fox Girl's deliveries)

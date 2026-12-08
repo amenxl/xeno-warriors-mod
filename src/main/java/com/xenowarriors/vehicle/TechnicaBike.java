@@ -205,11 +205,11 @@ public final class TechnicaBike {
 
     /** The driver fires: mode 0 the Twin Blasters, 1 a rocket. Players (from their packet) and bots. */
     public static void fire(LivingEntity driver, int mode, LivingEntity aimAt) {
-        if (!(driver.getVehicle() instanceof VehicleEntity v) || !v.kind.technica() || v.getFirstPassenger() != driver) return;
+        if (!(driver.getVehicle() instanceof VehicleEntity v) || !(v.kind.technica() || v.garage()) || v.getFirstPassenger() != driver) return;   // (her bike, or a Garage vehicle with weapons)
         ServerLevel l = (ServerLevel) driver.level();
         long now = l.getGameTime();
         if (mode == 1) {
-            if (!v.has(ROCKETS)) { if (driver instanceof ServerPlayer p) p.displayClientMessage(Component.literal("No Rocket Pod fitted yet.").withStyle(ChatFormatting.GRAY), true); return; }
+            if (!v.has(ROCKETS)) { if (driver instanceof ServerPlayer p && v.kind.technica()) p.displayClientMessage(Component.literal("No Rocket Pod fitted yet.").withStyle(ChatFormatting.GRAY), true); return; }
             if (now - ROCKET_AT.getOrDefault(v.getUUID(), -999L) < ROCKET_CD) return;
             ROCKET_AT.put(v.getUUID(), now);
         } else {
@@ -222,7 +222,7 @@ public final class TechnicaBike {
         Vec3 right = new Vec3(-net.minecraft.util.Mth.cos(yaw), 0, -net.minecraft.util.Mth.sin(yaw)), fwd = new Vec3(-net.minecraft.util.Mth.sin(yaw), 0, net.minecraft.util.Mth.cos(yaw));
         float lvl = driver instanceof ServerPlayer p ? com.xenowarriors.stats.Stats.characterLevel(p) : driver instanceof PartyBotEntity b ? b.botLevel() : 1;
         if (mode == 1) {
-            Vec3 from = v.position().add(0, 1.6, 0).add(fwd.scale(-0.2));
+            Vec3 from = v.position().add(0, v.kind.technica() ? 1.6 : v.getBbHeight() + 0.2, 0).add(fwd.scale(-0.2));
             Vec3 end = ray(l, driver, v, from, dir, 48);
             l.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1F, 0.7F);
             trail(l, from, end, ParticleTypes.FLAME, 1.2);
@@ -237,10 +237,12 @@ public final class TechnicaBike {
             return;
         }
         float dmg = 4F + lvl * 0.06F;
+        boolean pink = v.kind.technica();                                          // (a Garage vehicle's blasters: orange bolts from its front corners)
         for (int side = -1; side <= 1; side += 2) {
-            Vec3 from = v.position().add(0, 0.95, 0).add(right.scale(side * 0.55)).add(fwd.scale(1.0));
+            Vec3 from = pink ? v.position().add(0, 0.95, 0).add(right.scale(side * 0.55)).add(fwd.scale(1.0))
+                    : v.position().add(0, v.getBbHeight() * 0.45, 0).add(right.scale(side * v.kind.width * 0.3)).add(fwd.scale(v.kind.width * 0.5 + 0.3));
             Vec3 end = ray(l, driver, v, from, dir, 40);
-            trail(l, from, end, new DustParticleOptions(new Vector3f(1F, 0.35F, 0.75F), 0.9F), 0.7);
+            trail(l, from, end, new DustParticleOptions(pink ? new Vector3f(1F, 0.35F, 0.75F) : new Vector3f(1F, 0.6F, 0.15F), 0.9F), 0.7);
             LivingEntity hit = hitAlong(l, driver, v, from, end);
             if (hit != null) { hit.invulnerableTime = 0; hit.hurt(l.damageSources().mobAttack(driver), dmg); }
         }

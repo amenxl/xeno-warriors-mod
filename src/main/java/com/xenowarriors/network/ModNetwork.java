@@ -622,6 +622,8 @@ public final class ModNetwork {
                 .encoder(PvpChoicePacket::encode).decoder(PvpChoicePacket::decode).consumerMainThread(PvpChoicePacket::handle).add();
         CHANNEL.messageBuilder(PvpArmPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(PvpArmPacket::encode).decoder(PvpArmPacket::decode).consumerMainThread(PvpArmPacket::handle).add();
+        CHANNEL.messageBuilder(PhoneDataPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PhoneDataPacket::encode).decoder(PhoneDataPacket::decode).consumerMainThread(PhoneDataPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {
