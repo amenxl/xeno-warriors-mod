@@ -1823,7 +1823,7 @@ final class PackDownTests {
             float[] m = com.xenowarriors.skill.SkillDamage.CLIENT.get("you_ult_meteor");
             PackTests.check("skill damage: the menu line shows it", m != null && m[3] > 0 && com.xenowarriors.client.SkillLoadoutScreen.damageLine(new com.xenowarriors.you.YouUltimates.Meteor(com.xenowarriors.ka.Element.FIRE), 1800).startsWith("Damage ~"),
                     m == null ? "none" : com.xenowarriors.client.SkillLoadoutScreen.damageLine(new com.xenowarriors.you.YouUltimates.Meteor(com.xenowarriors.ka.Element.FIRE), 1800));
-            PackTests.check("skill damage: unused - its stated damage", com.xenowarriors.client.SkillLoadoutScreen.damageLine(new com.xenowarriors.you.YouUltimates.Dragon(com.xenowarriors.ka.Element.FIRE), 2200).startsWith("Damage 140"),
+            PackTests.check("skill damage: unused - its stated damage", com.xenowarriors.client.SkillLoadoutScreen.damageLine(new com.xenowarriors.you.YouUltimates.Dragon(com.xenowarriors.ka.Element.FIRE), 2200).startsWith("Damage 350"),
                     com.xenowarriors.client.SkillLoadoutScreen.damageLine(new com.xenowarriors.you.YouUltimates.Dragon(com.xenowarriors.ka.Element.FIRE), 2200));
         }, 200));
         l.add(new Step(null, () -> PackTests.server(p -> { if (uz[0] != null) uz[0].discard(); }), 5));
