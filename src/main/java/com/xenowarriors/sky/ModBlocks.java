@@ -15,6 +15,8 @@ public final class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, XenoWarriors.MOD_ID);
 
     /** The Home Chest: your bots bring their loot to the nearest one you placed (com.xenowarriors.home). */
+    public static final RegistryObject<Block> BLUETOOTH_SPEAKER = BLOCKS.register("bluetooth_speaker", () -> new com.xenowarriors.music.Speakers.Block_(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().strength(0.8F).sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
     public static final RegistryObject<Block> HOME_CHEST = BLOCKS.register("home_chest", () -> new com.xenowarriors.home.HomeChestBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).ignitedByLava()));
 

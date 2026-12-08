@@ -566,6 +566,7 @@ public class HumanNpcEntity extends PathfinderMob {
         if (hand != InteractionHand.MAIN_HAND || possessed()) return super.mobInteract(player, hand);
         if (skyHater() || raider()) return InteractionResult.PASS;                   // (Sky Haters have nothing to say to you)
         if (level().isClientSide) return InteractionResult.SUCCESS;
+        if (com.xenowarriors.story.FoxGirlFarm.customer(this) && player instanceof net.minecraft.server.level.ServerPlayer sp) { getLookControl().setLookAt(player); com.xenowarriors.story.FoxGirlFarm.deliver(sp, this); return InteractionResult.SUCCESS; }   // (a Kusini's Farm customer)
         if (com.xenowarriors.journey.JourneyGuide.is(this) && player instanceof net.minecraft.server.level.ServerPlayer sp) { com.xenowarriors.journey.JourneyGuide.talk(sp, this); return InteractionResult.SUCCESS; }
         if (com.xenowarriors.shop.Shopkeepers.is(this) && player instanceof net.minecraft.server.level.ServerPlayer sp) { getLookControl().setLookAt(player); com.xenowarriors.shop.Shopkeepers.open(sp, this); return InteractionResult.SUCCESS; }   // (their shop)
         List<HumanNpcEntity> near = level().getEntitiesOfClass(HumanNpcEntity.class, getBoundingBox().inflate(64), h -> h != this && h.carriesSoul() && !h.reported);

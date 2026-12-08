@@ -1,0 +1,16 @@
+{
+  "parent": "block/block",
+  "textures": { "particle": "xenowarriors:block/bluetooth_speaker_side", "front": "xenowarriors:block/bluetooth_speaker_front", "side": "xenowarriors:block/bluetooth_speaker_side", "top": "xenowarriors:block/bluetooth_speaker_top" },
+  "elements": [
+    { "from": [4, 0, 5], "to": [12, 9, 11],
+      "faces": {
+        "north": { "uv": [4, 7, 12, 16], "texture": "#front" },
+        "south": { "uv": [4, 7, 12, 16], "texture": "#side" },
+        "east": { "uv": [5, 7, 11, 16], "texture": "#side" },
+        "west": { "uv": [5, 7, 11, 16], "texture": "#side" },
+        "up": { "uv": [4, 5, 12, 11], "texture": "#top" },
+        "down": { "uv": [4, 5, 12, 11], "texture": "#side", "cullface": "down" }
+      }
+    }
+  ]
+}

@@ -199,7 +199,7 @@ public final class PhoneCalls {
             ServerPlayer from = server.getPlayerList().getPlayer(e.getValue().from);
             if (to == null) continue;
             // their own ringtone (phone Settings): eight notes, then a pause as long again
-            PhoneSettings.Tone tone = PhoneSettings.TONES[PhoneSettings.get(to, PhoneSettings.RINGTONE)];
+            PhoneSettings.Tone tone = PhoneSettings.tone(to);
             float vol = PhoneSettings.VOLUME_MULT[PhoneSettings.get(to, PhoneSettings.VOLUME)];
             int step = tick / Math.max(1, tone.speed()), beat = step % (tone.notes().length * 2);
             boolean onBeat = tick % Math.max(1, tone.speed()) == 0;

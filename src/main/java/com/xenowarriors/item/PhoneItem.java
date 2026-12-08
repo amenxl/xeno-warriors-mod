@@ -42,6 +42,17 @@ public class PhoneItem extends Item {
 
     public static int style(ItemStack s) { return s.hasTag() ? Math.floorMod(s.getTag().getInt(STYLE), STYLES.length) : 0; }
     public static int color(ItemStack s) { return s.hasTag() && s.getTag().contains(COLOR) ? s.getTag().getInt(COLOR) : COLORS[0]; }
+    /** Fox Girl's old phone: a cracked screen that flickers (it still works). */
+    public static final String CRACKED = "XwCracked";
+    public static boolean cracked(ItemStack s) { return s.getItem() instanceof PhoneItem && s.hasTag() && s.getTag().getBoolean(CRACKED); }
+
+    /** Fox Girl's hand-me-down: an old brown brick phone with a cracked screen. */
+    public static ItemStack foxGirls() {
+        ItemStack s = make(ModItems.PHONE.get(), 2, COLORS[11]);
+        s.getOrCreateTag().putBoolean(CRACKED, true);
+        return s;
+    }
+
     public static boolean onCall(ItemStack s) { return s.getItem() instanceof PhoneItem && s.hasTag() && s.getTag().getBoolean(CALL); }
 
     /** On a call with either hand. */
@@ -82,12 +93,13 @@ public class PhoneItem extends Item {
     public Component getName(ItemStack s) {
         int c = color(s), idx = 0;
         for (int i = 0; i < COLORS.length; i++) if (COLORS[i] == c) idx = i;
-        return Component.literal(COLOR_NAMES[idx] + " " + STYLES[style(s)]);
+        return Component.literal((cracked(s) ? "Cracked " : "") + COLOR_NAMES[idx] + " " + STYLES[style(s)]);
     }
 
     @Override
     public void appendHoverText(ItemStack s, Level level, List<Component> tip, TooltipFlag flag) {
         tip.add(Component.literal("Right-click: take a call / hang up").withStyle(ChatFormatting.GRAY));
+        if (cracked(s)) tip.add(Component.literal("Fox Girl's old phone. The screen's cracked - but it still works.").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
         float bat = PhoneBattery.level(s);
         tip.add(Component.literal("Battery: " + Math.round(bat) + "%" + (bat <= 0 ? " - dead (charge it with a Battery Pack)" : ""))
                 .withStyle(bat <= 15 ? ChatFormatting.RED : bat <= 40 ? ChatFormatting.GOLD : ChatFormatting.GREEN));

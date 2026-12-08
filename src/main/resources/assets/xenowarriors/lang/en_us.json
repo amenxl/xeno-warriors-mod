@@ -238,6 +238,8 @@
   "item.xenowarriors.human_spawn_egg": "Human Spawn Egg",
   "entity.xenowarriors.skylander": "Skylander",
   "item.xenowarriors.phone": "Phone",
+  "item.xenowarriors.bluetooth_speaker": "Bluetooth Speaker",
+  "block.xenowarriors.bluetooth_speaker": "Bluetooth Speaker",
   "item.xenowarriors.briefcase": "Briefcase",
   "entity.xenowarriors.npc_thrown": "Thrown Item",
   "entity.xenowarriors.ki_blast": "Ki Blast",

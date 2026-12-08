@@ -165,6 +165,8 @@ public final class ModItems {
     public static final RegistryObject<Item> RECARNET_PASS = ITEMS.register("recarnet_pass", () -> new com.xenowarriors.recarnet.RecarnetPassItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> CRIMSON_HEART_SEED = ITEMS.register("crimson_heart_seed", () -> new com.xenowarriors.kaioken.CrimsonHeartSeedItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> AURORA_MEDICINE = ITEMS.register("aurora_medicine", () -> new com.xenowarriors.virus.AuroraMedicineItem(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> BLUETOOTH_SPEAKER = ITEMS.register("bluetooth_speaker",
+            () -> new net.minecraft.world.item.BlockItem(com.xenowarriors.sky.ModBlocks.BLUETOOTH_SPEAKER.get(), new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> PHONE = ITEMS.register("phone", () -> new PhoneItem(new Item.Properties().stacksTo(1)));
     /** Charges your phone to full (PhoneBattery). Crafted (copper, redstone, iron), or bought from a village shopkeeper. */
     public static final RegistryObject<Item> BATTERY_PACK = ITEMS.register("battery_pack", () -> new BatteryPackItem(new Item.Properties().stacksTo(16)));

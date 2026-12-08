@@ -179,7 +179,7 @@ public final class BotPartyTime {
         for (LivingEntity g : first)                                          // a bot with a jukebox: Xeno Warriors music
             if (g instanceof PartyBotEntity b && com.xenowarriors.modes.ModeRules.canGrief(l) && BotJukebox.canPlay(b) && BotJukebox.startParty(b, l, o).startsWith("playing")) {
                 pt.dj = b.getUUID(); jukeboxParties++;
-                o.sendSystemMessage(Component.empty().append(b.label()).append(" sets up a jukebox - Xeno Warriors music!").withStyle(ChatFormatting.LIGHT_PURPLE));
+                o.sendSystemMessage(Component.empty().append(b.label()).append(BotJukebox.onSpeaker(o) ? " links their phone to a Bluetooth speaker - Xeno Warriors music!" : " sets up a jukebox - Xeno Warriors music!").withStyle(ChatFormatting.LIGHT_PURPLE));
                 break;
             }
         if (pt.dj == null) for (LivingEntity g : first)                        // no music: Garry and Stevie beatbox it

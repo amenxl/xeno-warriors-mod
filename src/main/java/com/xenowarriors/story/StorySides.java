@@ -106,6 +106,14 @@ public final class StorySides {
 
     /** Right-clicked someone at a hub. */
     static void talk(ServerPlayer p, String ch) {
+        if (ch.equals("fox_girl") && FoxGirlFarm.here(p) && !FARM_USUAL.remove(p.getUUID())) {   // (Kusini's Farm, at Mikiko's hub: her farm first)
+            List<String> kinds = new ArrayList<>(List.of("kf_usual")), labels = new ArrayList<>(List.of("Something else"));
+            List<StoryDefs.Line> l = new ArrayList<>();
+            FoxGirlFarm.talk(p, kinds, labels, l);
+            labels.add("Not now");
+            offer(p, ch, l, kinds, labels);
+            return;
+        }
         StoryDefs.Side d = StoryDefs.SIDES.get(ch);
         CharacterType t = CharacterType.byId(ch);
         String name = t.getDisplayName().getString();
@@ -143,6 +151,9 @@ public final class StorySides {
         int lv = StoryRaces.nextLevel(p, ch);
         return "Race " + name + " (Level " + lv + "/" + StoryRaces.LEVELS + (StoryRaces.beaten(p, ch) >= StoryRaces.LEVELS ? ", rematch" : "") + ")";
     }
+
+    /** Picked "Something else" from Fox Girl's farm choices: her usual talk next. */
+    private static final Set<UUID> FARM_USUAL = new HashSet<>();
 
     /** What each choice they were offered does ("side", "race"; the last is always "not now"). */
     private static final Map<UUID, List<String>> OFFERED = new HashMap<>();
@@ -233,6 +244,11 @@ public final class StorySides {
             if (hub != null) { ps.addAll(StoryRun.players(p.server, hub)); StoryRun.close(p.server, hub, null); }
             if (!ps.contains(p)) ps.add(p);
             StoryRaces.race(p, ch, ps, path);
+            return;
+        }
+        if (kind.startsWith("kf_")) {                                              // (Kusini's Farm)
+            if (kind.equals("kf_usual")) { FARM_USUAL.add(p.getUUID()); talk(p, ch); }
+            else FoxGirlFarm.choose(p, kind);
             return;
         }
         if (kind.equals("side_as")) { StoryDefs.Side own = StoryDefs.SIDES.get(ch + ":as"); if (own != null && start(p, own.id())) send(p, own.start(), "side:end", null); return; }

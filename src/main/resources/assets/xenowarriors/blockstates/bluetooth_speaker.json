@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "xenowarriors:block/bluetooth_speaker" },
+    "facing=east": { "model": "xenowarriors:block/bluetooth_speaker", "y": 90 },
+    "facing=south": { "model": "xenowarriors:block/bluetooth_speaker", "y": 180 },
+    "facing=west": { "model": "xenowarriors:block/bluetooth_speaker", "y": 270 }
+  }
+}

@@ -54,13 +54,35 @@ public class PhoneScreen extends Screen {
     }
 
     /** On the home screen (no app open). */
-    private boolean home() { return team == null && !factions && requests == null && !settings && !contacts && sides == null; }
+    private boolean home() { return team == null && !factions && requests == null && !settings && !contacts && sides == null && !music && !kf; }
+
+    /** The Music app; the KF (Kusini's Farm) app. */
+    private boolean music, kf;
+
+    /** (Tests too) opens the Music app. */
+    public static void openMusic() { PhoneScreen s = new PhoneScreen(); s.music = true; Minecraft.getInstance().setScreen(s); }
+
+    /** (Tests too) opens the KF app (asks the server for its state). */
+    public static void openKf() {
+        ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.KF_REQUEST, ""));
+        PhoneScreen s = new PhoneScreen(); s.kf = true; Minecraft.getInstance().setScreen(s);
+    }
+
+    /** The KF state came: redraw that app. */
+    public void refreshApp() { if (kf) init(); }
 
     /** (Tests too) opens the Settings app. */
     public static void openSettings() { PhoneScreen s = new PhoneScreen(); s.settings = true; Minecraft.getInstance().setScreen(s); }
 
     static int setting(int key) { return com.xenowarriors.item.PhoneSettings.CLIENT[key]; }
-    static int accent() { return com.xenowarriors.item.PhoneSettings.ACCENT_COLORS[Math.floorMod(setting(com.xenowarriors.item.PhoneSettings.ACCENT), com.xenowarriors.item.PhoneSettings.ACCENT_COLORS.length)]; }
+    static int accent() {
+        int a = Math.floorMod(setting(com.xenowarriors.item.PhoneSettings.ACCENT), com.xenowarriors.item.PhoneSettings.ACCENT_COLORS.length);
+        if (a == com.xenowarriors.item.PhoneSettings.THEME_ACCENT) return theme().ink();                // (who you play)
+        return com.xenowarriors.item.PhoneSettings.ACCENT_COLORS[a];
+    }
+
+    /** The phone of who you're playing (PhoneThemes). */
+    static com.xenowarriors.item.PhoneThemes.Theme theme() { return com.xenowarriors.item.PhoneThemes.of(ClientCharacterData.getLocal()); }
 
     /** The server sent the Requests app: show it (or refresh it). */
     public static void showRequests(com.xenowarriors.network.RequestsPacket m) {
@@ -110,6 +132,8 @@ public class PhoneScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("<"), b -> minecraft.setScreen(new PhoneScreen()))
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Back"))).bounds(left() + 4, top() + 10, 14, 13).build());
         if (settings) { initSettings(); return; }
+        if (music) { initMusic(); return; }
+        if (kf) { initKf(); return; }
         if (team != null) { initTeam(); return; }
         if (factions) { initFactions(); return; }
         if (requests != null) { initRequests(); return; }
@@ -146,6 +170,13 @@ public class PhoneScreen extends Screen {
     private record App(String label, int color, String icon, String tip, Runnable open) {}
 
     private List<App> apps() {
+        List<App> l = new ArrayList<>(baseApps());
+        if (com.xenowarriors.network.KfStatePacket.CLIENT.getBoolean("app"))     // (Fox Girl's farm: once she's given you her phone)
+            l.add(l.size() - 1, new App("KF", 0xFFE8801A, "\u2618", "Kusini's Farm: Fox Girl's deliveries - ask her for one, see where it's going", PhoneScreen::openKf));
+        return l;
+    }
+
+    private List<App> baseApps() {
         return List.of(
                 new App("Phone", 0xFF2FB463, "\u260E", "Call someone online (or a pretend call)", PhoneScreen::openContacts),
                 new App("Team", 0xFF2E7FD8, "\u263B", "Call a busy teammate and ask them to join you when they're done",
@@ -153,6 +184,7 @@ public class PhoneScreen extends Screen {
                 new App("Factions", 0xFFD8443A, "\u2691", "Call a faction you're Friendly with for backup", PhoneScreen::openFactions),
                 new App("Requests", 0xFFF0912E, "\u2709", "What your bots are asking you for - bring it and give it to them for bond", PhoneScreen::openRequests),
                 new App("Side Missions", 0xFF8A4AD8, "\u2694", "Every side mission, how many you've done - and start one from here", PhoneScreen::openSides),
+                new App("Music", 0xFFE0408A, "\u266B", "Play the Xeno Warriors songs - on your phone, or on a Bluetooth speaker near you", PhoneScreen::openMusic),
                 new App("Settings", 0xFF6A7080, "\u2699", "Wallpaper, ringtone, alerts, clock, colour", PhoneScreen::openSettings));
     }
 
@@ -184,6 +216,47 @@ public class PhoneScreen extends Screen {
         @Override protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput n) { defaultButtonNarrationText(n); }
     }
 
+    /** A flip phone's tile / a brick phone's numbered line. */
+    private final class Row extends net.minecraft.client.gui.components.AbstractButton {
+        final App app; final int n; final boolean tile;
+        Row(App app, int n, int x, int y, int w, int h, boolean tile) { super(x, y, w, h, Component.literal(app.label())); this.app = app; this.n = n; this.tile = tile;
+            setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(app.tip()))); }
+        @Override public void onPress() { app.open().run(); }
+        @Override protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+            boolean hot = isHoveredOrFocused();
+            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+            if (tile) {
+                g.fill(x, y, x + w, y + h, hot ? 0xFF3A6AA8 : 0xFF1C3456);
+                g.fill(x, y, x + w, y + 1, 0xFF6A9AD8);
+                g.fill(x + 3, y + 3, x + 15, y + 15, app.color());
+                g.drawCenteredString(font, app.icon(), x + 9, y + 5, 0xFFFFFFFF);
+                small(g, app.label(), x + 18, y + 7, hot ? 0xFFFFFFFF : 0xFFC8DCF0, w - 20);
+            } else {
+                if (hot) g.fill(x, y, x + w, y + h, 0xFF9CC070);
+                String line = (n + 1) + " " + app.label().toUpperCase(java.util.Locale.ROOT);
+                g.drawString(font, line, x + 3, y + 4, hot ? 0xFF14200C : 0xFF9CC070, false);
+                if (hot) g.drawString(font, ">", x + w - 8, y + 4, 0xFF14200C, false);
+            }
+        }
+        @Override protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput n) { defaultButtonNarrationText(n); }
+    }
+
+    // ---------------------------------------------------------------- which phone: a smartphone, a flip phone or an old brick (and cracked?)
+
+    /** The phone you're using: the one in your hand (or the first in your bag). */
+    static net.minecraft.world.item.ItemStack held() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return net.minecraft.world.item.ItemStack.EMPTY;
+        if (p.getMainHandItem().getItem() instanceof com.xenowarriors.item.PhoneItem) return p.getMainHandItem();
+        if (p.getOffhandItem().getItem() instanceof com.xenowarriors.item.PhoneItem) return p.getOffhandItem();
+        for (var s : p.getInventory().items) if (s.getItem() instanceof com.xenowarriors.item.PhoneItem) return s;
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
+    /** 0 smartphone, 1 flip phone, 2 brick phone. */
+    static int model() { var s = held(); return s.isEmpty() ? 0 : com.xenowarriors.item.PhoneItem.style(s); }
+    static boolean cracked() { return com.xenowarriors.item.PhoneItem.cracked(held()); }
+
     static int lighter(int c) {
         int r = Math.min(255, (c >> 16 & 255) + 40), gg = Math.min(255, (c >> 8 & 255) + 40), b = Math.min(255, (c & 255) + 40);
         return 0xFF000000 | r << 16 | gg << 8 | b;
@@ -199,7 +272,12 @@ public class PhoneScreen extends Screen {
 
     private void initHome() {
         var list = apps();
-        for (int i = 0; i < list.size(); i++) addRenderableWidget(new Bubble(list.get(i), appX(i), appY(i)));
+        int m = model();
+        for (int i = 0; i < list.size(); i++) {
+            if (m == 0) addRenderableWidget(new Bubble(list.get(i), appX(i), appY(i)));
+            else if (m == 1) addRenderableWidget(new Row(list.get(i), i, left() + 6 + (i % 2) * (W / 2 - 3), top() + 46 + (i / 2) * 31, W / 2 - 9, 28, true));   // (a flip phone: a grid of tiles)
+            else addRenderableWidget(new Row(list.get(i), i, left() + 6, top() + 40 + i * 17, W - 12, 15, false));                  // (a brick phone: a numbered list)
+        }
         // (the notification needs the side missions - asked for quietly, for the home screen)
         if (!homeAsked) { homeAsked = true; ModNetwork.sendToServer(new PhoneActionPacket(8, new UUID(0, 0))); }
     }
@@ -233,6 +311,16 @@ public class PhoneScreen extends Screen {
     }
 
     private void renderHome(GuiGraphics g) {
+        int m = model();
+        if (m != 0) {                                                             // the older phones: a plain header, the news in one line
+            String[] n = notification();
+            int x0 = left() + 6, c = m == 1 ? 0xFFC8DCF0 : 0xFF9CC070;
+            g.drawString(font, m == 1 ? "MENU" : "* MAIN MENU *", x0, top() + 14, c, false);
+            g.drawString(font, clock(), left() + W - 6 - font.width(clock()), top() + 14, c, false);
+            small(g, n[1].isEmpty() ? "" : (m == 2 ? n[1].toUpperCase(java.util.Locale.ROOT) : n[1]), x0, top() + 26, m == 1 ? 0xFFFFE080 : 0xFFB8E090, W - 12);
+            g.fill(x0, top() + 34, left() + W - 6, top() + 35, c);
+            return;
+        }
         int x = left() + 6, y = top() + 14, w = W - 12;
         String[] n = notification();
         g.fill(x, y + 1, x + w, y + 31, 0x40000000);
@@ -520,8 +608,18 @@ public class PhoneScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
         int x = left(), y = top();
-        g.fill(x - 5, y - 5, x + W + 5, y + H + 5, 0xFF2A2E38);           // the phone's case: a lighter rim...
-        g.fill(x - 4, y - 4, x + W + 4, y + H + 4, 0xFF101014);           // ...and the body
+        int model = model();
+        if (model == 0) {
+            g.fill(x - 5, y - 5, x + W + 5, y + H + 5, theme().caseColor());   // the phone's case (in who you play's colour): a rim...
+            g.fill(x - 4, y - 4, x + W + 4, y + H + 4, 0xFF101014);           // ...and the body
+        } else {                                                              // the older phones: a chunky plastic case in the phone's colour
+            int pc = 0xFF000000 | com.xenowarriors.item.PhoneItem.color(held()), dk = 0xFF000000 | (pc >> 1 & 0x7F7F7F);
+            if (model == 2) { g.fill(x + W - 20, y - 30, x + W - 13, y - 8, dk); g.fill(x + W - 19, y - 32, x + W - 14, y - 29, pc); }   // (its antenna)
+            if (model == 1) { g.fill(x - 4, y - 16, x + W + 4, y - 9, dk); g.fill(x + 10, y - 15, x + W - 10, y - 10, pc); }          // (the hinge)
+            g.fill(x - 9, y - 9, x + W + 9, y + H + 9, dk);
+            g.fill(x - 8, y - 8, x + W + 8, y + H + 8, pc);
+            g.fill(x - 2, y - 2, x + W + 2, y + H + 2, 0xFF0A0A0C);
+        }
         wallpaper(g, x, y);
         g.fill(x, y, x + W, y + 10, 0x70000000);                           // the status bar: time, signal, battery
         small(g, clock(), x + 5, y + 2, 0xFFFFFFFF, 40);
@@ -537,26 +635,171 @@ public class PhoneScreen extends Screen {
         if (dot) disc(g, x + 5 + (int) (font.width(clock()) * 0.6F) + 5, y + 5, 2, accent());
         g.fill(x + W / 2 - 14, y - 2, x + W / 2 + 14, y + 2, 0xFF050507);  // notch
         if (!home()) {
-            g.drawCenteredString(font, settings ? "Settings" : team != null ? "Teammates" : factions ? "Factions" : requests != null ? "Requests" : sides != null ? "Side Missions" : "Phone", x + W / 2, y + 13, 0xFFFFFF);
+            g.drawCenteredString(font, music ? "Music" : kf ? "Kusini's Farm" : settings ? "Settings" : team != null ? "Teammates" : factions ? "Factions" : requests != null ? "Requests" : sides != null ? "Side Missions" : "Phone", x + W / 2, y + 13, 0xFFFFFF);
             g.fill(x + W / 2 - 20, y + 23, x + W / 2 + 20, y + 24, accent());  // (an accent line under the title)
         } else renderHome(g);
         if (sides != null) renderSides(g);
         if (settings) renderSettings(g);
+        if (music) renderMusic(g);
+        if (kf) renderKf(g);
         if (team != null) renderTeam(g);
         if (factions) renderFactions(g);
         if (requests != null) renderRequests(g);
-        g.fill(x + W / 2 - 18, y + H - 6, x + W / 2 + 18, y + H - 4, accent());   // (the home bar)
+        if (model == 0) g.fill(x + W / 2 - 18, y + H - 6, x + W / 2 + 18, y + H - 4, accent());   // (the home bar)
+        else {                                                                  // (the soft keys)
+            int c = model == 1 ? 0xFFC8DCF0 : 0xFF9CC070;
+            g.drawString(font, "Select", x + 4, y + H - 10, c, false);
+            g.drawString(font, "Back", x + W - 4 - font.width("Back"), y + H - 10, c, false);
+        }
         super.render(g, mouseX, mouseY, partialTick);
+        if (cracked()) cracks(g, x, y);
     }
 
     @Override
     public boolean isPauseScreen() { return false; }
 
+    // ---------------------------------------------------------------- Music: the mod's songs, on the phone or a speaker
+
+    static final int SONGS_PER_PAGE = 6;
+    /** (client) what the phone is playing (null: nothing). */
+    static net.minecraft.client.resources.sounds.SoundInstance playing;
+    static String playingId = "";
+
+    static List<net.minecraft.world.item.RecordItem> songs() {
+        List<net.minecraft.world.item.RecordItem> l = new ArrayList<>();
+        for (var e : net.minecraftforge.registries.ForgeRegistries.ITEMS.getEntries())
+            if (e.getKey().location().getNamespace().equals(com.xenowarriors.XenoWarriors.MOD_ID) && e.getValue() instanceof net.minecraft.world.item.RecordItem r) l.add(r);
+        l.sort(java.util.Comparator.comparing(r -> String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(r))));
+        return l;
+    }
+
+    static String songName(net.minecraft.world.item.RecordItem r) {
+        String d = r.getDisplayName().getString();
+        return d.isEmpty() ? new net.minecraft.world.item.ItemStack(r).getHoverName().getString() : d;
+    }
+
+    static boolean phonePlaying() { return playing != null && Minecraft.getInstance().getSoundManager().isActive(playing); }
+
+    /** Plays a song on the phone (just you hear it), or stops it (null). */
+    public static void playOnPhone(net.minecraft.world.item.RecordItem r) {
+        var sm = Minecraft.getInstance().getSoundManager();
+        if (playing != null) sm.stop(playing);
+        playing = null; playingId = "";
+        if (r == null) return;
+        Minecraft.getInstance().getMusicManager().stopPlaying();
+        playing = new net.minecraft.client.resources.sounds.SimpleSoundInstance(r.getSound().getLocation(), net.minecraft.sounds.SoundSource.RECORDS, 1F, 1F,
+                net.minecraft.util.RandomSource.create(), false, 0, net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true);
+        sm.play(playing);
+        playingId = String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(r));
+    }
+
+    /** A Bluetooth speaker within reach (the server checks again). */
+    private boolean speakerNear() {
+        var p = minecraft == null ? null : minecraft.player;
+        if (p == null) return false;
+        net.minecraft.core.BlockPos at = p.blockPosition();
+        int r = com.xenowarriors.music.Speakers.LINK_RANGE;
+        for (net.minecraft.core.BlockPos q : net.minecraft.core.BlockPos.betweenClosed(at.offset(-r, -4, -r), at.offset(r, 4, r)))
+            if (com.xenowarriors.music.Speakers.isSpeaker(p.level().getBlockState(q))) return true;
+        return false;
+    }
+
+    private boolean speaker;
+
+    private void initMusic() {
+        var list = songs();
+        speaker = speakerNear();
+        int x = left() + 8, bw = W - 16, y0 = top() + 44;
+        int start = page * SONGS_PER_PAGE;
+        for (int i = start; i < Math.min(list.size(), start + SONGS_PER_PAGE); i++) {
+            var r = list.get(i);
+            String id = String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(r));
+            int y = y0 + (i - start) * 22;
+            addRenderableWidget(Button.builder(Component.literal((id.equals(playingId) && phonePlaying() ? "\u25A0 " : "\u25B6 ") + songName(r)), b -> {
+                if (id.equals(playingId) && phonePlaying()) playOnPhone(null); else playOnPhone(r);
+                init();
+            }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Play it on your phone (only you hear it)"))).bounds(x, y, speaker ? bw - 22 : bw, 19).build());
+            if (speaker) addRenderableWidget(Button.builder(Component.literal("\uD83D\uDD0A"), b -> {
+                playOnPhone(null);
+                ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.SPEAKER, id));
+            }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Play it on the Bluetooth speaker - everyone near hears it"))).bounds(x + bw - 20, y, 20, 19).build());
+        }
+        int by = top() + H - 30;
+        if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, by, 18, 16).build());
+        if (start + SONGS_PER_PAGE < list.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(x + bw - 18, by, 18, 16).build());
+        if (speaker) addRenderableWidget(Button.builder(Component.literal("Stop speaker"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.SPEAKER, "")))
+                .bounds(x + 22, by, bw - 44, 16).build());
+    }
+
+    private void renderMusic(GuiGraphics g) {
+        String now = phonePlaying() ? "Now playing" : "Pick a song";
+        small(g, now, left() + 8, top() + 28, 0xFFC0C8D8, W - 16);
+        if (phonePlaying()) for (var r : songs()) if (String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(r)).equals(playingId)) small(g, songName(r), left() + 8, top() + 35, accent(), W - 16);
+        if (!speaker) small(g, "No Bluetooth speaker nearby", left() + 8, top() + H - 42, 0xFF8890A0, W - 16);
+    }
+
+    // ---------------------------------------------------------------- KF: Kusini's Farm (Fox Girl's deliveries)
+
+    private void initKf() {
+        var st = com.xenowarriors.network.KfStatePacket.CLIENT;
+        int x = left() + 8, bw = W - 16, by = top() + H - 54;
+        if (st.contains("offer")) {
+            addRenderableWidget(Button.builder(Component.literal("Take it"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.KF_ACCEPT, "")))
+                    .bounds(x, by, bw / 2 - 2, 18).build());
+            addRenderableWidget(Button.builder(Component.literal("Pass"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.KF_DECLINE, "")))
+                    .bounds(x + bw / 2 + 2, by, bw / 2 - 2, 18).build());
+        } else if (st.contains("job")) {
+            addRenderableWidget(Button.builder(Component.literal("Hand it off"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.KF_DECLINE, "")))
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Fox Girl gives it to someone else - or takes it out of your pay if there's nobody")))
+                    .bounds(x, by, bw, 18).build());
+        } else {
+            Button ask = Button.builder(Component.literal(st.getInt("wait") > 0 ? "Ask again in " + (st.getInt("wait") / 60 + 1) + "m" : "Any deliveries?"),
+                    b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.KF_ASK, ""))).bounds(x, by, bw, 18).build();
+            ask.active = st.getInt("wait") <= 0;
+            addRenderableWidget(ask);
+        }
+    }
+
+    private void renderKf(GuiGraphics g) {
+        var st = com.xenowarriors.network.KfStatePacket.CLIENT;
+        int x = left() + 8, w = W - 16, y = top() + 30;
+        g.fill(x, y, x + w, y + 22, 0xC0E8801A);
+        small(g, "Fox Girl  \u2022  bond " + st.getInt("bond"), x + 4, y + 4, 0xFF2A1000, w - 8);
+        small(g, "Kusini's Farm deliveries", x + 4, y + 13, 0xFF4A2A10, w - 8);
+        y += 30;
+        if (st.contains("offer")) {
+            var o = st.getCompound("offer");
+            small(g, "She's asking:", x, y, 0xFFFFE080, w); y += 10;
+            small(g, o.getString("what"), x, y, 0xFFFFFFFF, w); y += 10;
+            small(g, "for " + o.getString("for"), x, y, 0xFFC0C8D8, w);
+        } else if (st.contains("job")) {
+            var j = st.getCompound("job");
+            small(g, "Delivering: " + j.getString("what"), x, y, 0xFFFFFFFF, w); y += 10;
+            small(g, "To: " + j.getString("for"), x, y, 0xFFFFE080, w); y += 10;
+            small(g, j.getInt("dist") + " blocks " + j.getString("dir"), x, y, 0xFF88DDFF, w); y += 10;
+            small(g, "Time left: " + j.getInt("left") / 60 + ":" + String.format("%02d", j.getInt("left") % 60), x, y, j.getInt("left") < 60 ? 0xFFFF7070 : 0xFFC0C8D8, w); y += 12;
+            small(g, "Right-click them with the crate in your bag", x, y, 0xFF8890A0, w);
+        } else small(g, "No delivery on right now.", x, y, 0xFFC0C8D8, w);
+    }
+
     // ---------------------------------------------------------------- the look: wallpaper and the clock
 
     private void wallpaper(GuiGraphics g, int x, int y) {
+        int m = model();
+        if (m == 1) {                                                             // a flip phone: a small colour LCD
+            g.fillGradient(x, y, x + W, y + H, 0xFF24486E, 0xFF0C1A2C);
+            for (int yy = y; yy < y + H; yy += 2) g.fill(x, yy, x + W, yy + 1, 0x14000000);
+            return;
+        }
+        if (m == 2) {                                                             // a brick phone: green monochrome
+            g.fill(x, y, x + W, y + H, 0xFF1A2812);
+            for (int yy = y; yy < y + H; yy += 3) g.fill(x, yy, x + W, yy + 1, 0x22000000);
+            for (int xx = x; xx < x + W; xx += 3) g.fill(xx, y, xx + 1, y + H, 0x10000000);
+            return;
+        }
         int w = Math.floorMod(setting(com.xenowarriors.item.PhoneSettings.WALLPAPER), com.xenowarriors.item.PhoneSettings.WALLPAPERS.length);
         int[] c = com.xenowarriors.item.PhoneSettings.WALL_COLORS[w];
+        if (w == com.xenowarriors.item.PhoneSettings.THEME_WALL) { themeWall(g, x, y); return; }
         g.fillGradient(x, y, x + W, y + H, c[0], c[1]);
         if (w == 5) {                                                          // Galaxy: stars
             java.util.Random r = new java.util.Random(42);
@@ -574,6 +817,99 @@ public class PhoneScreen extends Screen {
             }
         }
         g.fill(x, y, x + W, y + H, 0x40000000);                                // (kept dark enough to read over)
+    }
+
+    /** Who you play: their colours, a moving pattern that fits them, their face and their group's logo, faint. */
+    private void themeWall(GuiGraphics g, int x, int y) {
+        var th = theme();
+        g.fillGradient(x, y, x + W, y + H, th.top(), th.bottom());
+        g.enableScissor(x, y, x + W, y + H);
+        long ms = net.minecraft.Util.getMillis();
+        float t = (ms % 1_000_000L) / 1000F;
+        int ink = th.ink() & 0xFFFFFF;
+        java.util.Random r = new java.util.Random(7 + th.pattern());
+        switch (th.pattern()) {
+            case com.xenowarriors.item.PhoneThemes.EMBERS -> {                    // sparks rising
+                for (int i = 0; i < 28; i++) { float sp = 8 + r.nextInt(14); int sx = x + r.nextInt(W); int sy = y + H - (int) ((t * sp + r.nextInt(H)) % H);
+                    int a = 0x30 + r.nextInt(0x60); g.fill(sx, sy, sx + 1 + (i % 3 == 0 ? 1 : 0), sy + 2, a << 24 | (i % 2 == 0 ? 0xFF8A30 : ink)); }
+            }
+            case com.xenowarriors.item.PhoneThemes.LIGHTNING -> {                 // a bolt now and then
+                int flash = (int) (t * 1.3F) % 5;
+                if (flash == 0) { int bx = x + 20 + r.nextInt(W - 40) + (int) (t * 3) % 30; int by = y + 10;
+                    for (int k = 0; k < 9; k++) { int nx = bx + ((k * 37 + (int) t) % 13) - 6; g.fill(Math.min(bx, nx), by, Math.max(bx, nx) + 2, by + 12, 0x70000000 | ink); bx = nx; by += 12; } }
+                for (int i = 0; i < 20; i++) { int sx = x + r.nextInt(W), sy = y + r.nextInt(H); g.fill(sx, sy, sx + 1, sy + 1, 0x50000000 | ink); }
+            }
+            case com.xenowarriors.item.PhoneThemes.CIRCUIT -> {                   // circuit lines, a pulse running along them
+                for (int i = 0; i < 9; i++) { int ly = y + 12 + i * 23 + r.nextInt(8), lx = x + r.nextInt(W / 2), len = 30 + r.nextInt(60);
+                    g.fill(lx, ly, Math.min(x + W, lx + len), ly + 1, 0x38000000 | ink); g.fill(lx + len - 1, ly, lx + len, ly + 14, 0x38000000 | ink);
+                    int px = lx + (int) ((t * 40 + i * 17) % len); g.fill(px, ly - 1, px + 3, ly + 2, 0x90000000 | ink); }
+            }
+            case com.xenowarriors.item.PhoneThemes.WAVES -> {
+                for (int i = 0; i < 6; i++) { int wy = y + 30 + i * 32; for (int k = 0; k < W; k += 2) { int dy = (int) (Math.sin((k + t * 25 + i * 20) * 0.08) * 3);
+                    g.fill(x + k, wy + dy, x + k + 2, wy + dy + 1, 0x40000000 | ink); } }
+            }
+            case com.xenowarriors.item.PhoneThemes.PETALS, com.xenowarriors.item.PhoneThemes.LEAVES, com.xenowarriors.item.PhoneThemes.FEATHERS, com.xenowarriors.item.PhoneThemes.SNOW -> {
+                int col = th.pattern() == com.xenowarriors.item.PhoneThemes.PETALS ? 0xFFB0D0 : th.pattern() == com.xenowarriors.item.PhoneThemes.LEAVES ? 0x9AD86A
+                        : th.pattern() == com.xenowarriors.item.PhoneThemes.SNOW ? 0xFFFFFF : 0xF0F0FF;
+                for (int i = 0; i < 18; i++) { float sp = 6 + r.nextInt(10); int sx = x + (int) ((r.nextInt(W) + Math.sin(t + i) * 8 + W) % W); int sy = y + (int) ((t * sp + r.nextInt(H)) % H);
+                    int a = 0x50 + r.nextInt(0x50); g.fill(sx, sy, sx + 3, sy + 2, a << 24 | col); g.fill(sx + 1, sy + 2, sx + 2, sy + 3, a << 24 | col); }
+            }
+            case com.xenowarriors.item.PhoneThemes.NOTES -> {                     // music notes drifting up
+                for (int i = 0; i < 10; i++) { float sp = 6 + r.nextInt(8); int sx = x + r.nextInt(W - 8); int sy = y + H - (int) ((t * sp + r.nextInt(H)) % H);
+                    g.drawString(font, i % 2 == 0 ? "♪" : "♫", sx, sy, (0x50 + r.nextInt(0x50)) << 24 | ink, false); }
+            }
+            case com.xenowarriors.item.PhoneThemes.SMOKE -> {                     // dark wisps
+                for (int i = 0; i < 7; i++) { int cx = x + (int) ((r.nextInt(W) + t * (4 + i)) % W), cy = y + 20 + r.nextInt(H - 40);
+                    for (int k = 0; k < 4; k++) disc(g, cx + k * 5, cy + (int) (Math.sin(t + k + i) * 3), 7 - k, 0x16000000 | ink); }
+            }
+            case com.xenowarriors.item.PhoneThemes.MAGIC -> {                     // twinkling runes
+                for (int i = 0; i < 16; i++) { int sx = x + r.nextInt(W - 6), sy = y + r.nextInt(H - 8); float tw = (float) (0.5 + 0.5 * Math.sin(t * 2 + i));
+                    g.drawString(font, "✦", sx, sy, ((int) (0x20 + 0x70 * tw)) << 24 | ink, false); }
+            }
+            default -> {                                                          // stars
+                for (int i = 0; i < 40; i++) { int sx = x + r.nextInt(W), sy = y + r.nextInt(H); float tw = (float) (0.5 + 0.5 * Math.sin(t * 1.5 + i));
+                    g.fill(sx, sy, sx + 1, sy + 1, ((int) (0x30 + 0x90 * tw)) << 24 | (i % 5 == 0 ? ink : 0xFFFFFF)); }
+            }
+        }
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        var id = ClientCharacterData.getLocal().getId();                          // their face, faint
+        var face = com.xenowarriors.XenoWarriors.id("textures/gui/hud/portrait_" + id + "_normal.png");
+        if (minecraft != null && minecraft.getResourceManager().getResource(face).isPresent()) {
+            g.setColor(1F, 1F, 1F, 0.28F);
+            g.blit(face, x + W - 92, y + 96, 0, 0, 88, 88, 88, 88);
+            g.setColor(1F, 1F, 1F, 1F);
+        }
+        if (!th.logo().isEmpty()) {                                               // their group's logo
+            var logo = com.xenowarriors.XenoWarriors.id("textures/gui/" + th.logo() + ".png");
+            g.setColor(1F, 1F, 1F, 0.22F);
+            g.blit(logo, x + 4, y + H - 46, 0, 0, 72, 36, 72, 36);
+            g.setColor(1F, 1F, 1F, 1F);
+        }
+        g.disableScissor();
+        g.fill(x, y, x + W, y + H, 0x30000000);                                   // (kept dark enough to read over)
+    }
+
+    /** A cracked screen (Fox Girl's old phone): the cracks, and now and then a flicker. */
+    private void cracks(GuiGraphics g, int x, int y) {
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        java.util.Random r = new java.util.Random(1234);
+        int cx = x + W - 34, cy = y + 52;                                         // (where it was dropped on)
+        for (int k = 0; k < 9; k++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            int px = cx, py = cy, len = 25 + r.nextInt(70);
+            for (int s = 0; s < len; s += 3) {
+                a += (r.nextDouble() - 0.5) * 0.6;
+                int nx = px + (int) Math.round(Math.cos(a) * 3), ny = py + (int) Math.round(Math.sin(a) * 3);
+                if (nx < x || nx >= x + W || ny < y || ny >= y + H) break;
+                g.fill(Math.min(px, nx), Math.min(py, ny), Math.max(px, nx) + 1, Math.max(py, ny) + 1, 0xB0E8F0F8);
+                px = nx; py = ny;
+            }
+        }
+        disc(g, cx, cy, 3, 0x90FFFFFF);
+        long t = net.minecraft.Util.getMillis() / 90;
+        if (t % 37 < 2) { int gy = y + (int) ((t * 53) % H); g.fill(x, gy, x + W, gy + 3, 0x60FFFFFF); }   // (a flicker)
+        g.pose().popPose();
     }
 
     /** The game's time of day, as the phone shows it. */
@@ -636,7 +972,7 @@ public class PhoneScreen extends Screen {
 
     private void tickPreview() {
         if (preview < 0 || minecraft == null || minecraft.player == null) return;
-        var tone = com.xenowarriors.item.PhoneSettings.TONES[Math.floorMod(setting(com.xenowarriors.item.PhoneSettings.RINGTONE), com.xenowarriors.item.PhoneSettings.TONES.length)];
+        var tone = com.xenowarriors.item.PhoneSettings.tone(setting(com.xenowarriors.item.PhoneSettings.RINGTONE), ClientCharacterData.getLocal());
         float vol = com.xenowarriors.item.PhoneSettings.VOLUME_MULT[Math.floorMod(setting(com.xenowarriors.item.PhoneSettings.VOLUME), 4)];
         if (preview % tone.speed() == 0) {
             int n = preview / tone.speed();

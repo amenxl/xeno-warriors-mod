@@ -53,6 +53,8 @@ public final class BotJukebox {
         boolean lent;
         long songEnds, idleSince, nextSong;
         String lastSong = "";
+        /** a Bluetooth speaker (a bot's phone linked to it), not a jukebox; and whether a bot set it down (else it was there already) */
+        boolean speaker, ownBlock = true;
         boolean songOn() { return !disc.isEmpty(); }
     }
     private static final Map<UUID, Box> BOXES = new HashMap<>();   // by owner
@@ -127,7 +129,7 @@ public final class BotJukebox {
 
     /** The bot that set it down looks after it: the song's end, the next one (its own), packing up. */
     private static void placerTick(PartyBotEntity b, ServerLevel l, ServerPlayer o, Box box, long now) {
-        boolean there = l.getBlockState(box.pos).is(Blocks.JUKEBOX);
+        boolean there = l.getBlockState(box.pos).is(Blocks.JUKEBOX) || box.speaker && com.xenowarriors.music.Speakers.isSpeaker(l.getBlockState(box.pos));
         boolean away = b.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(box.pos)) > 16 * 16 || o.level() != l || o.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(box.pos)) > 24 * 24;
         if (!there || away || BotSpar.trouble(o) || b.downed()) { packUp(o); return; }
         if (box.songOn() && now >= box.songEnds) endSong(l, box);
@@ -218,8 +220,12 @@ public final class BotJukebox {
     public static boolean canPlay(PartyBotEntity b) {
         ServerPlayer o = b.owner();
         if (o != null && BOXES.containsKey(o.getUUID())) return true;
-        return find(b, s -> s.is(Items.JUKEBOX)) >= 0 || count(b, s -> s.is(net.minecraft.tags.ItemTags.PLANKS)) >= 8 && count(b, s -> s.is(Items.DIAMOND)) >= 1;
+        return find(b, s -> s.is(Items.JUKEBOX)) >= 0 || count(b, s -> s.is(net.minecraft.tags.ItemTags.PLANKS)) >= 8 && count(b, s -> s.is(Items.DIAMOND)) >= 1
+                || find(b, s -> s.is(com.xenowarriors.item.ModItems.BLUETOOTH_SPEAKER.get())) >= 0 || o != null && com.xenowarriors.music.Speakers.nearest(o.level(), o.blockPosition(), 12) != null;
     }
+
+    /** The team's music is on a Bluetooth speaker (a bot's phone linked to it). */
+    public static boolean onSpeaker(ServerPlayer o) { Box b = BOXES.get(o.getUUID()); return b != null && b.speaker; }
 
     /** A song from its bag (a different one from the last if it can): slot, or -1. */
     private static int discSlot(PartyBotEntity b, String not) {
@@ -243,7 +249,8 @@ public final class BotJukebox {
     }
 
     private static void play(PartyBotEntity b, ServerLevel l, ServerPlayer o, Box box, ItemStack record, boolean lent) {
-        if (l.getBlockEntity(box.pos) instanceof JukeboxBlockEntity jb) {
+        if (box.speaker) com.xenowarriors.music.Speakers.play(l, box.pos, record.getItem());   // (its phone, linked to the speaker)
+        else if (l.getBlockEntity(box.pos) instanceof JukeboxBlockEntity jb) {
             jb.setFirstItem(record.copy());
             l.setBlock(box.pos, l.getBlockState(box.pos).setValue(JukeboxBlock.HAS_RECORD, true), 2);
         }
@@ -262,6 +269,7 @@ public final class BotJukebox {
     private static void endSong(ServerLevel l, Box box) {
         if (l.getBlockEntity(box.pos) instanceof JukeboxBlockEntity jb) jb.clearContent();   // (no disc popping out)
         if (l.getBlockState(box.pos).is(Blocks.JUKEBOX)) l.setBlock(box.pos, l.getBlockState(box.pos).setValue(JukeboxBlock.HAS_RECORD, false), 2);
+        if (box.speaker) com.xenowarriors.music.Speakers.stop(l, box.pos);
         l.levelEvent(1011, box.pos, 0);                                           // (the music stops for everyone)
         PartyBotEntity dj = bot(l, box.dj);
         if (!box.lent && !box.disc.isEmpty()) {
@@ -281,7 +289,14 @@ public final class BotJukebox {
         PartyBotEntity placer = bot(l, box.placer);
         ServerLevel bl = placer != null && placer.level() instanceof ServerLevel x ? x : l;
         if (box.songOn()) endSong(bl, box);
-        if (bl.getBlockState(box.pos).is(Blocks.JUKEBOX)) {
+        if (box.speaker) {                                                       // (the speaker: back in the bag of the bot that brought it)
+            if (box.ownBlock && com.xenowarriors.music.Speakers.isSpeaker(bl.getBlockState(box.pos))) {
+                bl.removeBlock(box.pos, false);
+                ItemStack sp = new ItemStack(com.xenowarriors.item.ModItems.BLUETOOTH_SPEAKER.get());
+                if (placer != null) placer.inventory.addItem(sp);
+                else net.minecraft.world.Containers.dropItemStack(bl, box.pos.getX() + 0.5, box.pos.getY() + 0.5, box.pos.getZ() + 0.5, sp);
+            }
+        } else if (bl.getBlockState(box.pos).is(Blocks.JUKEBOX)) {
             bl.removeBlock(box.pos, false);
             if (placer != null) placer.inventory.addItem(new ItemStack(Items.JUKEBOX));
             else net.minecraft.world.Containers.dropItemStack(bl, box.pos.getX() + 0.5, box.pos.getY() + 0.5, box.pos.getZ() + 0.5, new ItemStack(Items.JUKEBOX));
@@ -303,7 +318,13 @@ public final class BotJukebox {
         if (own < 0 && songs.isEmpty()) return "no songs";
         ItemStack disc = own >= 0 ? b.inventory.getItem(own).split(1) : new ItemStack(songs.get(l.random.nextInt(songs.size())));
         if (box != null) { play(b, l, o, box, disc, own < 0); return "playing in the team's jukebox"; }
-        if (!jukebox(b)) { if (own >= 0) b.inventory.addItem(disc); return "no jukebox"; }
+        if (!jukebox(b)) {                                                       // no jukebox: a Bluetooth speaker - one there already, or one from its bag
+            BlockPos sp = com.xenowarriors.music.Speakers.nearest(l, o.blockPosition(), 12);
+            if (sp != null) return speaker(b, l, o, sp, false, disc, own < 0);
+            if (find(b, s -> s.is(com.xenowarriors.item.ModItems.BLUETOOTH_SPEAKER.get())) >= 0) return place(b, l, o, disc, own < 0, true);
+            if (own >= 0) b.inventory.addItem(disc);
+            return "no jukebox";
+        }
         return place(b, l, o, disc, own < 0);
     }
 
@@ -316,7 +337,22 @@ public final class BotJukebox {
         return place(b, l, o, b.inventory.getItem(disc).split(1), false);
     }
 
-    private static String place(PartyBotEntity b, ServerLevel l, ServerPlayer o, ItemStack record, boolean lent) {
+    /** Links its phone to a speaker (set down by it, or there already) and puts a song on. */
+    private static String speaker(PartyBotEntity b, ServerLevel l, ServerPlayer o, BlockPos pos, boolean own, ItemStack record, boolean lent) {
+        Box box = new Box();
+        box.pos = pos; box.placer = b.getUUID(); box.idleSince = l.getGameTime(); box.speaker = true; box.ownBlock = own;
+        BOXES.put(o.getUUID(), box);
+        speakers++;
+        play(b, l, o, box, record, lent);
+        return "playing on a speaker at " + pos.toShortString();
+    }
+
+    /** (Tests) parties played on a Bluetooth speaker. */
+    public static int speakers;
+
+    private static String place(PartyBotEntity b, ServerLevel l, ServerPlayer o, ItemStack record, boolean lent) { return place(b, l, o, record, lent, false); }
+
+    private static String place(PartyBotEntity b, ServerLevel l, ServerPlayer o, ItemStack record, boolean lent, boolean speaker) {
         BlockPos spot = null;
         BlockPos at = b.blockPosition();
         for (int r = 1; r <= 2 && spot == null; r++)
@@ -327,6 +363,11 @@ public final class BotJukebox {
                         && l.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(p)).isEmpty()) spot = p;
             }
         if (spot == null) { if (!lent) b.inventory.addItem(record); return "no room"; }
+        if (speaker) {
+            take(b, x -> x.is(com.xenowarriors.item.ModItems.BLUETOOTH_SPEAKER.get()), 1);
+            l.setBlockAndUpdate(spot, com.xenowarriors.sky.ModBlocks.BLUETOOTH_SPEAKER.get().defaultBlockState());
+            return speaker(b, l, o, spot, true, record, lent);
+        }
         take(b, x -> x.is(Items.JUKEBOX), 1);
         l.setBlockAndUpdate(spot, Blocks.JUKEBOX.defaultBlockState());
         Box box = new Box();
