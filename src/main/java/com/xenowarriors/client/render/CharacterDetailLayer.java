@@ -869,7 +869,7 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
             }
         }
         if (formHair >= 0 && !noHead && fusionLook == null) {               // everyone else: their own hair took the form's colour; SSJ3 / SSJ4 grow it long
-            var fh = com.xenowarriors.client.race.RaceLook.formHair(player, model.hair != null, null);
+            var fh = com.xenowarriors.client.race.RaceLook.formHair(player, model.ownHair(), null);
             if (fh != null) {
                 float hr = ((formHair >> 16) & 255) / 255F, hg = ((formHair >> 8) & 255) / 255F, hb = (formHair & 255) / 255F;
                 poseStack.pushPose();

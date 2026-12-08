@@ -178,29 +178,34 @@ public class DetailModel {
         java.util.Map<String, Strand> byRoot = new java.util.HashMap<>();
         group.getAllParts().forEach(p -> {
             if (p == group) return;
-            if (p.y > -5F && p.z < -3.5F) {      // not hair: the stick in his mouth (doesn't blow in the wind)
-                mouthStick.add(p);
-                return;
-            }
-            String key = Math.round(p.x * 100) + "," + Math.round(p.y * 100) + "," + Math.round(p.z * 100) + ","
-                    + Math.round(p.xRot * 1000) + "," + Math.round(p.yRot * 1000) + "," + Math.round(p.zRot * 1000);
-            Strand existing = byRoot.get(key);
-            if (existing != null) {
-                existing.parts.add(p);
-                return;
-            }
-            var base = new org.joml.Quaternionf().rotationZYX(p.zRot, p.yRot, p.xRot);
-            var dir = base.transform(new org.joml.Vector3f(0F, -1F, 0F));        // the way the strand points
-            var back = new org.joml.Vector3f(dir).cross(0F, 0F, 1F);           // swing it toward the back
-            var side = new org.joml.Vector3f(dir).cross(1F, 0F, 0F);           // and side to side
-            if (back.lengthSquared() < 1.0E-4F) back.set(1F, 0F, 0F);
-            if (side.lengthSquared() < 1.0E-4F) side.set(0F, 0F, 1F);
-            Strand st = new Strand(p, base, back.normalize(), side.normalize(), strands.size() * 0.7F);
-            strands.add(st);
-            byRoot.put(key, st);
-            if (p.y < -5F) styleStrand(st, p.x, p.y, p.z, dir);    // hair on the head (not a cigarette or toothpick)
+            strandPart(p, byRoot);
         });
         pickBang();
+    }
+
+    /** One part of the hair: a strand of its own, or one more piece of the strand rooted where it is. */
+    private void strandPart(ModelPart p, java.util.Map<String, Strand> byRoot) {
+        if (p.y > -5F && p.z < -3.5F) {      // not hair: the stick in his mouth (doesn't blow in the wind)
+            mouthStick.add(p);
+            return;
+        }
+        String key = Math.round(p.x * 100) + "," + Math.round(p.y * 100) + "," + Math.round(p.z * 100) + ","
+                + Math.round(p.xRot * 1000) + "," + Math.round(p.yRot * 1000) + "," + Math.round(p.zRot * 1000);
+        Strand existing = byRoot.get(key);
+        if (existing != null) {
+            existing.parts.add(p);
+            return;
+        }
+        var base = new org.joml.Quaternionf().rotationZYX(p.zRot, p.yRot, p.xRot);
+        var dir = base.transform(new org.joml.Vector3f(0F, -1F, 0F));        // the way the strand points
+        var back = new org.joml.Vector3f(dir).cross(0F, 0F, 1F);           // swing it toward the back
+        var side = new org.joml.Vector3f(dir).cross(1F, 0F, 0F);           // and side to side
+        if (back.lengthSquared() < 1.0E-4F) back.set(1F, 0F, 0F);
+        if (side.lengthSquared() < 1.0E-4F) side.set(0F, 0F, 1F);
+        Strand st = new Strand(p, base, back.normalize(), side.normalize(), strands.size() * 0.7F);
+        strands.add(st);
+        byRoot.put(key, st);
+        if (p.y < -5F) styleStrand(st, p.x, p.y, p.z, dir);    // hair on the head (not a cigarette or toothpick)
     }
 
     /** Works out where the strand points in each Super Saiyan style. */
@@ -292,6 +297,138 @@ public class DetailModel {
 
     private static org.joml.Quaternionf towards(org.joml.Quaternionf base, org.joml.Vector3f from, org.joml.Vector3f to) {
         return new org.joml.Quaternionf().rotationTo(from, to.normalize()).mul(base);
+    }
+
+    /** Set when the hair is the head's own locks, found by collectHeadHair (everyone but Mikiko, Rhalix and Kyrie). */
+    private boolean headHair;
+
+    /** Its own hair that styles for the Super Saiyan forms (a hair part, Kyrie's strands, or its head's own locks): no extra form mane over it. */
+    public boolean ownHair() { return hair != null || headHair; }
+
+    /** (Tests) hair locks found on the head, and how many pieces were left out as not hair (horns, hair clips...). */
+    public int headLocks, headLeftOut;
+
+    /** How far (RGB) a lock's colour may be from the hair's to count as hair. */
+    static final float HAIR_COLOUR_REACH = 110F;
+
+    /**
+     * The Super Saiyan hairstyles for every character (the user, Dec 2026 - and any made later): a character whose hair
+     * is its head's own locks (rotated pieces on the head - our hair tool's locks and spikes) gets them styled like
+     * Mikiko's and Rhalix's: the ones rooted on top of the head (above the eyes) are its hair. Pieces far from the hair's
+     * colour (Ai Oni's horns, Yuri's hair clip) are left as they are - unless that would leave out a lot (two-tone hair).
+     */
+    private void collectHeadHair(JsonObject json, String path) {
+        JsonObject bones = json.getAsJsonObject("bones");
+        JsonObject hd = bones == null ? null : bones.getAsJsonObject("head");
+        if (hd == null || !hd.has("children")) return;
+        int size = json.has("texture_size") ? json.get("texture_size").getAsInt() : 256;
+        String name = path.substring(path.lastIndexOf('/') + 1).replace(".json", "");
+        com.mojang.blaze3d.platform.NativeImage tex = sheet(name + "_details"), mask = sheet(name + "_details_hairmask");
+        if (mask != null && tex != null && (mask.getWidth() != tex.getWidth() || mask.getHeight() != tex.getHeight())) { mask.close(); mask = null; }
+        java.util.Set<String> notHair = NOT_HAIR.getOrDefault(name, java.util.Set.of());
+        try {
+            java.util.List<String> names = new java.util.ArrayList<>();
+            java.util.List<float[]> cols = new java.util.ArrayList<>();               // {r, g, b, pixels, share on the hair mask}
+            for (JsonElement e : hd.getAsJsonArray("children")) {
+                if (!e.isJsonObject()) continue;
+                JsonObject c = e.getAsJsonObject();
+                if (!c.has("name") || !c.has("pivot")) continue;
+                float[] pv = floats(c.getAsJsonArray("pivot"));
+                if (pv.length < 3 || pv[1] >= -5F) continue;                          // (on top of the head: hair - below it, glasses, a mouth stick...)
+                String nm = c.get("name").getAsString();
+                if (!head.hasChild(nm)) continue;
+                if (notHair.contains(nm)) { headLeftOut++; continue; }
+                names.add(nm);
+                float[] col = new float[6];
+                if (tex != null) lockColour(c, tex, mask, tex.getWidth() / (float) size, col);
+                if (col[3] > 0F) { col[0] /= col[3]; col[1] /= col[3]; col[2] /= col[3]; col[4] /= col[3]; }   // (sums -> its mean colour, its share on the mask)
+                cols.add(col);
+            }
+            if (names.isEmpty()) return;
+            boolean[] keep = new boolean[names.size()];
+            java.util.Arrays.fill(keep, true);
+            float total = 0F;
+            for (float[] c : cols) total += c[3];
+            if (total > 0F) {
+                for (int it = 0; it < 3; it++) {                                      // the hair's colour: the weighted mean of what's kept, refined
+                    float r = 0, g = 0, b = 0, n = 0;
+                    for (int k = 0; k < cols.size(); k++) if (keep[k]) { float[] c = cols.get(k); r += c[0] * c[3]; g += c[1] * c[3]; b += c[2] * c[3]; n += c[3]; }
+                    if (n <= 0F) break;
+                    r /= n; g /= n; b /= n;
+                    float[] hm = hsv(r, g, b);
+                    for (int k = 0; k < cols.size(); k++) {
+                        float[] c = cols.get(k);
+                        if (c[3] <= 0F) continue;
+                        float dr = c[0] - r, dg = c[1] - g, db = c[2] - b;
+                        if (Math.sqrt(dr * dr + dg * dg + db * db) <= HAIR_COLOUR_REACH || c[4] >= 0.5F) { keep[k] = true; continue; }   // (near the hair's colour, or on its hair mask)
+                        float[] hc = hsv(c[0], c[1], c[2]);
+                        float dh = Math.abs(hc[0] - hm[0]); dh = Math.min(dh, 1F - dh) * 360F;
+                        keep[k] = hc[1] > 0.25F && hm[1] > 0.25F && dh < 25F && hc[2] > hm[2];   // (the same colour, lighter: highlights, two-tone tips - Kate's, Zane's)
+                    }
+                }
+                float out = 0F;
+                for (int k = 0; k < cols.size(); k++) if (!keep[k]) out += cols.get(k)[3];
+                if (out > total * 0.25F) java.util.Arrays.fill(keep, true);            // (a lot left out: it's two-tone hair, all of it)
+            }
+            java.util.Map<String, Strand> byRoot = new java.util.HashMap<>();
+            for (int k = 0; k < names.size(); k++) {
+                if (!keep[k]) { headLeftOut++; continue; }
+                strandPart(head.getChild(names.get(k)), byRoot);
+                headLocks++;
+            }
+            if (headLocks > 0) { headHair = true; pickBang(); }
+        } finally {
+            if (tex != null) tex.close();
+            if (mask != null) mask.close();
+        }
+    }
+
+    /** Pieces on top of the head that aren't hair though they're the hair's colour: demon forms' horns. */
+    static final java.util.Map<String, java.util.Set<String>> NOT_HAIR = java.util.Map.of(
+            "demon_barry", java.util.Set.of("n48", "n49", "n50", "n51", "n52", "n53"),
+            "lexy_s3fused", java.util.Set.of("n27", "n28", "n29", "n30", "n31", "n32"),
+            "persephone_demon", java.util.Set.of("n33", "n34", "n35", "n36", "n37", "n38"));
+
+    /** {hue 0-1, saturation, value} of a colour (0-255 channels). */
+    static float[] hsv(float r, float g, float b) {
+        float mx = Math.max(r, Math.max(g, b)), mn = Math.min(r, Math.min(g, b)), d = mx - mn;
+        float h = 0F;
+        if (d > 0F) {
+            if (mx == r) h = ((g - b) / d) % 6F;
+            else if (mx == g) h = (b - r) / d + 2F;
+            else h = (r - g) / d + 4F;
+            h /= 6F;
+            if (h < 0F) h += 1F;
+        }
+        return new float[]{h, mx <= 0F ? 0F : d / mx, mx / 255F};
+    }
+
+    /** A character texture sheet (textures/entity/character/<name>.png), or null. */
+    private static com.mojang.blaze3d.platform.NativeImage sheet(String name) {
+        try (InputStream in = DetailModel.class.getResourceAsStream("/assets/" + XenoWarriors.MOD_ID + "/textures/entity/character/" + name + ".png")) {
+            return in == null ? null : com.mojang.blaze3d.platform.NativeImage.read(in);
+        } catch (Exception e) { return null; }
+    }
+
+    /** A lock's colour on the details sheet (its pieces' faces), added into {r, g, b, pixels, on the hair mask}. */
+    private static void lockColour(JsonObject node, com.mojang.blaze3d.platform.NativeImage tex, com.mojang.blaze3d.platform.NativeImage mask, float px, float[] out) {
+        if (node.has("cubes")) for (JsonElement ce : node.getAsJsonArray("cubes")) {
+            if (!ce.isJsonObject()) continue;
+            JsonObject cube = ce.getAsJsonObject();
+            if (!cube.has("uv") || !cube.get("uv").isJsonArray() || !cube.has("size")) continue;
+            float[] uv = floats(cube.getAsJsonArray("uv")), sz = floats(cube.getAsJsonArray("size"));
+            if (uv.length < 2 || sz.length < 3) continue;
+            int x0 = (int) Math.floor(uv[0] * px), y0 = (int) Math.floor(uv[1] * px);
+            int x1 = (int) Math.ceil((uv[0] + 2 * (sz[2] + sz[0])) * px), y1 = (int) Math.ceil((uv[1] + sz[2] + sz[1]) * px);
+            for (int y = Math.max(0, y0); y < Math.min(tex.getHeight(), y1); y++)
+                for (int x = Math.max(0, x0); x < Math.min(tex.getWidth(), x1); x++) {
+                    int c = tex.getPixelRGBA(x, y);                                   // (ABGR)
+                    if ((c >>> 24) < 100) continue;
+                    out[0] += c & 255; out[1] += (c >> 8) & 255; out[2] += (c >> 16) & 255; out[3]++;
+                    if (mask != null && (mask.getPixelRGBA(x, y) >>> 24) > 100) out[4]++;
+                }
+        }
+        if (node.has("children")) for (JsonElement ch : node.getAsJsonArray("children")) if (ch.isJsonObject()) lockColour(ch.getAsJsonObject(), tex, mask, px, out);
     }
 
     /** SSJ2's single bang: the front-most lock hangs down over the forehead. */
@@ -750,6 +887,8 @@ public class DetailModel {
             DetailModel model = new DetailModel(LayerDefinition.create(mesh, size, size).bakeRoot());
             model.sourcePath = path;
             if ((path.endsWith("/kyrie.json") || path.endsWith("/kyrie_s2.json")) && model.hair == null) model.collectStrands(model.head);   // (Kyrie's hair is the head's own strands: they style for forms and blow in the wind too)
+            else if (model.hair == null && model.strands.isEmpty() && path.contains("/models/detail/") && !path.contains("/detail/npc/"))
+                model.collectHeadHair(json, path);                                    // (everyone else: their head's own locks - see collectHeadHair)
             model.ssj2Variant(path.substring(path.lastIndexOf('/') + 1).replace(".json", ""));       // (Super Saiyan 2: their own take on it)
             model.sourceWhole = wholeLimbs;
             if (json.has("face")) {

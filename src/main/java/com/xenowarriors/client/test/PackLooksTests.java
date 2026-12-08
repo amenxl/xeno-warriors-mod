@@ -48,6 +48,13 @@ final class PackLooksTests {
             }
             PackTests.check("ssj hair: Super Saiyan 2 stands up more than Super Saiyan, for everyone", n > 5 && ok == n, ok + "/" + n + " " + bad);
             PackTests.check("ssj hair: each character's Super Saiyan 2 is their own", looks.size() >= n - 1, looks.size() + " looks for " + n);
+            {
+                var ai = com.xenowarriors.client.render.DetailModel.load(CharacterType.AIONI), yu = com.xenowarriors.client.render.DetailModel.load(CharacterType.YURI),
+                        ka = com.xenowarriors.client.render.DetailModel.load(CharacterType.KAITLYN), mx = com.xenowarriors.client.render.DetailModel.load(CharacterType.MAX);
+                PackTests.check("ssj hair: everyone's head locks style (not Ai Oni's horns or Yuri's hair clip; all of Kate's two-tone hair)",
+                        ai != null && yu != null && ka != null && mx != null && ai.headLocks > 0 && ai.headLeftOut > 0 && yu.headLeftOut > 0 && ka.headLocks > 0 && ka.headLeftOut == 0 && mx.ownHair(),
+                        (ai == null ? "-" : ai.headLocks + "/" + ai.headLeftOut) + " " + (yu == null ? "-" : yu.headLocks + "/" + yu.headLeftOut) + " " + (ka == null ? "-" : ka.headLocks + "/" + ka.headLeftOut));
+            }
             var tex = com.xenowarriors.XenoWarriors.id("textures/entity/character/max_details.png");
             PackTests.check("ssj gold: wings and tails get a gold copy of their texture", !com.xenowarriors.client.race.GoldTint.of(tex).equals(tex), "");
         }, 5));

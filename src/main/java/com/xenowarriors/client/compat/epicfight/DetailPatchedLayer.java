@@ -98,7 +98,7 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
                 if (rig.draw(patch, pose, buffers.getBuffer(detailType), light, overlay, poses, hood)) { rigDraws++; lastRig = rig.info; }
             } finally { Rig.hideTorso = Rig.hideArms = Rig.hideLegs = false; Rig.tint[0] = was[0]; Rig.tint[1] = was[1]; Rig.tint[2] = was[2]; }
             Rig.race(player, patch.getArmature(), pose, buffers, light, overlay, poses, rig.head);   // Namekian antennae, Saiyan tail...
-            if (rig.head && !com.xenowarriors.client.render.CharacterArmorLayer.coveringHelmet(player)) Rig.formHair(player, rig.m.hair != null, patch.getArmature(), pose, buffers, light, overlay, poses);   // Super Saiyan hair
+            if (rig.head && !com.xenowarriors.client.render.CharacterArmorLayer.coveringHelmet(player)) Rig.formHair(player, rig.m.ownHair(), patch.getArmature(), pose, buffers, light, overlay, poses);   // Super Saiyan hair
             var mask = rig.head && rig.m.hair != null ? CharacterDetailLayer.formHairMask(player) : null;
             if (mask != null && patch.getArmature() instanceof yesman.epicfight.model.armature.HumanoidArmature ha) {   // Mikiko / Rhalix: their own hair in the form's colour, as without Epic Fight
                 Rig.ownFormHair(player, ha, rig.m.head, mask, pose, buffers, light, overlay, poses);
