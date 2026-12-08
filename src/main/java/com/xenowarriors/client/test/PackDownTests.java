@@ -2720,12 +2720,13 @@ final class PackDownTests {
             PackTests.check("soul snatch: the soul reaches its body - whole again", z != null && !z.isNoAi() && !com.xenowarriors.soul.SoulSnatches.empty(z) && com.xenowarriors.soul.SoulSnatches.rejoined > 0
                     && lv.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, p.getBoundingBox().inflate(12), com.xenowarriors.soul.SoulSnatches::soul).isEmpty(), "body " + z);
             if (z == null) return;
-            com.xenowarriors.soul.SoulSnatches.snatch(p, z);
+            boolean again = com.xenowarriors.soul.SoulSnatches.snatch(p, z);
             var soul = lv.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, z.getBoundingBox().inflate(6), com.xenowarriors.soul.SoulSnatches::soul).stream().findFirst().orElse(null);
             int c0 = com.xenowarriors.soul.SoulSnatches.corpses + com.xenowarriors.soul.SoulSnatches.fellApart;
-            if (soul != null) soul.hurt(p.damageSources().playerAttack(p), 1000F);
+            boolean hurt = soul != null && soul.hurt(p.damageSources().playerAttack(p), 1000F);
             boolean done = com.xenowarriors.soul.SoulSnatches.corpses + com.xenowarriors.soul.SoulSnatches.fellApart > c0;
-            PackTests.check("soul snatch: the soul killed - the body falls apart or lies there a corpse", done && (!z.isAlive() || com.xenowarriors.soul.SoulSnatches.corpse(z)), "corpse " + com.xenowarriors.soul.SoulSnatches.corpse(z) + " alive " + z.isAlive());
+            PackTests.check("soul snatch: the soul killed - the body falls apart or lies there a corpse", done && (!z.isAlive() || com.xenowarriors.soul.SoulSnatches.corpse(z)), "corpse " + com.xenowarriors.soul.SoulSnatches.corpse(z) + " alive " + z.isAlive()
+                    + " | snatched again " + again + " soul " + (soul == null ? "none" : "hurt " + hurt + " hp " + soul.getHealth() + " alive " + soul.isAlive() + " invul " + soul.isInvulnerable()));
             z.discard();
         }), 20));
     }
