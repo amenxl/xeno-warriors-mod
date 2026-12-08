@@ -601,7 +601,7 @@ public final class VillageRebuild {
         }
         return "pending " + v.pending.get(i) + " (" + v.pending.get(0, Math.max(0, i)).cardinality() + " before it of " + v.pendingCount() + ", scan " + PICK_SCAN + ")"
                 + " loaded " + l.isLoaded(p) + " taken " + taken(v, i) + " skip " + (v.skipUntil.get(i) > l.getGameTime()) + " supported " + supported(l, v, p)
-                + " dug " + v.dug.get(i) + " nearest soldier " + String.format(java.util.Locale.ROOT, "%.1f", near);
+                + " dug " + v.dug.get(i) + " nearest soldier " + String.format(java.util.Locale.ROOT, "%.1f", near) + " last wait: " + lastWait;
     }
 
     /** How many are rebuilding this village right now (tests). */
@@ -613,6 +613,20 @@ public final class VillageRebuild {
 
     /** Who's rebuilding this village right now: [humans, villagers] (tests). */
     private static String why = "", lastAssign = "";
+    /** (Tests) the last time a spot had to wait, and why. */
+    static String lastWait = "";
+
+    private static String blocker(ServerLevel l, BlockPos a, BlockPos b) {
+        StringBuilder sb = new StringBuilder();
+        for (BlockPos p : new BlockPos[]{a, b}) {
+            if (p == null) continue;
+            if (l.getNearestPlayer(p.getX() + .5, p.getY() + .5, p.getZ() + .5, 3.0, EntitySelector.NO_SPECTATORS) != null) sb.append("a player ");
+            for (Entity e : l.getEntitiesOfClass(Entity.class, new AABB(p), e -> !(e instanceof ItemEntity) && !(e instanceof ExperienceOrb) && !(e instanceof Projectile) && !e.isSpectator()))
+                sb.append(e.getType().toShortString()).append(' ');
+        }
+        lastWait = "blocked by " + sb + "at " + a.toShortString();
+        return sb.toString().trim();
+    }
 
     /** What each worker of this village is doing (tests). */
     public static String debug(RebuildData.Village v) {
@@ -658,7 +672,7 @@ public final class VillageRebuild {
         if (l.getNearestPlayer(p.getX() + .5, p.getY() + .5, p.getZ() + .5, 3.0, EntitySelector.NO_SPECTATORS) != null) return false;
         if (s.getCollisionShape(l, p).isEmpty()) return true;
         List<Entity> in = l.getEntitiesOfClass(Entity.class, new AABB(p), e -> !(e instanceof ItemEntity) && !(e instanceof ExperienceOrb) && !(e instanceof Projectile) && !e.isSpectator());
-        for (Entity e : in) if (e instanceof Mob m && (m instanceof HumanNpcEntity || m instanceof Villager || m instanceof net.minecraft.world.entity.animal.Animal)) {
+        for (Entity e : in) if (e instanceof Mob m && !(m instanceof Enemy)) {             // (townsfolk, soldiers, animals, bots...)
             double dx = m.getX() - (p.getX() + .5), dz = m.getZ() - (p.getZ() + .5), len = Math.sqrt(dx * dx + dz * dz);   // "excuse me": step out of the way
             if (len < 0.05) { double a = l.random.nextDouble() * Math.PI * 2; dx = Math.cos(a); dz = Math.sin(a); len = 1; }
             m.setDeltaMovement(dx / len * 0.35, 0.1, dz / len * 0.35);
@@ -678,8 +692,8 @@ public final class VillageRebuild {
         boolean lowerFirst = q == null || q.getY() >= p.getY();
         BlockPos a = lowerFirst ? p : q, b = lowerFirst ? q : p;
         BlockState sa = lowerFirst ? s : s2, sb = lowerFirst ? s2 : s;
-        if (!sa.canSurvive(l, a)) { why = "survive"; return Place.WAIT; }
-        if (!clear(l, a, sa) || (b != null && !clear(l, b, sb))) { why = "blocked"; return Place.WAIT; }
+        if (!sa.canSurvive(l, a)) { why = "survive"; lastWait = why + " at " + a.toShortString(); return Place.WAIT; }
+        if (!clear(l, a, sa) || (b != null && !clear(l, b, sb))) { why = "blocked by " + blocker(l, a, b); return Place.WAIT; }
         if (b != null) {
             l.setBlock(a, sa, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             l.setBlock(b, sb, Block.UPDATE_ALL);
