@@ -9,11 +9,18 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** The Disco Dojo's DJ booth: pick a Style of Life song and how hard, and practise it (skill.ffr.DiscoDojo). */
+/**
+ * The Disco Dojo's DJ booth: pick a Style of Life song and how hard, and practise it (skill.ffr.DiscoDojo) - or set your
+ * rhythm game keys (the four lanes; the same keys every rhythm game uses, remembered).
+ */
 public class DojoPracticeScreen extends Screen {
     static final int PER_PAGE = 7;
     static int level = 2;
     int page;
+    /** Setting the rhythm keys (instead of picking a song); the lane waiting for a key (-1: none). */
+    boolean keysMode;
+    int assigning = -1;
+    int[] keys;
 
     public DojoPracticeScreen() { super(Component.literal("Disco Dojo - Practice")); }
 
@@ -24,6 +31,23 @@ public class DojoPracticeScreen extends Screen {
     @Override protected void init() {
         clearWidgets();
         int cx = width / 2, top = height / 2 - 100;
+        if (keysMode) {                                                        // the rhythm keys: click a lane, press a key
+            if (keys == null) keys = RhythmScreen.load();
+            for (int i = 0; i < 4; i++) {
+                int lane = i;
+                addRenderableWidget(Button.builder(Component.literal(RhythmScreen.LANE[i] + ": " + (assigning == i ? "press a key..." : RhythmScreen.keyName(keys[i]))),
+                        b -> { assigning = lane; init(); }).bounds(cx - 100, top + 40 + i * 22, 200, 20).build());
+            }
+            addRenderableWidget(Button.builder(Component.literal("Arrow keys"), b -> { keys = RhythmScreen.DEFAULT_KEYS.clone(); RhythmScreen.save(keys); assigning = -1; init(); })
+                    .bounds(cx - 100, top + 134, 98, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("D F J K"), b -> {
+                keys = new int[]{com.mojang.blaze3d.platform.InputConstants.KEY_D, com.mojang.blaze3d.platform.InputConstants.KEY_F,
+                        com.mojang.blaze3d.platform.InputConstants.KEY_J, com.mojang.blaze3d.platform.InputConstants.KEY_K};
+                RhythmScreen.save(keys); assigning = -1; init();
+            }).bounds(cx + 2, top + 134, 98, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Back"), b -> { keysMode = false; assigning = -1; init(); }).bounds(cx - 40, top + 192, 80, 16).build());
+            return;
+        }
         if (unlocked()) {
             var songs = KamatsuNorio.SONGS;
             int pages = (songs.size() + PER_PAGE - 1) / PER_PAGE;
@@ -41,7 +65,22 @@ public class DojoPracticeScreen extends Screen {
                         .bounds(cx - 54 + (lv - 1) * 22, by + 20, 20, 16).build());
             }
         }
-        addRenderableWidget(Button.builder(Component.literal("Close"), b -> onClose()).bounds(cx - 40, top + 192, 80, 16).build());
+        addRenderableWidget(Button.builder(Component.literal("Rhythm keys"), b -> { keysMode = true; keys = RhythmScreen.load(); assigning = -1; init(); }).bounds(cx - 100, top + 192, 96, 16).build());
+        addRenderableWidget(Button.builder(Component.literal("Close"), b -> onClose()).bounds(cx + 4, top + 192, 96, 16).build());
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (keysMode && assigning >= 0 && key != com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
+            for (int i = 0; i < 4; i++) if (i != assigning && keys[i] == key) keys[i] = keys[assigning];   // (swap rather than doubling up)
+            keys[assigning] = key;
+            assigning = -1;
+            RhythmScreen.save(keys);                                         // (remembered: every rhythm game uses them)
+            init();
+            return true;
+        }
+        if (keysMode && assigning >= 0) { assigning = -1; init(); return true; }   // (Esc: stop waiting for a key)
+        return super.keyPressed(key, scan, mods);
     }
 
     void start(String id) {
@@ -59,7 +98,11 @@ public class DojoPracticeScreen extends Screen {
             com.mojang.blaze3d.systems.RenderSystem.disableBlend();
         }
         g.drawCenteredString(font, "~ DISCO DOJO ~", cx, top, 0xFF5AB4);
-        if (!unlocked()) {
+        if (keysMode) {
+            g.drawCenteredString(font, "Rhythm game keys", cx, top + 14, 0xC8C8D0);
+            g.drawCenteredString(font, "Click a lane, then press a key", cx, top + 26, 0x9AA0B0);
+            g.drawCenteredString(font, "Saved for every rap battle and dance-off", cx, top + 162, 0x9AA0B0);
+        } else if (!unlocked()) {
             g.drawCenteredString(font, "Komatsu Norio's songs are Season 7 content", cx, top + 40, 0xC8C8D0);
             g.drawCenteredString(font, "(locked in this world)", cx, top + 52, 0x9AA0B0);
         } else {
