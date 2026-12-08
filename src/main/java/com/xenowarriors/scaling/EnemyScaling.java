@@ -114,6 +114,12 @@ public final class EnemyScaling {
         float roll = r.nextFloat();
         float pull = roll < 0.3F ? 0.35F + r.nextFloat() * 0.3F : roll < 0.85F ? 0.7F + r.nextFloat() * 0.3F : 1.0F + r.nextFloat() * 0.25F;
         var tag0 = m.getPersistentData();
+        if (dmz(m)) {      // DragonMineZ's own (all of them, the newer ones too, wherever they turn up - a story, the Tower, a Journey): level 1, nothing added (the user's call)
+            clearLevel(m);
+            tag0.putInt(LVL, 1);
+            ModNetwork.sendToTrackingEntityAndSelf(new EnemyLevelPacket(m.getId(), 1), m);
+            return;
+        }
         if (tag0.contains(com.xenowarriors.story.StoryRun.FOE_LEVEL)) {      // a story mission's enemy: its set level, whoever's in the party
             int sl = tag0.getInt(com.xenowarriors.story.StoryRun.FOE_LEVEL);
             tag0.putInt(LVL, sl);                                            // (its strength is the mission's own - StoryRun.prepare: no level modifiers on top, as before)
@@ -125,12 +131,6 @@ public final class EnemyScaling {
         if (tag.getBoolean("xw_journey") || tag.getBoolean("xw_tower") || com.xenowarriors.modes.ModeRules.arena(level)) {
             tag.putInt(LVL, Math.max(1, pp));
             ModNetwork.sendToTrackingEntityAndSelf(new EnemyLevelPacket(m.getId(), Math.max(1, pp)), m);
-            return;
-        }
-        if (dmz(m)) {      // DragonMineZ's own: level 1, nothing added (the user's call)
-            clearLevel(m);
-            tag.putInt(LVL, 1);
-            ModNetwork.sendToTrackingEntityAndSelf(new EnemyLevelPacket(m.getId(), 1), m);
             return;
         }
         if (zone > 0 && missionMode(m, near)) { zone = 0; missionZoneOff++; }                                     // (a mission: no danger from how far it took you from spawn)

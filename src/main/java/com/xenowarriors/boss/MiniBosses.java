@@ -72,8 +72,20 @@ public final class MiniBosses {
         var t = m.getPersistentData();
         if (!t.contains("xw_mb_rolled")) {
             t.putBoolean("xw_mb_rolled", true);
-            if (t.getBoolean("xw_tower") || t.getBoolean("xw_journey") || event.loadedFromDisk() || m.getRandom().nextFloat() >= CHANCE || m.getType() == EntityType.CREEPER) return;
+            if (t.getBoolean("xw_tower") || t.getBoolean("xw_journey") || event.loadedFromDisk() || m.getRandom().nextFloat() >= CHANCE || m.getType() == EntityType.CREEPER
+                    || com.xenowarriors.scaling.EnemyScaling.dmz(m)) return;   // (DragonMineZ's own bring their own power: no Xeno Warriors boosts)
             make(m, null);
+        }
+        if (is(m) && com.xenowarriors.scaling.EnemyScaling.dmz(m)) {             // (one made before DragonMineZ's own were left alone: back to normal)
+            t.remove(TAG);
+            for (var at : java.util.List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE, Attributes.MOVEMENT_SPEED, Attributes.ARMOR, Attributes.KNOCKBACK_RESISTANCE)) {
+                var inst = m.getAttribute(at);
+                if (inst != null) { inst.removeModifier(HP); inst.removeModifier(DMG); inst.removeModifier(SPD); inst.removeModifier(ARM); }
+            }
+            m.removeEffect(MobEffects.GLOWING);
+            m.setCustomName(null);
+            if (m.getHealth() > m.getMaxHealth()) m.setHealth(m.getMaxHealth());
+            return;
         }
         if (is(m)) bar(m);
     }
