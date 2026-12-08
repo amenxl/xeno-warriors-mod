@@ -591,6 +591,19 @@ public final class VillageRebuild {
     public static boolean dugAt(RebuildData.Village v, int i) { return v.dug.get(i); }
     public static boolean needsNow(ServerLevel l, RebuildData.Village v, int i) { return needs(l, v, i); }
 
+    /** (Tests) why spot i isn't being picked: pending, its place in the scan, loaded, held back, supported, the nearest Government soldier's distance. */
+    public static String whyNot(ServerLevel l, RebuildData.Village v, int i) {
+        BlockPos p = v.pos(i);
+        double near = -1;
+        for (var g : l.getEntitiesOfClass(com.xenowarriors.gov.GovAgentEntity.class, new AABB(p).inflate(200))) {
+            double d = Math.sqrt(g.distanceToSqr(Vec3.atCenterOf(p)));
+            if (near < 0 || d < near) near = d;
+        }
+        return "pending " + v.pending.get(i) + " (" + v.pending.get(0, Math.max(0, i)).cardinality() + " before it of " + v.pendingCount() + ", scan " + PICK_SCAN + ")"
+                + " loaded " + l.isLoaded(p) + " taken " + taken(v, i) + " skip " + (v.skipUntil.get(i) > l.getGameTime()) + " supported " + supported(l, v, p)
+                + " dug " + v.dug.get(i) + " nearest soldier " + String.format(java.util.Locale.ROOT, "%.1f", near);
+    }
+
     /** How many are rebuilding this village right now (tests). */
     public static int workers(RebuildData.Village v) {
         int n = 0;
