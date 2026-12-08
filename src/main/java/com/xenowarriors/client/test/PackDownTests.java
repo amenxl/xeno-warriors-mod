@@ -110,7 +110,8 @@ final class PackDownTests {
             PackTests.check("passive forms: switched on, War Cry stays up (stronger) for Karma", com.xenowarriors.toggle.Stances.up(p, "war_cry")
                     && p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST) && com.xenowarriors.toggle.Stances.held > h0[0], "held " + (com.xenowarriors.toggle.Stances.held - h0[0]));
             com.xenowarriors.karma.Karma.add(p, -500F);
-        }), 50));
+        }), 5));
+        for (int k = 0; k < 9; k++) l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.karma.Karma.add(p, -500F)), 5));   // (kept empty: Karma comes back on its own between checks)
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("passive forms: out of Karma, it switches itself off", !com.xenowarriors.toggle.Toggles.enabled(p, com.xenowarriors.toggle.Toggles.Entry.WAR_CRY)
                     && com.xenowarriors.toggle.Stances.ranOut > h0[1], "");
