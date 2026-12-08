@@ -256,6 +256,8 @@ public class GovAgentEntity extends PathfinderMob {
 
     private boolean gunDrawn;
     private int burst;
+    /** (Tests) the gun goal: started, ticked, couldn't see its target, pulled the trigger. */
+    public static int gunStarts, gunTicks, gunBlind, gunFires;
 
     public boolean hasGun() { return com.xenowarriors.compat.TaczGuns.isGun(getMainHandItem()); }
 
@@ -295,12 +297,14 @@ public class GovAgentEntity extends PathfinderMob {
     /** Keeps 6-16 blocks away and fires in bursts while it can see its target. */
     private class GunGoal extends net.minecraft.world.entity.ai.goal.Goal {
         GunGoal() { setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+        @Override public boolean requiresUpdateEveryTick() { return true; }   // (its burst timing counts ticks: ticked every other one, "every 4th tick" could never come round)
         @Override public boolean canUse() { return guard() && hasGun() && !panicking() && getTarget() != null && getTarget().isAlive(); }
         private int aim;
-        @Override public void start() { aim = 0; }
+        @Override public void start() { aim = 0; gunStarts++; }
         @Override public void stop() { getNavigation().stop(); }
         @Override public void tick() {
             LivingEntity t = getTarget();
+            gunTicks++;
             if (t == null) return;
             if (aim++ < 30) { getLookControl().setLookAt(t, 30F, 30F); return; }     // raise the gun and aim first (a warning)
             getLookControl().setLookAt(t, 30F, 30F);
@@ -314,6 +318,7 @@ public class GovAgentEntity extends PathfinderMob {
                 getNavigation().moveTo(away.x, away.y, away.z, 1.1);
             } else getNavigation().stop();
             burst = (burst + 1) % 60;
+            if (!see) gunBlind++;
             if (rank == RANK_MARKSMAN) { if (!see || burst != 0) return; }   // one careful shot every 3 s
             else if (!see || burst >= (rank == RANK_HEAVY ? 40 : 16) || tickCount % (rank == RANK_HEAVY ? 3 : 4) != 0) return;   // short, slow bursts (4 shots) then a 2 s pause; Heavy Gunners spray longer
             if (!gunDrawn) { com.xenowarriors.compat.TaczGuns.draw(GovAgentEntity.this); gunDrawn = true; return; }
@@ -321,6 +326,7 @@ public class GovAgentEntity extends PathfinderMob {
             float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90F) + (random.nextFloat() - .5F) * 12F;
             float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z))) + (random.nextFloat() - .5F) * 8F;
             setYRot(yaw); yBodyRot = yaw; yHeadRot = yaw; setXRot(pitch);
+            gunFires++;
             com.xenowarriors.compat.TaczGuns.fire(GovAgentEntity.this, pitch, yaw);   // (unlimited ammo, a reload each magazine; draws / works the bolt as needed)
         }
     }

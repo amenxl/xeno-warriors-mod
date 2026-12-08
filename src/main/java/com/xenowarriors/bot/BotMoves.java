@@ -38,10 +38,15 @@ public final class BotMoves {
         b.selfFlying = true;
         b.flewAt = b.tickCount;
         b.setNoGravity(true);
-        if (b.nimbus() && !b.naturalFlier() && !b.dmzFly()) goal = nimbusClear(b, goal);   // (on its Flying Nimbus: the cloud under it stays off the ground)
+        boolean cloud = b.nimbus() && !b.naturalFlier() && !b.dmzFly();
+        if (cloud) goal = nimbusClear(b, goal);                                // (on its Flying Nimbus: the cloud under it stays off the ground)
         Vec3 d = goal.subtract(b.position());
         double dist = d.length();
         Vec3 v = dist < 0.3 ? Vec3.ZERO : d.normalize().scale(Math.min(speed, Math.max(0.12, dist * 0.35)));
+        if (cloud) {                                                           // (and it doesn't settle short of that, close as it is: a lift back up)
+            double low = NIMBUS_CLEARANCE - heightAboveGround(b);
+            if (low > 0.05) v = new Vec3(v.x, Math.max(v.y, Math.min(0.25, low * 0.8 + 0.04)), v.z);
+        }
         if (b.horizontalCollision) v = v.add(0, 0.25, 0);                      // (a wall in the way: up and over)
         b.setDeltaMovement(b.getDeltaMovement().scale(0.5).add(v.scale(0.5)));
         b.fallDistance = 0;

@@ -1411,6 +1411,7 @@ final class PackDownTests {
             if (!com.xenowarriors.compat.TaczGuns.available()) { PackTests.check("gov guns: TACZ here", true, "no TACZ (skipped)"); return; }
             PackTests.arena(p); PackTests.clear(p);
             g0.clear(); g0.putAll(com.xenowarriors.compat.TaczGuns.RESULTS);
+            com.xenowarriors.gov.GovAgentEntity.gunStarts = com.xenowarriors.gov.GovAgentEntity.gunTicks = com.xenowarriors.gov.GovAgentEntity.gunBlind = com.xenowarriors.gov.GovAgentEntity.gunFires = 0;
             com.xenowarriors.gov.GovAgentEntity.traceTargets = 4;
             var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
             z.moveTo(p.getX() + 12, p.getY(), p.getZ(), 0, 0); z.setNoAi(true);
@@ -1442,7 +1443,8 @@ final class PackDownTests {
             int shots = r.getOrDefault("SUCCESS", 0) - g0.getOrDefault("SUCCESS", 0), reloads = r.getOrDefault("RELOADED", 0) - g0.getOrDefault("RELOADED", 0);
             float hp = gz[0] instanceof net.minecraft.world.entity.LivingEntity z ? z.getHealth() : -1;
             PackTests.check("gov guns: soldiers fire, reload when the magazine's spent, and keep firing (unlimited ammo)", shots >= 6 && reloads >= 1 && gz[0] instanceof net.minecraft.world.entity.LivingEntity zl && zl.getHealth() < zl.getMaxHealth(),
-                    "shots " + shots + " reloads " + reloads + " target hp " + hp + " results " + r + govInfo(gz[1]) + govInfo(gz[2]));
+                    "shots " + shots + " reloads " + reloads + " target hp " + hp + " results " + r + " gun goal: starts " + com.xenowarriors.gov.GovAgentEntity.gunStarts + " ticks " + com.xenowarriors.gov.GovAgentEntity.gunTicks
+                            + " blind " + com.xenowarriors.gov.GovAgentEntity.gunBlind + " fires " + com.xenowarriors.gov.GovAgentEntity.gunFires + govInfo(gz[1]) + govInfo(gz[2]));
             for (var e : gz) if (e != null) e.discard();
         }), 5));
 
@@ -1978,6 +1980,10 @@ final class PackDownTests {
         }), 10));
     }
 
+    static String efBattle() {
+        try { var pp = yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch(); return pp == null ? "-" : String.valueOf(pp.isEpicFightMode()); } catch (Throwable t) { return "?"; }
+    }
+
     /** Our Dragon Ball guns held and fired with Epic Arsenal's gun stances (not the gun mod's guns). */
     static void dmzGunStance(Minecraft mc, List<Step> l) {
         if (com.xenowarriors.item.ModItems.BLASTER_RIFLE == null || !net.minecraftforge.fml.ModList.get().isLoaded("epicfight")) return;
@@ -1999,7 +2005,9 @@ final class PackDownTests {
         }, 10));
         l.add(new Step("down_dmzgun_hold", () -> {}, 2));
         l.add(new Step(null, () -> { mc.options.keyUse.setDown(true); net.minecraft.client.KeyMapping.click(mc.options.keyUse.getKey()); }, 6));
-        l.add(new Step("down_dmzgun_fire", () -> PackTests.check("dmz guns: in the shooting stance while firing", com.xenowarriors.compat.DmzGunAnim.shooting(mc.player), "using " + mc.player.isUsingItem() + " dmz-gun clicks kept " + com.xenowarriors.client.OurClicks.dmzGunUses + " screen " + mc.screen + " held " + mc.player.getMainHandItem()), 2));
+        l.add(new Step("down_dmzgun_fire", () -> PackTests.check("dmz guns: in the shooting stance while firing", com.xenowarriors.compat.DmzGunAnim.shooting(mc.player), "using " + mc.player.isUsingItem() + " dmz-gun clicks kept " + com.xenowarriors.client.OurClicks.dmzGunUses + " screen " + mc.screen + " held " + mc.player.getMainHandItem()
+                        + " aiming at " + (mc.hitResult == null ? "-" : mc.hitResult.getType() + (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult eh ? " " + eh.getEntity().getType().toShortString() : ""))
+                        + " cooldown " + mc.player.getCooldowns().isOnCooldown(mc.player.getMainHandItem().getItem()) + " key down " + mc.options.keyUse.isDown() + " ef battle " + efBattle()), 2));
         l.add(new Step(null, () -> { mc.options.keyUse.setDown(false); mc.options.setCameraType(CameraType.FIRST_PERSON);
             PackTests.server(p -> p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY)); }, 20));
     }
@@ -2374,7 +2382,7 @@ final class PackDownTests {
             PackTests.check("story split: the wall is Karma energy - taller, in the storyline's colour, unbreakable", karma, "wall " + (st == null ? "none" : st.toString()));
             sp2[0] = com.xenowarriors.story.StoryRun.wallKeptBack;
             if (w != null) p.connection.teleport(w.getX() + 3.5, p.getY(), p.getZ(), p.getYRot(), 0F);   // (as if dashed through)
-        }), 40));
+        }), 6));                                                                    // (looked at straight away: wait long and a room can be cleared, opening the bars)
         l.add(new Step(null, () -> PackTests.server(p -> {
             var w = com.xenowarriors.story.StoryRun.wallForTest(p);
             PackTests.check("story split: nobody gets past the wall (put back on your side)", w != null && p.getX() < w.getX() + 0.3 && com.xenowarriors.story.StoryRun.wallKeptBack > sp2[0],
