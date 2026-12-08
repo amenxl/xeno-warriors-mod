@@ -65,6 +65,7 @@ final class PackDownTests {
         storyWho(mc, l);
         humanGuns(mc, l);
         endEyesAndPicnics(mc, l);
+        phoneExtras(mc, l);
     }
 
     /** Skills that only boosted you are passive forms now: off the slots, on the toggle wheel, kept up for Karma, off when it runs out. */
@@ -169,6 +170,64 @@ final class PackDownTests {
             PackTests.check("bots send only what you're short of, keeping a reserve", keep == 6 && all == 9 && milk == 1 && none == 0, keep + " " + all + " " + milk + " " + none);
             p.getInventory().clearOrCountMatchingItems(s -> s.is(net.minecraft.world.item.Items.MILK_BUCKET), -1, p.inventoryMenu.getCraftSlots());
         }), 20));
+    }
+
+    /** Phones: each character's theme and ringtone; Fox Girl's old phone, the KF app and a delivery; the speaker; the front desk. */
+    static void phoneExtras(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            boolean all = true;
+            for (CharacterType t : CharacterType.PLAYABLE) { var th = com.xenowarriors.item.PhoneThemes.of(t); if (th == null || th.tone() == null || th.tone().notes().length == 0) all = false; }
+            PackTests.check("phone themes: every character has a wallpaper and a ringtone", all && com.xenowarriors.item.PhoneSettings.tone(p) != null, "");
+            // Fox Girl's old phone and her farm's deliveries
+            com.xenowarriors.story.FoxGirlFarm.resetForTest(p);
+            com.xenowarriors.story.FoxGirlFarm.giveForTest(p);
+            boolean phone = false;
+            for (var st : p.getInventory().items) if (com.xenowarriors.item.PhoneItem.cracked(st)) phone = true;
+            PackTests.check("KF: Fox Girl gives you her cracked old phone and the KF app", phone && com.xenowarriors.story.FoxGirlFarm.app(p), "");
+            com.xenowarriors.story.FoxGirlFarm.offerForTest(p);
+            com.xenowarriors.story.FoxGirlFarm.accept(p);
+            var cu = com.xenowarriors.story.FoxGirlFarm.customerForTest(p);
+            var c = cu == null ? null : p.serverLevel().getEntity(cu);
+            int was = com.xenowarriors.story.FoxGirlFarm.delivered;
+            if (c instanceof com.xenowarriors.npc.HumanNpcEntity h) com.xenowarriors.story.FoxGirlFarm.deliver(p, h);
+            PackTests.check("KF: a delivery - the crate, the customer, paid and Fox Girl's bond", c != null && com.xenowarriors.story.FoxGirlFarm.delivered == was + 1 && !com.xenowarriors.story.FoxGirlFarm.onJob(p), "customer " + c);
+            com.xenowarriors.story.FoxGirlFarm.offerForTest(p);
+            int h0 = com.xenowarriors.story.FoxGirlFarm.handedOn, d0 = com.xenowarriors.story.FoxGirlFarm.docked;
+            com.xenowarriors.story.FoxGirlFarm.decline(p);
+            PackTests.check("KF: turned down - handed to someone else, or out of your pay", com.xenowarriors.story.FoxGirlFarm.handedOn + com.xenowarriors.story.FoxGirlFarm.docked == h0 + d0 + 1, "");
+            p.getInventory().clearOrCountMatchingItems(x -> com.xenowarriors.item.PhoneItem.cracked(x), -1, p.inventoryMenu.getCraftSlots());
+            // the Bluetooth speaker
+            BlockPos sp = p.blockPosition().offset(2, 0, 2);
+            var before = p.serverLevel().getBlockState(sp);
+            p.serverLevel().setBlockAndUpdate(sp, com.xenowarriors.sky.ModBlocks.BLUETOOTH_SPEAKER.get().defaultBlockState());
+            var songs = com.xenowarriors.music.Speakers.songs();
+            com.xenowarriors.music.Speakers.fromPhone(p, songs.isEmpty() ? "" : String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(songs.get(0))));
+            boolean on = com.xenowarriors.music.Speakers.playing(p.level(), sp);
+            p.serverLevel().setBlockAndUpdate(sp, before);
+            PackTests.check("speaker: the phone links to a Bluetooth speaker and plays; broken, it stops", on && !com.xenowarriors.music.Speakers.playing(p.level(), sp), "songs " + songs.size());
+            // the front desk
+            com.xenowarriors.story.FrontDesk.start(p);
+            com.xenowarriors.story.FrontDesk.setupForTest(p, 0, 2);
+            com.xenowarriors.story.FrontDesk.act(p, 0, 0);          // (take the order)
+            com.xenowarriors.story.FrontDesk.act(p, 1, 0);          // (pick the dish up from the pass)
+            com.xenowarriors.story.FrontDesk.act(p, 0, 0);          // (serve it)
+            int[] st = com.xenowarriors.story.FrontDesk.stateForTest(p);
+            PackTests.check("front desk: take an order, pick the dish up, serve it", st != null && st[0] == 1 && st[2] == -1, st == null ? "no shift" : java.util.Arrays.toString(st));
+        }), 30));
+        l.add(new Step("down_front_desk", () -> PackTests.check("front desk: its screen is up", mc.screen instanceof com.xenowarriors.client.desk.FrontDeskScreen, "" + mc.screen), 5));
+        l.add(new Step(null, () -> PackTests.server(com.xenowarriors.story.FrontDesk::endForTest), 20));
+        l.add(new Step(null, () -> mc.setScreen(null), 5));
+        l.add(new Step(null, () -> { var s = new com.xenowarriors.client.PhoneScreen(); mc.setScreen(s); }, 10));
+        l.add(new Step("down_phone_theme", () -> {}, 5));
+        l.add(new Step(null, com.xenowarriors.client.PhoneScreen::openMusic, 10));
+        l.add(new Step("down_phone_music", () -> {}, 5));
+        l.add(new Step(null, () -> PackTests.server(p -> p.getInventory().add(com.xenowarriors.item.PhoneItem.foxGirls())), 5));
+        l.add(new Step(null, () -> {                                // (Fox Girl's old phone in hand: the brick phone's screen)
+            for (int i = 0; i < 9; i++) if (com.xenowarriors.item.PhoneItem.cracked(mc.player.getInventory().getItem(i))) mc.player.getInventory().selected = i;
+            mc.setScreen(new com.xenowarriors.client.PhoneScreen());
+        }, 10));
+        l.add(new Step("down_phone_brick", () -> {}, 5));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> p.getInventory().clearOrCountMatchingItems(x -> com.xenowarriors.item.PhoneItem.cracked(x), -1, p.inventoryMenu.getCraftSlots())); }, 5));
     }
 
     /** Bots fill an End portal frame (making the Eye of Ender if they must); picnics sometimes have a party game. */

@@ -211,6 +211,10 @@
         {
           "title": "Bots and the End portal",
           "text": "Close to an End portal frame that's missing Eyes of Ender, your bot teammates fill it.\n- A bot with an Eye of Ender - or what one takes: an Ender Pearl and Blaze Powder (a Blaze Rod gets ground into powder) - makes one, walks over and sets it in an empty frame, one after another while they have them.\n- The last eye opens the portal, just as it does for you.\n- Not while they're fighting. A bot with nothing to make one from looks again a bit later."
+        },
+        {
+          "title": "Phones: themes, models, Music",
+          "text": "Every character's phone is their own: by default its wallpaper is in their colours with a moving pattern that fits them (Mikiko's embers, Rhalix's lightning, Ultima's circuits, Kaeru's music notes...), their face and their group's logo faint behind it, the case in their colour, and a ringtone of their own (Settings: \"Character theme\", \"Character's own\", \"Character colour\" - or pick any other).\n## Older phones\n- A Flip Phone has a small colour screen, a hinge, and a grid of tiles for its apps.\n- A Brick Phone has a green monochrome screen, an antenna, and a numbered menu. Both have soft keys at the bottom.\n- Fox Girl's old phone is a brick phone with a cracked screen that flickers now and then - it still works.\n## Music\n- The Music app plays the Xeno Warriors songs on your phone (only you hear it - tap a playing song to stop it).\n- Near a Bluetooth Speaker (16 blocks), the speaker button next to a song plays it on the speaker for everyone; Stop speaker stops it.\n## Bluetooth Speaker\n- Crafted from iron, a copper ingot, a note block and redstone. Set it down and right-click it to play the next song (or hold a Xeno Warriors disc to play that one); sneak + right-click stops it.\n- Parties: a bot with no jukebox links their phone to a speaker nearby - or sets down one from its bag - and the music plays from it."
         }
       ]
     },
@@ -429,6 +433,10 @@
         {
           "title": "Story: who can play a mission",
           "text": "In the Story menu, under the next mission: the faces of everyone who can play it.\n- \"Who can play it\": the characters in that mission, and your own characters (the face with your skin).\n- \"Only\": a mission that's one character's alone. \"Played as\": a protagonist's mission - you're switched to them when it starts.\n- A gold frame: who you're playing now. Dimmed: you can't pick them yet - hover to see why (not met yet, not enough bond, a bot teammate right now, someone else playing them...).\n- Click a face to play them for the mission (the usual character switch), then Start mission. Your own characters' face opens your characters to pick one."
+        },
+        {
+          "title": "Kusini's Farm",
+          "text": "At Mikiko's storyline hub, talk to Fox Girl:\n- Ask for a phone: she gives you her old one (a cracked brick phone - it works) and her farm's app, KF.\n- Any deliveries?: she gives you a crate of farm supplies for a customer somewhere 50-110 blocks away (glowing, \"KF Customer\"). Right-click them with the crate in your bag within 10 minutes: pay, and your bond with Fox Girl grows.\n- Work the front desk: a Diner Dash-style shift for everyone in the hub with you (up to 4).\n- Something else: her usual side mission and race.\n## The KF app\n- Shows your delivery: what, who for, how far and which way, and the time left. Ask for a delivery (every few minutes), or hand one off.\n- Now and then - rarely - she calls you herself with one (your phone rings, a card to take it or pass).\n- Pass on one (or run out of time) and she gives it to Mikiko, or to Zane and the Gang Brothers if you've met them. If there's nobody, it comes out of your paycheck.\n## The front desk\n- Six tables, two minutes. A guest sits down: click their table to take the order. The kitchen cooks it - click the dish on the pass to carry it (one at a time), then click their table to serve it. When they've eaten, click to clear the table.\n- Patience bars run down; serve fast for better tips. Guests come faster as the shift goes on (and with more of you). Each of you keeps your own tips (paid double in Money); Fox Girl's bond grows with how the shift went."
         }
       ]
     },
