@@ -21,7 +21,7 @@ import java.util.Map;
 
 /**
  * Client side of Karma Sensing: sensed entities get a glowing outline and a big flickering aura you can see through
- * walls, colored by what they are (hostile red, players violet, animals green, others gold), plus a purple pulse across
+ * walls, colored by what they are (hostile red, your backup light blue, players violet, animals green, others gold), plus a purple pulse across
  * the screen and a ring of light rolling out from you. The aura's size shows how strong each one is next to you: weaker
  * things a modest glow around them, your equals a tall one, and anything far stronger (or a boss) a giant blazing
  * column you can't miss.
@@ -75,6 +75,9 @@ public final class KarmaSense {
 
     private static final Map<Integer, Float> MIGHT = com.xenowarriors.client.ClientReset.track(new HashMap<>());     // entity id -> real strength (see KarmaSensing.strength)
     private static final java.util.Set<Integer> BOSSES = com.xenowarriors.client.ClientReset.trackAll(new java.util.HashSet<>());
+    /** Sensed and on your side though they'd read as hostile (a faction's backup for you or your party). */
+    private static final java.util.Set<Integer> FRIENDS = com.xenowarriors.client.ClientReset.trackAll(new java.util.HashSet<>());
+    public static boolean friend(Entity e) { return FRIENDS.contains(e.getId()); }
     private static float selfMight = 1F;
 
     public static void sensed(int[] ids, int[] levels, int duration, boolean readLevels, int[] souls, int[] damage, int[] armor, boolean first, boolean allStats) {
@@ -83,6 +86,14 @@ public final class KarmaSense {
 
     public static void sensed(int[] ids, int[] levels, int duration, boolean readLevels, int[] souls, int[] damage, int[] armor, boolean first, boolean allStats,
                               int[] might, int[] bosses, float self) {
+        sensed(ids, levels, duration, readLevels, souls, damage, armor, first, allStats, might, bosses, self, new int[0]);
+    }
+
+    /** ...with who's on your side among them (a faction's backup that came for you or your party): shown as friendly. */
+    public static void sensed(int[] ids, int[] levels, int duration, boolean readLevels, int[] souls, int[] damage, int[] armor, boolean first, boolean allStats,
+                              int[] might, int[] bosses, float self, int[] friends) {
+        FRIENDS.clear();
+        for (int id : friends) FRIENDS.add(id);
         MIGHT.clear();
         for (int i = 0; i < ids.length && i < might.length; i++) MIGHT.put(ids[i], might[i] / 10F);
         BOSSES.clear();
@@ -134,6 +145,7 @@ public final class KarmaSense {
         if (SOULS.contains(e.getId())) return 0x5A1A8A;                 // corrupted soul: dark purple
         Long tracked = TRACKED.get(e.getId());
         if (tracked != null && mc.level != null && mc.level.getGameTime() < tracked) return 0xFF7A1A;
+        if (FRIENDS.contains(e.getId())) return 0x5CC8FF;               // your backup: friendly (light blue), not a threat
         if (e instanceof Enemy) return 0xFF3A3A;
         if (e instanceof Player p) {
             // each warrior's Karma has its own color: Mikiko's burns orange-red

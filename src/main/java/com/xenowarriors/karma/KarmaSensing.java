@@ -120,7 +120,14 @@ public final class KarmaSensing {
                 || com.xenowarriors.sky.CorruptedArmorItem.wearingAny(e);      // corrupted armor reads like a corrupted soul
     }
 
+    /** A faction's backup that came for this player or their party: on their side - friendly, never a threat. */
+    static boolean ourBackup(LivingEntity e, ServerPlayer player) {
+        UUID o = com.xenowarriors.faction.FactionBackup.ownerOf(e);
+        return o != null && com.xenowarriors.combat.Allies.sameSide(o, player.getUUID());
+    }
+
     private static boolean threat(LivingEntity e, ServerPlayer player) {
+        if (ourBackup(e, player)) return false;
         return e instanceof net.minecraft.world.entity.monster.Enemy
                 || (e instanceof net.minecraft.world.entity.Mob m && m.getTarget() == player);
     }
@@ -317,6 +324,7 @@ public final class KarmaSensing {
             if (!(e instanceof net.minecraft.world.entity.PathfinderMob mob) || !(e instanceof net.minecraft.world.entity.monster.Enemy)) continue;
             if (mob.isNoAi() || mob.getTarget() == player || mob.getPersistentData().getLong(NOTICED_UNTIL) > now) continue;
             if (e instanceof com.xenowarriors.bot.PartyBotEntity || corrupted(e) && e.getPersistentData().getBoolean("xw_hidden_soul")) continue;
+            if (com.xenowarriors.faction.FactionBackup.ownerOf(e) != null) continue;   // (a faction's backup: friendly - it never comes for you)
             if (player.getRandom().nextFloat() >= chance) continue;
             mob.getPersistentData().putUUID(NOTICED_BY, player.getUUID());
             mob.getPersistentData().putLong(NOTICED_UNTIL, now + NOTICE_TICKS);
@@ -413,12 +421,13 @@ public final class KarmaSensing {
         // how strong each one really is (x10) and which are bosses: their aura's size, next to each viewer's own strength
         int[] might = found.stream().mapToInt(e -> e instanceof Player p && HoodieItem.wearing(p) ? -1 : Math.round(strength(e) * 10)).toArray();
         int[] bosses = found.stream().filter(KarmaSensing::boss).mapToInt(LivingEntity::getId).toArray();
+        int[] friends = found.stream().filter(e -> ourBackup(e, player)).mapToInt(LivingEntity::getId).toArray();   // (your backup: shown friendly)
         ModNetwork.sendToPlayer(new KarmaSensedPacket(ids, levels, DURATION, uses >= READ_LEVELS || overflow, souls, damage, armor, first, (float) RADIUS, overflow,
-                might, bosses, strength(player)), player);
+                might, bosses, strength(player), friends), player);
         // party members close by (64 blocks) see what you sense too
         for (ServerPlayer m : partyNearby(player)) {
             ModNetwork.sendToPlayer(new KarmaSensedPacket(ids, levels, DURATION, uses >= READ_LEVELS || overflow, souls, damage, armor, first, (float) RADIUS, overflow,
-                    might, bosses, strength(m)), m);
+                    might, bosses, strength(m), friends), m);
             if (first) m.displayClientMessage(Component.literal(player.getName().getString() + " is sharing their Karma Sensing with you")
                     .withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE), true);
         }
