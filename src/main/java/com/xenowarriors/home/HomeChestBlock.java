@@ -24,7 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * The Home Chest: a big (double-chest sized) chest that's yours - your bots bring their loot to the nearest one you
- * placed when their bags fill up (BotHome). Anyone can open it, like a chest.
+ * placed when their bags fill up (BotHome). Anyone can open it, like a chest. It claims a base round it (HomeBases).
  */
 public class HomeChestBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
@@ -48,7 +48,9 @@ public class HomeChestBlock extends BaseEntityBlock {
         if (!level.isClientSide && by instanceof Player p && level.getBlockEntity(pos) instanceof HomeChestBlockEntity be) {
             be.setOwner(p.getUUID());
             com.xenowarriors.bot.BotHome.placed(p, level, pos);
-            p.displayClientMessage(Component.literal("Home Chest placed - your bots bring their loot here when their bags fill up").withStyle(net.minecraft.ChatFormatting.GOLD), true);
+            boolean base = level.getServer() != null && HomeBases.crowding(level, pos, pos) == null && HomeBases.claim(level.getServer(), level, pos, p.getUUID());
+            p.displayClientMessage(Component.literal(base ? "Home Chest placed - your base: nobody else can build or break within " + HomeBases.R + " blocks. Your bots bring their loot here."
+                    : "Home Chest placed - your bots bring their loot here when their bags fill up").withStyle(net.minecraft.ChatFormatting.GOLD), true);
         }
     }
 
@@ -65,6 +67,7 @@ public class HomeChestBlock extends BaseEntityBlock {
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
         if (!state.is(now.getBlock())) {
             if (level.getBlockEntity(pos) instanceof HomeChestBlockEntity be) { Containers.dropContents(level, pos, be); level.updateNeighbourForOutputSignal(pos, this); }
+            if (!level.isClientSide && level.getServer() != null) HomeBases.unclaim(level.getServer(), level, pos);   // (the base goes with its chest)
             super.onRemove(state, level, pos, now, moved);
         }
     }

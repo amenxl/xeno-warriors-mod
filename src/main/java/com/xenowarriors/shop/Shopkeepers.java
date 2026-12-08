@@ -93,6 +93,11 @@ public final class Shopkeepers {
         l.add(new Offer(() -> com.xenowarriors.item.PhoneItem.make(com.xenowarriors.item.ModItems.PHONE.get(), 2, com.xenowarriors.item.PhoneItem.COLORS[2]), 300));
         l.add(new Offer(() -> com.xenowarriors.item.PhoneItem.make(com.xenowarriors.item.ModItems.PHONE.get(), 1, com.xenowarriors.item.PhoneItem.COLORS[4]), 650));
         l.add(new Offer(() -> com.xenowarriors.item.PhoneItem.make(com.xenowarriors.item.ModItems.PHONE.get(), 0, com.xenowarriors.item.PhoneItem.COLORS[0]), 1200));
+        // bases in a box (expensive): each builds a whole base round a Home Chest
+        l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.BASE_KIT_CABIN.get()), com.xenowarriors.home.BaseKits.Kind.CABIN.price));
+        l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.BASE_KIT_SKY_ISLAND.get()), com.xenowarriors.home.BaseKits.Kind.SKY_ISLAND.price));
+        l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.BASE_KIT_VILLAGE.get()), com.xenowarriors.home.BaseKits.Kind.VILLAGE.price));
+        l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.BASE_KIT_CASTLE.get()), com.xenowarriors.home.BaseKits.Kind.CASTLE.price));
         return l;
     }
 

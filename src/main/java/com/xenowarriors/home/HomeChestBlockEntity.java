@@ -35,7 +35,13 @@ public class HomeChestBlockEntity extends BaseContainerBlockEntity {
         if (level != null && !level.isClientSide) LOADED.computeIfAbsent(level.dimension(), k -> new HashSet<>()).add(worldPosition.immutable());
     }
 
-    @Override public void onLoad() { super.onLoad(); remember(); }
+    @Override public void onLoad() {
+        super.onLoad();
+        remember();
+        // (a Home Chest from before bases: its base now - unless it crowds another)
+        if (level != null && !level.isClientSide && owner != null && level.getServer() != null && HomeBases.crowding(level, worldPosition, worldPosition) == null)
+            HomeBases.claim(level.getServer(), level, worldPosition, owner);
+    }
     @Override public void setRemoved() { super.setRemoved(); if (level != null) { var s = LOADED.get(level.dimension()); if (s != null) s.remove(worldPosition); } }
     @Override public void onChunkUnloaded() { super.onChunkUnloaded(); if (level != null) { var s = LOADED.get(level.dimension()); if (s != null) s.remove(worldPosition); } }
 

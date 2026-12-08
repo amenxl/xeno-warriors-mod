@@ -137,7 +137,7 @@ public final class RhalixCombatAnim {
             else if (stickT < 0 || stickT >= stickLen) s.calm = 0;      // (finishes putting the stick back first)
             else s.calm++;
             if (s.idle > 0.5F && "rh_sw_sharpen".equals(idleAnim(s, 0F)[0]) && now % 7 == 0 && sharpenStroke(s)) sparks(mc, p);
-            if (start && p.getMainHandItem().isEmpty() && charged && !(mc.hitResult != null && p == mc.player
+            if (start && com.xenowarriors.combat.ComboStyle.weaponless(p.getMainHandItem()) && charged && !(mc.hitResult != null && p == mc.player
                     && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK)) {
                 boolean air = FlightTracker.isFlying(p) || !p.onGround();      // flying or jumping: kicks only
                 if (now - s.lastAttack > COMBO_TIMEOUT || s.step >= 5 || s.variant < 0 || s.sword || air != s.air) {

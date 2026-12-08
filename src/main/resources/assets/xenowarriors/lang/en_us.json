@@ -1429,5 +1429,9 @@
   "item.xenowarriors.music_disc_jigg_in_ya_boots": "Jigg In Ya Boots",
   "item.xenowarriors.music_disc_jigg_in_ya_boots.desc": "Jigg In Ya Boots",
   "item.xenowarriors.music_disc_tonight_its_goin_down": "Tonight It's Goin Down",
-  "item.xenowarriors.music_disc_tonight_its_goin_down.desc": "Tonight It's Goin Down"
+  "item.xenowarriors.music_disc_tonight_its_goin_down.desc": "Tonight It's Goin Down",
+  "item.xenowarriors.base_kit_cabin": "Base Kit: Cozy Cabin",
+  "item.xenowarriors.base_kit_sky_island": "Base Kit: Sky Island",
+  "item.xenowarriors.base_kit_village": "Base Kit: Small Village",
+  "item.xenowarriors.base_kit_castle": "Base Kit: Castle"
 }

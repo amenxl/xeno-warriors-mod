@@ -18,7 +18,7 @@ public abstract class DragonMineZKiGriefGateMixin {
 
     @Inject(method = "canGrief", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void xenowarriors$noGrief(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
-        if (com.xenowarriors.modes.ModeRules.kiGriefDenied(level)) { com.xenowarriors.modes.ModeRules.kiGriefStopped++; cir.setReturnValue(false); }
+        if (com.xenowarriors.modes.ModeRules.kiGriefDenied(level) || (level != null && !level.isClientSide && pos != null && com.xenowarriors.home.HomeBases.protects(level, pos))) { com.xenowarriors.modes.ModeRules.kiGriefStopped++; cir.setReturnValue(false); }
     }
 
     @Inject(method = "deniesEverything", at = @At("HEAD"), cancellable = true, remap = false, require = 0)

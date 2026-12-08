@@ -70,6 +70,7 @@ final class PackDownTests {
         raceMates(mc, l);
         hubAndMilk(mc, l);
         ssjSight(mc, l);
+        bases(mc, l);
     }
 
     /** Skills that only boosted you are passive forms now: off the slots, on the toggle wheel, kept up for Karma, off when it runs out. */
@@ -2423,5 +2424,70 @@ final class PackDownTests {
                     set + " | " + before + " -> " + after + " (" + r + ", again " + again + ")");
             Batch3Tests.clearBots(p);
         }), 30));
+    }
+
+    /** Bases: a Home Chest claims 150 blocks (only its owner builds; explosions leave it), 300 between bases; Base Kits build one. */
+    static void bases(Minecraft mc, List<Step> l) {
+        BlockPos[] at = {null, null};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var lv = p.serverLevel();
+            BlockPos c = p.blockPosition().offset(3, 0, 0);
+            lv.setBlock(c, com.xenowarriors.sky.ModBlocks.HOME_CHEST.get().defaultBlockState(), 3);
+            if (lv.getBlockEntity(c) instanceof com.xenowarriors.home.HomeChestBlockEntity be) be.setOwner(p.getUUID());
+            boolean claimed = com.xenowarriors.home.HomeBases.claim(p.server, lv, c, p.getUUID());
+            at[0] = c;
+            boolean in = com.xenowarriors.home.HomeBases.protects(lv, c.offset(100, 5, 0)), out = com.xenowarriors.home.HomeBases.protects(lv, c.offset(160, 0, 0));
+            PackTests.check("bases: a Home Chest claims 150 blocks round it", claimed && in && !out, claimed + " " + in + " " + out);
+            var other = net.minecraftforge.common.util.FakePlayerFactory.get(lv, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "xw_test_stranger"));
+            PackTests.check("bases: only the owner may build or break there", com.xenowarriors.home.HomeBases.may(p, lv, c.offset(10, 0, 0)) && !com.xenowarriors.home.HomeBases.may(other, lv, c.offset(10, 0, 0))
+                    && com.xenowarriors.home.HomeBases.may(other, lv, c.offset(200, 0, 0)), "");
+            BlockPos s = c.offset(6, 0, 6);
+            var was = lv.getBlockState(s);
+            lv.setBlock(s, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            lv.explode(null, s.getX() + 0.5, s.getY() + 0.5, s.getZ() + 0.5, 3F, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+            PackTests.check("bases: explosions don't break it", lv.getBlockState(s).is(net.minecraft.world.level.block.Blocks.STONE), String.valueOf(lv.getBlockState(s)));
+            lv.setBlock(s, was, 3);
+            boolean near = com.xenowarriors.home.HomeBases.claim(p.server, lv, c.offset(200, 0, 0), other.getUUID());
+            PackTests.check("bases: no other base within 300 blocks", !near && com.xenowarriors.home.HomeBases.crowding(lv, c.offset(299, 0, 0), null) != null && com.xenowarriors.home.HomeBases.crowding(lv, c.offset(301, 0, 0), null) == null, "");
+            lv.setBlock(c, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            PackTests.check("bases: its Home Chest gone, the base is too", !com.xenowarriors.home.HomeBases.protects(lv, c.offset(10, 0, 0)), "");
+            // a Base Kit: a castle
+            int x = p.getBlockX() + 60, z = p.getBlockZ();
+            BlockPos g = new BlockPos(x, lv.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+            String why = com.xenowarriors.home.BaseKits.why(lv, p, g, com.xenowarriors.home.BaseKits.Kind.CASTLE);
+            boolean built = why == null && com.xenowarriors.home.BaseKits.build(lv, p, g, com.xenowarriors.home.BaseKits.Kind.CASTLE);
+            at[1] = g.offset(0, 1, 0);
+            boolean chest = lv.getBlockEntity(at[1]) instanceof com.xenowarriors.home.HomeChestBlockEntity be && p.getUUID().equals(be.owner()) && !be.getItem(0).isEmpty();
+            PackTests.check("base kits: a Castle goes up, its Home Chest yours (with gear in it), the base claimed", built && chest && com.xenowarriors.home.HomeBases.protects(lv, g.offset(50, 0, 0)), why + " built " + built + " chest " + chest);
+            p.teleportTo(lv, x + 0.5, g.getY() + 30, z + 40.5, 180F, 35F);
+            p.getAbilities().flying = true; p.onUpdateAbilities();
+        }), 60));
+        l.add(new Step("down_base_castle", () -> {}, 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var lv = p.serverLevel();
+            if (at[1] != null) lv.setBlock(at[1], net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            int x = p.getBlockX() - 60, z = p.getBlockZ() - 40;
+            BlockPos g = new BlockPos(x, lv.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+            boolean built = com.xenowarriors.home.BaseKits.why(lv, p, g, com.xenowarriors.home.BaseKits.Kind.VILLAGE) == null && com.xenowarriors.home.BaseKits.build(lv, p, g, com.xenowarriors.home.BaseKits.Kind.VILLAGE);
+            PackTests.check("base kits: a Small Village goes up", built, "");
+            at[1] = g.offset(0, 1, 0);
+            p.teleportTo(lv, x + 0.5, g.getY() + 34, z + 44.5, 180F, 40F);
+        }), 60));
+        l.add(new Step("down_base_village", () -> {}, 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var lv = p.serverLevel();
+            if (at[1] != null) lv.setBlock(at[1], net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            int x = p.getBlockX(), z = p.getBlockZ() - 70;
+            BlockPos g = new BlockPos(x, lv.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+            boolean built = com.xenowarriors.home.BaseKits.build(lv, p, g, com.xenowarriors.home.BaseKits.Kind.SKY_ISLAND);
+            PackTests.check("base kits: a Sky Island goes up", built && lv.getBlockState(g.offset(0, 28, 0)).is(net.minecraft.world.level.block.Blocks.SMOOTH_QUARTZ), "");
+            at[1] = g.offset(0, 29, 0);
+            p.teleportTo(lv, x + 0.5, g.getY() + 36, z + 30.5, 180F, 20F);
+        }), 60));
+        l.add(new Step("down_base_sky_island", () -> {}, 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (at[1] != null) p.serverLevel().setBlock(at[1], net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            PackTests.check("base kits: the shop sells them", com.xenowarriors.shop.Shopkeepers.offers().stream().anyMatch(o -> o.item().get().getItem() instanceof com.xenowarriors.home.BaseKitItem), "");
+        }), 10));
     }
 }

@@ -47,10 +47,10 @@ public final class CombatStance {
                 || com.xenowarriors.client.compat.DmzCompat.blocking(p) || com.xenowarriors.client.SurfPose.surfing(p)) return NONE;
         if (p instanceof AbstractClientPlayer cp && com.xenowarriors.client.FlightTracker.isFlying(cp)) return NONE;
         if (com.xenowarriors.client.AttackHooks.externalGuard.test(p))                  // Epic Fight guarding: his own stance, not its fists-up pose
-            return p.getMainHandItem().isEmpty() ? FISTS : Hekublade.isBlade(p.getMainHandItem()) ? SWORD : NONE;
+            return Hekublade.isBlade(p.getMainHandItem()) ? SWORD : com.xenowarriors.combat.ComboStyle.weaponless(p.getMainHandItem()) ? FISTS : NONE;
         if (Surroundings.of(p) != Surroundings.ENEMIES || com.xenowarriors.client.KarmaFocusClient.focusing(p)) return NONE;
-        if (p.getMainHandItem().isEmpty()) return FISTS;
         if (Hekublade.isBlade(p.getMainHandItem())) return SWORD;
+        if (com.xenowarriors.combat.ComboStyle.weaponless(p.getMainHandItem())) return FISTS;
         return NONE;
     }
 

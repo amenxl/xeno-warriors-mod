@@ -82,7 +82,7 @@ public final class RhalixKishiWarp {
 
     /** Starts it (players and bots); false if it can't go now (on cooldown, not Rhalix, not on the ground...). */
     public static boolean start(LivingEntity u, LivingEntity hint) {
-        if (!(u.level() instanceof ServerLevel l) || !u.isAlive() || !rhalix(u) || !u.getMainHandItem().isEmpty() || !u.onGround()
+        if (!(u.level() instanceof ServerLevel l) || !u.isAlive() || !rhalix(u) || !com.xenowarriors.combat.ComboStyle.weaponless(u.getMainHandItem()) || !u.onGround()
                 || u.isPassenger() || u.isInWater() || busy(u)) return false;
         if (!ready(u)) {
             if (TEST) XenoWarriors.LOGGER.info("XW-TEST rhalixcombo kishi refused: cooldown, ready in " + (READY_AT.get(u.getUUID()) - l.getGameTime()) + " ticks");

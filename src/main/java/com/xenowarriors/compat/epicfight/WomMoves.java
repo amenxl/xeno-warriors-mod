@@ -159,11 +159,22 @@ public final class WomMoves {
         public static void onStart(net.minecraftforge.event.server.ServerStartedEvent e) { clearCache(); }
     }
 
+    /**
+     * Fighting bare-handed: nothing in hand, or something with no fighting moves of its own (a block, food, a torch...)
+     * - your weaponless moves. Our own weapons with borrowed moves are never "bare".
+     */
+    public static boolean bare(ItemStack held) {
+        if (held.isEmpty()) return true;
+        var id = ForgeRegistries.ITEMS.getKey(held.getItem());
+        if (id != null && id.getNamespace().equals(com.xenowarriors.XenoWarriors.MOD_ID) && WEAPONS.containsKey(id.getPath())) return false;
+        return com.xenowarriors.combat.ComboStyle.weaponless(held);
+    }
+
     /** The moves for this player's held weapon / bare hands, or null. */
     public static String[] movesFor(Player p) {
         ItemStack main = p.getMainHandItem();
         String[] keys;
-        if (main.isEmpty()) {
+        if (bare(main)) {
             CharacterType t = character(p);
             keys = t == null ? null : fistsFor(p, t);
         } else {
@@ -220,7 +231,7 @@ public final class WomMoves {
             }
             String[] keys = movesFor(p);
             if (keys == null) {
-                if (p.getMainHandItem().isEmpty()) lastFallback = (p.level().isClientSide ? "client" : "server") + ": no moves for " + character(p);
+                if (bare(p.getMainHandItem())) lastFallback = (p.level().isClientSide ? "client" : "server") + ": no moves for " + character(p);
                 return original;
             }
             List out = new ArrayList();
@@ -283,7 +294,7 @@ public final class WomMoves {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     static List ownMoves(Player p) {
-        if (!CLASSIC_STYLES || !p.getMainHandItem().isEmpty()) return null;
+        if (!CLASSIC_STYLES || !bare(p.getMainHandItem())) return null;
         CharacterType t = character(p);
         String[] keys = t == CharacterType.MIKIKO ? MIKIKO_COMBO : t == CharacterType.RHALIX ? RHALIX_COMBO : null;
         var map = t == CharacterType.MIKIKO ? EfAnimations.MIKIKO : EfAnimations.RHALIX;
@@ -331,9 +342,9 @@ public final class WomMoves {
      */
     public static int[] botTiming(CharacterType t, ItemStack held, int hit) {
         try {
-            if (t == null || t == CharacterType.MIKIKO && held.isEmpty()) return null;   // (Mikiko's glove punches: fast, our timing fits)
+            if (t == null || t == CharacterType.MIKIKO && bare(held)) return null;   // (Mikiko's glove punches: fast, our timing fits)
             String[] keys;
-            if (held.isEmpty()) keys = FISTS.get(t);
+            if (bare(held)) keys = FISTS.get(t);
             else {
                 var id = ForgeRegistries.ITEMS.getKey(held.getItem());
                 keys = id != null && id.getNamespace().equals(com.xenowarriors.XenoWarriors.MOD_ID) ? WEAPONS.get(id.getPath()) : null;
@@ -354,7 +365,7 @@ public final class WomMoves {
     public static int botComboLength(CharacterType t, ItemStack held) {
         if (t == null) return -1;
         String[] keys;
-        if (held.isEmpty()) keys = FISTS.get(t);
+        if (bare(held)) keys = FISTS.get(t);
         else {
             var id = ForgeRegistries.ITEMS.getKey(held.getItem());
             keys = id != null && id.getNamespace().equals(com.xenowarriors.XenoWarriors.MOD_ID) ? WEAPONS.get(id.getPath()) : null;
@@ -380,7 +391,7 @@ public final class WomMoves {
             if (p == null) return null;
             String[] keys;
             ItemStack main = p.getMainHandItem();
-            if (main.isEmpty()) {
+            if (bare(main)) {
                 CharacterType t = character(p);
                 if (t == null || t == CharacterType.MIKIKO) return null;
                 keys = fistsFor(p, t);

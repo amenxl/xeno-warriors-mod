@@ -135,13 +135,23 @@ public enum ComboStyle {
         if (id.contains("dagger") || id.contains("knife")) return QUICK_BLADE;
         boolean weapon = held.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND).containsKey(Attributes.ATTACK_DAMAGE);
         if (weapon) return speed <= 0.95 ? HEAVY : speed >= 2.0 ? QUICK_BLADE : SWORD;
-        // bare hands or a non-weapon: fists (Mikiko and Rhalix have their own fist combos)
-        if (held.isEmpty() && character == CharacterType.RHALIX) {
+        // bare hands or a non-weapon (a block, food, a torch...): your weaponless fighting - fists (Mikiko and Rhalix have their own)
+        if (character == CharacterType.RHALIX) {
             boolean flying = user instanceof net.minecraft.world.entity.player.Player pl ? pl.getAbilities().flying : user.isNoGravity();
             if (flying || user.isFallFlying()) return FIST;                          // (wing flight keeps its own attacks)
             boolean jumping = !user.onGround() && !user.isInWater() && !user.isPassenger() && !user.onClimbable();
             return jumping ? RHALIX_AIR : RHALIX;
         }
-        return character == CharacterType.MIKIKO && held.isEmpty() ? MIKIKO : FIST;
+        return character == CharacterType.MIKIKO ? MIKIKO : FIST;
+    }
+
+    /** Fighting as if bare-handed with this in hand: nothing, or something that isn't a weapon (no fighting moves of its own). */
+    public static boolean weaponless(ItemStack held) {
+        if (held.isEmpty()) return true;
+        Item it = held.getItem();
+        if (it instanceof ProjectileWeaponItem || it instanceof TridentItem || it instanceof TieredItem || com.xenowarriors.item.Guns.isGun(held)) return false;
+        String id = String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(it));
+        for (String w : new String[]{"spear", "lance", "halberd", "glaive", "pike", "hammer", "mace", "dagger", "knife"}) if (id.contains(w)) return false;
+        return !held.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND).containsKey(Attributes.ATTACK_DAMAGE);
     }
 }

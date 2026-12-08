@@ -153,7 +153,7 @@ public class KishiDomeEntity extends Entity {
             if (dy > 0 && horiz + (dy * dy) / (double) (h * h) > 1) continue;     // (the dome's curve above ground)
             net.minecraft.core.BlockPos p = c.offset(dx, dy, dz);
             var st = l.getBlockState(p);
-            if (!crushes(st, l, p, power())) continue;
+            if (!crushes(st, l, p, power()) || com.xenowarriors.home.HomeBases.protects(l, p)) continue;   // (never a base)
             l.destroyBlock(p, false);
             crushed++;
             budget--;

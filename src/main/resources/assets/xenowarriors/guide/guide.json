@@ -39,7 +39,7 @@
         },
         {
           "title": "Combos and heavy hits",
-          "text": "What you hold decides your combo, for players and bots alike.\n- Left click to chain hits. Clicking early only queues the next one, so timing beats spamming.\n- The last hit of a string is a finisher that knocks enemies away.\n- Sneak + left click: a slow heavy hit that launches and breaks shields.\n- A perfectly chained string is a little stronger than plain vanilla hits with the same weapon.\n- A hit that does no damage to you (soaked up by armor, resistance and the like) or only a scratch (half a heart or less) doesn't knock you back."
+          "text": "What you hold decides your combo, for players and bots alike.\n- Left click to chain hits. Clicking early only queues the next one, so timing beats spamming.\n- The last hit of a string is a finisher that knocks enemies away.\n- Sneak + left click: a slow heavy hit that launches and breaks shields.\n- A perfectly chained string is a little stronger than plain vanilla hits with the same weapon.\n- A hit that does no damage to you (soaked up by armor, resistance and the like) or only a scratch (half a heart or less) doesn't knock you back.\n- Holding something that isn't a weapon (a block, food, a torch...)? You fight with your weaponless moves - your own bare-hand combo (Mikiko's and Rhalix's too, and your Epic Fight bare-hand style)."
         },
         {
           "title": "Guns and dashing in",
@@ -521,6 +521,10 @@
         {
           "title": "Townsfolk with guns",
           "text": "It's not just Government soldiers: some people carry guns too.\n- The gunner always does. Sky Haters and raiders about a third of the time, village defenders a quarter, other fighters now and then.\n- With TACZ: a real gun - handguns and shotguns mostly, now and then an SMG. They keep their distance (5-14 blocks) and fire a few shots at a time, slower than a soldier. Sometimes it drops when they go down.\n- Without TACZ: they fire bullets like the gunner does.\n- Someone with a gun keeps it - they won't swap it for a sword they find."
+        },
+        {
+          "title": "Bases",
+          "text": "Place a Home Chest and the land round it is your base: everything within 150 blocks of it (at every height).\n- Only you can break or build there (players in Creative with operator rights too). Other people's bots can't dig there either; yours still chop trees and mine ore.\n- Nothing tears it up: explosions still hurt, but creepers, TNT, Endermen, the Wither, DragonMineZ ki blasts and skills that break blocks leave the blocks alone.\n- A ring of light shows its edge when you're near it: green for yours, red for someone else's.\n- A new base's Home Chest needs 300 blocks from any other base's chest (no circle inside or across another). More Home Chests inside your own base are fine - just storage.\n- Break the base's Home Chest and the base is gone.\n- Home Chests placed before bases came in are bases too (unless they crowd another).\n\nBase Kits (at the shop - expensive): use one on open ground and a whole base goes up round its Home Chest. Cozy Cabin (4,000), Sky Island (12,000: a floating island with a house, trees and a field - a ladder up), Small Village (20,000: four houses, roads, a plaza and farms - supplies in the chest), Castle (30,000: walls, four towers and a keep - an armory's worth of gear in the chest). Overworld or the Recarnet only."
         }
       ]
     },
