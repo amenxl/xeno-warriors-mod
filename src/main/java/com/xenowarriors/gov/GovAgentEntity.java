@@ -116,6 +116,7 @@ public class GovAgentEntity extends PathfinderMob {
             @Override public boolean canContinueToUse() { return !panicking() && super.canContinueToUse(); }
         });
         goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 10F, 1.0, 1.35, p -> !guard() && GovFacilities.wanted((Player) p)));
+        goalSelector.addGoal(3, new com.xenowarriors.npc.rebuild.RebuildGoal(this));   // (Aurora City: putting it back together)
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8F));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -328,6 +329,11 @@ public class GovAgentEntity extends PathfinderMob {
     public void aiStep() {
         super.aiStep();
         if (!level().isClientSide && tickCount % 20 == 3) refreshHostile();
+        if (!level().isClientSide && tickCount % 20 == 9 && getTags().contains(com.xenowarriors.npc.rebuild.VillageRebuild.CREW)) {   // (a rebuild crew: off home a minute after the work's done)
+            int idle = com.xenowarriors.npc.rebuild.VillageRebuild.spotFor(this) == null && getTarget() == null ? getPersistentData().getInt("xw_crew_idle") + 1 : 0;
+            getPersistentData().putInt("xw_crew_idle", idle);
+            if (idle > 60) discard();
+        }
         if (level().isClientSide) return;
         ServerLevel l = (ServerLevel) level();
         if (tickCount == 10) armWithGun();

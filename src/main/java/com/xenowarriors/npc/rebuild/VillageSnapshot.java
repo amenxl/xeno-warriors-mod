@@ -87,6 +87,22 @@ final class VillageSnapshot {
         return new VillageSnapshot(l, bed, Mode.TOWN, box, List.of(box));
     }
 
+    /** Aurora City's district (city block) a spot is in: its middle, on the street. */
+    static BlockPos auroraAnchor(BlockPos at) {
+        int c = com.xenowarriors.recarnet.AuroraCityFeature.CELL;
+        return new BlockPos(Math.floorDiv(at.getX(), c) * c + c / 2, com.xenowarriors.recarnet.Recarnet.BASE_Y + 1, Math.floorDiv(at.getZ(), c) * c + c / 2);
+    }
+
+    /** How tall an Aurora district's snapshot is: from under the street to over the tallest tower's roof (base + 28..73 + parapet). */
+    static final int AURORA_H = 92;
+
+    /** A whole Aurora City district: its city block, street to rooftops. */
+    static VillageSnapshot forAurora(ServerLevel l, BlockPos anchor) {
+        int c = com.xenowarriors.recarnet.AuroraCityFeature.CELL, x0 = anchor.getX() - c / 2, z0 = anchor.getZ() - c / 2, y0 = com.xenowarriors.recarnet.Recarnet.BASE_Y - 3;
+        BoundingBox box = new BoundingBox(x0, y0, z0, x0 + c - 1, Math.min(y0 + AURORA_H - 1, l.getMaxBuildHeight() - 1), z0 + c - 1);
+        return new VillageSnapshot(l, anchor, Mode.TOWN, box, List.of(box));
+    }
+
     /** A townsperson's hut (with whatever they put up right by it). */
     static VillageSnapshot forHut(ServerLevel l, BlockPos home) {
         BoundingBox box = clamp(l, new BoundingBox(home.getX() - 6, home.getY() - 3, home.getZ() - 6, home.getX() + 6, home.getY() + 7, home.getZ() + 6), home);

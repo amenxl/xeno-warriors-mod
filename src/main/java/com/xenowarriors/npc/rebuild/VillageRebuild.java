@@ -111,8 +111,21 @@ public final class VillageRebuild {
     @SubscribeEvent
     public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent e) { REJECTED.clear(); SCANS.clear(); JOBS.clear(); DATA.clear(); AFTERMATH.clear(); }
 
-    /** The Mountain Village (Pine Cone City): everything gets put back there, players' digging too, and quickly. */
-    public static boolean mountain(ServerLevel l, RebuildData.Village v) { return com.xenowarriors.recarnet.Recarnet.inVillage(l, v.anchor); }
+    /**
+     * Looked after closely - everything put back, players' digging too, and quickly, day or night: the Mountain Village
+     * (Pine Cone City), and Aurora City (where Government crews do it).
+     */
+    public static boolean mountain(ServerLevel l, RebuildData.Village v) { return com.xenowarriors.recarnet.Recarnet.inVillage(l, v.anchor) || aurora(l, v); }
+
+    /** Aurora City: the Government's own city - their soldiers put it back (a crew comes if none are about). */
+    public static boolean aurora(ServerLevel l, RebuildData.Village v) { return com.xenowarriors.recarnet.Recarnet.inAurora(l, v.anchor); }
+
+    /** Tagged on a Government crew sent in to rebuild Aurora (they head off once there's nothing left to do). */
+    public static final String CREW = "xw_rebuild_crew";
+    /** An Aurora crew: up to this many soldiers sent in per district at a time; a new one every this many ticks. */
+    static final int CREW_MAX = 8, CREW_EVERY = 30;
+    /** (Tests) crew sent in. */
+    public static int crewSent;
 
     /** Mountain Village crews: up to this many at once, from this far around it. */
     private static final int MOUNTAIN_WORKERS = 12, MOUNTAIN_GATHER = 48;
@@ -307,7 +320,14 @@ public final class VillageRebuild {
             if (p.isSpectator()) continue;
             BlockPos at = p.blockPosition();
             VillageSnapshot s = null;
-            for (BlockPos bell : l.getPoiManager().findAll(h -> h.is(PoiTypes.MEETING), q -> true, at, 64, PoiManager.Occupancy.ANY).toList()) {
+            if (com.xenowarriors.recarnet.Recarnet.inAurora(l, at)) {                 // Aurora City: the district (city block) you're in, whole
+                BlockPos a = VillageSnapshot.auroraAnchor(at);
+                boolean have = false;
+                for (RebuildData.Village v : d.villages) if (v.anchor.equals(a)) { have = true; break; }
+                if (!have && l.isLoaded(a) && !REJECTED.contains(key(l, a))) s = VillageSnapshot.forAurora(l, a);
+                if (s == null) continue;                                              // (its districts are the city's records - not its beds' or huts')
+            }
+            if (s == null) for (BlockPos bell : l.getPoiManager().findAll(h -> h.is(PoiTypes.MEETING), q -> true, at, 64, PoiManager.Occupancy.ANY).toList()) {
                 if (fresh(l, d, bell)) { s = VillageSnapshot.forBell(l, bell); break; }
             }
             boolean town = com.xenowarriors.recarnet.Recarnet.inVillage(l, at) || com.xenowarriors.recarnet.Recarnet.inAurora(l, at);
@@ -344,6 +364,19 @@ public final class VillageRebuild {
         XenoWarriors.LOGGER.info("Village #{} recorded at {} ({}): {} blocks, {} block states, box {}", v.id, v.anchor.toShortString(), v.kind, v.size(), v.paletteSize(), v.box);
     }
 
+    /** Test hook: record the Aurora City district around this spot right away (all at once). */
+    public static RebuildData.Village auroraNow(ServerLevel l, BlockPos at) {
+        RebuildData d = DATA.get(l.dimension());
+        if (d == null) return null;
+        BlockPos a = VillageSnapshot.auroraAnchor(at);
+        for (RebuildData.Village v : d.villages) if (v.anchor.equals(a)) return v;
+        VillageSnapshot s = VillageSnapshot.forAurora(l, a);
+        while (!s.step()) {}
+        int before = d.villages.size();
+        finish(l, d, s);
+        return d.villages.size() > before ? d.villages.get(d.villages.size() - 1) : null;
+    }
+
     /** Test hook: record the village around this bell right away (all at once). */
     public static RebuildData.Village snapshotNow(ServerLevel l, BlockPos bell) {
         RebuildData d = DATA.get(l.dimension());
@@ -362,7 +395,9 @@ public final class VillageRebuild {
     /** Is this person / villager free to help, here and now? */
     private static boolean canWork(Mob w, ServerLevel l, RebuildData.Village vil) {
         if (!w.isAlive() || w.isBaby() || w.isPassenger() || w.getTarget() != null || w.isNoAi() || !l.isDay() && !mountain(l, vil)) return false;
-        if (w instanceof HumanNpcEntity h) { if (h.carriesSoul() || h.raider() || h.reaction() != 0) return false; }
+        if (w instanceof com.xenowarriors.gov.GovAgentEntity g) { if (!aurora(l, vil) || g.hostile() || g.panicking()) return false; }
+        else if (aurora(l, vil)) return false;                                   // (Aurora: the Government's people do it)
+        else if (w instanceof HumanNpcEntity h) { if (h.carriesSoul() || h.raider() || h.reaction() != 0) return false; }
         else if (w instanceof Villager v) {
             if (v.getType() != net.minecraft.world.entity.EntityType.VILLAGER || v.isSleeping() || v.isTrading() || v.getBrain().isActive(Activity.PANIC)) return false;
         } else return false;
@@ -377,7 +412,13 @@ public final class VillageRebuild {
         if (working >= want) return;
         int g = mtn ? MOUNTAIN_GATHER : 16;
         AABB area = new AABB(v.box.minX() - g, v.box.minY() - 8, v.box.minZ() - g, v.box.maxX() + g + 1, v.box.maxY() + 9, v.box.maxZ() + g + 1);
-        List<Mob> cands = new ArrayList<>(l.getEntitiesOfClass(Mob.class, area, m -> (m instanceof HumanNpcEntity || m instanceof Villager) && !JOBS.containsKey(m.getId())));
+        boolean aur = aurora(l, v);
+        List<Mob> cands = new ArrayList<>(l.getEntitiesOfClass(Mob.class, area, m -> (aur ? m instanceof com.xenowarriors.gov.GovAgentEntity
+                : m instanceof HumanNpcEntity || m instanceof Villager) && !JOBS.containsKey(m.getId())));
+        if (aur && cands.size() < want - working && l.getGameTime() % CREW_EVERY < 2) {     // (not enough of them about: a crew comes in)
+            long crew = l.getEntitiesOfClass(com.xenowarriors.gov.GovAgentEntity.class, area, m -> m.getTags().contains(CREW)).size();
+            if (crew < CREW_MAX) { com.xenowarriors.gov.GovAgentEntity g = sendCrew(l, v); if (g != null) cands.add(g); }
+        }
         long now = l.getGameTime();
         cands.sort(java.util.Comparator.comparingDouble(m -> m.distanceToSqr(v.anchor.getX(), v.anchor.getY(), v.anchor.getZ())));
         int busy = 0, none = 0, tried = 0;
@@ -448,6 +489,33 @@ public final class VillageRebuild {
     /** How far they can set a block from: normally, after trying to get closer for 8 s, after 20 s (roof tops nobody can climb to). */
     private static final double REACH = 4.6, FAR_REACH = 7.5, LONG_REACH = 11.0;
 
+    /** An Aurora crew's reach, once they've tried getting closer for 5 s (their grapples and drones reach up the towers). */
+    static final double AURORA_REACH = 40;
+
+    /** One Government soldier come in to rebuild an Aurora district: on the street a little way off, walking over. */
+    static com.xenowarriors.gov.GovAgentEntity sendCrew(ServerLevel l, RebuildData.Village v) {
+        var g = com.xenowarriors.gov.GovEntities.GOV_AGENT.get().create(l);
+        if (g == null) return null;
+        for (int t = 0; t < 12; t++) {
+            double a = l.random.nextDouble() * Math.PI * 2, d = 14 + l.random.nextDouble() * 10;
+            int x = (int) Math.floor(v.anchor.getX() + Math.cos(a) * d), z = (int) Math.floor(v.anchor.getZ() + Math.sin(a) * d);
+            if (!l.isLoaded(new BlockPos(x, 0, z))) continue;
+            int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            BlockPos at = new BlockPos(x, y, z);
+            if (Math.abs(y - v.anchor.getY()) > 6 || !l.getBlockState(at.below()).isSolid()) continue;            // (on the street - not up on a roof)
+            boolean nearPlayer = false;
+            for (ServerPlayer p : l.players()) if (p.blockPosition().closerThan(at, 10)) { nearPlayer = true; break; }
+            if (nearPlayer) continue;
+            g.moveTo(x + 0.5, y, z + 0.5, l.random.nextFloat() * 360F, 0F);
+            g.setup(l.random.nextInt(3) > 0, l.random.nextInt(2), v.anchor);
+            g.addTag(CREW);
+            if (!l.addFreshEntity(g)) return null;
+            crewSent++;
+            return g;
+        }
+        return null;
+    }
+
     private static double reach(long tried) { return tried > 400 ? LONG_REACH : tried > 160 ? FAR_REACH : REACH; }
 
     /** One tick of one worker. False: done (released). */
@@ -460,7 +528,7 @@ public final class VillageRebuild {
         BlockPos p = j.v.pos(j.idx);
         Vec3 c = Vec3.atCenterOf(p);
         double dist = j.w.getEyePosition().distanceTo(c);
-        double reach = reach(now - j.since);
+        double reach = aurora(l, j.v) && now - j.since > 100 ? AURORA_REACH : reach(now - j.since);   // (Aurora's crews: their gear reaches up the towers)
         j.w.getLookControl().setLookAt(c.x, c.y, c.z);
         if (j.w instanceof Villager v && now % 10 == 0) {                // (a villager's brain walks it; a townsperson's RebuildGoal walks them)
             v.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(p, mountain(l, j.v) ? 0.9F : 0.6F, 2));

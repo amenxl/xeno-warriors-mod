@@ -55,6 +55,7 @@ final class PackDownTests {
         playAs(mc, l);
         spawnThinning(mc, l);
         mountainRepair(mc, l);
+        auroraRepair(mc, l);
         newWeapons(mc, l);
         sideAs(mc, l);
         skyPatrolRecarnet(mc, l);
@@ -504,6 +505,47 @@ final class PackDownTests {
     }
 
     /** The Mountain Village: what breaks there (even what a player mines) is put back, quickly, by the people around. */
+    /** Aurora City: what breaks there is put back quickly - by Government soldiers (a crew is sent in if none are about). */
+    static void auroraRepair(Minecraft mc, List<Step> l) {
+        Object[] at = {null, -1, 0};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var rec = p.server.getLevel(com.xenowarriors.recarnet.Recarnet.LEVEL);
+            p.teleportTo(rec, 70.5, com.xenowarriors.recarnet.Recarnet.BASE_Y + 30, 70.5, 0, 0);
+            p.getAbilities().flying = true; p.onUpdateAbilities();
+        }), 300));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var rec = (net.minecraft.server.level.ServerLevel) p.level();
+            rec.setDayTime(1000);
+            com.xenowarriors.npc.rebuild.RebuildData.Village v = null;
+            for (int[] o : new int[][]{{0, 0}, {-48, 0}, {0, -48}, {48, 0}, {0, 48}}) {   // (a district that isn't a Government facility's)
+                v = com.xenowarriors.npc.rebuild.VillageRebuild.auroraNow(rec, p.blockPosition().offset(o[0], 0, o[1]));
+                if (v != null) break;
+            }
+            if (v == null) { PackTests.check("rebuild: an Aurora City district is looked after", false, "not recorded at " + p.blockPosition().toShortString()); return; }
+            for (int i = 0; i < v.size(); i++) {
+                var q = v.pos(i);
+                var st = rec.getBlockState(q);
+                if (!st.isAir() && st.isCollisionShapeFullBlock(rec, q) && q.distSqr(p.blockPosition()) > 100 && q.getY() > com.xenowarriors.recarnet.Recarnet.BASE_Y
+                        && !rec.getBlockState(q.above()).isAir() && st.getBlock() == v.state(i).getBlock()) {
+                    com.xenowarriors.npc.rebuild.VillageRebuild.playerDug(rec, q);
+                    rec.removeBlock(q, false);
+                    at[0] = v; at[1] = i; at[2] = v.restored;
+                    PackTests.check("rebuild: a block broken in Aurora City is to be put back", com.xenowarriors.npc.rebuild.VillageRebuild.needsNow(rec, v, i), "at " + q.toShortString());
+                    return;
+                }
+            }
+            PackTests.check("rebuild: a block broken in Aurora City is to be put back", false, "no block to try in " + v.size());
+        }), 900));
+        l.add(new Step("down_aurora_repair", () -> PackTests.server(p -> {
+            if (at[0] == null) return;
+            var v = (com.xenowarriors.npc.rebuild.RebuildData.Village) at[0];
+            var rec = (net.minecraft.server.level.ServerLevel) p.level();
+            boolean back = !com.xenowarriors.npc.rebuild.VillageRebuild.needsNow(rec, v, (int) at[1]);
+            PackTests.check("rebuild: Government soldiers put Aurora City back", back, "crew sent " + com.xenowarriors.npc.rebuild.VillageRebuild.crewSent + ", restored " + v.restored + " (was " + at[2] + "), " + com.xenowarriors.npc.rebuild.VillageRebuild.debug(v));
+            p.getAbilities().flying = false; p.onUpdateAbilities();
+        }), 20));
+    }
+
     static void mountainRepair(Minecraft mc, List<Step> l) {
         Object[] at = {null, -1, 0};
         l.add(new Step(null, () -> PackTests.server(p -> {
@@ -537,7 +579,7 @@ final class PackDownTests {
                 PackTests.check("connect: a built place's fences and panes join up", ok, rec.getBlockState(o) + " " + rec.getBlockState(o.south()));
                 for (var q : new net.minecraft.core.BlockPos[]{o, o.east(), o.south(), o.south().east()}) rec.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
             }
-            var v = com.xenowarriors.npc.rebuild.VillageRebuild.villages(rec).stream().filter(x -> com.xenowarriors.npc.rebuild.VillageRebuild.mountain(rec, x)).findFirst().orElse(null);
+            var v = com.xenowarriors.npc.rebuild.VillageRebuild.villages(rec).stream().filter(x -> com.xenowarriors.npc.rebuild.VillageRebuild.mountain(rec, x) && !com.xenowarriors.npc.rebuild.VillageRebuild.aurora(rec, x)).findFirst().orElse(null);
             if (v == null) { PackTests.check("rebuild: the Mountain Village is looked after", false, "no village recorded there"); return; }
             for (int i = 0; i < v.size(); i++) {
                 var q = v.pos(i);

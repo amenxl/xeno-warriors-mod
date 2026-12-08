@@ -9,10 +9,18 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Corrupted souls (and the C-Soul) stay low: no more than {@link #MAX} blocks over the ground under them - unless the
- * player they're after is flying, then they follow them up.
+ * player they're after is flying, then they follow them up. Corrupted souls mostly drift along just over the ground
+ * ({@link #LOW}); only now and then (about once every half minute, for a few seconds) do they take to the air.
  */
 public final class SoulAltitude {
     public static final double MAX = 10;
+    /** A corrupted soul's height off the ground when it isn't taking flight. */
+    public static final double LOW = 1.6;
+    /** Chance per tick a corrupted soul takes flight, and for how long (ticks: FLIGHT + up to FLIGHT_MORE). */
+    static final int FLIGHT_CHANCE = 600, FLIGHT = 60, FLIGHT_MORE = 80;
+    private static final String FLY = "xw_soul_fly";
+    /** (Tests) flights taken. */
+    public static int flights;
     private static final double PROBE = 24;
 
     private SoulAltitude() {}
@@ -37,11 +45,20 @@ public final class SoulAltitude {
     public static double tick(Mob m) {
         double h = above(m);
         if (flying(m.getTarget())) return h;
-        if (h > MAX) {
+        double cap = MAX;
+        if (m instanceof CorruptedSoulEntity) {                                  // (a corrupted soul: low, but for a flight now and then)
+            int fly = m.getPersistentData().getInt(FLY);
+            if (fly > 0) m.getPersistentData().putInt(FLY, fly - 1);
+            else if (m.getRandom().nextInt(FLIGHT_CHANCE) == 0) { m.getPersistentData().putInt(FLY, FLIGHT + m.getRandom().nextInt(FLIGHT_MORE)); flights++; }
+            else cap = LOW;
+            LivingEntity t = m.getTarget();                                        // (after someone up on a ledge or a roof: up to them)
+            if (t != null && t.isAlive()) cap = Math.min(MAX, Math.max(cap, t.getY() - (m.getY() - h) + 1.5));
+        }
+        if (h > cap) {
             Vec3 v = m.getDeltaMovement();
-            double down = -Math.min(0.35, 0.06 + (h - MAX) * 0.04);
+            double down = -Math.min(0.35, 0.06 + (h - cap) * 0.04);
             m.setDeltaMovement(v.x, Math.min(v.y, down), v.z);
-        } else if (h > MAX - 1.5 && m.getDeltaMovement().y > 0) {
+        } else if (h > cap - 1.5 && m.getDeltaMovement().y > 0) {
             Vec3 v = m.getDeltaMovement();
             m.setDeltaMovement(v.x, v.y * 0.3, v.z);                 // eases up to the ceiling instead of bouncing off it
         }
