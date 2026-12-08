@@ -549,7 +549,7 @@ final class PackDownTests {
             var v = (com.xenowarriors.npc.rebuild.RebuildData.Village) at[0];
             var rec = (net.minecraft.server.level.ServerLevel) p.level();
             boolean back = !com.xenowarriors.npc.rebuild.VillageRebuild.needsNow(rec, v, (int) at[1]);
-            PackTests.check("rebuild: Government soldiers put Aurora City back", back, "crew sent " + com.xenowarriors.npc.rebuild.VillageRebuild.crewSent + ", restored " + v.restored + " (was " + at[2] + "), " + com.xenowarriors.npc.rebuild.VillageRebuild.debug(v)
+            PackTests.check("rebuild: Government soldiers put Aurora City back", back, "crew sent " + com.xenowarriors.npc.rebuild.VillageRebuild.crewSent + " (" + com.xenowarriors.npc.rebuild.VillageRebuild.crewNear + " right by a spot), restored " + v.restored + " (was " + at[2] + "), " + com.xenowarriors.npc.rebuild.VillageRebuild.debug(v)
                     + (back ? "" : " | " + com.xenowarriors.npc.rebuild.VillageRebuild.whyNot(rec, v, (int) at[1])));
             p.getAbilities().flying = false; p.onUpdateAbilities();
         }), 20));

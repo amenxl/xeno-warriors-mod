@@ -126,6 +126,8 @@ public final class VillageRebuild {
     static final int CREW_MAX = 8, CREW_EVERY = 30;
     /** (Tests) crew sent in. */
     public static int crewSent;
+    /** (Tests) crew members sent right next to a spot nobody could get to. */
+    public static int crewNear;
 
     /** Mountain Village crews: up to this many at once, from this far around it. */
     private static final int MOUNTAIN_WORKERS = 16, MOUNTAIN_GATHER = 64;
@@ -418,7 +420,7 @@ public final class VillageRebuild {
                 : m instanceof HumanNpcEntity || m instanceof Villager || mtn && m instanceof com.xenowarriors.npc.SkylanderEntity) && !JOBS.containsKey(m.getId())));
         if (aur && cands.size() < want - working && l.getGameTime() % CREW_EVERY < 2) {     // (not enough of them about: a crew comes in)
             long crew = l.getEntitiesOfClass(com.xenowarriors.gov.GovAgentEntity.class, area, m -> m.getTags().contains(CREW)).size();
-            if (crew < CREW_MAX) { com.xenowarriors.gov.GovAgentEntity sent = sendCrew(l, v); if (sent != null) cands.add(sent); }
+            if (crew < CREW_MAX) { com.xenowarriors.gov.GovAgentEntity sent = sendCrew(l, v, v.anchor, 14, 10, 6); if (sent != null) cands.add(sent); }
         }
         long now = l.getGameTime();
         cands.sort(java.util.Comparator.comparingDouble(m -> m.distanceToSqr(v.anchor.getX(), v.anchor.getY(), v.anchor.getZ())));
@@ -494,16 +496,16 @@ public final class VillageRebuild {
     static final double AURORA_REACH = 40;
 
     /** One Government soldier come in to rebuild an Aurora district: on the street a little way off, walking over. */
-    static com.xenowarriors.gov.GovAgentEntity sendCrew(ServerLevel l, RebuildData.Village v) {
+    static com.xenowarriors.gov.GovAgentEntity sendCrew(ServerLevel l, RebuildData.Village v, BlockPos at0, double from, double spread, int maxDy) {
         var g = com.xenowarriors.gov.GovEntities.GOV_AGENT.get().create(l);
         if (g == null) return null;
         for (int t = 0; t < 12; t++) {
-            double a = l.random.nextDouble() * Math.PI * 2, d = 14 + l.random.nextDouble() * 10;
-            int x = (int) Math.floor(v.anchor.getX() + Math.cos(a) * d), z = (int) Math.floor(v.anchor.getZ() + Math.sin(a) * d);
+            double a = l.random.nextDouble() * Math.PI * 2, d = from + l.random.nextDouble() * spread;
+            int x = (int) Math.floor(at0.getX() + Math.cos(a) * d), z = (int) Math.floor(at0.getZ() + Math.sin(a) * d);
             if (!l.isLoaded(new BlockPos(x, 0, z))) continue;
             int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos at = new BlockPos(x, y, z);
-            if (Math.abs(y - v.anchor.getY()) > 6 || !l.getBlockState(at.below()).isSolid()) continue;            // (on the street - not up on a roof)
+            if (Math.abs(y - at0.getY()) > maxDy || !l.getBlockState(at.below()).isSolid()) continue;            // (on the street - not up on a roof)
             boolean nearPlayer = false;
             for (ServerPlayer p : l.players()) if (p.blockPosition().closerThan(at, 10)) { nearPlayer = true; break; }
             if (nearPlayer) continue;
@@ -545,9 +547,13 @@ public final class VillageRebuild {
                 j.v.skipUntil.put(j.idx, now + 30);
                 if (!repick(j, now)) { stopWalking(j.w); return false; }
             }
-        } else if (now - j.since > 600) {                         // can't get there: someone else, later (and longer each time)
+        } else if (now - j.since > (aurora(l, j.v) ? 300 : 600)) {   // can't get there: someone else, later (and longer each time)
             int f = j.v.fails.merge(j.idx, 1, Integer::sum);
-            j.v.skipUntil.put(j.idx, now + 300L * (1L << Math.min(f, 6)));
+            if (aurora(l, j.v)) {                                  // (Aurora: a crew member's sent in right by it instead, so it's soon back)
+                j.v.skipUntil.put(j.idx, now + 60);
+                long crew = l.getEntitiesOfClass(com.xenowarriors.gov.GovAgentEntity.class, j.w.getBoundingBox().inflate(200), m -> m.getTags().contains(CREW)).size();
+                if (crew < CREW_MAX && sendCrew(l, j.v, p, 4, 8, (int) AURORA_REACH - 8) != null) crewNear++;
+            } else j.v.skipUntil.put(j.idx, now + 300L * (1L << Math.min(f, 6)));
             j.last = "unreachable";
             if (!repick(j, now)) { stopWalking(j.w); return false; }
         }
