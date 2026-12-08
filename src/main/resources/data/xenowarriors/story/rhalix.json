@@ -21,6 +21,56 @@
         {
           "type": "scene",
           "cine": true,
+          "place": "aurora_street",
+          "npcs": [
+            "rhalix"
+          ],
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "Year 100. Day one. A boy in a purple hoodie falls out of the sky over Aurora."
+            },
+            {
+              "s": "narrator",
+              "t": "He grabs the edge of a roof on the way down - and hangs on."
+            },
+            {
+              "s": "rhalix",
+              "t": "...Where the hell is this?"
+            }
+          ]
+        },
+        {
+          "type": "scene",
+          "place": "underclass_city",
+          "npcs": [
+            "rhalix"
+          ],
+          "lines": [
+            {
+              "s": "narrator",
+              "t": "An alley. A gang has a kid backed up against the wall - one of them has black wings."
+            },
+            {
+              "s": "rhalix",
+              "t": "Hey. Leave him alone."
+            },
+            {
+              "s": "narrator",
+              "t": "They laugh. He throws the hoodie off."
+            },
+            {
+              "s": "narrator",
+              "t": "It's over fast. The gang's on the ground - and dark wings open behind him."
+            },
+            {
+              "s": "rhalix",
+              "t": "...Huh. So they still work here."
+            }
+          ]
+        },
+        {
+          "type": "scene",
           "place": "sp_hideout",
           "npcs": [
             "rhalix",

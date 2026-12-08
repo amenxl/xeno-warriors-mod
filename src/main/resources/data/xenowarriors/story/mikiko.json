@@ -9,7 +9,19 @@
       "id": "m1", "title": "The Job Interview", "karma": 0, "lvl": 1,
       "desc": "Mikiko is handing out flyers for Kitsune's Farm.",
       "steps": [
-        {"type": "scene", "cine": true, "place": "train_station", "npcs": ["mikiko", "zane"], "meet": ["mikiko", "zane"], "lines": [
+        {"type": "scene", "cine": true, "place": "aurora_street", "npcs": ["mikiko"], "lines": [
+          {"s": "narrator", "t": "Year 100. Day one. Something falls out of the sky over Aurora and hits the pavement - hard."},
+          {"s": "mikiko", "t": "(cough) ...Ow. Okay. Where am I?"},
+          {"s": "narrator", "t": "People stare at the boy in the red hoodie lying in a crater. A police officer walks up."},
+          {"s": "narrator", "t": "The police take him in. Questions, and more questions. He has no answers they'd believe."},
+          {"s": "narrator", "t": "Far above, the portals over the Earth close."}
+        ]},
+        {"type": "scene", "place": "mountain_village", "npcs": ["mikiko"], "lines": [
+          {"s": "narrator", "t": "Sunset. He walks out of the police station with his hood up - all the way to a sign: 'Welcome to the Mountain Village'."},
+          {"s": "mikiko", "t": "A new world, huh. ...Fine by me."},
+          {"s": "narrator", "t": "He pulls the hoodie off. Fire curls around his fist - and he grins."}
+        ]},
+        {"type": "scene", "place": "train_station", "npcs": ["mikiko", "zane"], "meet": ["mikiko", "zane"], "lines": [
           {"s": "narrator", "t": "Year 100. Mikiko's second day in the new world. He's looking for farm workers."},
           {"s": "mikiko", "t": "Hey! I'm Mikiko. You looking for a job? Good old farm work - cutting grass, selling fruit.", "group": "Hey! I'm Mikiko. Y'all looking for work? Good old farm work - cutting grass, selling fruit.", "duo": "Hey! I'm Mikiko. {names}, right? You two looking for work? Farm work - cutting grass, selling fruit.", "trio": "Hey! I'm Mikiko. Three of you? {names}... Looking for farm work?", "full": "Hey! I'm Mikiko. Whoa, four of you - {names}. Looking for farm work?"},
           {"s": "you", "t": "...Sure."},
