@@ -2229,7 +2229,7 @@ final class PackDownTests {
             int before = g.shown().length;
             com.xenowarriors.client.story.StoryClient.state.putBoolean("s2done", true);
             int after = g.shown().length;
-            PackTests.check("royal skylanders page: the queens, and Kyrie and Rhalix once Season 2's beaten", before == 2 && after == 4 && g.has(CharacterType.KYRIE), "before " + before + " after " + after);
+            PackTests.check("royal skylanders page: the queens, Kyrie and her sisters, and Rhalix once Season 2's beaten", before == 5 && after == 6 && g.has(CharacterType.KYRIE) && g.has(CharacterType.ATHREA), "before " + before + " after " + after);
             com.xenowarriors.client.story.StoryClient.state.putBoolean("s2done", false);
         }, 2));
         l.add(new Step(null, () -> mc.setScreen(null), 5));

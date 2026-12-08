@@ -63,7 +63,7 @@ public final class PhoneThemes {
             case MAX -> th(c, STARS, "logo_government", MOON);
             case SAM -> th(c, FEATHERS, "logo_sky_patrol", PATROL);
             case TECHNICA -> th(c, CIRCUIT, "logo_government", SYSTEM);
-            case STEVIE, GARRY -> th(c, NOTES, "logo_disco_dojo", DISCO);
+            case STEVIE, GARRY -> th(c, NOTES, "logo_freedom_fighters", DISCO);
             case AIONI, ZACK, KAITLYN -> th(c, SMOKE, "logo_demons", t == CharacterType.AIONI ? DEMON : SHADOW);
             case YURI -> th(c, CIRCUIT, "logo_government", HACKER);
             case ZANE -> th(c, MAGIC, "logo_freedom_fighters", SPELL);

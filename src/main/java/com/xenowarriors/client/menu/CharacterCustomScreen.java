@@ -638,7 +638,7 @@ public class CharacterCustomScreen extends Screen {
     private static String[][] affiliations(CharacterType t) {
         String[] XW = {"Xeno Warriors", "logo_xeno_warriors"}, FF = {"Freedom Fighters", "logo_freedom_fighters"},
                 SP = {"Sky Patrol", "logo_sky_patrol"}, GOV = {"Government", "logo_government"}, OR = {"Orenji Clan", "logo_orenji"},
-                SR = {"Sky Rebellion", "logo_sky_rebellion"}, DD = {"Disco Dojo", "logo_disco_dojo"}, DEM = {"Akuma Squad", "logo_demons"}, WAN = {"Wanderers", "logo_wanderers"}, ROY = {"Royal Skylanders", "logo_royal_skylanders"};
+                SR = {"Sky Rebellion", "logo_sky_rebellion"}, DEM = {"Akuma Squad", "logo_demons"}, WAN = {"Wanderers", "logo_wanderers"}, KEE = {"Keepers", "logo_keepers"}, ROY = {"Royal Skylanders", "logo_royal_skylanders"};
         return switch (t) {
             case MIKIKO -> new String[][]{XW, FF};
             case RHALIX -> new String[][]{XW, SP};
@@ -649,15 +649,17 @@ public class CharacterCustomScreen extends Screen {
             case ZANE -> new String[][]{FF};
             case MAX -> new String[][]{GOV, SP};
             case LEXY -> new String[][]{SR, SP};
-            case KYRIE, SAM -> new String[][]{SP};
+            case KYRIE -> new String[][]{SP, ROY};
+            case SAM -> new String[][]{SP};
             case LOGAN, KILL, KEITA -> new String[][]{SR};
-            case STEVIE, GARRY -> new String[][]{DD, FF};
+            case STEVIE, GARRY -> new String[][]{FF};
             case AIONI, ZACK, KAITLYN -> new String[][]{DEM};
-            case SENJU, AVA, PERSEPHONE -> new String[][]{SR};
+            case SENJU -> new String[][]{SR, KEE};
+            case AVA, PERSEPHONE -> new String[][]{SR};
             case KYLE -> new String[][]{GOV};
-            case CHASE -> new String[][]{WAN};
+            case CHASE -> new String[][]{KEE, WAN};
             case FOX_GIRL -> new String[][]{FF};
-            case ATHREA, RANREA -> new String[][]{SP};
+            case ATHREA, RANREA -> new String[][]{SP, ROY};
             case SAINEA, KOIXEA -> new String[][]{ROY};
             case DEMON_BARRY -> new String[][]{WAN};                       // (he never joined the Akuma Squad)
             default -> new String[0][];

@@ -22,16 +22,17 @@ import java.util.List;
 public class CharacterSelectScreen extends Screen {
     /** The characters sorted into their teams from the show. */
     public enum Group {
-        FREEDOM("Freedom Fighters", "logo_freedom_fighters_icon", 0xC8282E, new CharacterType[]{CharacterType.MIKIKO, CharacterType.ULTIMA, CharacterType.KAERU, CharacterType.YURI, CharacterType.ZANE, CharacterType.FOX_GIRL}),
+        FREEDOM("Freedom Fighters", "logo_freedom_fighters_icon", 0xC8282E, new CharacterType[]{CharacterType.MIKIKO, CharacterType.ULTIMA, CharacterType.KAERU, CharacterType.YURI, CharacterType.ZANE, CharacterType.FOX_GIRL,
+                CharacterType.STEVIE, CharacterType.GARRY}),
         SKY_PATROL("Sky Patrol", "logo_sky_patrol", 0x8A3AE8, new CharacterType[]{CharacterType.RHALIX, CharacterType.KYRIE, CharacterType.LEXY,
                 CharacterType.MAX, CharacterType.SAM, CharacterType.TECHNICA, CharacterType.ATHREA, CharacterType.RANREA}),
         ORENJI("Orenji Clan", "logo_orenji", 0xE8701C, new CharacterType[]{CharacterType.MIKIKO, CharacterType.KAERU}),
-        GOVERNMENT("Government", "logo_government", 0x6A3AC8, new CharacterType[]{CharacterType.KYLE}),
+        GOVERNMENT("Government", "logo_government", 0x6A3AC8, new CharacterType[]{CharacterType.KYLE, CharacterType.YURI, CharacterType.TECHNICA, CharacterType.MAX}),
         DEMONS("Akuma Squad", "logo_demons", 0xC41E30, new CharacterType[]{CharacterType.AIONI, CharacterType.ZACK, CharacterType.KAITLYN}),
-        ROYAL("Royal Skylanders", "logo_royal_skylanders", 0xF0C43C, new CharacterType[]{CharacterType.SAINEA, CharacterType.KOIXEA}),
+        ROYAL("Royal Skylanders", "logo_royal_skylanders", 0xF0C43C, new CharacterType[]{CharacterType.SAINEA, CharacterType.KOIXEA, CharacterType.KYRIE, CharacterType.ATHREA, CharacterType.RANREA}),   // (Kyrie and her sisters: Sky Patrol too)
         SKY_REBELLION("Sky Rebellion", "logo_sky_rebellion", 0x9A2A2A, new CharacterType[]{CharacterType.SENJU, CharacterType.LOGAN, CharacterType.KILL, CharacterType.KEITA, CharacterType.AVA, CharacterType.PERSEPHONE}),
-        DISCO("Disco Dojo", "logo_disco_dojo", 0xA05AE0, new CharacterType[]{CharacterType.STEVIE, CharacterType.GARRY}),
-        WANDERERS("Wanderers", "logo_wanderers", 0x6A8AD8, new CharacterType[]{CharacterType.CHASE, CharacterType.DEMON_BARRY});   // (Barry never joined Ai-oni)
+        WANDERERS("Wanderers", "logo_wanderers", 0x6A8AD8, new CharacterType[]{CharacterType.CHASE, CharacterType.DEMON_BARRY}),   // (Barry never joined Ai-oni)
+        KEEPERS("Keepers", "logo_keepers", 0x3CC896, new CharacterType[]{CharacterType.SENJU, CharacterType.CHASE}, "Tree Demon", "Seedling King");
 
         public final String title;
         public final ResourceLocation logo;
@@ -50,11 +51,11 @@ public class CharacterSelectScreen extends Screen {
             return false;
         }
 
-        /** Who's shown on this page: the Royal Skylanders gain Kyrie (a Queen) and Rhalix (a King) once Season 2's story is beaten. */
+        /** Who's shown on this page: the Royal Skylanders gain Rhalix (a King) once Season 2's story is beaten. */
         public CharacterType[] shown() {
             if (this != ROYAL || !com.xenowarriors.client.story.StoryClient.state.getBoolean("s2done")) return members;
-            CharacterType[] out = java.util.Arrays.copyOf(members, members.length + 2);
-            out[members.length] = CharacterType.KYRIE; out[members.length + 1] = CharacterType.RHALIX;
+            CharacterType[] out = java.util.Arrays.copyOf(members, members.length + 1);
+            out[members.length] = CharacterType.RHALIX;
             return out;
         }
 

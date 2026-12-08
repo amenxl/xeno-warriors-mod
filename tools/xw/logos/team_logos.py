@@ -195,6 +195,21 @@ def royal_skylanders():
     word(im, 'ROYAL SKYLANDERS', 128, 104, 20, (255, 236, 160), (210, 150, 40))
     save(glow(im, (240, 196, 60)), 'logo_royal_skylanders')
 
+# ---------------------------------------------------------------- Keepers: an old key with a watching eye in its bow, between two blades
+def keepers():
+    im, d = new()
+    cx, cy = 128, 44
+    for sgn in (-1, 1):                                                   # two blades behind it
+        outlined_poly(d, [(cx + sgn * 20, cy + 36), (cx + sgn * 62, cy - 30), (cx + sgn * 66, cy - 26), (cx + sgn * 26, cy + 38)], (190, 200, 210, 255), 2)
+    d.ellipse(P([(cx - 22, cy - 40), (cx + 22, cy + 4)]), fill=(40, 70, 60, 255), outline=INK, width=3 * S)     # the bow
+    d.ellipse(P([(cx - 14, cy - 28), (cx + 14, cy - 8)]), fill=(225, 240, 220, 255), outline=INK, width=2 * S)  # the eye
+    d.ellipse(P([(cx - 5, cy - 23), (cx + 5, cy - 13)]), fill=(60, 200, 150, 255), outline=INK, width=1 * S)
+    outlined_poly(d, [(cx - 5, cy + 2), (cx + 5, cy + 2), (cx + 5, cy + 40), (cx - 5, cy + 40)], (200, 170, 90, 255), 2)   # the shaft
+    for y in (cy + 26, cy + 34):                                           # its teeth
+        outlined_poly(d, [(cx + 5, y), (cx + 16, y), (cx + 16, y + 5), (cx + 5, y + 5)], (200, 170, 90, 255), 2)
+    word(im, 'KEEPERS', 128, 104, 24, (170, 240, 200), (40, 150, 110))
+    save(glow(im, (60, 200, 150)), 'logo_keepers')
+
 if __name__ == '__main__':
-    sky_rebellion(); disco_dojo(); demons(); wanderers(); xeno_warriors()
+    sky_rebellion(); disco_dojo(); demons(); wanderers(); xeno_warriors(); keepers()
     print('ok')
