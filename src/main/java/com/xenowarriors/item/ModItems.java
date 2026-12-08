@@ -397,6 +397,14 @@ public final class ModItems {
             new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final RegistryObject<Item> KAITLYN_AXE = ITEMS.register("kaitlyn_axe", () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.DIAMOND, 6, -2.8F,
             new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+    /** Ai-oni's black-and-red electric guitar (the user's picture): swung like a club, and every hit rings out. */
+    public static final RegistryObject<Item> AIONI_GUITAR = ITEMS.register("aioni_guitar", () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.DIAMOND, 5, -2.9F,
+            new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)) {
+        @Override public boolean hurtEnemy(net.minecraft.world.item.ItemStack s, net.minecraft.world.entity.LivingEntity target, net.minecraft.world.entity.LivingEntity by) {
+            target.level().playSound(null, target.blockPosition(), net.minecraft.sounds.SoundEvents.NOTE_BLOCK_GUITAR.value(), net.minecraft.sounds.SoundSource.PLAYERS, 1F, 0.6F + target.getRandom().nextFloat() * 0.8F);
+            return super.hurtEnemy(s, target, by);
+        }
+    });
     public static final RegistryObject<Item> BARRY_GLOVE_BLADE = ITEMS.register("barry_glove_blade", () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.DIAMOND, 2, -1.6F,
             new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
     /** Corrupted Mikiko's dark blade (his C-soul form carries it; now and then it's left behind when he's beaten). */
@@ -508,6 +516,7 @@ public final class ModItems {
             event.accept(SAM_BAT);
             event.accept(ZACK_KNIFE);
             event.accept(KAITLYN_AXE);
+            event.accept(AIONI_GUITAR);
             event.accept(BARRY_GLOVE_BLADE);
             event.accept(DARK_BLADE);
         }

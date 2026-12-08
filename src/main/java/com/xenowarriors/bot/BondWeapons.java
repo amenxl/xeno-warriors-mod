@@ -44,6 +44,7 @@ public final class BondWeapons {
             case GARRY -> l.add(ModItems.MICROPHONE.get());
             case ZACK -> l.add(ModItems.ZACK_KNIFE.get());
             case KAITLYN -> l.add(ModItems.KAITLYN_AXE.get());
+            case AIONI -> l.add(ModItems.AIONI_GUITAR.get());
             case DEMON_BARRY -> l.add(ModItems.BARRY_GLOVE_BLADE.get());
             default -> {}
         }

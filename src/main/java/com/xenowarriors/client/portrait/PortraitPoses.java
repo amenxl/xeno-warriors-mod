@@ -58,6 +58,7 @@ public final class PortraitPoses {
             case "garry" -> com.xenowarriors.item.ModItems.MICROPHONE.get();
             case "zack" -> com.xenowarriors.item.ModItems.ZACK_KNIFE.get();
             case "kaitlyn" -> com.xenowarriors.item.ModItems.KAITLYN_AXE.get();
+            case "aioni" -> com.xenowarriors.item.ModItems.AIONI_GUITAR.get();
             case "demon_barry" -> com.xenowarriors.item.ModItems.BARRY_GLOVE_BLADE.get();
             default -> null;
         };

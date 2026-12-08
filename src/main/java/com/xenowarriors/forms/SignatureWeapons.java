@@ -67,6 +67,7 @@ public final class SignatureWeapons {
             case CHASE -> ModItems.ASH_TO_ASH::get;
             case ZACK -> ModItems.ZACK_KNIFE::get;
             case KAITLYN -> ModItems.KAITLYN_AXE::get;
+            case AIONI -> ModItems.AIONI_GUITAR::get;
             case DEMON_BARRY -> ModItems.BARRY_GLOVE_BLADE::get;
             default -> null;
         };
