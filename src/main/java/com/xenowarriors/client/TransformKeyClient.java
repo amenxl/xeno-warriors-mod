@@ -51,8 +51,9 @@ public final class TransformKeyClient {
     /** Has a right+left click skill picked (Mikiko, Rhalix). */
     private static boolean hasRl() {
         CharacterType t = ClientCharacterData.getLocal();
-        if (com.xenowarriors.toggle.Toggles.rlChoices(t).isEmpty()) return false;
         var rl = com.xenowarriors.network.TogglesPacket.CLIENT;
+        if (rl.rlSelected().startsWith(com.xenowarriors.toggle.Toggles.DB)) return true;   // (a Dragon Ball technique on it)
+        if (com.xenowarriors.toggle.Toggles.rlChoices(t).isEmpty()) return false;
         return rl.rl().isEmpty() || !rl.rlSelected().isEmpty();                  // (not heard yet: assume their default one)
     }
 
@@ -75,6 +76,19 @@ public final class TransformKeyClient {
         if (mc.player.isUsingItem()) { mc.gameMode.releaseUsingItem(mc.player); }
         ModNetwork.sendToServer(new ToggleActionPacket(ToggleActionPacket.FIRE_RL, ""));
         rlSent++;
+        dbHeld = com.xenowarriors.network.TogglesPacket.CLIENT.rlSelected().startsWith(com.xenowarriors.toggle.Toggles.DB);
+    }
+
+    /** A Dragon Ball technique fired from the middle click: a ki attack charges while it's held and fires when it's let go. */
+    private static boolean dbHeld;
+
+    @SubscribeEvent
+    public static void onTickEnd(net.minecraftforge.event.TickEvent.ClientTickEvent e) {
+        if (e.phase != net.minecraftforge.event.TickEvent.Phase.END || !dbHeld) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.screen == null && mc.options.keyPickItem.isDown()) return;
+        dbHeld = false;
+        if (mc.player != null) ModNetwork.sendToServer(new com.xenowarriors.network.DbSlotPacket(com.xenowarriors.network.DbSlotPacket.RELEASE, 0, "", -1));
     }
 
     /**
@@ -94,14 +108,15 @@ public final class TransformKeyClient {
         if (mc.player.isUsingItem()) mc.gameMode.releaseUsingItem(mc.player);
         ModNetwork.sendToServer(new ToggleActionPacket(ToggleActionPacket.FIRE_RL, ""));
         rlSent++;
+        dbHeld = com.xenowarriors.network.TogglesPacket.CLIENT.rlSelected().startsWith(com.xenowarriors.toggle.Toggles.DB);
     }
 
     /** (Tests) why the middle click would do nothing now ("" = it would fire). */
     public static String rlWhy() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return "no player";
-        if (com.xenowarriors.toggle.Toggles.rlChoices(ClientCharacterData.getLocal()).isEmpty()) return "no choices for " + ClientCharacterData.getLocal();
         var rl = com.xenowarriors.network.TogglesPacket.CLIENT;
+        if (com.xenowarriors.toggle.Toggles.rlChoices(ClientCharacterData.getLocal()).isEmpty() && !rl.rlSelected().startsWith(com.xenowarriors.toggle.Toggles.DB)) return "no choices for " + ClientCharacterData.getLocal();
         if (!hasRl()) return "nothing picked (rl " + rl.rl().size() + ", picked '" + rl.rlSelected() + "')";
         if (holdingGun(mc)) return "gun";
         return "";
@@ -118,7 +133,8 @@ public final class TransformKeyClient {
 
     /** Right+left click: also ask for the picked skill once in a while so hasRl() is right. */
     public static void ensureKnown(Minecraft mc) {
-        if (mc.player != null && mc.player.tickCount % 200 == 37 && !com.xenowarriors.toggle.Toggles.rlChoices(ClientCharacterData.getLocal()).isEmpty())
+        if (mc.player != null && mc.player.tickCount % 200 == 37 && (!com.xenowarriors.toggle.Toggles.rlChoices(ClientCharacterData.getLocal()).isEmpty()
+                || net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")))         // (a Dragon Ball technique can be on it too)
             ModNetwork.sendToServer(new ToggleActionPacket(ToggleActionPacket.REQUEST, ""));
     }
 }

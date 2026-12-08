@@ -260,8 +260,10 @@ public final class DbSkills {
      * The skill key for a slot holding a technique: DragonMineZ's own start (ki attacks charge while held), as if its
      * key was pressed. Returns true if it went.
      */
-    public static boolean start(ServerPlayer p, int slot, int targetId) {
-        String id = slotId(p, slot);
+    public static boolean start(ServerPlayer p, int slot, int targetId) { return startId(p, slotId(p, slot), targetId); }
+
+    /** Casts a learned technique by its id (a skill slot's, or the middle click's) - DragonMineZ's own checks and cooldown. */
+    public static boolean startId(ServerPlayer p, String id, int targetId) {
         if (id == null) return false;
         if (com.xenowarriors.party.Duels.cantAct(p) || com.xenowarriors.item.PhoneItem.onCall(p) || com.xenowarriors.ka.Clashes.inClash(p) || !p.isAlive() || p.isSpectator()) return false;
         Object s = stats(p);

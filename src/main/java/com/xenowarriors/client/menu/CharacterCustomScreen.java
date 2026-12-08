@@ -1176,14 +1176,31 @@ public class CharacterCustomScreen extends Screen {
         var tp = com.xenowarriors.network.TogglesPacket.CLIENT;
         scaled(g, com.xenowarriors.client.TransformKeyClient.buttonName().toUpperCase(java.util.Locale.ROOT) + " DOES THIS MOVE", 6, 56, 0.75F, light(col));
         scaled(g, "(the middle mouse button - your Pick Block key)", 6, 65, 0.7F, 0xA0A0B0);
-        scaled(g, "Its cooldown is a fifth shorter than from a skill slot.", 6, 73, 0.7F, 0xA0A0B0);
-        if (tp.rl().isEmpty()) {
+        scaled(g, "Its cooldown is " + Math.round((1F - com.xenowarriors.toggle.Toggles.RL_COOLDOWN) * 100) + "% shorter than from a skill slot (a Dragon Ball technique's stays its own).", 6, 73, 0.7F, 0xA0A0B0);
+        var xw = rlOurs(tp);
+        var db = rlDb(tp);
+        if (xw.isEmpty() && db.isEmpty()) {
             scaled(g, "No middle click skills for " + type.getDisplayName().getString() + " yet.", 6, RL_Y + 4, 0.85F, 0x8A8A9A);
             return null;
         }
-        int n = tp.rl().size();
+        int n = xw.size();
+        if (!db.isEmpty()) {                                                    // the Dragon Ball techniques: one bar - pick with the arrows, click it to use that one
+            int y = dbY(n), x = skillX(0), w = VW - 2 * x;
+            int sel = -1;
+            for (int i = 0; i < db.size(); i++) if (db.get(i).id().equals(tp.rlSelected())) sel = i;
+            int show = sel >= 0 ? sel : Math.floorMod(dbBrowse, db.size());
+            var e = db.get(show);
+            boolean on = sel >= 0, over = inBox(mx, my, x + 14, y, w - 28, DB_H);
+            g.fill(x, y, x + w, y + DB_H, on ? 0xFF000000 | dark2(col) : over ? 0xFF2A2A3A : 0xFF1C1C24);
+            g.fill(x, y, x + 2, y + DB_H, 0xFFFFA020);
+            if (on) outline(g, x, y, x + w, y + DB_H, 0xFF000000 | light(col));
+            scaled(g, "<", x + 5, y + 6, 1F, inBox(mx, my, x, y, 14, DB_H) ? 0xFFFFFF : 0xFFC060);
+            scaled(g, ">", x + w - 10, y + 6, 1F, inBox(mx, my, x + w - 14, y, 14, DB_H) ? 0xFFFFFF : 0xFFC060);
+            scaled(g, ell("Dragon Ball: " + e.name(), (int) ((w - 30) / 0.85F)), x + 15, y + 3, 0.85F, 0xFFE0A0);
+            scaled(g, ell((on ? "Equipped  •  " : "Click to use it  •  ") + "CD " + Math.max(1, Math.round(e.cooldown() / 20F)) + "s (its own)  •  " + (show + 1) + "/" + db.size(), (int) ((w - 30) / 0.7F)), x + 15, y + 12, 0.7F, on ? 0x77DD88 : 0x99AABB);
+        }
         for (int i = 0; i <= n; i++) {                                         // (the last card: None)
-            var e = i < n ? tp.rl().get(i) : null;
+            var e = i < n ? xw.get(i) : null;
             int x = skillX(i) + Math.round((1F - rowIn(i / 2)) * 18F), y = rlY(i);
             boolean locked = e != null && !e.locked().isEmpty(), on = e == null ? tp.rlSelected().isEmpty() : e.id().equals(tp.rlSelected());
             boolean over = inBox(mx, my, x, y, CARD_W, RL_H);
@@ -1207,13 +1224,47 @@ public class CharacterCustomScreen extends Screen {
         return tip;
     }
 
+    /** The middle click's own skills, and the Dragon Ball techniques it can take (Toggles.DB). */
+    private static List<com.xenowarriors.network.TogglesPacket.Rl> rlOurs(com.xenowarriors.network.TogglesPacket tp) {
+        List<com.xenowarriors.network.TogglesPacket.Rl> l = new java.util.ArrayList<>();
+        for (var e : tp.rl()) if (!e.id().startsWith(com.xenowarriors.toggle.Toggles.DB)) l.add(e);
+        return l;
+    }
+    private static List<com.xenowarriors.network.TogglesPacket.Rl> rlDb(com.xenowarriors.network.TogglesPacket tp) {
+        List<com.xenowarriors.network.TogglesPacket.Rl> l = new java.util.ArrayList<>();
+        for (var e : tp.rl()) if (e.id().startsWith(com.xenowarriors.toggle.Toggles.DB)) l.add(e);
+        return l;
+    }
+    private static final int DB_H = 20;
+    /** The Dragon Ball bar sits under the cards (n of ours + None). */
+    private int dbY(int n) { return rlY(n + 1 + ((n + 1) % 2)) - (RL_H - DB_H) / 2 + 2; }
+    /** Which Dragon Ball technique the bar shows while none is equipped. */
+    private int dbBrowse;
+
     private boolean rlClick(double vx, double vy) {
         var tp = com.xenowarriors.network.TogglesPacket.CLIENT;
-        int n = tp.rl().size();
-        if (n == 0) return false;
+        var xw = rlOurs(tp);
+        var db = rlDb(tp);
+        int n = xw.size();
+        if (n == 0 && db.isEmpty()) return false;
+        if (!db.isEmpty()) {
+            int y = dbY(n), x = skillX(0), w = VW - 2 * x;
+            if (inBox(vx, vy, x, y, w, DB_H)) {
+                int sel = -1;
+                for (int i = 0; i < db.size(); i++) if (db.get(i).id().equals(tp.rlSelected())) sel = i;
+                int show = sel >= 0 ? sel : Math.floorMod(dbBrowse, db.size());
+                int step = inBox(vx, vy, x, y, 14, DB_H) ? -1 : inBox(vx, vy, x + w - 14, y, 14, DB_H) ? 1 : 0;
+                if (step != 0) {
+                    dbBrowse = Math.floorMod(show + step, db.size());
+                    if (sel >= 0) ModNetwork.sendToServer(new com.xenowarriors.network.ToggleActionPacket(com.xenowarriors.network.ToggleActionPacket.SET_RL, db.get(dbBrowse).id()));   // (one's on: the arrows swap it)
+                } else ModNetwork.sendToServer(new com.xenowarriors.network.ToggleActionPacket(com.xenowarriors.network.ToggleActionPacket.SET_RL, db.get(show).id()));
+                click();
+                return true;
+            }
+        }
         for (int i = 0; i <= n; i++) {
             if (!inBox(vx, vy, skillX(i), rlY(i), CARD_W, RL_H)) continue;
-            var e = i < n ? tp.rl().get(i) : null;
+            var e = i < n ? xw.get(i) : null;
             if (e != null && !e.locked().isEmpty()) return true;
             ModNetwork.sendToServer(new com.xenowarriors.network.ToggleActionPacket(com.xenowarriors.network.ToggleActionPacket.SET_RL, e == null ? "" : e.id()));
             click();

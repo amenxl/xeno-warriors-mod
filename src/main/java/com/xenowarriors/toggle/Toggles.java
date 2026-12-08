@@ -149,7 +149,9 @@ public final class Toggles {
         };
     }
 
-    public static final float RL_COOLDOWN = 0.5F;   // (the middle click skill: half its usual cooldown - was 80%)
+    public static final float RL_COOLDOWN = 0.3F;   // (the middle click skill: under a third of its usual cooldown - was half, before that 80%)
+    /** A Dragon Ball technique on the middle click: "db:" + its DragonMineZ id (its cooldown is DragonMineZ's own, unchanged). */
+    public static final String DB = "db:";
     private static final String ROOT = "xw_toggles", RL = "xw_rl_skill";
 
     /** This player's entries (by who they're playing), and the APL abilities they've bought for that character. */
@@ -398,13 +400,15 @@ public final class Toggles {
 
     public static String rlSkill(Player p) {
         String id = mine(p).getString(RL);
+        if (id.startsWith(DB) && com.xenowarriors.compat.DbSkills.find(p, id.substring(DB.length())) != null) return id;   // (a Dragon Ball technique, still known)
         List<String> ok = rlChoices(ModCapabilities.getType(p));
         if (ok.isEmpty()) return "";
         return ok.contains(id) ? id : id.equals("-") ? "" : ok.get(0);           // (the first one by default; "-" = none)
     }
 
     public static void setRl(ServerPlayer p, String id) {
-        if (!id.isEmpty() && !rlChoices(ModCapabilities.getType(p)).contains(id)) return;
+        boolean db = id.startsWith(DB) && com.xenowarriors.compat.DbSkills.find(p, id.substring(DB.length())) != null;
+        if (!id.isEmpty() && !db && !rlChoices(ModCapabilities.getType(p)).contains(id)) return;
         mine(p).putString(RL, id.isEmpty() ? "-" : id);
         send(p);
     }
@@ -414,6 +418,11 @@ public final class Toggles {
         String id = rlSkill(p);
         if (id.isEmpty()) return;
         if (com.xenowarriors.item.Guns.isGun(p.getMainHandItem()) || com.xenowarriors.item.Guns.isGun(p.getOffhandItem())) return;   // (a gun: right click aims, left click shoots)
+        if (id.startsWith(DB)) {                                                 // (a Dragon Ball technique: DragonMineZ casts it - its own ki cost and cooldown)
+            if (p.isUsingItem()) p.stopUsingItem();
+            com.xenowarriors.compat.DbSkills.startId(p, id.substring(DB.length()), -1);
+            return;
+        }
         Skill s = null;
         for (SkillPool.Entry en : SkillPool.of(p)) if (en.skill().getId().equals(id)) {
             if (com.xenowarriors.character.Seasons.highest(p.server) < en.season()) { p.displayClientMessage(Component.literal("Season " + en.season() + " content is locked").withStyle(ChatFormatting.RED), true); return; }
@@ -445,6 +454,8 @@ public final class Toggles {
                 rl.add(new TogglesPacket.Rl(id, en.skill().getName().getString(), why, cd, com.xenowarriors.skill.SkillLevels.costFor(p, id, en.skill().getKarmaCost(p))));
             }
         }
+        for (var t : com.xenowarriors.compat.DbSkills.learned(p))                // (the Dragon Ball techniques they've learned - with DragonMineZ)
+            rl.add(new TogglesPacket.Rl(DB + t.id(), t.name(), "", com.xenowarriors.compat.DbSkills.cooldownTicks(p, t.id()), 0));
         ModNetwork.sendToPlayer(new TogglesPacket(rows, rl, rlSkill(p)), p);
     }
 
