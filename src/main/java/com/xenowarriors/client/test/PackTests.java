@@ -112,6 +112,7 @@ public final class PackTests {
         if (focus.startsWith("packkaerugif")) { PackKaeruGif.build(mc, l); return; }      // (Kaeru's idle, frames for a GIF)
         if (focus.startsWith("packdmzmovie")) { DmzMovieTests.build(mc, l::add, focus); return; }      // (DragonMineZ missions in the real pack: the dev run can't start DragonMineZ next to Epic Fight without the pack's bridge mod)
         if (focus.startsWith("packdmzbotq")) { BotQuestTests.build(mc, l::add, focus); return; }
+        if (focus.startsWith("packdbspeed")) { Batch4Tests.run(mc, "dmzbatch4dbspeed", (sn, sa, sd) -> l.add(new Step(sn, sa, sd))); return; }      // (bots: the Dragon Radar, the Space Pod, fusing - in the real pack: the dev run can't start DragonMineZ next to Epic Fight)
         if (focus.startsWith("packscanners")) { ScannerTests.build(mc, l, focus); return; }      // (the Karma Scanner tests alone, in the real pack)
         if (focus.startsWith("packhandmine")) { HandMineTests.build(mc, l, focus); return; }      // (bare-hand mining tiers alone, with Vein Miner / Tree Harvester)
         if (focus.startsWith("packefbody")) { PackEfBodyTests.build(mc, l); return; }
