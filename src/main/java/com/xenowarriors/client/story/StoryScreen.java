@@ -30,9 +30,11 @@ public class StoryScreen extends Screen {
 
     /** The season whose storylines are shown (Season 2's tab only once it's unlocked). */
     private int season = 1;
+    /** The season tab's been set for this opening (to the storyline you're on). */
+    private boolean seasonSet;
 
     /** (Tests) shows this season's tab with this storyline picked. */
-    public void showForTest(int season, String path) { this.season = season; this.sel = path; init(); }
+    public void showForTest(int season, String path) { this.season = season; this.seasonSet = true; this.sel = path; init(); }
 
     private List<CompoundTag> paths() {
         List<CompoundTag> l = new ArrayList<>();
@@ -53,6 +55,11 @@ public class StoryScreen extends Screen {
         clearWidgets();
         CompoundTag st = StoryClient.state;
         String cur = st.getString("cur");
+        if (!seasonSet && !cur.isEmpty()) {                                         // (opened: on the tab of the storyline you're on - Season 2, SP Recarnet)
+            seasonSet = true;
+            for (Tag t : st.getList("paths", Tag.TAG_COMPOUND))
+                if (((CompoundTag) t).getString("id").equals(cur)) season = Math.max(1, ((CompoundTag) t).getInt("season"));
+        }
         if (!st.getBoolean("s2") || (season == 3 && !hasSeason(3))) season = 1;
         if (sel == null || path(sel) == null) sel = !cur.isEmpty() && path(cur) != null ? cur : paths().isEmpty() ? null : paths().get(0).getString("id");
         if (st.getBoolean("s2") && st.getBoolean("active")) {                       // the season tabs
