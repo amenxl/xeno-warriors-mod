@@ -26,6 +26,60 @@ final class PackDecTests {
         newBaseKits(mc, l);
         botsAtBase(mc, l);
         hardAnyone(mc, l);
+        styleOfLifeSkulls(mc, l);
+    }
+
+    /** Kamatsu Norio Style of Life: every note hit lands on who you're locked on to; an attack can come up as a skull note - hit it and it lands, let it pass and it's dodged. */
+    static void styleOfLifeSkulls(Minecraft mc, List<Step> l) {
+        final net.minecraft.world.entity.LivingEntity[] foe = new net.minecraft.world.entity.LivingEntity[1];
+        final float[] hp = new float[2];
+        final int[] n0 = new int[3];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.setHealth(p.getMaxHealth());
+            foe[0] = PackTests.husk(p, 0, 4);
+            p.setYRot(0F); p.setXRot(0F);
+            boolean on = new com.xenowarriors.skill.ffr.KamatsuNorio().use(p);
+            PackTests.check("style of life: it starts (a rhythm fight)", on && com.xenowarriors.game.Rhythm.fightId(p) >= 0, "on " + on);
+        }), 70));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            int id = com.xenowarriors.game.Rhythm.fightId(p);
+            if (id < 0 || foe[0] == null) return;
+            hp[0] = foe[0].getHealth();
+            int h0 = com.xenowarriors.skill.ffr.KamatsuNorio.noteHits;
+            com.xenowarriors.game.Rhythm.note(p, id, 3);
+            com.xenowarriors.game.Rhythm.note(p, id, 2);
+            float lost = hp[0] - foe[0].getHealth();
+            PackTests.check("style of life: every note you hit lands a hit on who you're locked on to", com.xenowarriors.skill.ffr.KamatsuNorio.noteHits - h0 == 2 && lost > com.xenowarriors.skill.ffr.KamatsuNorio.NOTE_HIT,
+                    "hits " + (com.xenowarriors.skill.ffr.KamatsuNorio.noteHits - h0) + " lost " + PackTests.f(lost));
+            hp[1] = p.getHealth();
+            n0[0] = com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit; n0[1] = com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged;
+            boolean sent = com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), 4F);
+            if (!sent) PackTests.check("style of life: a skull note sent", false, "");
+        }), 12));
+        l.add(new Step("dec_skull_note", () -> {
+            var sc = mc.screen instanceof com.xenowarriors.client.rhythm.RhythmScreen r ? r : null;
+            int k = sc == null ? -1 : sc.skullsForTest();
+            PackTests.check("style of life: attacked while dancing, a skull note comes up", k == 1, "screen " + mc.screen + " skulls " + k);
+            PackTests.check("style of life: while it's on, only its song and your notes are heard (everything else muted)", com.xenowarriors.client.rhythm.RhythmScreen.quiet(), "screen " + mc.screen);
+            if (sc != null) sc.skullForTest(true);
+        }, 8));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("style of life: hit the skull note and that attack lands", com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit == n0[0] + 1 && p.getHealth() < hp[1],
+                    "hit " + (com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit - n0[0]) + " health " + PackTests.f(hp[1]) + " -> " + PackTests.f(p.getHealth()));
+            if (foe[0] != null) com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), 4F);
+            hp[1] = p.getHealth();
+        }), 8));
+        l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.rhythm.RhythmScreen r) r.skullForTest(false); }, 8));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("style of life: let the skull note pass and the attack is dodged", com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged == n0[1] + 1 && p.getHealth() >= hp[1],
+                    "dodged " + (com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged - n0[1]) + " health " + PackTests.f(hp[1]) + " -> " + PackTests.f(p.getHealth()));
+            com.xenowarriors.game.Rhythm.cancel(p);
+            PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            p.setHealth(p.getMaxHealth());
+        }), 10));
     }
 
     /** From Hard up, a story mission doesn't need anyone in particular: a protagonist's mission doesn't switch you, anyone can come. */

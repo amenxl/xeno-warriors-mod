@@ -624,6 +624,8 @@ public final class ModNetwork {
                 .encoder(PvpArmPacket::encode).decoder(PvpArmPacket::decode).consumerMainThread(PvpArmPacket::handle).add();
         CHANNEL.messageBuilder(PhoneDataPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(PhoneDataPacket::encode).decoder(PhoneDataPacket::decode).consumerMainThread(PhoneDataPacket::handle).add();
+        CHANNEL.messageBuilder(RhythmSkullPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RhythmSkullPacket::encode).decoder(RhythmSkullPacket::decode).consumerMainThread(RhythmSkullPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

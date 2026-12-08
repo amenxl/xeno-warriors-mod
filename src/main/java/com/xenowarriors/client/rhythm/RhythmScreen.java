@@ -59,6 +59,8 @@ public class RhythmScreen extends Screen {
     static final class Note {
         final long t; final int lane; final boolean you;
         boolean hit, missed, played;
+        /** a skull note (Kamatsu Norio: you were attacked) - hit it and the attack lands; let it pass to dodge */
+        boolean skull;
         Note(long t, int lane, boolean you) { this.t = t; this.lane = lane; this.you = you; }
     }
 
@@ -73,6 +75,49 @@ public class RhythmScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (m.id() < 0) { if (mc.screen instanceof RhythmScreen s && s.m.id() == -m.id()) { s.sent = true; mc.setScreen(null); } return; }
         mc.setScreen(new RhythmScreen(m));
+    }
+
+    /** The server: you were attacked mid-fight - a skull note comes up (none can: it counts as dodged). */
+    public static void skull(int id) {
+        if (Minecraft.getInstance().screen instanceof RhythmScreen s && s.m.id() == id && s.addSkull()) return;
+        ModNetwork.sendToServer(new com.xenowarriors.network.RhythmNotePacket(id, 5));
+    }
+
+    /** A skull note coming up from the bottom, in a lane clear of your notes about then. False if there's no time left for one. */
+    boolean addSkull() {
+        if (!fight() || (phase != PLAY && phase != COUNT) || bpm <= 0) return false;
+        double speed = 0.32 + 0.04 * m.level();
+        long at = Math.max(0, now()) + Math.max(900, (long) ((height - 36) / speed));   // (it scrolls in from the bottom, like the rest)
+        if (at > end - 300) return false;
+        int lane = -1, first = new Random().nextInt(4);
+        for (int k = 0; k < 4 && lane < 0; k++) {
+            int ln = (first + k) % 4;
+            boolean clear = true;
+            for (Note n : notes) if (n.you && n.lane == ln && Math.abs(n.t - at) < 250) { clear = false; break; }
+            if (clear) lane = ln;
+        }
+        if (lane < 0) { lane = first; at += 260; }
+        Note sk = new Note(at, lane, true);
+        sk.skull = true;
+        int i = 0;
+        while (i < notes.size() && notes.get(i).t <= at) i++;
+        notes.add(i, sk);                                       // (kept in time order)
+        return true;
+    }
+
+    /** A skull note judged: hit (the attack lands, it hurts your health and combo) or dodged. */
+    void judgeSkull(Note n, boolean hit) {
+        if (n.hit || n.missed) return;
+        if (hit) {
+            n.hit = true; combo = 0; judge = "OUCH!"; judgeAt = now();
+            health -= 6F;
+            ours(SimpleSoundInstance.forUI(SoundEvents.PLAYER_HURT, 1F, 0.8F));
+            tellNote(4);
+            if (health <= 0) { health = 0; failed = true; finish(false); }
+        } else {
+            n.missed = true; judge = "Dodged!"; judgeAt = now();
+            tellNote(5);
+        }
     }
 
     // ------------------------------------------------------------------ keys (remembered)
@@ -175,6 +220,20 @@ public class RhythmScreen extends Screen {
         } catch (Exception x) { XenoWarriors.LOGGER.warn("Rhythm song chart " + id, x); notes.clear(); return false; }
     }
 
+    /** The game's own sounds (its song, your notes): the only ones heard during a Style of Life (RhythmQuiet). */
+    static final java.util.Set<net.minecraft.client.resources.sounds.SoundInstance> OURS = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    void ours(net.minecraft.client.resources.sounds.SoundInstance si) {
+        if (minecraft == null) return;
+        OURS.add(si);
+        minecraft.getSoundManager().play(si);
+    }
+
+    /** A Style of Life (or its practice) going on: everything but its own sounds is muted. */
+    public static boolean quiet() {
+        return Minecraft.getInstance().screen instanceof RhythmScreen s && s.fight() && (s.phase == COUNT || s.phase == PLAY);
+    }
+
     void stopMusic() { if (music != null && minecraft != null) minecraft.getSoundManager().stop(music); music = null; }
 
     void tellNote(int kind) { if (fight()) ModNetwork.sendToServer(new com.xenowarriors.network.RhythmNotePacket(m.id(), kind)); }
@@ -196,6 +255,7 @@ public class RhythmScreen extends Screen {
     }
 
     void begin() {
+        if (fight() && minecraft != null) { minecraft.getSoundManager().stop(); minecraft.getMusicManager().stopPlaying(); }   // (just the song and your notes from here)
         save(keys);
         assigning = -1;
         chart();
@@ -242,6 +302,7 @@ public class RhythmScreen extends Screen {
             if (dt <= BAD && (best == null || dt < Math.abs(best.t - t))) best = n;
         }
         if (best == null) return;                               // (ghost tapping: no penalty)
+        if (best.skull) { judgeSkull(best, true); return; }    // (a skull: you took the hit)
         best.hit = true;
         long dt = Math.abs(best.t - t);
         if (dt <= SICK) { sick++; score += 350; health = Math.min(100, health + 2.5F); judge = "SICK!!"; tellNote(3); }
@@ -256,7 +317,7 @@ public class RhythmScreen extends Screen {
         boolean rap = !m.mode().equals("dance");
         SoundEvent s = you ? (rap ? SoundEvents.NOTE_BLOCK_BIT.get() : SoundEvents.NOTE_BLOCK_FLUTE.get()) : (rap ? SoundEvents.NOTE_BLOCK_BASS.get() : SoundEvents.NOTE_BLOCK_CHIME.get());
         float[] pitch = {0.7F, 0.84F, 1.06F, 1.26F};
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(s, pitch[lane], 0.6F));
+        ours(SimpleSoundInstance.forUI(s, pitch[lane], 0.6F));
     }
 
     @Override
@@ -274,11 +335,11 @@ public class RhythmScreen extends Screen {
             musicOn = true;
             music = new SimpleSoundInstance(XenoWarriors.id("rhythm." + song()), net.minecraft.sounds.SoundSource.RECORDS, 1F, 1F,
                     net.minecraft.util.RandomSource.create(), false, 0, net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true);
-            minecraft.getSoundManager().play(music);
+            ours(music);
         }
         while (t >= (nextBeat + 2) * beat) {                    // the beat: a hat every beat, a kick on 1 and 3
             if (minecraft != null && nextBeat >= -2 && (song() == null || t < 0)) {
-                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(nextBeat % 2 == 0 ? SoundEvents.NOTE_BLOCK_BASEDRUM.get() : SoundEvents.NOTE_BLOCK_HAT.get(), 1F, 0.45F));
+                ours(SimpleSoundInstance.forUI(nextBeat % 2 == 0 ? SoundEvents.NOTE_BLOCK_BASEDRUM.get() : SoundEvents.NOTE_BLOCK_HAT.get(), 1F, 0.45F));
             }
             nextBeat++;
         }
@@ -288,6 +349,7 @@ public class RhythmScreen extends Screen {
                 if (!n.played && t >= n.t) { n.played = true; litUntil[n.lane] = t + 120; sound(false, n.lane); }
                 continue;
             }
+            if (n.skull) { if (!n.hit && !n.missed && t > n.t + BAD) judgeSkull(n, false); if (phase != PLAY) return; continue; }   // (let it pass: dodged)
             if (!n.hit && !n.missed && t > n.t + BAD) {
                 n.missed = true; miss++; combo = 0; hitsJudged++; tellNote(0);
                 health -= 4F + m.level() * 0.8F; judge = "Miss"; judgeAt = t;
@@ -340,6 +402,19 @@ public class RhythmScreen extends Screen {
         }
     }
 
+    static final String[] SKULL = {".kkkkk.", "kkkkkkk", "k..k..k", "k..k..k", "kkk.kkk", ".kkkkk.", ".k.k.k."};
+
+    /** A skull note: a white skull with a red edge, centred on x, y - don't hit it. */
+    static void skullIcon(GuiGraphics g, int cx, int cy, int s) {
+        for (int pass = 0; pass < 2; pass++)
+            for (int r = 0; r < 7; r++) for (int c = 0; c < 7; c++) {
+                if (SKULL[r].charAt(c) != 'k') continue;
+                int px = cx + (c - 3) * s - s / 2, py = cy + (r - 3) * s - s / 2;
+                if (pass == 0) g.fill(px - 1, py - 1, px + s + 1, py + s + 1, 0xFFB01010);
+                else g.fill(px, py, px + s, py + s, 0xFFF2F2F2);
+            }
+    }
+
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         update();
@@ -370,6 +445,7 @@ public class RhythmScreen extends Screen {
             if (y < -20 || y > height + 20) continue;
             int side = n.you ? 1 : 0;
             int x = cx[side] - gap * 3 / 2 + n.lane * gap;
+            if (n.skull) { if (!n.missed) skullIcon(g, x, y, s); continue; }
             arrow(g, n.lane, x, y, s, n.missed ? 0xFF404048 : LANE_COLOR[n.lane], 0xFF000000);
         }
         // names, health, score
@@ -386,7 +462,7 @@ public class RhythmScreen extends Screen {
             g.drawCenteredString(font, left > 1600 ? "3" : left > 800 ? "2" : "1", width / 2, height / 2, 0xFFE070);
         } else if (phase == PLAY && t - judgeAt < 500 && !judge.isEmpty()) {
             g.drawCenteredString(font, judge + (combo > 2 ? "  x" + combo : ""), cx[1], recY + gap + 20,
-                    judge.startsWith("S") ? 0x60FFFF : judge.equals("Good") ? 0x60FF60 : judge.equals("Bad") ? 0xFFC040 : 0xFF5050);
+                    judge.startsWith("S") ? 0x60FFFF : judge.equals("Good") || judge.startsWith("Dodged") ? 0x60FF60 : judge.equals("Bad") ? 0xFFC040 : 0xFF5050);
         }
         if (phase == PLAY) {                                    // whose turn
             boolean yours = false;
@@ -406,9 +482,12 @@ public class RhythmScreen extends Screen {
         if (phase == SETUP) begin();
         start = Util.getMillis() - 1;
         phase = PLAY;
-        for (Note n : notes) if (n.you) { n.hit = true; sick++; score += 350; hitsJudged++; combo++; }
+        for (Note n : notes) if (n.you && !n.skull) { n.hit = true; sick++; score += 350; hitsJudged++; combo++; }
         maxCombo = combo;
         end = 0;
     }
     public int phaseForTest() { return phase; }
+    /** (Tests) skull notes waiting; hit the next one / let it pass. */
+    public int skullsForTest() { int k = 0; for (Note n : notes) if (n.skull && !n.hit && !n.missed) k++; return k; }
+    public boolean skullForTest(boolean hit) { for (Note n : notes) if (n.skull && !n.hit && !n.missed) { judgeSkull(n, hit); return true; } return false; }
 }

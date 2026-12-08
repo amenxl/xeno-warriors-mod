@@ -32,7 +32,7 @@ public final class Rhythm {
 
     static final class Session {
         final int id; final UUID player; final long until; final Consumer<Result> done;
-        /** each note as it's judged (a fighting game): 0 miss .. 3 sick */
+        /** each note as it's judged (a fighting game): 0 miss .. 3 sick; 4 a skull note hit, 5 one dodged */
         java.util.function.IntConsumer onNote;
         Session(int id, UUID player, long until, Consumer<Result> done) { this.id = id; this.player = player; this.until = until; this.done = done; }
     }
@@ -67,13 +67,16 @@ public final class Rhythm {
     public static void note(ServerPlayer p, int id, int kind) {
         Session s = SESSIONS.get(p.getUUID());
         if (s == null || s.id != id || s.onNote == null) return;
-        try { s.onNote.accept(Math.max(0, Math.min(3, kind))); } catch (Throwable x) { XenoWarriors.LOGGER.error("Rhythm note", x); }
+        try { s.onNote.accept(Math.max(0, Math.min(5, kind))); } catch (Throwable x) { XenoWarriors.LOGGER.error("Rhythm note", x); }
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
     private static int nextId = 1;
     /** (Tests) games started, results back, won. */
     public static int started, results, wins;
+
+    /** The fight game this player is in (its id), or -1. */
+    public static int fightId(ServerPlayer p) { Session s = SESSIONS.get(p.getUUID()); return s == null || s.onNote == null ? -1 : s.id; }
 
     /** Playing one right now (other games and requests leave them alone). */
     public static boolean busy(ServerPlayer p) { return SESSIONS.containsKey(p.getUUID()); }

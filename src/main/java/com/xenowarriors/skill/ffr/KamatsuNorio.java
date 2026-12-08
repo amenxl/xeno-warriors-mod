@@ -24,8 +24,9 @@ import java.util.*;
 
 /**
  * Kamatsu Norio Style of Life (the Freedom Fighters, Season 3 - everyone but Fox Girl): a short rhythm game, right in
- * the fight. While you dance you can't be hurt or knocked back - you're dodging. Every note you hit lands a little;
- * every miss, you take a hit. Then the finisher, as strong as your accuracy, on who you were locked on to - or, with
+ * the fight. While you dance you can't be hurt or knocked back - you're dodging; but now and then an attack comes up
+ * as a skull note instead: hit it and that attack lands, let it pass and it's dodged. Every note you hit lands a hit on
+ * who you're locked on to (or everyone round you - a breakdance spin every fourth); every miss, you take a hit. Then the finisher, as strong as your accuracy, on who you were locked on to - or, with
  * enemies all round you, a breakdance spin that hits every one of them. Another player you're locked on to can't fly
  * or get away until it's over; if they answer with their own, the higher score lands the attack.
  */
@@ -48,14 +49,19 @@ public class KamatsuNorio implements Skill {
 
     public static String songName(String id) { for (String[] a : SONG_NAMES) if (a[0].equals(id)) return a[1]; return id; }
     public static final double SURROUND = 4.5, HOLD = 4.0;
-    public static final float NOTE_HIT = 1.6F, MISS_HURT = 1.5F, FINISHER = 16F;
+    public static final float NOTE_HIT = 2.5F, MISS_HURT = 1.5F, FINISHER = 26F;
+    /** Attacked while dancing: the chance a skull note comes up (hit it and the attack lands), at most one this often (ticks), this many waiting. */
+    public static final float SKULL_CHANCE = 0.4F;
+    public static final int SKULL_GAP = 20, SKULL_MAX = 3;
 
     @Override public String getId() { return ID; }
     @Override public int getCooldownTicks() { return 45 * 20; }
     @Override public int getKarmaCost() { return 35; }
 
     static final class Dance {
-        final UUID player; Integer target; int hits, notes, score; boolean over; long started;
+        final UUID player; Integer target; int hits, notes, score; boolean over; long started, lastSkull = -1000;
+        /** the attacks waiting on skull notes (oldest first): hit the note and that one lands */
+        final ArrayDeque<Object[]> skulls = new ArrayDeque<>();
         Dance(UUID player) { this.player = player; }
     }
     private static final Map<UUID, Dance> DANCING = new HashMap<>();
@@ -64,6 +70,8 @@ public class KamatsuNorio implements Skill {
     private static boolean selfHurt;
     /** (Tests) dances, spins, finishers landed, notes missed, duels decided. */
     public static int dances, spins, finishers, missed, duels;
+    /** (Tests) skull notes sent, hit (the attack landed), dodged; enemies hit by notes. */
+    public static int skullsSent, skullsHit, skullsDodged, noteHits;
 
     public static boolean dancing(Player p) { return DANCING.containsKey(p.getUUID()); }
 
@@ -132,9 +140,10 @@ public class KamatsuNorio implements Skill {
         return l;
     }
 
-    /** A note: a hit lands a little (every few - or a spin, with enemies all round); a miss hurts you. */
+    /** A note: every hit lands one on who you're locked on to - or everyone round you (a spin every fourth); a miss hurts you. A skull note hit: the attack it stands for lands. */
     static void note(ServerPlayer p, Dance d, int kind) {
         if (d.over || !p.isAlive()) return;
+        if (kind >= 4) { skull(p, d, kind == 4); return; }
         ServerLevel l = p.serverLevel();
         d.notes++;
         if (kind == 0) {
@@ -148,14 +157,30 @@ public class KamatsuNorio implements Skill {
         d.score += kind == 3 ? 350 : kind == 2 ? 200 : 50;
         com.xenowarriors.anim.Poses.play(p, d.hits % 2 == 0 ? com.xenowarriors.anim.Poses.CHEER : com.xenowarriors.anim.Poses.WAVE, 8);   // (the dance)
         l.sendParticles(ParticleTypes.NOTE, p.getX(), p.getY() + 2.1, p.getZ(), 1, 0.3, 0.1, 0.3, (kind / 3.0));
-        if (d.hits % 4 != 0) return;
         float dmg = NOTE_HIT * (kind == 3 ? 1.5F : kind == 2 ? 1F : 0.5F) * damageMult(p);
         List<LivingEntity> round = surrounding(p);
-        if (round.size() >= 2) spin(p, round, dmg);
-        else {
-            LivingEntity t = targetOf(p, d);
-            if (t != null && !(t instanceof Player tp && dancing(tp))) hit(p, t, dmg);   // (a dancer dodges: it's settled at the end)
-        }
+        round.removeIf(e -> e instanceof Player tp && dancing(tp));               // (a dancer dodges: it's settled at the end)
+        LivingEntity t = targetOf(p, d);
+        if (t instanceof Player tp && dancing(tp)) t = null;
+        if (round.size() >= 2) {
+            if (d.hits % 4 == 0) spin(p, round, dmg);                              // (every fourth: the breakdance, with a push)
+            else for (LivingEntity e : round) hit(p, e, dmg);
+            noteHits += round.size();
+        } else if (t != null) { hit(p, t, dmg); noteHits++; }
+        else if (round.size() == 1) { hit(p, round.get(0), dmg); noteHits++; }
+    }
+
+    /** A skull note came and went: hit, and the attack it stood for lands; dodged, and it's gone. */
+    static void skull(ServerPlayer p, Dance d, boolean hit) {
+        Object[] a = d.skulls.poll();
+        if (!hit) { skullsDodged++; return; }
+        skullsHit++;
+        float dmg = a == null ? MISS_HURT : (Float) a[1];
+        net.minecraft.world.damagesource.DamageSource src = a == null ? p.damageSources().magic() : (net.minecraft.world.damagesource.DamageSource) a[0];
+        selfHurt = true;
+        try { p.invulnerableTime = 0; p.hurt(src, dmg); } finally { selfHurt = false; }
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 0.9F, 0.8F);
+        p.displayClientMessage(Component.literal("You hit the skull note - the attack lands!").withStyle(ChatFormatting.RED), true);
     }
 
     static float damageMult(ServerPlayer p) { return com.xenowarriors.skill.SkillLevels.damageMult(com.xenowarriors.skill.SkillLevels.tier(p, ID)); }
@@ -220,7 +245,31 @@ public class KamatsuNorio implements Skill {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onAttacked(LivingAttackEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && DANCING.containsKey(p.getUUID()) && !selfHurt) e.setCanceled(true);
+        if (!(e.getEntity() instanceof ServerPlayer p) || selfHurt) return;
+        Dance d = DANCING.get(p.getUUID());
+        if (d == null) return;
+        e.setCanceled(true);                                                      // (dancing: dodged...)
+        // ...but now and then an attack comes up as a skull note - hit it and that attack lands
+        if (p instanceof net.minecraftforge.common.util.FakePlayer || e.getSource().getEntity() == null || e.getAmount() <= 0) return;
+        long now = p.level().getGameTime();
+        if (now - d.lastSkull < SKULL_GAP || d.skulls.size() >= SKULL_MAX || p.getRandom().nextFloat() >= SKULL_CHANCE) return;
+        int id = com.xenowarriors.game.Rhythm.fightId(p);
+        if (id < 0) return;
+        d.lastSkull = now;
+        d.skulls.add(new Object[]{e.getSource(), e.getAmount()});
+        skullsSent++;
+        com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.RhythmSkullPacket(id), p);
+    }
+
+    /** (Tests) an attack while dancing, as if it came up as a skull note (no chance roll). */
+    public static boolean skullForTest(ServerPlayer p, net.minecraft.world.damagesource.DamageSource src, float amount) {
+        Dance d = DANCING.get(p.getUUID());
+        int id = com.xenowarriors.game.Rhythm.fightId(p);
+        if (d == null || id < 0) return false;
+        d.skulls.add(new Object[]{src, amount});
+        skullsSent++;
+        com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.RhythmSkullPacket(id), p);
+        return true;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
