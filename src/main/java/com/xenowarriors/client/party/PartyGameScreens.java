@@ -45,16 +45,13 @@ public final class PartyGameScreens {
         g.fill(x, y + 1, x + w, y + h - 1, col);
     }
 
-    /** A card's back: deep blue with a gold XW and a border. */
+    private static final net.minecraft.resources.ResourceLocation CARD_BACK = com.xenowarriors.XenoWarriors.id("textures/gui/party/card_back.png");
+
+    /** A card's back: the Xeno Warriors Recarnet card back (the user's art). */
     static void cardBack(GuiGraphics g, net.minecraft.client.gui.Font font, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, 0xFFF0EEE8);
-        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFF22346A);
-        for (int k = 0; k < w + h; k += 6) {                                    // (a diagonal pattern)
-            int x1 = x + 3 + Math.max(0, k - h + 5), y1 = y + 3 + Math.min(k, h - 6);
-            g.fill(Math.min(x1, x + w - 4), y1, Math.min(x1 + 1, x + w - 3), y1 + 1, 0x403A5AAA);
-        }
-        g.fill(x + 4, y + 4, x + w - 4, y + h - 4, 0x30000000);
-        g.drawCenteredString(font, "XW", x + w / 2, y + h / 2 - 4, 0xFFFFD24A);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.blit(CARD_BACK, x, y, w, h, 0, 0, 256, 320, 256, 320);
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
     }
 
     /** A face-up character card: their portrait and name. */
