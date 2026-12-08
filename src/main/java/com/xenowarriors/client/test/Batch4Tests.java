@@ -1949,6 +1949,20 @@ public final class Batch4Tests {
             float tp1 = com.xenowarriors.compat.DmzOffDuty.tp(p, CharacterType.KAERU);
             log("space pod: \"" + go + "\" away=" + away + ", TP " + tp0 + " -> " + tp1 + ", back " + (com.xenowarriors.bot.OffDuty.spaceBack - back0) + " -> "
                     + (pod != null && away && com.xenowarriors.bot.OffDuty.spaceBack == back0 + 1 && (tp0 < 0 || tp1 >= tp0 + 3 * com.xenowarriors.bot.OffDuty.SPACE_TP_BACK) ? "PASS" : "FAIL"));
+            // two bots fuse: Max has two single Potara earrings, Sam none - Max gives Sam one, both are used up; Sam steps back out when it ends
+            var left = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("dragonminez", "pothala_left"));
+            PartyBotEntity mx = botAt(p, CharacterType.MAX, -3, 3), sm = botAt(p, CharacterType.SAM, -4, 3);
+            if (left != null && left != net.minecraft.world.item.Items.AIR && mx != null && sm != null) {
+                mx.inventory.setItem(2, new ItemStack(left, 2));
+                float hp0 = mx.getMaxHealth();
+                com.xenowarriors.bot.BotFusion.fuseForTest(p, mx, sm, com.xenowarriors.compat.DmzFusion.POTARA);
+                boolean in = com.xenowarriors.bot.BotFusion.fused(mx) && !sm.isAlive() && mx.getMaxHealth() > hp0 * 1.9F && com.xenowarriors.compat.DmzFusion.earrings(mx) == 0;
+                String name = mx.getCustomName() == null ? "-" : mx.getCustomName().getString();
+                com.xenowarriors.bot.BotFusion.unfuseForTest(p, mx);
+                boolean samBack = PartyBots.bots(p).stream().anyMatch(x -> x.character() == CharacterType.SAM);
+                log("bot fusion: " + name + " fused=" + in + " given " + com.xenowarriors.bot.BotFusion.given + ", Sam back " + samBack + ", hp back " + (Math.abs(mx.getMaxHealth() - hp0) < 0.01F) + " -> "
+                        + (in && samBack && Math.abs(mx.getMaxHealth() - hp0) < 0.01F && com.xenowarriors.bot.BotFusion.given >= 1 ? "PASS" : "FAIL"));
+            } else log("bot fusion: no earrings item / bots -> FAIL");
         }), 20);
     }
 

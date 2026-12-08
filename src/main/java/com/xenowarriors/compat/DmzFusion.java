@@ -177,6 +177,46 @@ public final class DmzFusion {
         return -1;
     }
 
+    /** (BotFusion) DragonMineZ's fusion is there. */
+    public static boolean available() { return ready(); }
+
+    /** Potara earrings in a bot's bag (a pair counts two). */
+    public static int earrings(PartyBotEntity b) {
+        int n = 0;
+        for (int i = 0; i < b.inventory.getContainerSize(); i++) { ItemStack s = b.inventory.getItem(i); if (isEarring(s)) n += s.getCount() * (isPair(s) ? 2 : 1); }
+        return n;
+    }
+
+    /** A pair of Potara earrings (one item for both). */
+    public static boolean isPair(ItemStack s) {
+        if (!isEarring(s)) return false;
+        var id = ForgeRegistries.ITEMS.getKey(s.getItem());
+        return id != null && id.getPath().contains("pair");
+    }
+
+    /** One single earring (not a pair) out of its bag, or a pair (pair = true) - empty if it has none. */
+    public static ItemStack takeEarring(PartyBotEntity b, boolean pair) {
+        for (int i = 0; i < b.inventory.getContainerSize(); i++) {
+            ItemStack s = b.inventory.getItem(i);
+            if (isEarring(s) && isPair(s) == pair) return b.inventory.removeItem(i, 1);
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** A Potara earring (DragonMineZ's). */
+    public static boolean isEarring(ItemStack s) {
+        if (s == null || s.isEmpty()) return false;
+        var id = ForgeRegistries.ITEMS.getKey(s.getItem());
+        return id != null && id.getNamespace().equals("dragonminez") && id.getPath().contains("pothala");
+    }
+
+    /** Its DragonMineZ character knows the Fusion Dance. */
+    public static boolean knowsDance(PartyBotEntity b) {
+        if (!ready() || b == null) return false;
+        Object d = botData(b);
+        try { return d != null && ((Integer) skillLevel.invoke(getSkills.invoke(d), "fusion")) > 0; } catch (Throwable t) { return false; }
+    }
+
     /** The bot's DMZ character in a throwaway StatsData (null if it has none). */
     private static Object botData(PartyBotEntity b) {
         ServerPlayer o = b.owner();
