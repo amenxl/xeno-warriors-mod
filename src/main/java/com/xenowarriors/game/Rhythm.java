@@ -32,7 +32,7 @@ public final class Rhythm {
 
     static final class Session {
         final int id; final UUID player; final long until; final Consumer<Result> done;
-        /** each note as it's judged (a fighting game): 0 miss .. 3 sick; 4 a skull note hit, 5 one dodged */
+        /** each note as it's judged (a fighting game): 0 miss .. 3 sick; 4 a skull note hit, 5 one dodged; 6 a teammate's note played (their turn) */
         java.util.function.IntConsumer onNote;
         Session(int id, UUID player, long until, Consumer<Result> done) { this.id = id; this.player = player; this.until = until; this.done = done; }
     }
@@ -42,15 +42,20 @@ public final class Rhythm {
 
     /** ... to a real song (Season 7 - its chart on its beat), or none (a made-up beat). */
     public static boolean startFight(ServerPlayer p, int level, long seed, String song, java.util.function.IntConsumer onNote, Consumer<Result> done) {
-        return fightGame(p, level, seed, song == null ? "fight" : "fight:" + song, onNote, done);
+        return fightGame(p, level, seed, song == null ? "fight" : "fight:" + song, onNote, done, "", "");
+    }
+
+    /** ...teamed up, back to back (Kamatsu Norio): turns about with the partner - {@code idx} 0 or 1 says whose come first. */
+    public static boolean startTeamFight(ServerPlayer p, int level, long seed, String song, int idx, String partner, String partnerChar, java.util.function.IntConsumer onNote, Consumer<Result> done) {
+        return fightGame(p, level, seed, (song == null ? "fight" : "fight:" + song) + "#t" + idx, onNote, done, partner, partnerChar);
     }
 
     /** Practice at the Disco Dojo: a Style of Life song on its own, nothing hit (the notes go nowhere). */
     public static boolean startPractice(ServerPlayer p, int level, long seed, String song, Consumer<Result> done) {
-        return fightGame(p, level, seed, "practice:" + song, k -> {}, done);
+        return fightGame(p, level, seed, "practice:" + song, k -> {}, done, "", "");
     }
 
-    private static boolean fightGame(ServerPlayer p, int level, long seed, String mode, java.util.function.IntConsumer onNote, Consumer<Result> done) {
+    private static boolean fightGame(ServerPlayer p, int level, long seed, String mode, java.util.function.IntConsumer onNote, Consumer<Result> done, String opponent, String opponentChar) {
         if (busy(p)) return false;
         int id = nextId++;
         int lv = Math.max(1, Math.min(5, level));
@@ -58,7 +63,7 @@ public final class Rhythm {
         Session s = new Session(id, p.getUUID(), until, done);
         s.onNote = onNote;
         SESSIONS.put(p.getUUID(), s);
-        ModNetwork.sendToPlayer(new RhythmStartPacket(id, mode, lv, "", "", seed), p);
+        ModNetwork.sendToPlayer(new RhythmStartPacket(id, mode, lv, opponent, opponentChar, seed), p);
         started++;
         return true;
     }
@@ -67,7 +72,7 @@ public final class Rhythm {
     public static void note(ServerPlayer p, int id, int kind) {
         Session s = SESSIONS.get(p.getUUID());
         if (s == null || s.id != id || s.onNote == null) return;
-        try { s.onNote.accept(Math.max(0, Math.min(5, kind))); } catch (Throwable x) { XenoWarriors.LOGGER.error("Rhythm note", x); }
+        try { s.onNote.accept(Math.max(0, Math.min(6, kind))); } catch (Throwable x) { XenoWarriors.LOGGER.error("Rhythm note", x); }
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();

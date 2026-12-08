@@ -57,6 +57,11 @@ public class KamatsuNorio implements Skill {
     public static final double REACH = 3.2, WALK_FROM = 2.4, WALK_SPEED = 0.24;
     public static final float KARMA_CHANCE = 0.35F, KARMA_MULT = 1.3F;
     public static final int KARMA_RGB = 0xFF5AD2;
+    /** Teaming up: who's near enough to be asked (or a bot of yours to join), how long the ask lasts, how far round you two the enemies are hit. */
+    public static final double TEAM_RANGE = 12, TEAM_AROUND = 10;
+    public static final int INVITE_TICKS = 20 * 8;
+    /** (Tests) whether a bot or player has it regardless of the season being unlocked. */
+    public static boolean testAnySeason;
     /** How long a dance pose is sent for (it's sent again whenever it changes). */
     static final int DANCE_TICKS = 20 * 120;
 
@@ -68,6 +73,8 @@ public class KamatsuNorio implements Skill {
         final UUID player; Integer target; int hits, notes, score; boolean over; long started, lastSkull = -1000;
         /** its dance (anim.Poses.DANCES), walking over to them, when to put the dance back on after a move (0 none) */
         int dance; boolean walking; long repose;
+        /** teamed up, back to back: your partner (a player, or a bot), whose turns are yours (0 / 1, -1 not teamed), the leader (for a partner) */
+        UUID partner, leader; boolean partnerBot; int idx = -1; int lv = 1; String song;
         /** the attacks waiting on skull notes (oldest first): hit the note and that one lands */
         final ArrayDeque<Object[]> skulls = new ArrayDeque<>();
         Dance(UUID player) { this.player = player; }
@@ -82,6 +89,10 @@ public class KamatsuNorio implements Skill {
     public static int skullsSent, skullsHit, skullsDodged, noteHits;
     /** (Tests) teleports in to land a note, Karma Blasts instead, ticks spent dancing over. */
     public static int dashes, karmaBlasts, walkTicks;
+    /** (Tests) teamed up with a player, with a bot; a partner's hits. */
+    public static int teamUps, botTeamUps, partnerHits;
+    /** Asked to join someone's: invitee -> {leader, until}. */
+    private static final Map<UUID, Object[]> INVITES = new HashMap<>();
 
     public static boolean dancing(Player p) { return DANCING.containsKey(p.getUUID()); }
 
@@ -107,6 +118,7 @@ public class KamatsuNorio implements Skill {
             ok = true;
         } else {
             String song = SONGS.isEmpty() ? null : SONGS.get(p.getRandom().nextInt(SONGS.size()));   // (always one of its songs - no longer waiting for Season 7)
+            d.song = song; d.lv = lv;
             ok = com.xenowarriors.game.Rhythm.startFight(p, lv, p.getRandom().nextLong(), song, k -> note(p, d, k), r -> end(p, d, r));
         }
         if (!ok) return false;
@@ -116,7 +128,131 @@ public class KamatsuNorio implements Skill {
         dances++;
         say(p, "Kamatsu Norio... Style of Life!");
         p.level().playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.PLAYERS, 1F, 1F);
+        if (!(p instanceof net.minecraftforge.common.util.FakePlayer)) invite(p, d);   // (someone else with it can join in)
         return true;
+    }
+
+    // ---------------------------------------------------------------- teaming up: back to back, turns about
+
+    /** This player has it (it's their character's, its season open). */
+    public static boolean hasSkill(ServerPlayer p) { return poolHas(p.server, com.xenowarriors.skill.SkillPool.of(p)); }
+    static boolean hasSkill(net.minecraft.server.MinecraftServer s, com.xenowarriors.character.CharacterType t) { return poolHas(s, com.xenowarriors.skill.SkillPool.of(t)); }
+    private static boolean poolHas(net.minecraft.server.MinecraftServer s, List<com.xenowarriors.skill.SkillPool.Entry> pool) {
+        for (var e : pool) if (e.skill().getId().equals(ID) && (testAnySeason || com.xenowarriors.character.Seasons.unlocked(s, e.season()))) return true;
+        return false;
+    }
+
+    /** Your party members near you who have it are asked to join; nobody to ask: a bot of yours that has it joins. */
+    static void invite(ServerPlayer p, Dance d) {
+        long now = p.level().getGameTime();
+        int asked = 0;
+        for (ServerPlayer m : com.xenowarriors.party.Parties.members(p)) {
+            if (m == p || m.level() != p.level() || m.distanceTo(p) > TEAM_RANGE || !m.isAlive() || DANCING.containsKey(m.getUUID())
+                    || com.xenowarriors.game.Rhythm.busy(m) || !hasSkill(m)) continue;
+            INVITES.put(m.getUUID(), new Object[]{p.getUUID(), now + INVITE_TICKS});
+            com.xenowarriors.bot.BotRequests.send(m, new com.xenowarriors.network.RequestPopupPacket(p.getName().getString() + " started Kamatsu Norio Style of Life!",
+                    "Join in back to back - you take turns hitting the notes.", "/xenostyle join", "/xenostyle no", INVITE_TICKS, 0xFFE060E0));
+            asked++;
+        }
+        if (asked > 0) return;
+        for (com.xenowarriors.bot.PartyBotEntity b : com.xenowarriors.bot.PartyBots.bots(p))
+            if (b.level() == p.level() && b.isAlive() && !b.downed() && b.distanceTo(p) <= TEAM_RANGE && hasSkill(p.server, b.character())) { teamBot(p, d, b); return; }
+    }
+
+    /** You said yes: in, back to back with them, your own song - turns about with theirs. */
+    static int join(ServerPlayer m) {
+        Object[] inv = INVITES.remove(m.getUUID());
+        com.xenowarriors.network.RequestPopupPacket.dismiss(m, "/xenostyle join");
+        long now = m.level().getGameTime();
+        if (inv == null || (Long) inv[1] < now) { m.displayClientMessage(Component.literal("There's no Style of Life to join right now").withStyle(ChatFormatting.RED), true); return 0; }
+        ServerPlayer lp = m.server.getPlayerList().getPlayer((UUID) inv[0]);
+        Dance ld = lp == null ? null : DANCING.get(lp.getUUID());
+        if (ld == null || ld.over || ld.partner != null) { m.displayClientMessage(Component.literal("Too late - the dance has moved on").withStyle(ChatFormatting.RED), true); return 0; }
+        if (DANCING.containsKey(m.getUUID()) || com.xenowarriors.game.Rhythm.busy(m)) return 0;
+        Dance md = new Dance(m.getUUID());
+        md.leader = lp.getUUID(); md.idx = 1; md.started = now; md.lv = ld.lv; md.song = ld.song;
+        String leadChar = com.xenowarriors.character.ModCapabilities.getType(lp).getId();
+        if (!com.xenowarriors.game.Rhythm.startTeamFight(m, ld.lv, m.getRandom().nextLong(), ld.song, 1, lp.getName().getString(), leadChar, k -> note(m, md, k), r -> end(m, md, r))) return 0;
+        md.dance = com.xenowarriors.anim.Poses.DANCES[m.getRandom().nextInt(com.xenowarriors.anim.Poses.DANCES.length)];
+        DANCING.put(m.getUUID(), md);
+        ld.partner = m.getUUID(); ld.partnerBot = false; ld.idx = 0;
+        backToBack(lp, m);
+        com.xenowarriors.anim.Poses.play(m, md.dance, DANCE_TICKS);
+        int id = com.xenowarriors.game.Rhythm.fightId(lp);
+        if (id >= 0) com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.RhythmTeamPacket(id, m.getName().getString(), com.xenowarriors.character.ModCapabilities.getType(m).getId(), 0), lp);
+        teamUps++;
+        say(m, "Back to back - let's go!");
+        return 1;
+    }
+
+    static int decline(ServerPlayer m) {
+        INVITES.remove(m.getUUID());
+        com.xenowarriors.network.RequestPopupPacket.dismiss(m, "/xenostyle join");
+        return 1;
+    }
+
+    /** A bot of yours joins: back to back, its turns played as yours come round (your screen shows them). */
+    static void teamBot(ServerPlayer p, Dance d, com.xenowarriors.bot.PartyBotEntity b) {
+        d.partner = b.getUUID(); d.partnerBot = true; d.idx = 0;
+        backToBack(p, b);
+        com.xenowarriors.anim.Poses.play(b, com.xenowarriors.anim.Poses.DANCES[b.getRandom().nextInt(com.xenowarriors.anim.Poses.DANCES.length)], DANCE_TICKS);
+        int id = com.xenowarriors.game.Rhythm.fightId(p);
+        if (id >= 0) com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.RhythmTeamPacket(id, b.character().getDisplayName().getString(), b.character().getId(), 0), p);
+        botTeamUps++;
+        p.displayClientMessage(Component.empty().append(b.label()).append(Component.literal(" joins your Style of Life - back to back!").withStyle(ChatFormatting.LIGHT_PURPLE)), false);
+    }
+
+    /** Where the partner stands: right behind the leader, facing the other way. */
+    static Vec3 behind(ServerPlayer lead) {
+        Vec3 f = Vec3.directionFromRotation(0, lead.getYRot());
+        return lead.position().subtract(f.scale(0.75));
+    }
+
+    static void backToBack(ServerPlayer lead, LivingEntity other) {
+        Vec3 at = behind(lead);
+        float yaw = lead.getYRot() + 180F;
+        if (other instanceof ServerPlayer op) op.connection.teleport(at.x, at.y, at.z, yaw, 0F);
+        else {
+            other.moveTo(at.x, at.y, at.z, yaw, 0F);
+            other.setYHeadRot(yaw); other.yBodyRot = yaw;
+            if (other instanceof Mob mob) mob.getNavigation().stop();
+        }
+        ((ServerLevel) lead.level()).sendParticles(ParticleTypes.NOTE, at.x, at.y + 2, at.z, 6, 0.4, 0.3, 0.4, 0.5);
+    }
+
+    /** Teamed up: the enemy round you two to hit - the nearest on your side (in front of you), else the nearest at all. */
+    static LivingEntity teamTarget(LivingEntity who, ServerPlayer owner) {
+        Vec3 look = Vec3.directionFromRotation(0, who.getYRot());
+        LivingEntity front = null, any = null;
+        double fd = Double.MAX_VALUE, ad = Double.MAX_VALUE;
+        for (LivingEntity e : com.xenowarriors.skill.SkillTargeting.around(owner, who.position(), TEAM_AROUND, 4, 16)) {
+            if (e == owner || e == who || e instanceof com.xenowarriors.bot.PartyBotEntity pb && owner.getUUID().equals(pb.ownerId()) || !com.xenowarriors.skill.SkillTargeting.canTarget(owner, e)) continue;
+            if (!(e instanceof net.minecraft.world.entity.monster.Enemy || e instanceof Mob m && (m.getTarget() == owner || m.getTarget() == who) || e instanceof Player)) continue;
+            if (e instanceof Player tp && dancing(tp)) continue;
+            double d = e.distanceToSqr(who);
+            if (d < ad) { ad = d; any = e; }
+            if (look.dot(e.position().subtract(who.position())) > 0 && d < fd) { fd = d; front = e; }
+        }
+        return front != null ? front : any;
+    }
+
+    /** Your partner bot's note came round (your screen played it on their turn): it lands a hit on an enemy round you two. */
+    static void partnerBeat(ServerPlayer p, Dance d) {
+        if (!d.partnerBot || d.partner == null || !(p.serverLevel().getEntity(d.partner) instanceof com.xenowarriors.bot.PartyBotEntity b) || !b.isAlive()) return;
+        if (p.getRandom().nextFloat() > 0.85F) return;                              // (it misses one now and then)
+        LivingEntity e = teamTarget(b, p);
+        if (e == null) return;
+        float dmg = NOTE_HIT * 1.25F * damageMult(p);
+        partnerHits++;
+        e.invulnerableTime = 0;
+        e.hurt(b.damageSources().mobAttack(b), e.distanceTo(b) <= REACH + e.getBbWidth() / 2 ? dmg : dmg * KARMA_MULT);
+        b.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        ServerLevel l = p.serverLevel();
+        if (e.distanceTo(b) > REACH + e.getBbWidth() / 2) {                         // (out of reach: a Karma Blast)
+            Vec3 from = b.getEyePosition(), to = e.position().add(0, e.getBbHeight() / 2, 0);
+            for (int i = 0; i <= 12; i++) { Vec3 q = from.lerp(to, i / 12.0); l.sendParticles(ParticleTypes.END_ROD, q.x, q.y, q.z, 1, 0, 0, 0, 0); }
+        }
+        l.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 6, 0.3, 0.3, 0.3, 0.2);
     }
 
     /** How hard the song is (1-5): by how strong who you face is - their health and their hit. */
@@ -155,6 +291,7 @@ public class KamatsuNorio implements Skill {
     /** A note: every hit lands one on who you're locked on to - or everyone round you (a spin every fourth); a miss hurts you. A skull note hit: the attack it stands for lands. */
     static void note(ServerPlayer p, Dance d, int kind) {
         if (d.over || !p.isAlive()) return;
+        if (kind == 6) { partnerBeat(p, d); return; }
         if (kind >= 4) { skull(p, d, kind == 4); return; }
         ServerLevel l = p.serverLevel();
         d.notes++;
@@ -173,6 +310,14 @@ public class KamatsuNorio implements Skill {
         round.removeIf(e -> e instanceof Player tp && dancing(tp));               // (a dancer dodges: it's settled at the end)
         LivingEntity t = targetOf(p, d);
         if (t instanceof Player tp && dancing(tp)) t = null;
+        if (d.idx >= 0) {                                                          // (back to back: the enemy round you two, on your side first - no teleporting off)
+            LivingEntity e = teamTarget(p, p.server.getPlayerList().getPlayer(d.leader != null ? d.leader : d.player) instanceof ServerPlayer lp ? lp : p);
+            if (e == null) return;
+            noteHits++;
+            if (e.distanceTo(p) <= REACH + e.getBbWidth() / 2) hit(p, e, dmg);
+            else { karmaBlasts++; com.xenowarriors.skill.sp.DojoSkills.blast(p, e, dmg * KARMA_MULT, KARMA_RGB); }
+            return;
+        }
         if (round.size() >= 2) {
             if (d.hits % 4 == 0) { spin(p, round, dmg); d.repose = l.getGameTime() + 10; }   // (every fourth: the breakdance, with a push - then back to the dance)
             else for (LivingEntity e : round) hit(p, e, dmg);
@@ -258,6 +403,7 @@ public class KamatsuNorio implements Skill {
         d.over = true;
         DANCING.remove(p.getUUID());
         com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.CHEER, 1);   // (the dance stops)
+        if (d.partnerBot && d.partner != null && p.serverLevel().getEntity(d.partner) instanceof LivingEntity b) com.xenowarriors.anim.Poses.play(b, com.xenowarriors.anim.Poses.CHEER, 12);   // (its partner bot cheers)
         if (!p.isAlive() || r.quit() && d.notes == 0) return;
         int score = Math.max(r.score(), d.score);
         float acc = r.accuracy() / 1000F;
@@ -332,6 +478,17 @@ public class KamatsuNorio implements Skill {
         if (!p.isAlive()) { DANCING.remove(p.getUUID()); return; }
         LivingEntity t = targetOf(p, d);
         if (!(p instanceof net.minecraftforge.common.util.FakePlayer)) walk(p, d, t);
+        if (d.partnerBot && d.partner != null) {                                  // (a partner bot stays back to back with you)
+            if (!(p.serverLevel().getEntity(d.partner) instanceof com.xenowarriors.bot.PartyBotEntity b) || !b.isAlive() || b.downed()) { d.partner = null; d.partnerBot = false; }
+            else {
+                b.getNavigation().stop();
+                Vec3 at = behind(p);
+                if (b.position().distanceToSqr(at) > 0.2) b.moveTo(at.x, at.y, at.z, p.getYRot() + 180F, 0F);
+                float yaw = p.getYRot() + 180F;
+                b.setYRot(yaw); b.yBodyRot = yaw; b.setYHeadRot(yaw);
+                b.setDeltaMovement(0, Math.min(0, b.getDeltaMovement().y), 0);
+            }
+        }
         if (t instanceof ServerPlayer tp && tp != p) {                            // (held in: no flying off, no running away)
             if (tp.getAbilities().flying && !tp.isCreative()) { tp.getAbilities().flying = false; tp.onUpdateAbilities(); }
             double dist = tp.distanceTo(p);
@@ -346,7 +503,7 @@ public class KamatsuNorio implements Skill {
     /** Dancing over to who you're locked on to (a dance-walk), when they're not close; the dance again when you get there. */
     static void walk(ServerPlayer p, Dance d, LivingEntity t) {
         long now = p.level().getGameTime();
-        boolean go = t != null && !(t instanceof Player tp && dancing(tp)) && t.distanceTo(p) > WALK_FROM + t.getBbWidth() / 2 && surrounding(p).size() < 2;
+        boolean go = d.idx < 0 && t != null && !(t instanceof Player tp && dancing(tp)) && t.distanceTo(p) > WALK_FROM + t.getBbWidth() / 2 && surrounding(p).size() < 2;
         if (go) {
             Vec3 dir = t.position().subtract(p.position()).multiply(1, 0, 1);
             if (dir.lengthSqr() > 1e-4) {
@@ -374,5 +531,15 @@ public class KamatsuNorio implements Skill {
         return "target " + d.target + " -> " + (t == null ? "none" : t.getType().toShortString() + " at " + String.format("%.1f", t.distanceTo(p))) + ", round " + surrounding(p).size() + ", over " + d.over + ", notes " + d.notes;
     }
 
-    public static void serverReset() { DANCING.clear(); WAITING.clear(); }
+    @SubscribeEvent
+    public static void onCommands(net.minecraftforge.event.RegisterCommandsEvent e) {
+        e.getDispatcher().register(net.minecraft.commands.Commands.literal("xenostyle")
+                .then(net.minecraft.commands.Commands.literal("join").executes(c -> join(c.getSource().getPlayerOrException())))
+                .then(net.minecraft.commands.Commands.literal("no").executes(c -> decline(c.getSource().getPlayerOrException()))));
+    }
+
+    /** (Tests) teamed up: partner, partner bot, my turns. */
+    public static String teamForTest(ServerPlayer p) { Dance d = DANCING.get(p.getUUID()); return d == null ? "not dancing" : "partner " + d.partner + " bot " + d.partnerBot + " idx " + d.idx; }
+
+    public static void serverReset() { DANCING.clear(); WAITING.clear(); INVITES.clear(); }
 }
