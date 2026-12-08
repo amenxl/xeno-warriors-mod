@@ -38,50 +38,99 @@ def km_fit(f):
     shoes(f, '#f8f8f4', '#c8c0b0', 2.6)                                            # platforms
 SPECS['komatsu']['fit'] = km_fit
 
-# ================================================================== Gale Manchester Aurora (the President's grandson; "Hohohoho")
-# pale; slicked-back blond hair with a curl in front; a royal blue blazer with gold buttons over a white shirt and a red
-# cravat; white trousers; brown loafers
-GL_B, GL_B2, GL_GOLD = '#2a44b8', '#1e3290', '#e8c040'
-SPECS['gale'] = dict(name='Gale Manchester Aurora', skin='#f0d0bc', eyes='#3a6ad8', hair=['#e8c860', '#c8a440'],
-    paint=clothes(GL_B, 12, '#f0f0ea', 12, '#6a3a1c', 2, extra=lambda part, face, x, y, W, H, o:
-        (('#f6f6f2' if face == 'front' and 3 <= x <= 4 and y < 8 else '#c82a2a' if face == 'front' and 3 <= x <= 4 and y < 10 else
-          GL_GOLD if face == 'front' and x == 2 and y in (5, 8) else None) if part == 'body' else None)),
-    brow=['.kkkkk...', 'k........'], mouth=['.kkkkk', 'k.....'], mouth_x=13, mouth_y=24)
+# ================================================================== Gale Manchester Aurora (the user's picture, Dec 2026)
+# warm tan; brown eyes; messy auburn hair with a long fringe over one eye; a black top with copper trim and a white
+# crest, a copper shoulder guard with two spikes, brown wrist straps; a copper belt with a pouch; black trousers; grey
+# laced boots with copper cuffs; a copper cape hanging off one shoulder; gold pocket watches on chains in his hands
+GL_K, GL_C, GL_C2, GL_H, GL_H2 = '#18181c', '#c08868', '#8a5a40', '#a04a20', '#7a3418'
+SPECS['gale'] = dict(name='Gale Manchester Aurora', skin='#c89478', eyes='#5a3420', hair=[GL_H, GL_H2],
+    paint=clothes(GL_K, 6, GL_K, 12, '#6a6a70', 3, extra=lambda part, face, x, y, W, H, o:
+        (('#f2f2f4' if face == 'front' and x in (3, 4) and y in (3, 4) else GL_C if face == 'front' and (x == 2 or x == 5) and y < 6 else None) if part == 'body' else
+         ('#6a4028' if part in ('rarm', 'larm') and y in (9, 10) else None))),
+    brow=['kkkkkk...', '.......k.'], mouth=['k.kk.k', '.k..k.'], mouth_x=13, mouth_y=24)
 def gl_fit(f):
-    hair(f, '#e8c860', '#c8a440', fringe=False, back_len=26.5, side_len=28.0,
-         locks=[([0.6, 32.2, -4.6], [0.25, 0.4, -1], 3.2, 2.4), ([-1.4, 32.6, -4.4], [-0.1, 0.6, -1], 2.4, 2.0)])
-    f.add('head', [-4.6, 31.8, -4.6], [4.6, 33.0, 4.8], '#dcbc54')                 # slicked back
-    blazer = lambda x, y: ('#f6f6f2' if .4 < x < .6 and y > .55 else '#c82a2a' if .42 < x < .58 and y > .35 else
-                           GL_GOLD if abs(x - .3) < .05 and int(y * 8) in (2, 4) else GL_B)
-    shell(f, 'body', [-4, 11.2, -2], [4, 24, 2], 0.34, GL_B, {'front': blazer})
-    f.add('body', [-1.2, 21.8, -2.66], [1.2, 23.2, -2.3], '#c82a2a')               # the cravat
-    f.add('body', [2.4, 20.0, -2.6], [3.4, 20.8, -2.32], '#f6f6f2')                # pocket square
-    f.both('right_arm', [3.55, 12.4, -2.45], [8.45, 24.45, 2.45], GL_B)
-    f.both('right_arm', [3.45, 12.0, -2.55], [8.55, 12.8, 2.55], '#f6f6f2')
-    pants(f, '#f0f0ea', 1.8, baggy=0.25); shoes(f, '#6a3a1c', '#3a1e0c', 1.8)
+    # wild and long: chunks swept across the forehead over one eye, long side locks to the jaw, messy spikes flying out
+    # sideways and back (not up)
+    hair(f, GL_H, GL_H2, fringe=False, back_len=24.4, side_len=25.6,
+         spikes=[([s * 3.4, 32.4, 2.0], [s * 1, 0.25, 0.5], 4.4, 2.0) for s in (1, -1)] + [([s * 4.0, 31.0, -0.8], [s * 1, 0.05, -0.2], 3.8, 1.8) for s in (1, -1)]
+                + [([0, 32.4, 3.6], [0, 0.3, 1], 4.6, 2.4)]
+                + [([s * 2.0, 32.0, 3.6], [s * 0.5, -0.2, 1], 4.0, 2.0) for s in (1, -1)] + [([-1.8, 33.0, 0.6], [-0.4, 1, 0.2], 2.6, 1.8)],
+         locks=[([x, 32.4, -4.75], [0.8, -1, -0.35], ln, 2.4) for x, ln in ((-3.2, 5.0), (-1.2, 5.4), (0.8, 4.6))]
+               + [([s * 4.75, 30.4, z], [s * 0.3, -1, 0.05], 6.0, 2.2) for s in (1, -1) for z in (-2.2, 1.0)])
+    top = lambda x, y: ('#f2f2f4' if abs(x - .5) < .07 and abs(y - .62) < .07 else GL_C if abs(x - .5) > .3 and abs(x - .5) < .36 and y > .45 else GL_K)
+    shell(f, 'body', [-4, 12.2, -2], [4, 24, 2], 0.3, GL_K, {'front': top})
+    f.add('body', [-4.6, 12.0, -2.6], [4.6, 13.2, 2.6], GL_C, {'front': lambda x, y: GL_C2 if x < .35 or x > .65 else GL_C})   # the copper belt
+    f.add('body', [-2.4, 9.8, -2.9], [0.6, 12.6, -2.4], GL_C2, {'front': lambda x, y: '#d8a888' if abs(x - .3) < .1 and abs(y - .6) < .12 else GL_C2})   # the pouch
+    f.both('right_arm', [3.55, 19.0, -2.45], [8.45, 24.45, 2.45], GL_K)
+    f.add('right_arm', [3.3, 21.2, -2.8], [8.8, 25.2, 2.8], GL_C)                      # the shoulder guard
+    for z in (-1.2, 1.0): f.add('right_arm', [6.0, 24.6, z - 0.4], [7.0, 27.0, z + 0.4], GL_C2, rot=[0, 0, -30], origin=[6.5, 24.6, z])   # its spikes
+    f.both('right_arm', [3.45, 12.6, -2.55], [8.55, 13.8, 2.55], '#6a4028')             # wrist straps
+    for s in (1, -1):                                                                   # the pocket watches on their chains
+        arm = 'right_arm' if s > 0 else 'left_arm'
+        f.add(arm, [s * 5.4 - 0.15 if s > 0 else -5.55, 10.4, -0.15], [s * 5.4 + 0.15 if s > 0 else -5.25, 12.2, 0.15], '#c8b040')
+        f.add(arm, [s * 5.4 - 1.0 if s > 0 else -6.4, 8.4, -0.5], [s * 5.4 + 1.0 if s > 0 else -4.4, 10.4, 0.5], '#d8c040', {'front': lambda x, y: '#8a7a20' if abs(x - .5) + abs(y - .5) < .22 else '#d8c040'})
+    f.add('body', [-4.6, 4.0, 2.3], [-0.8, 23.6, 2.8], GL_C, {'back': lambda x, y: GL_C2 if x < .15 else GL_C})   # the cape off one shoulder
+    pants(f, GL_K, 2.8, baggy=0.3)
+    shoes(f, '#5a5a62', '#2a2a2e', 3.6, lace='#1a1a1e')
+    f.both('right_leg', [-0.55, 3.2, -2.85], [4.55, 4.0, 2.55], '#8a4a3a')               # copper boot cuffs
 SPECS['gale']['fit'] = gl_fit
 
-# ================================================================== Jacob Matador (the interrogator)
-# tan; neat black hair, a side part; a charcoal vest (one Yuri doesn't recognise) with a teal crest over a black shirt,
-# an earpiece; black gloves and trousers, black shoes
-JM_V, JM_T = '#3a3c42', '#22c4b0'
-SPECS['jacob'] = dict(name='Jacob Matador', skin='#c89270', eyes='#1a2a2a', hair=['#121214', '#1a1a1e'],
-    paint=clothes('#18181c', 12, '#1a1a1e', 12, '#101012', 2, extra=lambda part, face, x, y, W, H, o:
-        ((JM_V if face in ('front', 'back') and (x < 3 or x > 4) else JM_T if face == 'front' and x == 2 and y == 3 else None) if part == 'body' else
-         ('#0e0e10' if part in ('rarm', 'larm') and y >= 10 else None))),
-    brow=['kkkkkkk..', '.........'], mouth=['.kkkk.'], mouth_x=13, mouth_y=24)
+# ================================================================== the Government's uniform (Jacob, Gov Guy 2306 - the user's pictures)
+# a grey shirt with white short sleeves, black shoulder guards, a chest plate, a grey belt with pouches, baggy black
+# trousers, black-and-white trainers
+GV_G, GV_K = '#8a8a90', '#1c1c20'
+def gov_paint(plate):
+    return clothes(GV_G, 4, '#1c1c22', 12, '#222226', 3, extra=lambda part, face, x, y, W, H, o:
+        ((plate if face == 'front' and 2 <= x <= 5 and y < 7 else None) if part == 'body' else
+         ('#f2f2f4' if part in ('rarm', 'larm') and y < 4 else None)))
+def gov_body(f, plate, crest=None, gloves=False):
+    shell(f, 'body', [-4, 12.2, -2], [4, 24, 2], 0.28, GV_G)
+    pl = lambda x, y: (crest if crest and abs(x - .5) < .12 and abs(y - .5) < .14 else plate)
+    f.add('body', [-3.0, 16.6, -2.62], [3.0, 23.6, -2.2], plate, {'front': pl})       # the chest plate
+    f.both('right_arm', [3.55, 20.0, -2.45], [8.45, 24.45, 2.45], '#f2f2f4')           # white short sleeves
+    f.both('right_arm', [3.3, 21.6, -2.7], [8.7, 25.0, 2.7], GV_K)                     # shoulder guards
+    if gloves: f.both('right_arm', [3.5, 12.0, -2.5], [8.5, 15.0, 2.5], '#2a1416')     # fingerless gloves
+    f.add('body', [-4.5, 12.0, -2.5], [4.5, 13.0, 2.5], '#6a6a70', {'front': lambda x, y: '#c8c8cc' if abs(x - .5) < .12 else '#6a6a70'})
+    for s in (1, -1): f.add('body', [s * 3.6 - 0.9, 10.8, -2.4], [s * 3.6 + 0.9, 12.8, -0.6], '#7a7a82')   # pouches
+    pants(f, '#1c1c22', 2.6, '#1c1c22', baggy=0.5)
+    shoes(f, '#1c1c20', '#f0f0f2', 2.6, lace='#f0f0f2')
+
+# Jacob Matador: pale; brown eyes; messy dark brown hair, a fringe; silver rectangular glasses; a black plate with a star crest
+SPECS['jacob'] = dict(name='Jacob Matador', skin='#f2c8b4', eyes='#5a4028', hair=['#3a2418', '#2a1810'], paint=gov_paint(GV_K),
+    brow=['kkkkkk...', '.........'], mouth=['.kkk.'], mouth_x=13, mouth_y=24)
 def jm_fit(f):
-    hair(f, '#1a1a1e', '#121214', back_len=27.5, side_len=28.0, locks=[([-1.6, 32.6, -4.4], [0.9, -0.2, -0.3], 5.4, 1.8), ([1.8, 32.4, -4.4], [0.9, -0.4, -0.2], 3.4, 1.6)])
-    shell(f, 'body', [-4, 12.0, -2], [4, 24, 2], 0.26, '#18181c')
-    vest = lambda x, y: '#18181c' if .4 < x < .6 and y > .4 else (JM_T if abs(x - .27) < .07 and abs(y - .7) < .07 else JM_V)
-    shell(f, 'body', [-4, 12.4, -2], [4, 23.4, 2], 0.42, JM_V, {'front': vest})
-    f.add('head', [4.5, 27.4, -1.2], [5.3, 29.0, 0.2], '#22c4b0')                  # the earpiece
-    f.both('right_arm', [3.55, 12.5, -2.45], [8.45, 24.45, 2.45], '#18181c')
-    f.both('right_arm', [3.5, 12.0, -2.5], [8.5, 14.6, 2.5], '#0e0e10')            # gloves
-    pants(f, '#1a1a1e', 1.8); shoes(f, '#101012', '#2a2a2e', 1.8)
+    # neat and smooth - no spikes: a rounded bowl, a blunt fringe straight across, straight sides to the jaw, one cowlick at the back
+    hair(f, '#3a2418', '#2a1810', fringe=False, back_len=26.4, side_len=26.6, spikes=[([1.0, 33.2, 2.6], [0.4, 1, 0.8], 2.4, 1.2)])
+    f.add('head', [-4.85, 31.0, -4.85], [4.85, 33.5, 4.85], '#3a2418')              # the rounded crown
+    f.add('head', [-4.75, 30.3, -4.9], [4.75, 32.0, -4.1], '#2e1c12')                 # the blunt fringe
+    for s in (1, -1): f.add('head', [s * 4.7 - 0.45 if s > 0 else -5.15, 26.6, -4.2], [5.15 if s > 0 else -4.25, 31.2, 4.4], '#2e1c12')   # the straight sides
+    G = '#c8c8d0'
+    for x0, x1 in ((-3.7, -0.5), (0.5, 3.7)):                                        # the glasses: two rectangular frames
+        f.add('head', [x0, 29.6, -4.55], [x1, 29.9, -4.25], G); f.add('head', [x0, 27.6, -4.55], [x1, 27.9, -4.25], G)
+        f.add('head', [x0, 27.6, -4.55], [x0 + 0.3, 29.9, -4.25], G); f.add('head', [x1 - 0.3, 27.6, -4.55], [x1, 29.9, -4.25], G)
+    f.add('head', [-0.5, 29.0, -4.55], [0.5, 29.3, -4.25], G)
+    for s in (1, -1): f.add('head', [s * 3.7 - 0.15 if s > 0 else -3.85, 29.0, -4.4], [s * 3.7 + 0.15 if s > 0 else -3.55, 29.3, 0.0], G)   # arms
+    gov_body(f, GV_K, crest='#f2f2f4')
 SPECS['jacob']['fit'] = jm_fit
 
-ORDER = ['komatsu', 'gale', 'jacob']
+# Gov Guy 2306 (quit the Government, says karma's real): pale, scarred cheeks; light brown hair fading lighter at the
+# ends; brown eyes; a white chest plate; black fingerless gloves
+SPECS['gov_guy'] = dict(name='Gov Guy 2306', skin='#f4d0c0', eyes='#5a4028', hair=['#a07a62', '#c8a490'], paint=gov_paint('#f2f2f4'),
+    brow=['.kkkkkk..', 'k........'], mouth=['.kkk.'], mouth_x=13, mouth_y=24,
+    marks=True)
+def gg_fit(f):
+    # short and spiky, standing up, a quiff at the front, two thin strands parted over the forehead; short sides and back
+    hair(f, '#a07a62', '#c8a490', fringe=False, back_len=28.6, side_len=29.4,
+         spikes=crown_spikes(9, 3.2, 1.6, y=32.9, r=2.6, up=2.4, seed=41) + [([0, 32.8, -3.4], [0, 1, -0.7], 4.4, 3.0), ([-1.6, 32.8, -3.2], [-0.3, 1, -0.5], 3.4, 2.2),
+                                                                         ([1.8, 32.8, -3.0], [0.4, 1, -0.3], 3.0, 2.0)],
+         locks=[([s * 1.4, 32.4, -4.75], [s * 0.45, -1, -0.3], 2.2, 1.6) for s in (1, -1)])
+    for s in (1, -1):                                                                  # the scars on his cheeks
+        x = 2.0 if s > 0 else -3.4
+        for y in (26.2, 26.8): f.add('head', [x, y, -4.12], [x + 1.4, y + 0.3, -4.02], '#4a2220')
+    gov_body(f, '#f2f2f4', gloves=True)
+SPECS['gov_guy']['fit'] = gg_fit
+
+ORDER = ['komatsu', 'gale', 'jacob', 'gov_guy']
 
 if __name__ == '__main__':
     which = sys.argv[1:] or ORDER

@@ -8,9 +8,10 @@
       "id": "f1", "as": "mikiko", "title": "The Komatsu Norio Style of Life", "karma": 43000, "lvl": 16,
       "desc": "Two weeks after Ultima, Mikiko wakes up. Fox Girl has a new teacher for him: a disco dancer.",
       "steps": [
-        {"type": "scene", "place": "aurora_street", "npcs": ["npc:news_girl"], "cine": true, "lines": [
+        {"type": "scene", "place": "aurora_street", "npcs": ["npc:news_girl", "npc:gov_guy"], "cine": true, "lines": [
           {"s": "news_girl", "n": "News Girl", "t": "Breaking news! The Xeno Warriors beat the Government's ultimate weapon - and they say karma is real!"},
-          {"s": "news_girl", "n": "News Girl", "t": "Most of you think it's fake news. But a former Government worker, Gov Guy 2306, quit his job - and he says it's all true."}
+          {"s": "news_girl", "n": "News Girl", "t": "Most of you think it's fake news. But a former Government worker just quit his job - and he says it's all true."},
+          {"s": "gov_guy", "n": "Gov Guy 2306", "t": "I was there. I saw what they can do. Karma is real - and the Government knew it the whole time."}
         ]},
         {"type": "scene", "place": "farm", "npcs": ["mikiko", "fox_girl"], "lines": [
           {"s": "narrator", "t": "Kitsune's Farm. Mikiko opens his eyes. His arm is burned and bandaged."},

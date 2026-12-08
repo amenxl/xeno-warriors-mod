@@ -419,7 +419,7 @@ final class PackDownTests {
         l.add(new Step(null, () -> {
             StringBuilder miss = new StringBuilder();
             for (String k : new String[]{"news_girl", "ongaku", "student1", "student2", "tatsu", "peri", "natturo", "cindy", "arling", "maddie_guard", "recruiter", "char_rhalix", "char_fox_girl",
-                    "komatsu", "gale", "jacob", "char_zack", "char_kaitlyn", "char_chase", "char_aioni"}) {
+                    "komatsu", "gale", "jacob", "gov_guy", "char_zack", "char_kaitlyn", "char_chase", "char_aioni"}) {
                 if (com.xenowarriors.client.npc.NpcRenderer.model(k) == null) miss.append(k).append(":model ");
                 for (String t : new String[]{"textures/entity/npc/" + k + ".png", "textures/entity/npc/" + k + "_details.png", "textures/entity/npc/" + k + "_face.png"})
                     if (mc.getResourceManager().getResource(com.xenowarriors.XenoWarriors.id(t)).isEmpty()) miss.append(t).append(' ');
@@ -2623,7 +2623,7 @@ final class PackDownTests {
             at[1] = g.offset(0, 1, 0);
             boolean chest = lv.getBlockEntity(at[1]) instanceof com.xenowarriors.home.HomeChestBlockEntity be && p.getUUID().equals(be.owner()) && !be.getItem(0).isEmpty();
             PackTests.check("base kits: a Castle goes up, its Home Chest yours (with gear in it), the base claimed", built && chest && com.xenowarriors.home.HomeBases.protects(lv, g.offset(50, 0, 0)), why + " built " + built + " chest " + chest);
-            p.teleportTo(lv, x + 0.5, g.getY() + 30, z + 40.5, 180F, 35F);
+            p.teleportTo(lv, x + 0.5, g.getY() + 48, z + 72.5, 180F, 35F);
             p.getAbilities().flying = true; p.onUpdateAbilities();
         }), 60));
         l.add(new Step("down_base_castle", () -> {}, 5));
@@ -2635,18 +2635,18 @@ final class PackDownTests {
             boolean built = com.xenowarriors.home.BaseKits.why(lv, p, g, com.xenowarriors.home.BaseKits.Kind.VILLAGE) == null && com.xenowarriors.home.BaseKits.build(lv, p, g, com.xenowarriors.home.BaseKits.Kind.VILLAGE);
             PackTests.check("base kits: a Small Village goes up", built, "");
             at[1] = g.offset(0, 1, 0);
-            p.teleportTo(lv, x + 0.5, g.getY() + 34, z + 44.5, 180F, 40F);
+            p.teleportTo(lv, x + 0.5, g.getY() + 58, z + 80.5, 180F, 40F);
         }), 60));
         l.add(new Step("down_base_village", () -> {}, 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
             var lv = p.serverLevel();
             if (at[1] != null) lv.setBlock(at[1], net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-            int x = p.getBlockX(), z = p.getBlockZ() - 70;
+            int x = p.getBlockX(), z = p.getBlockZ() + 90;   // (clear of the castle and the village)
             BlockPos g = new BlockPos(x, lv.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
             boolean built = com.xenowarriors.home.BaseKits.build(lv, p, g, com.xenowarriors.home.BaseKits.Kind.SKY_ISLAND);
-            PackTests.check("base kits: a Sky Island goes up", built && lv.getBlockState(g.offset(0, 28, 0)).is(net.minecraft.world.level.block.Blocks.SMOOTH_QUARTZ), "");
-            at[1] = g.offset(0, 29, 0);
-            p.teleportTo(lv, x + 0.5, g.getY() + 36, z + 30.5, 180F, 20F);
+            PackTests.check("base kits: a Sky Island goes up", built && lv.getBlockState(g.offset(0, com.xenowarriors.home.BaseKits.SKY_Y, 0)).is(net.minecraft.world.level.block.Blocks.SMOOTH_QUARTZ), "");
+            at[1] = g.offset(0, com.xenowarriors.home.BaseKits.SKY_Y + 1, 0);
+            p.teleportTo(lv, x + 0.5, g.getY() + com.xenowarriors.home.BaseKits.SKY_Y + 10, z + 48.5, 180F, 15F);
         }), 60));
         l.add(new Step("down_base_sky_island", () -> {}, 5));
         l.add(new Step(null, () -> PackTests.server(p -> {

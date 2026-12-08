@@ -1371,7 +1371,7 @@ public final class StoryRun {
             Map.entry("village_girl", "Village Girl"), Map.entry("char_rhalix", "Rhalix"), Map.entry("char_fox_girl", "Fox Girl"),
             Map.entry("brinta", "Brinta Williams"),
             // (Freedom Fighters Recarnet)
-            Map.entry("komatsu", "Komatsu Norio"), Map.entry("gale", "Gale Manchester Aurora"), Map.entry("jacob", "Jacob Matador"),
+            Map.entry("komatsu", "Komatsu Norio"), Map.entry("gale", "Gale Manchester Aurora"), Map.entry("jacob", "Jacob Matador"), Map.entry("gov_guy", "Gov Guy 2306"),
             Map.entry("char_zack", "Zack"), Map.entry("char_kaitlyn", "Kaitlyn"), Map.entry("char_chase", "Chase"), Map.entry("char_aioni", "Ai Oni"));
     /** Their looks (one of NpcLooks's, or their own from the user's pictures - tools/xw/npcs/npcs.py and story_people.py). */
     static final Map<String, String> PEOPLE_LOOK = Map.ofEntries(Map.entry("hannah", "hannah"), Map.entry("mimicry", "mimicry"), Map.entry("minta", "minta"),
@@ -1385,7 +1385,7 @@ public final class StoryRun {
             Map.entry("cindy", "cindy"), Map.entry("arling", "arling"), Map.entry("maddie_guard", "maddie_guard"), Map.entry("recruiter", "recruiter"),
             Map.entry("village_girl", "girl"), Map.entry("char_rhalix", "char_rhalix"), Map.entry("char_fox_girl", "char_fox_girl"),
             Map.entry("brinta", "woman"),
-            Map.entry("komatsu", "komatsu"), Map.entry("gale", "gale"), Map.entry("jacob", "jacob"),
+            Map.entry("komatsu", "komatsu"), Map.entry("gale", "gale"), Map.entry("jacob", "jacob"), Map.entry("gov_guy", "gov_guy"),
             Map.entry("char_zack", "char_zack"), Map.entry("char_kaitlyn", "char_kaitlyn"), Map.entry("char_chase", "char_chase"), Map.entry("char_aioni", "char_aioni"));
 
     /** A story person's weapon, when they fight ("look:<key>" foes). */
