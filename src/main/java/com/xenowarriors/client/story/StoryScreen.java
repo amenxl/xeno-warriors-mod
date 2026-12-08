@@ -160,7 +160,7 @@ public class StoryScreen extends Screen {
     private static final int CHIP = 16, CHIP_GAP = 3;
 
     private static String whoLabel(CompoundTag who) {
-        return switch (who.getString("mode")) { case "solo" -> "Only: "; case "as" -> "Played as: "; default -> "Who can play it: "; };
+        return switch (who.getString("mode")) { case "solo" -> "Only: "; case "as" -> "Played as: "; case "any" -> "Anyone can play it (Hard) - its people: "; default -> "Who can play it: "; };
     }
 
     private int whoCount(CompoundTag who) { return who.getList("list", Tag.TAG_COMPOUND).size() + (who.getBoolean("you") ? 1 : 0); }

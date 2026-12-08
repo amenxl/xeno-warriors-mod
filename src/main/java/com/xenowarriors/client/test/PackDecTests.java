@@ -25,6 +25,45 @@ final class PackDecTests {
         autoFoxHeal(mc, l);
         newBaseKits(mc, l);
         botsAtBase(mc, l);
+        hardAnyone(mc, l);
+    }
+
+    /** From Hard up, a story mission doesn't need anyone in particular: a protagonist's mission doesn't switch you, anyone can come. */
+    static void hardAnyone(Minecraft mc, List<Step> l) {
+        final String[] pm = new String[2];
+        final CharacterType[] me = new CharacterType[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            com.xenowarriors.story.StoryDefs.Mission m = null;
+            for (String path : new String[]{"rhalix", "mikiko", "s2_spr"}) {
+                var pd = com.xenowarriors.story.StoryDefs.path(path);
+                if (pd != null && m == null) for (var x : pd.missions()) if (x.as() != null) { m = x; pm[0] = path; pm[1] = x.id(); break; }
+            }
+            if (m == null) { PackTests.check("story on Hard: a protagonist's mission to try", false, ""); return; }
+            me[0] = "rhalix".equals(m.as()) ? CharacterType.MIKIKO : CharacterType.RHALIX;
+            com.xenowarriors.character.CharacterManager.setCharacter(p, me[0]);
+            com.xenowarriors.story.Story.unlockForTest(p, 1);
+            com.xenowarriors.story.Story.setDifficulty(p, 1);
+            String below = com.xenowarriors.story.StoryRun.whoCanPlay(p, m).getString("mode");
+            com.xenowarriors.story.Story.unlockForTest(p, 2);
+            com.xenowarriors.story.Story.setDifficulty(p, 2);
+            var who = com.xenowarriors.story.StoryRun.whoCanPlay(p, m);
+            PackTests.check("story on Hard: the menu says anyone can play a protagonist's mission (Normal: just them)", "any".equals(who.getString("mode")) && who.getBoolean("you") && "as".equals(below),
+                    "hard " + who.getString("mode") + " normal " + below);
+            com.xenowarriors.story.StoryRun.testDiff = -1;
+            com.xenowarriors.story.StoryRun.testStep(p, pm[0], pm[1], 0);
+        }), 60));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (me[0] == null) return;
+            var now = com.xenowarriors.character.ModCapabilities.getType(p);
+            boolean in = com.xenowarriors.story.StoryRun.inRun(p);
+            String sam = com.xenowarriors.story.StoryRun.notInMission(p, CharacterType.SAM), stevie = com.xenowarriors.story.StoryRun.notAsBot(p, CharacterType.STEVIE);
+            PackTests.check("story on Hard: a protagonist's mission doesn't switch you, and anyone can come along",
+                    in && now == me[0] && sam == null && stevie == null, "in " + in + " playing " + now.getId() + " sam " + sam + " stevie " + stevie);
+            com.xenowarriors.story.StoryRun.quit(p, null);
+            com.xenowarriors.story.Story.setDifficulty(p, 0);
+            com.xenowarriors.story.Story.unlockForTest(p, 0);
+        }), 20));
     }
 
     static void factionsAndBits(Minecraft mc, List<Step> l) {
