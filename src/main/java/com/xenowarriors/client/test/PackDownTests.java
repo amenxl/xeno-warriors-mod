@@ -68,6 +68,7 @@ final class PackDownTests {
         phoneExtras(mc, l);
         requestHandOff(mc, l);
         raceMates(mc, l);
+        hubAndMilk(mc, l);
     }
 
     /** Skills that only boosted you are passive forms now: off the slots, on the toggle wheel, kept up for Karma, off when it runs out. */
@@ -2354,5 +2355,54 @@ final class PackDownTests {
             l.add(new Step("down_face_" + e, () -> {}, 2));
         }
         l.add(new Step(null, () -> { com.xenowarriors.client.render.CharacterDetailLayer.testExpr = null; mc.options.setCameraType(CameraType.FIRST_PERSON); }, 5));
+    }
+
+    /** A hub visit: your bots wait at home; trouble there and the people step in, then go back to their spots. Auto Potion's milk; milk stacks. */
+    static void hubAndMilk(Minecraft mc, List<Step> l) {
+        int[] d0 = {0, 0, 0};
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            Batch3Tests.clearBots(p);
+            com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.GARRY, null);
+            d0[0] = com.xenowarriors.story.StoryRun.hubDisbanded; d0[1] = com.xenowarriors.story.StoryRun.hubFights; d0[2] = com.xenowarriors.story.StoryRun.hubReturns;
+            com.xenowarriors.story.StoryRun.testPlace(p, "night_sky", List.of("rhalix"));
+        }), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("hub visit: your bot teammates wait at home", com.xenowarriors.story.StoryRun.hubDisbanded > d0[0] && com.xenowarriors.bot.PartyBots.bots(p).isEmpty(),
+                    "sent " + (com.xenowarriors.story.StoryRun.hubDisbanded - d0[0]) + " still " + com.xenowarriors.bot.PartyBots.bots(p).size());
+            var npcs = com.xenowarriors.story.StoryRun.testNpcs(p);
+            if (npcs.isEmpty()) { PackTests.check("hub visit: someone there", false, ""); return; }
+            var b = npcs.get(0);
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
+            if (z == null) return;
+            z.moveTo(b.getX() + 4, b.getY(), b.getZ(), 0, 0);
+            z.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 20 * 60));
+            z.addTag("xw_test_hub_foe");
+            p.serverLevel().addFreshEntity(z);
+        }), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var npcs = com.xenowarriors.story.StoryRun.testNpcs(p);
+            boolean fighting = !npcs.isEmpty() && !npcs.get(0).isNoAi();
+            PackTests.check("hub visit: trouble - the people there step in and fight", com.xenowarriors.story.StoryRun.hubFights > d0[1] && fighting, "fights " + (com.xenowarriors.story.StoryRun.hubFights - d0[1]) + " ai " + fighting);
+            for (var z : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, p.getBoundingBox().inflate(80), x -> x.getTags().contains("xw_test_hub_foe"))) z.discard();
+        }), 340));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var npcs = com.xenowarriors.story.StoryRun.testNpcs(p);
+            PackTests.check("hub visit: and then back to their spots", com.xenowarriors.story.StoryRun.hubReturns > d0[2] && !npcs.isEmpty() && npcs.get(0).isNoAi(), "returns " + (com.xenowarriors.story.StoryRun.hubReturns - d0[2]));
+            com.xenowarriors.story.StoryRun.quit(p, null);
+        }), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("hub visit: your bots back when you leave", !com.xenowarriors.bot.PartyBots.bots(p).isEmpty(), "");
+            Batch3Tests.clearBots(p);
+            PackTests.check("milk stacks (16)", new ItemStack(net.minecraft.world.item.Items.MILK_BUCKET).getMaxStackSize() == 16, "" + new ItemStack(net.minecraft.world.item.Items.MILK_BUCKET).getMaxStackSize());
+            p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.MILK_BUCKET, 3));
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 200));
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST, 200));
+            boolean drank = com.xenowarriors.apl.Apl.drinkMilkForTest(p);
+            int milk = p.getInventory().countItem(net.minecraft.world.item.Items.MILK_BUCKET), buckets = p.getInventory().countItem(net.minecraft.world.item.Items.BUCKET);
+            PackTests.check("Auto Potion milk: poison gone, Strength kept, one milk drunk, bucket back", drank && !p.hasEffect(net.minecraft.world.effect.MobEffects.POISON)
+                    && p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST) && (p.isCreative() ? milk == 3 : milk == 2 && buckets >= 1), drank + " milk " + milk + " buckets " + buckets);
+            p.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST);
+            p.getInventory().clearOrCountMatchingItems(s -> s.is(net.minecraft.world.item.Items.MILK_BUCKET) || s.is(net.minecraft.world.item.Items.BUCKET), -1, p.inventoryMenu.getCraftSlots());
+        }), 30));
     }
 }

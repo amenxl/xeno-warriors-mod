@@ -202,6 +202,63 @@ public final class StoryRun {
         }
     }
 
+    /** A hub visit: your bot teammates wait at home (the people there are who you visit) - they're back when you leave. */
+    private static void hubBotsHome(ServerPlayer p) {
+        int n = 0;
+        for (PartyBotEntity b : new ArrayList<>(com.xenowarriors.bot.PartyBots.bots(p))) {
+            if (b.getTags().contains(BOT_TAG)) continue;
+            com.xenowarriors.bot.PartyBots.stashOne(p, b, STASH);
+            n++;
+        }
+        if (n > 0) { p.sendSystemMessage(Component.literal("Your bot teammates wait at home while you visit - they're back when you leave.").withStyle(ChatFormatting.GRAY)); hubDisbanded += n; }
+    }
+
+    /** (Tests) bots sent home for a hub visit; hub people who got up to fight, and who went back to their spot. */
+    public static int hubDisbanded, hubFights, hubReturns;
+    /** How far a hub's people see trouble coming (blocks). */
+    static final double HUB_GUARD = 20;
+
+    /**
+     * Something hostile at a hub: the people there (characters, not the townsfolk) step in and fight it with you, then
+     * walk back to where they were standing (a bit too long getting there and they're just back).
+     */
+    static void hubDefend(ServerLevel l, Run r) {
+        if (r.place == null || r.npcs.isEmpty()) return;
+        BlockPos c = StoryScenes.center(r.slot, r.place);
+        AABB box = new AABB(c).inflate(edge(r) + 8, ISLAND_CEILING + 8, edge(r) + 8);
+        List<Mob> foes = l.getEntitiesOfClass(Mob.class, box, m -> m.isAlive() && m instanceof net.minecraft.world.entity.monster.Enemy
+                && !(m instanceof PartyBotEntity) && !m.getTags().contains(NPC_TAG));
+        for (UUID id : r.npcs) {
+            if (!(l.getEntity(id) instanceof PartyBotEntity b) || !b.isAlive()) continue;
+            CompoundTag d = b.getPersistentData();
+            if (!d.contains("xw_hub_x")) { d.putDouble("xw_hub_x", b.getX()); d.putDouble("xw_hub_y", b.getY()); d.putDouble("xw_hub_z", b.getZ()); }
+            Mob near = null;
+            double best = HUB_GUARD * HUB_GUARD;
+            for (Mob m : foes) { double dd = m.distanceToSqr(b); if (dd < best) { best = dd; near = m; } }
+            if (near != null) {
+                if (!d.getBoolean("xw_hub_fighting")) { d.putBoolean("xw_hub_fighting", true); hubFights++; }
+                d.putInt("xw_hub_back", 0);
+                b.setNoAi(false);
+                b.storyHold = false;
+                if (b.getTarget() == null || !b.getTarget().isAlive()) b.setTarget(near);
+            } else if (d.getBoolean("xw_hub_fighting")) {
+                Vec3 home = new Vec3(d.getDouble("xw_hub_x"), d.getDouble("xw_hub_y"), d.getDouble("xw_hub_z"));
+                b.setTarget(null);
+                int back = d.getInt("xw_hub_back") + 1;
+                d.putInt("xw_hub_back", back);
+                if (b.position().distanceToSqr(home) < 1.5 * 1.5 || back > 30) {            // (there - or 15 seconds and they're just back)
+                    b.getNavigation().stop();
+                    b.setDeltaMovement(Vec3.ZERO);
+                    b.moveTo(home.x, home.y, home.z, 0F, 0F);
+                    b.setYRot(0F); b.setYHeadRot(0F); b.yBodyRot = 0F;
+                    b.setNoAi(true);
+                    d.remove("xw_hub_fighting"); d.remove("xw_hub_back");
+                    hubReturns++;
+                } else b.getNavigation().moveTo(home.x, home.y, home.z, 1.0);
+            }
+        }
+    }
+
     /**
      * Who can play this mission, for the Story menu: "mode" solo (only them), as (you're switched to them for it) or
      * cast (anyone in it - and your own characters); "list" of {id, why ("" = you can pick them now), on (playing them)}.
@@ -540,6 +597,7 @@ public final class StoryRun {
 
     private static void enter(ServerPlayer p, Run r) {
         if (!r.hub && r.mission != null) sendAwayBots(r, p);
+        else if (r.hub) hubBotsHome(p);
         r.members.add(p.getUUID());
         MEMBER.put(p.getUUID(), r.host);
         CompoundTag b = new CompoundTag();
@@ -1384,6 +1442,7 @@ public final class StoryRun {
         if (l == null) return;
         for (Run r : new ArrayList<>(RUNS.values())) {
             r.now = l.getGameTime();
+            if (r.hub && r.phase == HUB && r.now % 10 == 3) hubDefend(l, r);
             // who's still here
             for (UUID id : new ArrayList<>(r.members)) {
                 ServerPlayer p = s.getPlayerList().getPlayer(id);
@@ -1441,6 +1500,7 @@ public final class StoryRun {
         for (Run r : RUNS.values()) {
             boolean talking = r.phase == SCENE || r.phase == TALKING || r.phase == HUB || r.phase == DONE || r.escaping;
             if (!talking) continue;
+            if (r.phase == HUB && r.npcs.contains(b.getUUID()) && b.getPersistentData().getBoolean("xw_hub_fighting")) return false;   // (trouble at the hub: they're fighting it)
             if (r.allies.contains(b.getUUID()) || r.npcs.contains(b.getUUID())) return true;
             UUID o = b.ownerId();
             if (o != null && r.members.contains(o)) return true;

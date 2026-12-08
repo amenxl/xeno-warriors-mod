@@ -52,7 +52,7 @@ public final class Apl {
         AUTO_EAT("auto_eat", "Auto Eat", new int[]{10}, "auto_eat",
                 "When you get hungry, eats the food you carry till your hunger bar is completely full", new String[]{"on"}),
         AUTO_POTION("auto_potion", "Auto Potion", new int[]{15, 10}, "auto_potion",
-                "Drinks a healing potion you carry when your health is low", new String[]{"below 35% health", "below the health you pick"}),
+                "Drinks a healing potion you carry when your health is low - and milk when you're poisoned or debuffed", new String[]{"below 35% health", "below the health you pick"}),
         AUTO_BOOST("auto_boost", "Auto Boost", new int[]{10}, "auto_boost",
                 "Uses Stat Boosts as soon as you get them - the ones in your Boost Bag too", new String[]{"on"}),
         AUTO_KARMA("auto_karma", "Auto Karma Potion", new int[]{10}, "auto_karma",
@@ -290,6 +290,7 @@ public final class Apl {
         if (live(p, Ability.AUTO_POTION) > 0) {
             int at = rank(p, Ability.AUTO_POTION) >= 2 ? potionAt(p) : 35;
             if (p.getHealth() < p.getMaxHealth() * at / 100F && p.level().getGameTime() >= p.getPersistentData().getLong("xw_auto_potion_cd")) drinkPotion(p);
+            if (p.level().getGameTime() >= p.getPersistentData().getLong("xw_auto_milk_cd")) drinkMilk(p);
         }
         if (live(p, Ability.AUTO_EAT) > 0 && !p.isUsingItem() && !com.xenowarriors.character.BigHunger.noHunger(p) && hungerLeft(p) >= 6) {
             for (int k = 0; k < 64 && hungerLeft(p) > 0; k++) if (!eatBest(p)) break;   // (eats till the whole bar is full - every layer of it)
@@ -318,6 +319,43 @@ public final class Apl {
             return;
         }
     }
+
+    /** (Tests) milk drunk by Auto Potion. */
+    public static int milks;
+
+    /** The debuffs milk would cure (poison, slowness, weakness, wither...) - not your buffs or forms. */
+    static List<MobEffectInstance> curableDebuffs(ServerPlayer p) {
+        ItemStack milk = new ItemStack(Items.MILK_BUCKET);
+        List<MobEffectInstance> l = new java.util.ArrayList<>();
+        for (MobEffectInstance m : p.getActiveEffects())
+            if (m.getEffect().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL && m.isCurativeItem(milk)) l.add(m);
+        return l;
+    }
+
+    /** Auto Potion: poisoned or debuffed and carrying milk - drinks it (the debuffs go; your buffs and forms stay). */
+    static boolean drinkMilk(ServerPlayer p) {
+        List<MobEffectInstance> bad = curableDebuffs(p);
+        if (bad.isEmpty() || p.isUsingItem()) return false;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (!s.is(Items.MILK_BUCKET)) continue;
+            for (MobEffectInstance m : bad) p.removeEffect(m.getEffect());
+            if (!p.isCreative()) {
+                s.shrink(1);
+                if (s.isEmpty()) inv.setItem(i, new ItemStack(Items.BUCKET)); else com.xenowarriors.item.MilkStacks.giveBucket(p);
+            }
+            p.getPersistentData().putLong("xw_auto_milk_cd", p.level().getGameTime() + 60);
+            p.level().playSound(null, p.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.8F, 1F);
+            p.displayClientMessage(Component.literal("Auto Potion: drank milk - debuffs gone").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+            milks++;
+            return true;
+        }
+        return false;
+    }
+
+    /** (Tests) Auto Potion's milk, now. */
+    public static boolean drinkMilkForTest(ServerPlayer p) { return drinkMilk(p); }
 
     private static boolean healing(ItemStack s) {
         if (!s.is(Items.POTION)) return false;

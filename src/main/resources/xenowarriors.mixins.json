@@ -12,6 +12,7 @@
     "TemplatePoolAccessor",
     "BatAccessor",
     "FurnaceAccessor",
+    "ItemStackSizeAccessor",
     "FurnaceSpeedMixin",
     "compat.DragonMineZQuestBiomeMixin",
     "compat.DragonMineZPartyPvpMixin",

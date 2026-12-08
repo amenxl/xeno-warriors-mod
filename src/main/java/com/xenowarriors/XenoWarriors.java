@@ -75,6 +75,7 @@ public class XenoWarriors {
         ModSounds.SOUNDS.register(modBus);
         ModEffects.EFFECTS.register(modBus);
         modBus.addListener(ModItems::addToTabs);
+        modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(com.xenowarriors.item.MilkStacks::setup));   // (milk buckets stack)
         ModNetwork.register();
     }
 
