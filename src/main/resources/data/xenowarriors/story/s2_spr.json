@@ -12,7 +12,7 @@
           {"s": "news_girl", "n": "News Girl", "t": "Breaking news! The Xeno Warriors have beaten the Government's ultimate weapon in Aurora!"},
           {"s": "news_girl", "n": "News Girl", "t": "They say karma is real. The Government says it's fake news. Up in the sky, there's a new King of Section 1..."}
         ]},
-        {"type": "scene", "place": "royal_palace", "npcs": ["rhalix", "kyrie", "sam", "max"], "lines": [
+        {"type": "scene", "place": "rhalix_room", "npcs": ["rhalix", "kyrie", "sam", "max"], "lines": [
           {"s": "kyrie", "t": "King Rhalix, remember you have a royal meeting at 4 PM today. Make sure to be ready to go."},
           {"s": "rhalix", "t": "Aaaahhh, Queen Kyrie, thank you for letting know me. I without you be lost without youuuuss. (cough, cough)"},
           {"s": "kyrie", "t": "Rhalix, are you okay? Are you drunk?"},
@@ -27,7 +27,7 @@
           {"s": "narrator", "t": "Gravity slams the whole room into the floor. Then Rhalix falls asleep."},
           {"s": "kyrie", "t": "I'll get the sky doctor. Watch him.", "group": "I'll get the sky doctor. {names}, help them watch him."}
         ]},
-        {"type": "scene", "place": "royal_palace", "npcs": ["kyrie", "sam", "max", "npc:sku"], "lines": [
+        {"type": "scene", "place": "doc_office", "npcs": ["kyrie", "sam", "max", "npc:sku"], "lines": [
           {"s": "sku", "n": "Doctor Sku", "t": "Doctor Sku. Out, all of you - I work better alone. ...It's the Royal Sickness. Something he ate."},
           {"s": "kyrie", "t": "Whoever did this goes to jail for life. WITHOUT. ANY. MILK."},
           {"s": "sku", "n": "Doctor Sku", "t": "The cure needs Rabenda Oil. Only the black market on the commoner island has it. Two days, or he won't make it."},
@@ -54,15 +54,15 @@
           {"s": "sam", "t": "The DOCTOR?! He's alone with the captain right now!"}
         ]},
         {"type": "race", "place": "run_palace", "npcs": ["sam"], "seconds": 5, "obj": "Back to Rhalix's room - fast!", "if": "spr_det"},
-        {"type": "scene", "place": "royal_palace", "npcs": ["kyrie", "sam", "max", "rhalix", "npc:sku", "npc:genezer"], "cine": true, "lines": [
+        {"type": "scene", "place": "rhalix_room", "npcs": ["kyrie", "sam", "max", "rhalix", "npc:sku", "npc:genezer"], "cine": true, "lines": [
           {"s": "sku", "n": "Doctor Sku", "t": "Hahahaha! You found out. The King and his Kishi keep me up all night. I'm DONE."},
           {"s": "narrator", "t": "Telekinesis grabs everyone in the room. Nobody can move."},
           {"s": "kyrie", "t": "...No. You don't get to hurt him. KISHI!"}
         ]},
-        {"type": "fight", "place": "royal_palace", "obj": "Take down Doctor Sku", "allies": ["kyrie", "sam", "max"], "waves": [
+        {"type": "fight", "place": "rhalix_room", "obj": "Take down Doctor Sku", "allies": ["kyrie", "sam", "max"], "waves": [
           [{"e": "look:sku", "n": 1, "boss": true, "name": "Doctor Sku"}]
         ]},
-        {"type": "scene", "place": "royal_palace", "npcs": ["rhalix", "kyrie", "sam", "max", "npc:genezer"], "lines": [
+        {"type": "scene", "place": "rhalix_room_broken", "npcs": ["rhalix", "kyrie", "sam", "max", "npc:genezer"], "lines": [
           {"s": "genezer", "n": "Doctor Genezer", "t": "There. The cure. He'll wake up loopy, hehehe."},
           {"s": "rhalix", "t": "Kyrie... When I'm better... marry me. ...I mean, the meeting. I'll be on time."},
           {"s": "kyrie", "t": "...You're still sick. Go to sleep, my King."},
@@ -84,7 +84,7 @@
           {"s": "rhalix", "t": "...You want to be seen? Then make me look. Training grounds."},
           {"s": "you", "choice": [{"text": "\"Go all out, Sam.\"", "set": "allout", "reply": [{"s": "sam", "t": "I always do!"}]}, {"text": "\"Watch his feet.\"", "set": "feet", "reply": [{"s": "sam", "t": "Feet. Got it. ...Wait, why feet?"}]}]}
         ]},
-        {"type": "fight", "place": "royal_capital", "obj": "Spar with Rhalix - land a hit", "waves": [
+        {"type": "fight", "place": "training_grounds", "obj": "Spar with Rhalix - land a hit", "waves": [
           [{"e": "look:char_rhalix", "n": 1, "boss": true, "name": "Rhalix"}]
         ]},
         {"type": "scene", "place": "royal_capital", "npcs": ["rhalix", "sam"], "lines": [
@@ -95,7 +95,10 @@
         {"type": "scene", "place": "royal_capital", "npcs": ["rhalix", "sam"], "cine": true, "lines": [
           {"s": "narrator", "t": "Sam is suddenly IN FRONT of him - across the empty space, in a blink."},
           {"s": "sam", "t": "TICKING... TIME... BOMB!"},
-          {"s": "narrator", "t": "The bat lands. Sam passes out mid-air. Rhalix catches him."},
+          {"s": "narrator", "t": "The bat lands. Sam passes out mid-air. Rhalix catches him."}
+        ]},
+        {"type": "scene", "place": "sam_room", "npcs": ["rhalix", "sam"], "lines": [
+          {"s": "narrator", "t": "Sam's room. Later."},
           {"s": "rhalix", "t": "Clear Space. A Skylander-only element. ...I see you, Sam. Beef stir fry's by the bed."},
           {"s": "sam", "t": "BEEF STIR FRY!! ...Ow. I teleported into the wall."}
         ]}
@@ -150,15 +153,15 @@
           {"s": "narrator", "t": "Ongaku passes out. Thirty minutes later she wakes up with her karma unlocked."},
           {"s": "rhalix", "t": "Training grounds. Everyone. Shoot your element at me."}
         ]},
-        {"type": "fight", "place": "school", "obj": "Element practice - break the targets", "waves": [
+        {"type": "fight", "place": "training_grounds", "obj": "Element practice - break the targets", "waves": [
           [{"e": "dummy", "n": 6}]
         ]},
-        {"type": "scene", "place": "school", "npcs": ["rhalix", "max", "npc:ongaku", "npc:student1", "npc:student2"], "cine": true, "lines": [
+        {"type": "scene", "place": "training_grounds", "npcs": ["rhalix", "max", "npc:ongaku", "npc:student1", "npc:student2"], "cine": true, "lines": [
           {"s": "narrator", "t": "Ongaku falls, tired. Student 1 kicks her in the face. Earth. Fire. The others watch."},
           {"s": "narrator", "t": "Rhalix's fist fills with karma. His eyes go red."},
           {"s": "max", "t": "Captain - STOP. You'll kill them. ...Let us handle it.", "group": "Captain - STOP. You'll kill them. {names}, with me!"}
         ]},
-        {"type": "fight", "place": "school", "obj": "Stop the bullies (don't let Rhalix do it)", "allies": ["max"], "waves": [
+        {"type": "fight", "place": "training_grounds", "obj": "Stop the bullies (don't let Rhalix do it)", "allies": ["max"], "waves": [
           [{"e": "look:student1", "n": 1, "name": "Student 1 (Earth)"}, {"e": "look:student2", "n": 1, "name": "Student 2 (Fire)"}]
         ]},
         {"type": "scene", "place": "royal_palace", "npcs": ["rhalix", "npc:ongaku", "max"], "lines": [
@@ -179,7 +182,7 @@
           {"s": "narrator", "t": "Books on his head. One hour. Kyrie holds the timer."},
           {"s": "koixea", "n": "Queen Koixea", "t": "And clothes. A King doesn't fight in his knight's uniform."}
         ]},
-        {"type": "fight", "place": "royal_capital", "obj": "Royal Knights' drill - show them their King can still fight", "allies": ["kyrie"], "waves": [
+        {"type": "fight", "place": "training_grounds", "obj": "Royal Knights' drill - show them their King can still fight", "allies": ["kyrie"], "waves": [
           [{"e": "knight", "n": 3}],
           [{"e": "knight", "n": 4}]
         ]},
@@ -220,15 +223,15 @@
           {"s": "tatsu", "n": "Tatsu", "t": "Natturo. Her gang. Pay or you work for her. Can't pay - you disappear."},
           {"s": "you", "choice": [{"text": "\"Show us the way.\"", "set": "way", "reply": [{"s": "peri", "n": "Peri", "t": "Edge of the island it's the only building there you can't miss it!"}]}, {"text": "\"Tea first.\"", "set": "tea", "reply": [{"s": "peri", "n": "Peri", "t": "TEA! Finally someone with manners!"}]}]}
         ]},
-        {"type": "fight", "place": "underclass_city", "obj": "Natturo's hideout - get through her gang", "allies": ["sam", "max"], "waves": [
+        {"type": "fight", "place": "natturo_base", "obj": "Natturo's hideout - get through her gang", "allies": ["sam", "max"], "waves": [
           [{"e": "gang", "n": 3, "name": "Natturo's Thug"}],
           [{"e": "gang", "n": 4, "name": "Natturo's Thug"}]
         ]},
-        {"type": "scene", "place": "underclass_city", "npcs": ["rhalix", "npc:natturo"], "cine": true, "lines": [
+        {"type": "scene", "place": "natturo_base", "npcs": ["rhalix", "npc:natturo"], "cine": true, "lines": [
           {"s": "natturo", "n": "Natturo", "t": "The King himself? In my place? Hehe... boom."},
           {"s": "narrator", "t": "A karma blast to his back. He doesn't even get a scratch."}
         ]},
-        {"type": "fight", "place": "underclass_city", "obj": "Beat Natturo", "allies": ["rhalix", "sam", "max"], "waves": [
+        {"type": "fight", "place": "natturo_base", "obj": "Beat Natturo", "allies": ["rhalix", "sam", "max"], "waves": [
           [{"e": "look:natturo", "n": 1, "boss": true, "name": "Natturo"}, {"e": "gang", "n": 2}]
         ]},
         {"type": "scene", "place": "underclass_city", "npcs": ["rhalix", "kyrie", "npc:tatsu", "npc:peri"], "lines": [
@@ -279,7 +282,7 @@
         {"type": "survive", "place": "sr_hideout", "obj": "Hold your own against Logan", "seconds": 45, "waves": [
           [{"e": "sr:logan", "n": 1, "boss": true}]
         ]},
-        {"type": "scene", "place": "sky_island", "npcs": ["lexy", "npc:injuri", "npc:notad"], "lines": [
+        {"type": "scene", "place": "lexy_mom_house", "npcs": ["lexy", "npc:injuri", "npc:notad"], "lines": [
           {"s": "narrator", "t": "A middle-class sky island. A neat house. Lexy knocks."},
           {"s": "notad", "n": "Notad", "t": "Sis! ...Mom made food."},
           {"s": "injuri", "n": "Injuri", "t": "Still wearing that mask? Your brother will be a Royal Knight. Perfect genes. And you..."},
@@ -310,7 +313,7 @@
           [{"e": "knight", "n": 4}],
           [{"e": "knight", "n": 4}]
         ]},
-        {"type": "scene", "place": "aurora_mall", "npcs": ["rhalix", "sam", "max", "npc:ongaku", "npc:luma"], "lines": [
+        {"type": "scene", "place": "auction_club", "npcs": ["rhalix", "sam", "max", "npc:ongaku", "npc:luma"], "lines": [
           {"s": "narrator", "t": "The ground levels. Masks on, trays in hand, in through the kitchen."},
           {"s": "narrator", "t": "A rich girl leans against the wall. She slips Rhalix a paper."},
           {"s": "luma", "n": "Luma", "t": "Bonsoir, waiter. You look... lost."},
@@ -318,12 +321,12 @@
           {"s": "narrator", "t": "On stage - the next Skylander for sale. It's Henry."},
           {"s": "you", "choice": [{"text": "Bid on Henry.", "set": "bid", "reply": [{"s": "narrator", "t": "Someone always bids higher. Henry is sold."}]}, {"text": "Wait for the lights to go out.", "set": "wait", "reply": [{"s": "rhalix", "t": "...Patience. After the auction."}]}]}
         ]},
-        {"type": "fight", "place": "aurora_mall", "obj": "The cage room - four Sky Haters", "allies": ["sam", "max"], "waves": [
+        {"type": "fight", "place": "auction_club", "obj": "The cage room - four Sky Haters", "allies": ["sam", "max"], "waves": [
           [{"e": "sky_hater", "n": 4, "name": "Auction Guard"}],
           [{"e": "sky_hater", "n": 3}]
         ]},
         {"type": "run", "place": "run_rooftops", "seconds": 50, "obj": "Get the freed Skylanders out of the ground levels"},
-        {"type": "scene", "place": "sp_hideout_s2", "npcs": ["rhalix", "npc:ongaku"], "lines": [
+        {"type": "scene", "place": "ongaku_room", "npcs": ["rhalix", "npc:ongaku"], "lines": [
           {"s": "narrator", "t": "Rhalix unfolds the paper."},
           {"s": "narrator", "t": "\"I know you are a Skylander. Meet me at your old hideout if you want any help.\""},
           {"s": "ongaku", "n": "Ongaku", "t": "...We didn't save Henry."},
@@ -375,7 +378,7 @@
       "id": "k11", "title": "Mother's Day", "karma": 42000, "lvl": 16, "extra": true,
       "desc": "Ongaku has a plan for Mother's Day. It involves boxes, Queens, and Kyrie.",
       "steps": [
-        {"type": "scene", "place": "sky_island", "npcs": ["npc:ongaku", "technica", "max", "sam"], "lines": [
+        {"type": "scene", "place": "max_tech_house", "npcs": ["npc:ongaku", "technica", "max", "sam"], "lines": [
           {"s": "ongaku", "n": "Ongaku", "t": "It's Mother's Day. And Papa... needs a girlfriend."},
           {"s": "narrator", "t": "Vine shapes rise out of the ground and carry Tech's moving boxes. Then Sam appears out of nowhere. The box flies."},
           {"s": "sam", "t": "...Sorry! Sorry!"}
