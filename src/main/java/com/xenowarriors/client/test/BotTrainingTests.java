@@ -64,7 +64,7 @@ public final class BotTrainingTests {
 
     private static float myTp(ServerPlayer p) {
         CompoundTag t = DmzPerCharacter.saveData(DmzPerCharacter.live(p));
-        return t == null ? -1 : t.getCompound("Resources").getFloat("TrainingPointsF");
+        return t == null ? -1 : com.xenowarriors.compat.DmzPerCharacter.savedTp(t.getCompound("Resources"));
     }
 
     private static boolean untouched(ServerPlayer p) { return mine(p).equals(MINE0) && myTp(p) >= TP0; }

@@ -297,7 +297,7 @@ public final class BotQuestTests {
                 call(q, "deserializeNBT", tag.getCompound("PlayerQuestData").copy());
                 StringBuilder sb = new StringBuilder();
                 for (String k : keys) if (k != null) sb.append(k).append('=').append(call(q, "getQuestStatus", k)).append(' ');
-                log("saved with its character (relog / re-add): " + sb + " TP " + tag.getCompound("Resources").getFloat("TrainingPointsF"));
+                log("saved with its character (relog / re-add): " + sb + " TP " + com.xenowarriors.compat.DmzPerCharacter.savedTp(tag.getCompound("Resources")));
             } catch (Throwable t) { log("saved: read failed " + t); }
         }
     }

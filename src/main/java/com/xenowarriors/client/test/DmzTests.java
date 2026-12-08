@@ -97,7 +97,7 @@ public final class DmzTests {
     static String tagInfo(CompoundTag t) {
         if (t == null) return "none";
         return "race=" + t.getCompound("Character").getString("Race") + "/" + t.getCompound("Character").getString("Class") + " created=" + t.getCompound("Status").getBoolean("HasCreatedChar")
-                + " STR=" + t.getCompound("Stats").getInt("STR") + " TP=" + t.getCompound("Resources").getFloat("TrainingPointsF");
+                + " STR=" + t.getCompound("Stats").getInt("STR") + " TP=" + com.xenowarriors.compat.DmzPerCharacter.savedTp(t.getCompound("Resources"));
     }
 
     private static final Object[] BOT = new Object[1];
@@ -198,7 +198,7 @@ public final class DmzTests {
             CompoundTag was = (CompoundTag) OWN[0];
             log("menu: owner data unchanged = " + (was != null && now != null && was.getCompound("Stats").equals(now.getCompound("Stats"))
                     && was.getCompound("Character").getString("Race").equals(now.getCompound("Character").getString("Race"))
-                    && Math.abs(was.getCompound("Resources").getFloat("TrainingPointsF") - now.getCompound("Resources").getFloat("TrainingPointsF")) < 50));
+                    && Math.abs(com.xenowarriors.compat.DmzPerCharacter.savedTp(was.getCompound("Resources")) - com.xenowarriors.compat.DmzPerCharacter.savedTp(now.getCompound("Resources"))) < 50));
             // safety: logging out mid-menu, and a crash mid-menu (the server forgets; the next check puts it back)
             DmzPerCharacter.beginView(p, b);
             log("menu: reopened (viewing=" + DmzPerCharacter.viewing(p) + ") live " + info(p));

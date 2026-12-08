@@ -370,7 +370,7 @@ public final class DmzBotTraining {
         CompoundTag tag = DmzPerCharacter.saved(o, bkey);
         if (tag == null || !tag.getCompound("Status").getBoolean("HasCreatedChar")) return "no character";
         CompoundTag res = tag.getCompound("Resources");
-        float tp = res.getFloat("TrainingPointsF");
+        float tp = DmzPerCharacter.savedTp(res);
         if (tp < 1 && res.getInt("PendingAttributePoints") <= 0) return "no TP";
         Object own = DmzPerCharacter.live(o);
         Object ownQ = own == null ? null : m(own, "getPlayerQuestData");
@@ -502,7 +502,7 @@ public final class DmzBotTraining {
             tag.put("PlayerQuestData", out.getCompound("PlayerQuestData").copy());
             if (stats != null) tag.put("Stats", stats.copy());
             CompoundTag res = tag.getCompound("Resources");
-            res.putFloat("TrainingPointsF", tp);
+            DmzPerCharacter.setSavedTp(res, tp);
             res.putInt("PendingAttributePoints", 0);
             tag.put("Resources", res);
             MEMO.remove(b);

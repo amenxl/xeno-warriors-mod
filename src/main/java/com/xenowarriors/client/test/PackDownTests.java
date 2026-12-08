@@ -1106,10 +1106,10 @@ final class PackDownTests {
             com.xenowarriors.compat.DmzBots.ensureRace(b);
             String key = com.xenowarriors.compat.DmzPerCharacter.botKey(b);
             int done0 = com.xenowarriors.compat.DmzBotQuests.offDutyDone;
-            float tp0 = com.xenowarriors.compat.DmzPerCharacter.saved(p, key).getCompound("Resources").getFloat("TrainingPointsF");
+            float tp0 = com.xenowarriors.compat.DmzPerCharacter.savedTp(com.xenowarriors.compat.DmzPerCharacter.saved(p, key).getCompound("Resources"));
             for (int i = 0; i < 40 && com.xenowarriors.compat.DmzBotQuests.offDutyDone == done0; i++)
                 com.xenowarriors.compat.DmzBotQuests.offDuty(p, CharacterType.SAM, key, st -> {});
-            float tp1 = com.xenowarriors.compat.DmzPerCharacter.saved(p, key).getCompound("Resources").getFloat("TrainingPointsF");
+            float tp1 = com.xenowarriors.compat.DmzPerCharacter.savedTp(com.xenowarriors.compat.DmzPerCharacter.saved(p, key).getCompound("Resources"));
             PackTests.check("offduty dmz: a mission done off duty is completed, with its rewards (TP)", com.xenowarriors.compat.DmzBotQuests.offDutyDone > done0 && tp1 >= tp0,
                     "done " + (com.xenowarriors.compat.DmzBotQuests.offDutyDone - done0) + " tp " + tp0 + " -> " + tp1);
             PackTests.clear(p);
@@ -2420,6 +2420,9 @@ final class PackDownTests {
             String r = com.xenowarriors.compat.DmzBotForms.ssjLearnForTest(b);
             int after = com.xenowarriors.compat.DmzBotForms.superLevelForTest(b);
             String again = com.xenowarriors.compat.DmzBotForms.ssjLearnForTest(b);
+            com.xenowarriors.compat.DmzBots.giveTp(b, 100F);
+            float[] sp = com.xenowarriors.compat.DmzBotTechniques.spareForTest(b);
+            PackTests.check("bot TP sticks: passive / kill TP given to a bot is really in its character (DragonMineZ reads it)", sp != null && sp[0] >= 99F, sp == null ? "null" : "TP " + sp[0]);
             PackTests.check("SSJ by sight: a Saiyan bot without it learns Super Saiyan (super forms 0 -> 1), and only once", before == 0 && after == 1 && r.equals("true true") && again.startsWith("false"),
                     set + " | " + before + " -> " + after + " (" + r + ", again " + again + ")");
             Batch3Tests.clearBots(p);

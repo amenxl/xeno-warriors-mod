@@ -61,7 +61,7 @@ public final class DmzBotMasters extends Goal {
         }
         var tag = DmzPerCharacter.saved(b.owner(), DmzPerCharacter.botKey(b));
         if (tag == null) return false;
-        int sig = Objects.hash(tag.getCompound("Resources").getFloat("TrainingPointsF"), tag.getCompound("Techniques").hashCode(), tag.getCompound("Stats").hashCode(), DmzBotWeights.has(b), DmzBotNimbus.has(b), b.dmzFly(),
+        int sig = Objects.hash(DmzPerCharacter.savedTp(tag.getCompound("Resources")), tag.getCompound("Techniques").hashCode(), tag.getCompound("Stats").hashCode(), DmzBotWeights.has(b), DmzBotNimbus.has(b), b.dmzFly(),
                 ms.stream().map(DmzBotTechniques::masterName).toList());
         if (sig == nothingSig) return false;
         DmzBotQuests.Data d = DmzBotQuests.open(b, false);

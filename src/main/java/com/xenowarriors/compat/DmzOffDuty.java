@@ -33,7 +33,7 @@ public final class DmzOffDuty {
         String k = key(o, t);
         CompoundTag tag = DmzPerCharacter.saved(o, k).copy();
         CompoundTag res = tag.getCompound("Resources");
-        res.putFloat("TrainingPointsF", res.getFloat("TrainingPointsF") + tp);
+        DmzPerCharacter.setSavedTp(res, DmzPerCharacter.savedTp(res) + tp);
         tag.put("Resources", res);
         return DmzPerCharacter.store(o, k, tag);
     }
@@ -41,6 +41,6 @@ public final class DmzOffDuty {
     /** The saved character's TP (tests), or -1. */
     public static float tp(ServerPlayer o, CharacterType t) {
         if (!available(o, t)) return -1;
-        return DmzPerCharacter.saved(o, key(o, t)).getCompound("Resources").getFloat("TrainingPointsF");
+        return DmzPerCharacter.savedTp(DmzPerCharacter.saved(o, key(o, t)).getCompound("Resources"));
     }
 }

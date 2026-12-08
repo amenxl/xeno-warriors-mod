@@ -209,8 +209,8 @@ public final class DmzBots {
             CompoundTag tag = DmzPerCharacter.saved(o, key);
             if (!made(tag)) return -1;
             CompoundTag res = tag.getCompound("Resources");
-            float now = res.getFloat("TrainingPointsF") + tp;
-            res.putFloat("TrainingPointsF", now);
+            float now = DmzPerCharacter.savedTp(res) + tp;
+            DmzPerCharacter.setSavedTp(res, now);
             tag.put("Resources", res);
             return now;
         } catch (Throwable t) { return -1; }
@@ -226,7 +226,7 @@ public final class DmzBots {
             if (key.equals(DmzPerCharacter.viewing(o))) return ((Number) getTp.invoke(getResources.invoke(DmzPerCharacter.live(o)))).floatValue();
         } catch (Throwable t) { return -1; }
         CompoundTag tag = DmzPerCharacter.saved(o, key);
-        return made(tag) ? tag.getCompound("Resources").getFloat("TrainingPointsF") : -1;
+        return made(tag) ? DmzPerCharacter.savedTp(tag.getCompound("Resources")) : -1;
     }
 
     /** Bots' passive TP multiplier over DragonMineZ's own passive gain (user asked for more). */

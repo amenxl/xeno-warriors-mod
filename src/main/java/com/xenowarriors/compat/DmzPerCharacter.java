@@ -109,7 +109,7 @@ public final class DmzPerCharacter {
             all.put(from, ((CompoundTag) save.invoke(data)).copy());
             CompoundTag next = all.contains(to) ? all.getCompound(to) : (CompoundTag) save.invoke(fresh.newInstance(p));
             boolean brandNew = !all.contains(to);
-            load.invoke(data, next.copy());
+            load.invoke(data, tpFixed(next.copy()));
             // DragonMineZ keeps the six stats in the player's attributes, so a "fresh" StatsData for the same player reads
             // (and saved) the old character's stats: a new character starts from zero (its race pick gives the starting stats)
             if (brandNew) {
@@ -125,6 +125,37 @@ public final class DmzPerCharacter {
             XenoWarriors.LOGGER.warn("Couldn't switch DragonMineZ data for " + p.getGameProfile().getName(), t);
             return false;
         }
+    }
+
+
+    /**
+     * A saved character's TP. DragonMineZ keeps it as "TrainingPointsD" (exact) and "TrainingPointsF", and reads D first
+     * when it's there - so writing F alone was lost: a bot's passive and kill TP never stuck (its menu showed ~1 TP
+     * every time it was opened). Read the way DragonMineZ reads it.
+     */
+    public static float savedTp(CompoundTag res) {
+        if (res.contains("TrainingPointsD", 6)) {
+            double d = res.getDouble("TrainingPointsD");
+            float f = res.getFloat("TrainingPointsF");
+            return f > d + 1 ? f : (float) d;                                     // (F ahead of D: TP this mod gave and DragonMineZ never saw - it counts now)
+        }
+        if (res.contains("TrainingPointsF", 5)) return res.getFloat("TrainingPointsF");
+        return res.getInt("TrainingPoints");
+    }
+
+    /** A saved character about to be loaded: its TP as savedTp reads it (so TP given while it was put away isn't dropped). */
+    static CompoundTag tpFixed(CompoundTag tag) {
+        if (tag != null && tag.contains("Resources", 10)) {
+            CompoundTag res = tag.getCompound("Resources");
+            if (res.contains("TrainingPointsD", 6)) setSavedTp(res, savedTp(res));
+        }
+        return tag;
+    }
+
+    /** ...and written the way it writes it (both). */
+    public static void setSavedTp(CompoundTag res, double tp) {
+        res.putDouble("TrainingPointsD", tp);
+        res.putFloat("TrainingPointsF", (float) tp);
     }
 
     /**
@@ -204,7 +235,7 @@ public final class DmzPerCharacter {
 
     public static boolean loadData(Object data, CompoundTag tag) {
         loadsForTest++;
-        try { load.invoke(data, tag); return true; } catch (Throwable t) { return false; }
+        try { load.invoke(data, tpFixed(tag)); return true; } catch (Throwable t) { return false; }
     }
 
     public static boolean createdData(Object data) {
@@ -236,7 +267,7 @@ public final class DmzPerCharacter {
             view.put("own", ((CompoundTag) save.invoke(data)).copy());
             view.putFloat("hp", p.getHealth());
             keep.put(VIEW, view);                                               // saved first: a crash from here on still finds the owner's own
-            load.invoke(data, all.getCompound(key).copy());
+            load.invoke(data, tpFixed(all.getCompound(key).copy()));
             VIEWING.put(p.getUUID(), p.level().getGameTime());
             sync(p);
             XenoWarriors.LOGGER.info("XW dmz bot menu: {} opened {}'s DragonMineZ character", p.getGameProfile().getName(), key);
