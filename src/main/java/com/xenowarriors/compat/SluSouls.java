@@ -23,14 +23,17 @@ import java.util.Map;
 
 /**
  * Knight's Souls (the souls mod in the pack, "slu"): right-click one to absorb it - a little XP (sneak: the whole
- * stack). A bot with one in its bag absorbs it by itself: its character's XP (Attack, Defense and Speed, shared).
+ * stack); the Nameless King's Soul, a fair bit more. A bot with one in its bag absorbs it by itself: its character's XP (Attack, Defense and Speed, shared).
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SluSouls {
     private SluSouls() {}
 
     /** XP points each soul gives (the bigger souls more). */
-    static final Map<String, Integer> XP = Map.of("slu:knight_soul", 8, "slu:knight_soul_2", 16, "slu:knight_soul_3", 30);
+    static final Map<String, Integer> XP = Map.of("slu:knight_soul", 8, "slu:knight_soul_2", 16, "slu:knight_soul_3", 30,
+            "slu:nameless_king_soul", 150);
+    /** Souls only you absorb (a boss's: a bot keeps it for you). */
+    static final java.util.Set<String> PLAYER_ONLY = java.util.Set.of("slu:nameless_king_soul");
     /** (Tests) souls absorbed by players, by bots. */
     public static int byPlayers, byBots;
 
@@ -49,11 +52,12 @@ public final class SluSouls {
         e.setCancellationResult(InteractionResult.sidedSuccess(e.getLevel().isClientSide));
         if (!(e.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
         int n = p.isShiftKeyDown() ? s.getCount() : 1;
+        String name = s.getHoverName().getString();
         p.giveExperiencePoints(each * n);
         if (!p.isCreative()) s.shrink(n);
         byPlayers += n;
         fx(p);
-        p.displayClientMessage(Component.literal("Absorbed " + (n == 1 ? "a Knight's Soul" : n + " Knight's Souls") + ": +" + each * n + " XP").withStyle(ChatFormatting.GREEN), true);
+        p.displayClientMessage(Component.literal("Absorbed " + (n == 1 ? "" : n + "x ") + name + ": +" + each * n + " XP").withStyle(ChatFormatting.GREEN), true);
     }
 
     private static void fx(LivingEntity e) {
@@ -75,7 +79,7 @@ public final class SluSouls {
         for (int i = 0; i < b.inventory.getContainerSize(); i++) {
             ItemStack s = b.inventory.getItem(i);
             int each = xp(s);
-            if (each <= 0) continue;
+            if (each <= 0 || PLAYER_ONLY.contains(String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem())))) continue;
             total += each * s.getCount();
             n += s.getCount();
             b.inventory.setItem(i, ItemStack.EMPTY);
