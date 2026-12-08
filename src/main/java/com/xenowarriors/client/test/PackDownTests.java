@@ -598,7 +598,8 @@ final class PackDownTests {
             var t = com.xenowarriors.character.ModCapabilities.getType(p);
             PackTests.check("story: A New Hekublade is played as Mikiko (switched in for it)", t == CharacterType.MIKIKO && com.xenowarriors.story.StoryRun.inRun(p), "playing " + t);
             {
-                var vf = com.xenowarriors.story.StoryRun.villainsForTest("finale"), vr = com.xenowarriors.story.StoryRun.villainsForTest("rhalix");
+                var vf = com.xenowarriors.story.StoryRun.villainsForTest("finale");
+                var vr = com.xenowarriors.story.StoryRun.villainsForTest("rhalix");
                 PackTests.check("story: a storyline's villains can't be played in it below Hard (Ultima in the finale; Kill and Ava - not Kyrie - in Rhalix's)",
                         vf.contains("ultima") && vr.contains("kill") && vr.contains("ava") && !vr.contains("kyrie") && !vr.contains("rhalix")
                                 && com.xenowarriors.story.StoryRun.villainReasonForTest("finale", 1, "ultima") != null && com.xenowarriors.story.StoryRun.villainReasonForTest("finale", 2, "ultima") == null
