@@ -58,6 +58,10 @@ public class PartyPointers implements IGuiOverlay {
                 g.drawCenteredString(font, "▼", sx, sy - 4, 0xFF000000 | color);
                 int w = font.width(label);
                 int lxs = (int) Mth.clamp(sx, w / 2F + 4, width - w / 2F - 4), lys = Math.max(16, sy);   // (the name stays on the screen near an edge)
+                if (KhParty.covers(lxs - w / 2 - 2, lys - 16, lxs + w / 2 + 2, lys - 6)) {          // (not over the party cards: beside them, or under)
+                    if (KhParty.areaLeft() - w / 2 - 6 >= w / 2 + 4) lxs = KhParty.areaLeft() - w / 2 - 6;
+                    else lys = KhParty.areaBottom() + 18;
+                }
                 g.fill(lxs - w / 2 - 2, lys - 16, lxs + w / 2 + 2, lys - 6, 0x80000000);
                 g.drawCenteredString(font, label, lxs, lys - 15, 0xFF000000 | color);
             } else {
@@ -78,6 +82,10 @@ public class PartyPointers implements IGuiOverlay {
                 int w = font.width(label);
                 int tx = (int) Mth.clamp(ex - cx * 14, w / 2F + 4, width - w / 2F - 4);
                 int ty = (int) Mth.clamp(ey - cy * 14 - 4, 4, height - 12);
+                if (KhParty.covers(tx - w / 2 - 2, ty - 1, tx + w / 2 + 2, ty + 9)) {
+                    if (KhParty.areaLeft() - w / 2 - 6 >= w / 2 + 4) tx = KhParty.areaLeft() - w / 2 - 6;
+                    else ty = Math.min(height - 12, KhParty.areaBottom() + 2);
+                }
                 g.fill(tx - w / 2 - 2, ty - 1, tx + w / 2 + 2, ty + 9, 0x80000000);
                 g.drawCenteredString(font, label, tx, ty, 0xFF000000 | color);
             }

@@ -84,7 +84,9 @@ public final class RequestPopups {
             String yes = ModKeyMappings.ACCEPT_REQUEST.getTranslatedKeyMessage().getString();
             String no = ModKeyMappings.DECLINE_REQUEST.getTranslatedKeyMessage().getString();
             var lines = font.split(net.minecraft.network.chat.Component.literal(c.req.text()), 170);
-            int w = 186, h = 30 + lines.size() * 10 + 14;
+            int w = 186, plus = CARDS.size() > 1 ? 14 : 0;
+            var titles = font.split(net.minecraft.network.chat.Component.literal(c.req.title()), w - 18 - plus);   // (a long title wraps inside the card)
+            int h = 30 + lines.size() * 10 + 14 + Math.max(0, titles.size() - 1) * 10;
             int x = Math.round(width - 6 - w * slide), y = HudLayout.takeTopRight(h);
             int cards = com.xenowarriors.client.party.KhParty.blazingTop();
             if (cards > 0 && y + h > cards) {
@@ -92,17 +94,20 @@ public final class RequestPopups {
                 // column instead of over them (the UI hunt: an invite card covered the party cards at GUI scale 3)
                 int beside = PetHud.blockHeight() > 0 ? 110 : com.xenowarriors.client.party.KhParty.CARD_W + 12;
                 y = HudLayout.petTop();
+                if (net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")) y = Math.max(y, 32);   // (under DragonMineZ's "Getting Started" box up there)
                 w = Math.max(130, Math.min(186, width - beside - 168));          // narrower on small screens: clear of the popup feed on the left
                 lines = font.split(net.minecraft.network.chat.Component.literal(c.req.text()), w - 16);
-                h = 30 + lines.size() * 10 + 14;
+                titles = font.split(net.minecraft.network.chat.Component.literal(c.req.title()), w - 18 - plus);
+                h = 30 + lines.size() * 10 + 14 + Math.max(0, titles.size() - 1) * 10;
                 x = Math.round(width - beside - w * slide);
             }
             int a = Math.round(fade * 230);
             g.fill(x, y, x + w, y + h, (a << 24) | 0x14121C);
             g.fill(x, y, x + 3, y + h, (Math.round(fade * 255) << 24) | (c.req.color() & 0xFFFFFF));
             int ta = Math.max(8, Math.round(fade * 255)) << 24;
-            g.drawString(font, c.req.title(), x + 9, y + 6, (c.req.color() & 0xFFFFFF) | ta, false);
-            int ly = y + 19;
+            int ly = y + 6;
+            for (var tl : titles) { g.drawString(font, tl, x + 9, ly, (c.req.color() & 0xFFFFFF) | ta, false); ly += 10; }
+            ly += 3;
             for (var l : lines) {
                 g.drawString(font, l, x + 9, ly, 0xE8E8F0 | ta, false);
                 ly += 10;

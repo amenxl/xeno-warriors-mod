@@ -34,7 +34,7 @@ public class YouFeatureScreen extends JourneyScreen {
     protected void draw(GuiGraphics g) {
         boolean fox = s.foxTail();
         String what = fox ? "TAIL" : "WINGS";
-        sc(g, s.name.toUpperCase() + "'S " + what, 14, 8, 1.3F, 0xFFFFFF);
+        sc(g, (s.name == null || s.name.isBlank() ? "YOUR " : s.name.toUpperCase() + "'S ") + what, 14, 8, 1.3F, 0xFFFFFF);
         String note = !s.featuresSet ? "Pick once for free - after that, changing it takes a wish on the Dragon Balls."
                 : s.restyles > 0 ? "A wish granted: you can change it " + s.restyles + " more time" + (s.restyles == 1 ? "" : "s") + "."
                 : "Set. Wish on the Dragon Balls (\"Restyle my tail or wings\") to change it again.";

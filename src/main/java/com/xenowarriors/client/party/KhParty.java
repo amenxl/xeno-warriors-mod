@@ -21,11 +21,18 @@ public class KhParty implements IGuiOverlay {
     /** Blazing Wind: the top of the party cards above your gauge (0 = none shown) - top-right cards keep above it. */
     public static int blazingTop() { return blazingTop; }
 
+    private static int areaL, areaT, areaB;
+    /** The party cards' box this frame (right side of the screen: from x to the right edge, top to bottom) - false if none shown. Pointer labels keep out of it. */
+    public static boolean covers(int x0, int y0, int x1, int y1) { return areaB > areaT && x1 > areaL && y1 > areaT && y0 < areaB; }
+    public static int areaLeft() { return areaL; }
+    public static int areaBottom() { return areaB; }
+
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float partial, int width, int screenH) {
         Minecraft mc = Minecraft.getInstance();
         height = 0;
         blazingTop = 0;
+        areaL = areaT = areaB = 0;
         if (!KhHud.active() || mc.options.hideGui || PartyClient.members().isEmpty()) return;
         if (com.xenowarriors.client.rhythm.RhythmScreen.quiet()) return;          // (a Style of Life's note lanes are up there - out of their way while it plays)
         if (com.xenowarriors.client.ClientSettings.blazingHud()) {
@@ -98,6 +105,7 @@ public class KhParty implements IGuiOverlay {
         }
         g.pose().popPose();
         height = Math.round(y * sc);
+        if (others > 0) { areaL = Math.round(x * sc) - 2; areaT = 0; areaB = height; }
     }
 
     /** The party cards' size: full up to 4 in the party (you + 3), smaller past that. */
@@ -170,6 +178,9 @@ public class KhParty implements IGuiOverlay {
             String nm = m.name();
             KhHud.small(g, font, nm, x + 2, y, 0xFFFFFF, 0.75F);
             blazingTop = blazingTop == 0 ? y - 2 : Math.min(blazingTop, y - 2);
+            areaL = areaL == 0 ? x - 2 : Math.min(areaL, x - 2);
+            areaT = blazingTop - 12;
+            areaB = Math.max(areaB, y + 9 + ch);
             double dist = mc.player.level().dimension().location().toString().equals(m.dim()) ? Math.sqrt(mc.player.distanceToSqr(m.x(), m.y(), m.z())) : -1;
             String d = dist >= 0 ? Math.round(dist) + "m" : "far";
             KhHud.small(g, font, d, x + cw - 2 - font.width(d) * 0.6F, y + 1, 0xBEBED2, 0.6F);

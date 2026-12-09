@@ -22,7 +22,7 @@ public class RpsScreen extends Screen {
     private static final String[] HANDS = {"Rock", "Paper", "Scissors"};
     private static final ResourceLocation[] ICON = {tex("rock"), tex("paper"), tex("scissors")};
     private static final ResourceLocation UNKNOWN = tex("unknown");
-    private static final int W = 300, H = 214, CARD_W = 80, CARD_H = 96, PICK = 56, PICK_GAP = 18, PICK_S = 10;
+    private static final int W = 300, H = 236, CARD_W = 80, CARD_H = 90, PICK = 56, PICK_GAP = 18, PICK_S = 10;
     private static final int GOLD = 0xFFFFD24A, WIN = 0xFF7CFF7C, LOSE = 0xFFFF7070, DRAW = 0xFFB8B8C8;
     private final int botId;
     private final String name;

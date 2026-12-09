@@ -28,7 +28,7 @@ public class YouLookScreen extends JourneyScreen {
 
     @Override
     protected void draw(GuiGraphics g) {
-        sc(g, s.name.toUpperCase() + "'S OUTFIT", 14, 8, 1.3F, 0xFFFFFF);
+        sc(g, (s.name == null || s.name.isBlank() ? "YOUR" : s.name.toUpperCase() + "'S") + " OUTFIT", 14, 8, 1.3F, 0xFFFFFF);
         sc(g, "Outfits the show's characters gave you (ask them for their gear at bond 50) - worn over any armor.", 14, 21, 0.6F, 0x9AA8B8);
         int col = s.color();
         g.fill(14, 32, 124, 210, 0xE0101820); box(g, 14, 32, 124, 210, 0xFF000000 | col);
