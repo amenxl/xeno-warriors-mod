@@ -31,7 +31,8 @@ public final class ReclinePodLean {
         return dx * dx + dz * dz < 0.35 * 0.35 ? s.getValue(HealingPodBlock.FACING) : null;
     }
 
-    @SubscribeEvent
+    /** High priority: before Epic Fight, which draws its mobs (and players) itself inside this event at normal priority. */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
     public static void onRender(RenderLivingEvent.Pre<?, ?> ev) {
         Direction f = podFacing(ev.getEntity());
         if (f == null) return;

@@ -879,16 +879,21 @@ final class PackNov20dTests {
                 if (m.getTarget() instanceof net.minecraft.world.entity.monster.Husk) on++;
             int joined = com.xenowarriors.faction.FactionBackup.joinedYours - fbJ[0];          // (they may well have beaten it already)
             PackTests.check("backup: they go for what you're fighting", on > 0 || joined > 0, "on the husk " + on + " took it on " + joined);
-            // a hostile mob just standing about, and one that hits you: they go for both
-            fbJ[1] = com.xenowarriors.faction.FactionBackup.huntedHostile; fbJ[2] = com.xenowarriors.faction.FactionBackup.defended;
+            // a hostile mob just standing about (the husk you were fighting gone, so they're free), then one that hits you: they go for both
+            for (var old : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(40), x -> x.getTags().contains("xw_pack"))) old.discard();
+            fbJ[1] = com.xenowarriors.faction.FactionBackup.huntedHostile;
             var z = PackTests.husk(p, 10, 6);
             if (z instanceof net.minecraft.world.entity.Mob zm) { zm.addTag("xw_pack"); zm.setNoAi(true); }
+        }), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            fbJ[1] = com.xenowarriors.faction.FactionBackup.huntedHostile - fbJ[1];
+            fbJ[2] = com.xenowarriors.faction.FactionBackup.defended;
             var h2 = PackTests.husk(p, -2, 0);
             if (h2 instanceof net.minecraft.world.entity.Mob hm) { hm.addTag("xw_pack"); hm.setNoAi(true); p.hurt(p.damageSources().mobAttack(hm), 1F); }
-        }), 80));
+        }), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {
-            PackTests.check("backup: they go for hostile mobs around, and whatever attacks you", com.xenowarriors.faction.FactionBackup.huntedHostile > fbJ[1] && com.xenowarriors.faction.FactionBackup.defended > fbJ[2],
-                    "hostile " + (com.xenowarriors.faction.FactionBackup.huntedHostile - fbJ[1]) + " defended " + (com.xenowarriors.faction.FactionBackup.defended - fbJ[2]));
+            PackTests.check("backup: they go for hostile mobs around, and whatever attacks you", fbJ[1] > 0 && com.xenowarriors.faction.FactionBackup.defended > fbJ[2],
+                    "hostile " + fbJ[1] + " defended " + (com.xenowarriors.faction.FactionBackup.defended - fbJ[2]));
             fb2[1] = com.xenowarriors.faction.FactionBackup.gone;
             p.connection.teleport(p.getX() + 140, p.getY() + 20, p.getZ(), 0F, 0F);
             p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
