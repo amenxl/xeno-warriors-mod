@@ -268,6 +268,25 @@ final class PackDecTests {
         }
     }
 
+    /** Epic Fight's input state (its private fields): what it thinks is held or waiting. */
+    private static String controlState() {
+        try {
+            Object ce = yesman.epicfight.client.ClientEngine.getInstance().controlEngine;
+            StringBuilder b = new StringBuilder();
+            for (String n : new String[]{"currentHoldingKey", "reservedKey", "reservedOrHoldingSkillSlot", "reserveCounter", "holdingFinished", "attackLightPressToggle",
+                    "weaponInnatePressToggle", "hotbarLocked", "lastHotbarLockedTime"}) {
+                var f = ce.getClass().getDeclaredField(n);
+                f.setAccessible(true);
+                Object v = f.get(ce);
+                b.append(n).append('=').append(v instanceof net.minecraft.client.KeyMapping k ? k.getName() : v).append(' ');
+            }
+            var lp = yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch();
+            var basic = lp.getSkill(yesman.epicfight.skill.SkillSlots.BASIC_ATTACK);
+            b.append("basic=").append(basic == null ? null : basic.getSkill() == null ? "none" : basic.getSkill().getRegistryName());
+            return b.toString();
+        } catch (Throwable t) { return "err " + t; }
+    }
+
     /** What Epic Fight is playing on someone and its state (client or server patch). */
     private static String efNow(yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch<?> patch) {
         if (patch == null) return "no patch";
@@ -358,7 +377,7 @@ final class PackDecTests {
             l.add(new Step(null, () -> {
                 var cp = yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch();
                 PackTests.log("gun to sword " + r + ": before the click - client " + efNow(cp) + " hit " + (mc.hitResult == null ? null : mc.hitResult.getType())
-                        + " canPlayAttack " + cp.canPlayAttackAnimation() + " ground " + mc.player.onGround() + " inAir " + cp.isInAir());
+                        + " canPlayAttack " + cp.canPlayAttackAnimation() + " ground " + mc.player.onGround() + " inAir " + cp.isInAir() + " | control " + controlState());
                 PackTests.server(p -> PackTests.log("gun to sword " + r + ": before the click - server " + efNow(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class))
                         + " held " + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(p.getMainHandItem().getItem()) + " ground " + p.onGround()
                         + " inAir " + yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class).isInAir()));
@@ -368,12 +387,22 @@ final class PackDecTests {
             l.add(new Step(null, () -> {
                 var cp = yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch();
                 String c = efNow(cp);
-                boolean swung = c.contains("attacking=true") || c.contains("inaction=true");
+                final boolean swung = c.contains("attacking=true") || c.contains("inaction=true");
                 PackTests.server(p -> {
                     String sv = efNow(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class));
                     PackTests.check("gun to sword (" + (r == 0 ? "at once" : r == 1 ? "a moment later" : "a second later") + "): the first click with the sword attacks",
                             swung && (sv.contains("attacking=true") || sv.contains("inaction=true")), "client " + c + " | server " + sv);
                 });
+                if (!swung) {                                                     // (the experiment: let go of whatever Epic Fight thinks is still held, click again)
+                    PackTests.log("gun to sword " + r + ": after the dead click - control " + controlState());
+                    try { yesman.epicfight.client.ClientEngine.getInstance().controlEngine.releaseAllServedKeys(); } catch (Throwable t) { PackTests.log("release: " + t); }
+                    click(mc, true);
+                }
+            }, 2));
+            l.add(new Step(null, () -> click(mc, false), 6));
+            l.add(new Step(null, () -> {
+                String c = efNow(yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch());
+                PackTests.log("gun to sword " + r + ": after letting go of held keys - " + c);
                 mc.player.getInventory().selected = 0;
             }, 30));
         }
@@ -394,9 +423,11 @@ final class PackDecTests {
             d.youSlots[2] = y;
             com.xenowarriors.character.CharacterManager.setYou(p, 2);
             com.xenowarriors.you.YouRaces.apply(p);
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));   // (empty-handed, the pack keeps the camera in first person)
             p.connection.teleport(PackTests.HOME[0], PackTests.HOME[1], PackTests.HOME[2], 180F, 0F);
         }), 30));
         l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); n[0] = com.xenowarriors.client.you.YouWingsLayer.wingsDrawn; }, 10));
+        l.add(new Step("dec_you_wings", () -> PackTests.log("your own wings: camera " + mc.options.getCameraType()), 3));
         l.add(new Step(null, () -> {
             PackTests.check("your own wings: drawn out of battle mode", com.xenowarriors.client.you.YouWingsLayer.wingsDrawn > n[0], "drawn " + (com.xenowarriors.client.you.YouWingsLayer.wingsDrawn - n[0]));
             battleMode(true);
@@ -404,8 +435,10 @@ final class PackDecTests {
         l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); n[1] = com.xenowarriors.client.you.YouWingsLayer.efDrawn; }, 15));   // (switching modes can put the camera back in first person)
         l.add(new Step("dec_you_wings_battle", () -> {
             PackTests.check("your own wings: still on your back in Epic Fight's battle mode", com.xenowarriors.client.you.YouWingsLayer.efDrawn > n[1], "drawn in battle mode " + (com.xenowarriors.client.you.YouWingsLayer.efDrawn - n[1]));
+            PackTests.log("your own wings: camera " + mc.options.getCameraType() + " battle " + yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch().isEpicFightMode());
             battleMode(false);
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            PackTests.server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, ItemStack.EMPTY));
         }, 5));
         // Character Customization with a Karma Scanner on: the visor stays on the head through the menu's poses
         l.add(new Step(null, () -> {
@@ -553,7 +586,7 @@ final class PackDecTests {
             com.xenowarriors.game.Rhythm.note(p, id, 3);
             PackTests.check("style of life: far off, a hit teleports you in to land it (or it's a Karma Blast)", com.xenowarriors.skill.ffr.KamatsuNorio.dashes + com.xenowarriors.skill.ffr.KamatsuNorio.karmaBlasts == dash0 + 1 && foe[0].getHealth() < far0,
                     "dashes " + com.xenowarriors.skill.ffr.KamatsuNorio.dashes + " blasts " + com.xenowarriors.skill.ffr.KamatsuNorio.karmaBlasts + " dist " + PackTests.f(p.distanceTo(foe[0])));
-            boolean sent = com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), skullBlow(p));
+            boolean sent = com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().magic(), skullBlow(p));
             if (!sent) PackTests.check("style of life: a skull note sent", false, "");
         }), 12));
         l.add(new Step("dec_skull_note", () -> {
@@ -570,7 +603,7 @@ final class PackDecTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("style of life: hit the skull note and that attack lands", com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit == n0[0] + 1 && p.getHealth() < hp[1],
                     "hit " + (com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit - n0[0]) + " health " + PackTests.f(hp[1]) + " -> " + PackTests.f(p.getHealth()));
-            if (foe[0] != null) com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), skullBlow(p));
+            if (foe[0] != null) com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().magic(), skullBlow(p));
             hp[1] = p.getHealth();
         }), 8));
         l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.rhythm.RhythmScreen r) r.skullForTest(false); }, 8));
