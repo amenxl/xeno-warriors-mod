@@ -701,7 +701,7 @@ final class PackDecTests {
         }, 8));
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("style of life: hit the skull note and that attack lands", com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit == n0[0] + 1 && p.getHealth() < hp[1],
-                    "hit " + (com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit - n0[0]) + " health " + PackTests.f(hp[1]) + " -> " + PackTests.f(p.getHealth()));
+                    "hit " + (com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit - n0[0]) + " health " + PackTests.f(hp[1]) + " -> " + PackTests.f(p.getHealth()) + " | " + com.xenowarriors.skill.ffr.KamatsuNorio.lastSkull);
             if (foe[0] != null) com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().magic(), skullBlow(p));
             hp[1] = p.getHealth();
         }), 8));

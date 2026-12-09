@@ -1385,7 +1385,7 @@ final class PackNov20dTests {
         }), 40));
         l.add(new Step(null, () -> lean0[0] = com.xenowarriors.client.gov.ReclinePodLean.leaned, 10));
         l.add(new Step("healing_pod_recline", () -> PackTests.check("reclining healing pod: whoever's inside lies back in it", com.xenowarriors.client.gov.ReclinePodLean.leaned > lean0[0],
-                "leaned " + (com.xenowarriors.client.gov.ReclinePodLean.leaned - lean0[0])), 5));
+                "leaned " + (com.xenowarriors.client.gov.ReclinePodLean.leaned - lean0[0]) + " near " + podNear()), 5));
         // ---- and its island in the Recarnet's Royal Capital, with the bridge from the palace
         l.add(new Step(null, () -> PackTests.server(p -> {
             var rec = p.server.getLevel(com.xenowarriors.recarnet.Recarnet.LEVEL);
@@ -1422,5 +1422,18 @@ final class PackNov20dTests {
         float pitch = (float) -(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 180 / Math.PI);
         h.setYRot(yaw); h.setYHeadRot(yaw); h.setXRot(pitch);
         com.xenowarriors.compat.TaczGuns.shoot(h, pitch, yaw);
+    }
+
+    /** (diagnostics) what the client sees in and around the reclining pod. */
+    private static String podNear() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return "no level";
+        StringBuilder b = new StringBuilder();
+        for (var e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, mc.player.getBoundingBox().inflate(8), x -> x != mc.player)) {
+            var st = mc.level.getBlockState(e.blockPosition());
+            b.append(net.minecraft.world.entity.EntityType.getKey(e.getType())).append(String.format("@%.2f,%.2f,%.2f ", e.getX(), e.getY(), e.getZ()))
+                    .append(st.getBlock() instanceof com.xenowarriors.gov.HealingPodBlock ? st.toString() : "-").append(" f=").append(com.xenowarriors.client.gov.ReclinePodLean.podFacing(e)).append("; ");
+        }
+        return b.toString();
     }
 }

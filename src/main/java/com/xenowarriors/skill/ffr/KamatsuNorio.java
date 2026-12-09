@@ -91,6 +91,8 @@ public class KamatsuNorio implements Skill {
     public static int dances, spins, finishers, missed, duels;
     /** (Tests) skull notes sent, hit (the attack landed), dodged; enemies hit by notes. */
     public static int skullsSent, skullsHit, skullsDodged, noteHits;
+    /** (Tests) how the last skull note that was hit went. */
+    public static String lastSkull = "-";
     /** Teleporting in to land a hit: at most this far, and this much higher or lower. */
     public static final double DASH_MAX = 16, DASH_DY = 3;
     /** (Tests) teleports in to land a note, Karma Blasts instead, ticks spent dancing over. */
@@ -440,7 +442,11 @@ public class KamatsuNorio implements Skill {
         float dmg = a == null ? MISS_HURT : (Float) a[1];
         net.minecraft.world.damagesource.DamageSource src = a == null ? p.damageSources().magic() : (net.minecraft.world.damagesource.DamageSource) a[0];
         selfHurt = true;
-        try { p.invulnerableTime = 0; p.hurt(src, dmg); } finally { selfHurt = false; }
+        float h0 = p.getHealth();
+        boolean took;
+        try { p.invulnerableTime = 0; took = p.hurt(src, dmg); } finally { selfHurt = false; }
+        lastSkull = "took " + took + " dmg " + dmg + " " + src.getMsgId() + " hp " + h0 + "->" + p.getHealth() + " abs " + p.getAbsorptionAmount() + " invTo " + p.isInvulnerableTo(src)
+                + " creative " + p.getAbilities().invulnerable + " dead " + p.isDeadOrDying();
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 0.9F, 0.8F);
         p.displayClientMessage(Component.literal("You hit the skull note - the attack lands!").withStyle(ChatFormatting.RED), true);
     }
