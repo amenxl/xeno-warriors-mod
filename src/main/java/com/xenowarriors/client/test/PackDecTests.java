@@ -268,6 +268,36 @@ final class PackDecTests {
         }
     }
 
+    /** The server's side: the weapon Epic Fight thinks is in hand, its combo, and who's listening in on attacks (they can cancel one). */
+    private static String serverAttackState(net.minecraft.server.level.ServerPlayer p) {
+        try {
+            var sp = yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class);
+            var cap = sp.getHoldingItemCapability(net.minecraft.world.InteractionHand.MAIN_HAND);
+            var motions = cap.getAutoAttackMotion(sp);
+            StringBuilder b = new StringBuilder("cap " + cap.getClass().getSimpleName() + " " + cap.getWeaponCategory() + " style " + cap.getStyle(sp) + " motions " + (motions == null ? null : motions.size()));
+            var listener = sp.getEventListener();
+            var f = listener.getClass().getDeclaredField("events");
+            f.setAccessible(true);
+            var map = (java.util.Map<?, ?>) f.get(listener);
+            for (var e : map.entrySet()) {
+                String k = String.valueOf(e.getKey());
+                if (!(e.getValue() instanceof com.google.common.collect.Multimap<?, ?> mm) || mm.isEmpty()) continue;
+                if (!k.contains("BASIC") && !k.contains("CONSUME") && !k.contains("CAST") && !k.contains("ATTACK") && !k.contains("COMBO")) continue;
+                b.append(" | ").append(k).append(':');
+                for (Object trig : mm.values()) {
+                    String who = "?";
+                    for (var tf : trig.getClass().getDeclaredFields()) {
+                        tf.setAccessible(true);
+                        Object v = tf.get(trig);
+                        if (v instanceof java.util.function.Consumer<?> c) who = c.getClass().getName();
+                    }
+                    b.append(' ').append(who);
+                }
+            }
+            return b.toString();
+        } catch (Throwable t) { return "err " + t; }
+    }
+
     /** Epic Fight's input state (its private fields): what it thinks is held or waiting. */
     private static String controlState() {
         try {
@@ -361,6 +391,7 @@ final class PackDecTests {
         l.add(new Step(null, () -> {
             String c = efNow(yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch());
             PackTests.log("gun to sword control (no gun): " + c);
+            PackTests.server(p -> PackTests.log("gun to sword control (no gun): server " + serverAttackState(p)));
             mc.player.getInventory().selected = 0;
         }, 30));
         for (int round = 0; round < 3; round++) {
@@ -380,7 +411,8 @@ final class PackDecTests {
                         + " canPlayAttack " + cp.canPlayAttackAnimation() + " ground " + mc.player.onGround() + " inAir " + cp.isInAir() + " | control " + controlState());
                 PackTests.server(p -> PackTests.log("gun to sword " + r + ": before the click - server " + efNow(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class))
                         + " held " + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(p.getMainHandItem().getItem()) + " ground " + p.onGround()
-                        + " inAir " + yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class).isInAir()));
+                        + " inAir " + yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class).isInAir()
+                        + " | " + serverAttackState(p)));
                 click(mc, true);
             }, 2));
             l.add(new Step(null, () -> click(mc, false), 6));
