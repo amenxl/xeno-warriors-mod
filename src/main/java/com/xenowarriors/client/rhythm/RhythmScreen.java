@@ -220,7 +220,7 @@ public class RhythmScreen extends Screen {
 
     /** From this time on, the notes are split into turns. */
     void splitTurns(long from) {
-        for (Note n : notes) if (!n.skull && !n.hit && !n.missed && n.t >= from) n.you = mine(n.t);
+        for (Note n : notes) if (!n.skull && !n.hit && !n.missed && n.t >= from) n.you = teamIdx < 0 || mine(n.t);   // (nobody left with you: they're all yours again)
     }
 
     String oppName() { return partner != null ? partner : m.opponent(); }
@@ -235,7 +235,13 @@ public class RhythmScreen extends Screen {
 
     /** The server: who's dancing with you (in turn order) - the turns go round all of you from a moment from now. */
     public static void team(int id, java.util.List<String> names, int idx, int size) {
-        if (!(Minecraft.getInstance().screen instanceof RhythmScreen s) || s.m.id() != id || !s.fight() || size < 2 || idx < 0 || idx >= size) return;
+        if (!(Minecraft.getInstance().screen instanceof RhythmScreen s) || s.m.id() != id || !s.fight()) return;
+        if (size < 2 || idx < 0 || idx >= size) {                              // (the rest stopped: dancing alone again)
+            if (s.teamIdx < 0) return;
+            s.teamIdx = -1; s.teamSize = 2; s.partner = null; s.teamNames = java.util.List.of();
+            s.splitTurns(Math.max(0, s.now()) + 700);
+            return;
+        }
         s.teamIdx = idx; s.teamSize = size;
         s.teamNames = java.util.List.copyOf(names);
         s.partner = names.size() == size ? names.get((idx + 1) % size) : s.partner;

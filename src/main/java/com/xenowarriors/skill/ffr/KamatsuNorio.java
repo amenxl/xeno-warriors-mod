@@ -490,6 +490,7 @@ public class KamatsuNorio implements Skill {
         DANCING.remove(p.getUUID());
         com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.CHEER, 1);   // (the dance stops)
         for (UUID u : d.team) if (p.serverLevel().getEntity(u) instanceof com.xenowarriors.bot.PartyBotEntity b) com.xenowarriors.anim.Poses.play(b, com.xenowarriors.anim.Poses.CHEER, 12);   // (its partner bots cheer)
+        leftTeam(p, d);
         if (!p.isAlive() || r.quit() && d.notes == 0) return;
         int score = Math.max(r.score(), d.score);
         float acc = r.accuracy() / 1000F;
@@ -510,6 +511,20 @@ public class KamatsuNorio implements Skill {
         List<LivingEntity> round = surrounding(p);
         if (round.size() >= 2) { spin(p, round, FINISHER * pow * damageMult(p)); finishers++; return; }
         if (t != null) finisher(p, t, score, pow);
+    }
+
+    /** One who joined stops (quit, or their song's done) while the leader's still dancing: out of the turns - the rest move up one. */
+    static void leftTeam(ServerPlayer p, Dance d) {
+        if (d.leader == null) return;
+        ServerPlayer lead = p.server.getPlayerList().getPlayer(d.leader);
+        Dance ld = lead == null ? null : DANCING.get(lead.getUUID());
+        if (ld == null || ld.over || !ld.team.remove(p.getUUID())) return;
+        for (int i = 0; i < ld.team.size(); i++) {
+            Dance md = DANCING.get(ld.team.get(i));
+            if (md != null) md.idx = i + 1;
+        }
+        if (ld.team.isEmpty()) ld.idx = -1;
+        tellTeam(lead, ld);
     }
 
     static void finisher(ServerPlayer p, LivingEntity t, int score, float pow) {
