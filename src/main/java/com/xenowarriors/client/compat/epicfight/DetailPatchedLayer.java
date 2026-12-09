@@ -448,15 +448,8 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
         // little further out here, so both stay in sight.
         float ry = live.rightWing.yRot, ly = live.leftWing.yRot;
         if (!flying) { live.rightWing.yRot = ry * EF_WING_FOLD; live.leftWing.yRot = ly * EF_WING_FOLD; }
-        int chest = patch.getArmature() instanceof yesman.epicfight.model.armature.HumanoidArmature h ? h.chest.getId() : 8;
-        if (chest < 0 || chest >= poses.length) return;
-        // vanilla model space (y down, x mirrored, 1/16 block units inside ModelPart) onto the chest bone: the same
-        // mapping Epic Fight uses for the elytra, at the player model's scale
-        // the chest bone's skinning transform on the vanilla body's space - the same as the clothes (see Rig)
-        OpenMatrix4f m = RIGID && patch.getArmature() instanceof yesman.epicfight.model.armature.HumanoidArmature ha
-                ? new OpenMatrix4f().load(poses[chest]).mulBack(ha.chest.getToOrigin()).mulBack(V2E)
-                : new OpenMatrix4f().scale(new yesman.epicfight.api.utils.math.Vec3f(-WING_SCALE, -WING_SCALE, WING_SCALE))
-                .translate(new yesman.epicfight.api.utils.math.Vec3f(0F, -0.5F, -0.1F)).mulFront(poses[chest]);
+        OpenMatrix4f m = chestOnVanilla(patch, poses);
+        if (m == null) { live.rightWing.yRot = ry; live.leftWing.yRot = ly; return; }
         pose.pushPose();
         yesman.epicfight.api.utils.math.MathUtils.mulStack(pose, m);
         var wingTex = com.xenowarriors.client.cel.Cel.tex(CharacterDetailLayer.detailTexture(player));
@@ -467,6 +460,20 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
         live.rightWing.yRot = ry; live.leftWing.yRot = ly;
         pose.popPose();
         wingDraws++;
+    }
+
+    /**
+     * The chest bone's skinning transform on the vanilla body's space (y down, x mirrored, 1/16 block units inside a
+     * ModelPart) - the same as the clothes (see Rig); without the rigid pieces, the mapping Epic Fight uses for the
+     * elytra at the player model's scale. Null without a chest bone.
+     */
+    public static OpenMatrix4f chestOnVanilla(AbstractClientPlayerPatch<AbstractClientPlayer> patch, OpenMatrix4f[] poses) {
+        int chest = patch.getArmature() instanceof yesman.epicfight.model.armature.HumanoidArmature h ? h.chest.getId() : 8;
+        if (chest < 0 || chest >= poses.length) return null;
+        return RIGID && patch.getArmature() instanceof yesman.epicfight.model.armature.HumanoidArmature ha
+                ? new OpenMatrix4f().load(poses[chest]).mulBack(ha.chest.getToOrigin()).mulBack(V2E)
+                : new OpenMatrix4f().scale(new yesman.epicfight.api.utils.math.Vec3f(-WING_SCALE, -WING_SCALE, WING_SCALE))
+                .translate(new yesman.epicfight.api.utils.math.Vec3f(0F, -0.5F, -0.1F)).mulFront(poses[chest]);
     }
 
     private static final float WING_SCALE = 0.9375F;

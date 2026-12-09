@@ -372,6 +372,7 @@ public final class EpicFightCompat {
             renderer.addCustomLayer(new DetailPatchedLayer());
             // our fitted armor on Epic Fight's skeleton, and Epic Fight's blocky vanilla armor kept off our characters
             renderer.addPatchedLayer(com.xenowarriors.client.render.CharacterArmorLayer.class, new ArmorPatchedLayer());
+            renderer.addPatchedLayer(com.xenowarriors.client.you.YouWingsLayer.class, new YouWingsPatchedLayer());   // your own character's wings in battle mode
             try {
                 java.lang.reflect.Field f = PatchedLivingEntityRenderer.class.getDeclaredField("patchedLayers");
                 f.setAccessible(true);

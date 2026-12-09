@@ -34,6 +34,7 @@ final class PackDecTests {
         youDomains(mc, l);
         partyRequestsAndNeck(mc, l);
         storyRebuilt(mc, l);
+        youWingsBattle(mc, l);
     }
 
     /** Kamatsu Norio together: a bot of yours with it joins, back to back; you take turns (its notes on your screen's left), and its turns land hits. */
@@ -242,6 +243,47 @@ final class PackDecTests {
             PackTests.check("custom ultimates: ...and when it's over the ground's put back as it was", was[0] != null && was[0].equals(now), "was " + was[0] + " now " + now);
             com.xenowarriors.recarnet.AuroraSecurity.testOff = false;
             PackTests.clear(p);
+        }), 5));
+    }
+
+    private static void battleMode(boolean on) {
+        try {
+            var pp = yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch();
+            if (pp == null) return;
+            if (on && !pp.isEpicFightMode()) pp.toEpicFightMode(true);
+            if (!on && pp.isEpicFightMode()) pp.toVanillaMode(true);
+        } catch (Throwable t) { PackTests.log("battle mode: couldn't switch " + t); }
+    }
+
+    /** Your own character's wings stay on your back in Epic Fight's battle mode (its moves, on its chest bone). */
+    static void youWingsBattle(Minecraft mc, List<Step> l) {
+        final int[] n = new int[2];
+        final Object[] old = new Object[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            var d = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).orElse(null);
+            old[0] = d.youSlots[2];
+            var y = new com.xenowarriors.you.YouSlot(); y.name = "Wren"; y.race = com.xenowarriors.character.Race.SKYLANDER; y.element = com.xenowarriors.ka.Element.WIND;
+            d.youSlots[2] = y;
+            com.xenowarriors.character.CharacterManager.setYou(p, 2);
+            com.xenowarriors.you.YouRaces.apply(p);
+            p.connection.teleport(PackTests.HOME[0], PackTests.HOME[1], PackTests.HOME[2], 180F, 0F);
+        }), 30));
+        l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); n[0] = com.xenowarriors.client.you.YouWingsLayer.wingsDrawn; }, 10));
+        l.add(new Step(null, () -> {
+            PackTests.check("your own wings: drawn out of battle mode", com.xenowarriors.client.you.YouWingsLayer.wingsDrawn > n[0], "drawn " + (com.xenowarriors.client.you.YouWingsLayer.wingsDrawn - n[0]));
+            n[1] = com.xenowarriors.client.you.YouWingsLayer.efDrawn;
+            battleMode(true);
+        }, 15));
+        l.add(new Step("dec_you_wings_battle", () -> {
+            PackTests.check("your own wings: still on your back in Epic Fight's battle mode", com.xenowarriors.client.you.YouWingsLayer.efDrawn > n[1], "drawn in battle mode " + (com.xenowarriors.client.you.YouWingsLayer.efDrawn - n[1]));
+            battleMode(false);
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        }, 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var d = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).orElse(null);
+            d.youSlots[2] = (com.xenowarriors.you.YouSlot) old[0];
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.MIKIKO);
         }), 5));
     }
 
