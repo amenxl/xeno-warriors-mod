@@ -312,7 +312,9 @@ public final class SkillPool {
     /** Skills that are a transformation now (Character Customization > Transformations / the wheel), never in a slot. */
     public static final java.util.Set<String> TRANSFORM_ONLY = java.util.Set.of("dark_mode", "persephone_fusion",
             // passive forms now (toggle wheel / Character Customization > Passives - toggle.Stances)
-            "manifest_greatness", "boxing_stance", "war_cry", "royal_guard", "mana_barrier", "tough_body", "blood_frenzy", "shopping_spree", "override", "you_overclock");
+            "manifest_greatness", "boxing_stance", "war_cry", "royal_guard", "mana_barrier", "tough_body", "blood_frenzy", "shopping_spree", "override", "you_overclock",
+            // transformations now (the transform key / wheel - you/YouSkyForms)
+            "you_lunar", "you_solar");
 
     public static boolean transformOnly(Entry e) {
         return e != null && TRANSFORM_ONLY.contains(e.skill().getId());

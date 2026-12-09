@@ -101,7 +101,10 @@ public final class Toggles {
         BLOOD_FRENZY("blood_frenzy", "Blood Frenzy", Kind.PASSIVE, 0x9A1010),
         SHOPPING_SPREE("shopping_spree", "Shopping Spree", Kind.PASSIVE, 0xF070A0),
         OVERRIDE("override", "Override", Kind.PASSIVE, 0x8A5AE0),
-        OVERCLOCK("you_overclock", "Overclock", Kind.PASSIVE, 0x4FB3E8);
+        OVERCLOCK("you_overclock", "Overclock", Kind.PASSIVE, 0x4FB3E8),
+        // your own Skylander's / Angel's forms (you/YouSkyForms): the transform key - tap your own path's, sneak + tap the other
+        YOU_LUNAR("you_lunar", "Lunar Form", Kind.TRANSFORM, 0xC8D8FF),
+        YOU_SOLAR("you_solar", "Solar Form", Kind.TRANSFORM, 0xFFC040);
 
         /** Shown on the toggle wheel (the automatic ones only in Character Customization). */
         public boolean wheel() { return kind != Kind.AUTO; }
@@ -172,6 +175,10 @@ public final class Toggles {
             if (s == null) return List.of();
             List<Entry> l = new ArrayList<>();
             if (s.demon()) l.add(Entry.DEVIL_UNLEASHED);
+            for (SkillPool.Entry en : SkillPool.of(p)) {                           // (Skylanders, Angels: their Lunar / Solar forms)
+                if (en.skill().getId().equals(Entry.YOU_LUNAR.id) && !l.contains(Entry.YOU_LUNAR)) l.add(Entry.YOU_LUNAR);
+                if (en.skill().getId().equals(Entry.YOU_SOLAR.id) && !l.contains(Entry.YOU_SOLAR)) l.add(Entry.YOU_SOLAR);
+            }
             if (s.devil) l.add(Entry.KARMA_MASK);
             if (s.element2 != null) l.add(Entry.SWAP_ELEMENT);
             if (s.race == com.xenowarriors.character.Race.REBRINGER) l.add(Entry.TRUE_EMPATHY);   // (Rebringers: Xeno's echo - like Mikiko and Kaeru)
@@ -282,7 +289,8 @@ public final class Toggles {
 
     /** The skill behind a buff / passive (null for a transformation). */
     static Skill skill(Player p, Entry e) {
-        String id = e.kind == Kind.TRANSFORM && e != Entry.LIVING_WEAPON && e != Entry.DARK_MODE && e != Entry.FUSION || e == Entry.LUNAR_FORM ? null : e.id;
+        String id = e.kind == Kind.TRANSFORM && e != Entry.LIVING_WEAPON && e != Entry.DARK_MODE && e != Entry.FUSION && e != Entry.YOU_LUNAR && e != Entry.YOU_SOLAR
+                || e == Entry.LUNAR_FORM ? null : e.id;
         if (id == null) return null;
         for (SkillPool.Entry en : SkillPool.of(p)) if (en.skill().getId().equals(id)) return en.skill();
         if (e == Entry.TRUE_EMPATHY) return EMPATHY;                                 // (Kaeru and Rebringers: the passive, not a slot skill)
@@ -306,6 +314,8 @@ public final class Toggles {
             case FUSION -> com.xenowarriors.skill.sp.SpState.fusion(p);
             case DEMONS_REMNANTS -> com.xenowarriors.rhalix.DemonsRemnants.active(p);
             case LUNAR_FORM -> com.xenowarriors.lunar.LunarForm.active(p);
+            case YOU_LUNAR -> com.xenowarriors.you.YouSkyForms.on(p, true);
+            case YOU_SOLAR -> com.xenowarriors.you.YouSkyForms.on(p, false);
             case DEVIL_UNLEASHED, PERSEPHONE, DEMON_FORM, HEAVENLY_DEMON -> com.xenowarriors.skill.UltForms.activeNow(p);
             case MODIFICATION_SURGE -> com.xenowarriors.skill.nc.NcSkills.surge(p);
             case NETSU -> com.xenowarriors.mikiko.Netsu.active(p);
@@ -325,6 +335,10 @@ public final class Toggles {
             case PERSEPHONE -> FormMastery.get(p, FormMastery.PERSEPHONE);
             case LIVING_WEAPON -> FormMastery.get(p, FormMastery.LIVING);
             case DEMON_FORM, HEAVENLY_DEMON -> FormMastery.get(p, e.id);
+            case YOU_LUNAR, YOU_SOLAR -> {                                          // (its path's mastery - YouAngel)
+                var ys = com.xenowarriors.you.You.slot(p);
+                yield ys == null ? 0F : Math.min(100F, (e == Entry.YOU_LUNAR ? ys.lunarM : ys.solarM) * 100F / com.xenowarriors.you.YouAngel.MASTERY);
+            }
             default -> { Skill s = skill(p, e); yield s == null ? 0F : com.xenowarriors.skill.SkillLevels.progress(p, s.getId()) * 100F; }
         };
     }
@@ -340,7 +354,8 @@ public final class Toggles {
 
     /** The transformation this character's transform key uses (null: none of these). */
     public static Entry transformOf(Player p) {
-        for (Entry e : of(p)) if (e.kind == Kind.TRANSFORM && e != Entry.DARK_MODE && e != Entry.FUSION && e != Entry.LUNAR_FORM) return e;
+        for (Entry e : of(p)) if (e.kind == Kind.TRANSFORM && e != Entry.DARK_MODE && e != Entry.FUSION && e != Entry.LUNAR_FORM
+                && e != Entry.YOU_LUNAR && e != Entry.YOU_SOLAR) return e;
         return null;
     }
 
@@ -357,6 +372,10 @@ public final class Toggles {
         if (!of(p).contains(e)) return;
         switch (e.kind) {
             case TRANSFORM -> {
+                if (e == Entry.YOU_LUNAR || e == Entry.YOU_SOLAR) {                  // (your own Skylander's / Angel's: in, across, or back out)
+                    com.xenowarriors.you.YouSkyForms.toggle(p, e == Entry.YOU_LUNAR);
+                    break;
+                }
                 if (e == Entry.LUNAR_FORM) {                                         // (Rhalix's: its own toggle)
                     if (!enabled(p, e)) { p.displayClientMessage(Component.literal(e.title + " is turned off (Character Customization > Passives)").withStyle(ChatFormatting.GRAY), true); return; }
                     com.xenowarriors.lunar.LunarForm.toggle(p);

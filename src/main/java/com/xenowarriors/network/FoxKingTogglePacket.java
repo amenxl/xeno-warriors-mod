@@ -30,6 +30,10 @@ public record FoxKingTogglePacket() {
             com.xenowarriors.lunar.LunarForm.toggle(p);
             return;
         }
+        if (com.xenowarriors.character.ModCapabilities.getType(p) == com.xenowarriors.character.CharacterType.YOU && com.xenowarriors.you.YouSkyForms.hasAny(p)) {   // (a Skylander / Angel of your own: Lunar / Solar Form)
+            com.xenowarriors.you.YouSkyForms.key(p);
+            return;
+        }
         if (!com.xenowarriors.toggle.Toggles.transformAllowed(p)) return;          // (switched off in Character Customization > Passives)
         if (com.xenowarriors.toggle.Passives.livingWeapon(p)) return;             // Ultima: Living Weapon
         if (com.xenowarriors.skill.UltForms.press(p)) return;    // Kill / Lexy / You (Demon, sneaking): their transformations

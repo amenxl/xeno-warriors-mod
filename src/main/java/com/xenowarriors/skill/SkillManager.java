@@ -202,6 +202,10 @@ public final class SkillManager {
             if (te != null) com.xenowarriors.toggle.Toggles.use(player, te);
             return;
         }
+        if (skill != null && slot != ULTIMATE_SLOT && (skill.getId().equals(com.xenowarriors.you.YouSkyForms.LUNAR_ID) || skill.getId().equals(com.xenowarriors.you.YouSkyForms.SOLAR_ID))) {
+            com.xenowarriors.you.YouSkyForms.toggle(player, skill.getId().equals(com.xenowarriors.you.YouSkyForms.LUNAR_ID));   // (a Lunar / Solar Form left in an old slot: a transformation now)
+            return;
+        }
         if (skill instanceof DbSkill) { com.xenowarriors.compat.DbSkills.start(player, slot, -1); return; }   // (a Dragon Ball technique: DragonMineZ casts it)
         if (skill == null) {
             player.displayClientMessage(Component.translatable("message.xenowarriors.skill_locked"), true);

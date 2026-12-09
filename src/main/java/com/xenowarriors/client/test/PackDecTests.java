@@ -263,7 +263,7 @@ final class PackDecTests {
             PackTests.arena(p); PackTests.clear(p);
             var d = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).orElse(null);
             old[0] = d.youSlots[2];
-            var y = new com.xenowarriors.you.YouSlot(); y.name = "Wren"; y.race = com.xenowarriors.character.Race.SKYLANDER; y.element = com.xenowarriors.ka.Element.WIND;
+            var y = new com.xenowarriors.you.YouSlot(); y.name = "Wren"; y.race = com.xenowarriors.character.Race.SKYLANDER; y.element = com.xenowarriors.ka.Element.WIND; y.form = com.xenowarriors.you.YouSlot.FORM_LUNAR;
             d.youSlots[2] = y;
             com.xenowarriors.character.CharacterManager.setYou(p, 2);
             com.xenowarriors.you.YouRaces.apply(p);
@@ -280,6 +280,38 @@ final class PackDecTests {
             battleMode(false);
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
         }, 5));
+        // Character Customization with a Karma Scanner on: the visor stays on the head through the menu's poses
+        l.add(new Step(null, () -> {
+            PackTests.server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(com.xenowarriors.gov.GovItems.KARMA_SCANNER.get())));
+        }, 5));
+        l.add(new Step(null, () -> mc.setScreen(new com.xenowarriors.client.menu.CharacterCustomScreen(null)), 40));
+        l.add(new Step("dec_menu_visor", () -> {}, 3));
+        l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen cs) cs.testTab(1); }, 30));
+        l.add(new Step("dec_menu_visor_skills", () -> {}, 3));
+        l.add(new Step(null, () -> { mc.setScreen(null); battleMode(true); }, 15));
+        l.add(new Step(null, () -> mc.setScreen(new com.xenowarriors.client.menu.CharacterCustomScreen(null)), 40));
+        l.add(new Step("dec_menu_visor_battle", () -> { mc.setScreen(null); battleMode(false);
+            PackTests.server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY)); }, 3));
+        // Lunar / Solar Form: transformations on the transform key now, not slot skills
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var pool = com.xenowarriors.skill.SkillPool.of(p);
+            boolean offBar = pool.stream().anyMatch(e -> e.skill().getId().equals("you_lunar"))
+                    && com.xenowarriors.skill.SkillPool.menuIndices(CharacterType.YOU, pool).stream().noneMatch(i -> pool.get(i).skill().getId().equals("you_lunar"));
+            boolean onWheel = com.xenowarriors.toggle.Toggles.of(p).contains(com.xenowarriors.toggle.Toggles.Entry.YOU_LUNAR);
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            p.setShiftKeyDown(false);
+            com.xenowarriors.network.FoxKingTogglePacket.press(p);
+            boolean lunar = com.xenowarriors.you.YouSkyForms.on(p, true) && com.xenowarriors.toggle.Toggles.active(p, com.xenowarriors.toggle.Toggles.Entry.YOU_LUNAR)
+                    && com.xenowarriors.you.YouRaces.form(p).equals("lunar");
+            p.setShiftKeyDown(true);
+            com.xenowarriors.network.FoxKingTogglePacket.press(p);
+            boolean solar = com.xenowarriors.you.YouSkyForms.on(p, false);
+            p.setShiftKeyDown(false);
+            com.xenowarriors.network.FoxKingTogglePacket.press(p);
+            boolean back = com.xenowarriors.you.YouSkyForms.on(p).isEmpty();
+            PackTests.check("your own Skylander: Lunar / Solar Form are transformations - off the skill bar, on the wheel; tap: Lunar, sneak + tap: Solar, tap: back",
+                    offBar && onWheel && lunar && solar && back, "off bar " + offBar + " wheel " + onWheel + " lunar " + lunar + " solar " + solar + " back " + back);
+        }), 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
             var d = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).orElse(null);
             d.youSlots[2] = (com.xenowarriors.you.YouSlot) old[0];
