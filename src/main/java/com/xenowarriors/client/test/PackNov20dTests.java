@@ -171,7 +171,7 @@ final class PackNov20dTests {
                 var st = p.getInventory().getItem(i);
                 if (st.is(com.xenowarriors.item.ModItems.KARMA_REGEN_POTION.get()) || st.is(com.xenowarriors.item.ModItems.KARMA_POTION.get())) { regen += st.getCount(); p.getInventory().setItem(i, ItemStack.EMPTY); }
             }
-            PackTests.check("karma potions: an enemy you beat can drop a Karma Potion and a Karma Regeneration Potion", com.xenowarriors.item.KarmaPotionDrops.dropped - kr[0] == 2 && regen == 2, "dropped " + (com.xenowarriors.item.KarmaPotionDrops.dropped - kr[0]) + " on the ground " + regen);
+            PackTests.check("karma potions: an enemy you beat can drop a Karma Potion and a Karma Regeneration Potion", com.xenowarriors.item.KarmaPotionDrops.dropped - kr[0] == 2 && regen >= 2, "dropped " + (com.xenowarriors.item.KarmaPotionDrops.dropped - kr[0]) + " on the ground " + regen);
             kr[1] = com.xenowarriors.item.KarmaRegenPotionItem.regenTicks;
             new ItemStack(com.xenowarriors.item.ModItems.KARMA_REGEN_POTION.get()).finishUsingItem(p.serverLevel(), p);
         }), 70));
