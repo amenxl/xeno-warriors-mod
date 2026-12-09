@@ -331,7 +331,7 @@ public class KamatsuNorio implements Skill {
             if (e == null) return;
             noteHits++;
             if (e.distanceTo(p) <= REACH + e.getBbWidth() / 2) hit(p, e, dmg);
-            else { karmaBlasts++; com.xenowarriors.skill.sp.DojoSkills.blast(p, e, dmg * KARMA_MULT, KARMA_RGB); }
+            else { karmaBlasts++; com.xenowarriors.skill.sp.DojoSkills.blast(p, e, dmg * KARMA_MULT, KARMA_RGB, source(p)); }
             return;
         }
         if (round.size() >= 2) {
@@ -348,7 +348,7 @@ public class KamatsuNorio implements Skill {
         if (t.distanceTo(p) <= REACH + t.getBbWidth() / 2) { hit(p, t, dmg); return; }
         if (p.getRandom().nextFloat() < KARMA_CHANCE || !dashTo(p, t)) {
             karmaBlasts++;
-            com.xenowarriors.skill.sp.DojoSkills.blast(p, t, dmg * KARMA_MULT, KARMA_RGB);
+            com.xenowarriors.skill.sp.DojoSkills.blast(p, t, dmg * KARMA_MULT, KARMA_RGB, source(p));
             return;
         }
         hit(p, t, dmg);
@@ -391,13 +391,18 @@ public class KamatsuNorio implements Skill {
 
     static float damageMult(ServerPlayer p) { return com.xenowarriors.skill.SkillLevels.damageMult(com.xenowarriors.skill.SkillLevels.tier(p, ID)); }
 
+    /** A note's hit: its own damage (not a punch - DragonMineZ's melee rules only let its own punches through), scaled with your strike damage. */
+    static net.minecraft.world.damagesource.DamageSource source(ServerPlayer p) {
+        return com.xenowarriors.damage.ModDamageTypes.source(p.level(), com.xenowarriors.damage.ModDamageTypes.STYLE_OF_LIFE, p, p);
+    }
+
     /** (Tests) how the last note's hit went. */
     public static String lastHit = "-";
 
     static void hit(ServerPlayer p, LivingEntity t, float dmg) {
         t.invulnerableTime = 0;
         float h0 = t.getHealth();
-        var src = p.damageSources().playerAttack(p);
+        var src = source(p);
         boolean ok = t.hurt(src, dmg);
         lastHit = "hurt " + ok + " dmg " + String.format("%.1f", dmg) + " hp " + String.format("%.1f", h0) + "->" + String.format("%.1f", t.getHealth())
                 + " stag " + com.xenowarriors.combat.Stagger.staggered(p) + " stun " + com.xenowarriors.bot.ReviveAftermath.stunned(p)

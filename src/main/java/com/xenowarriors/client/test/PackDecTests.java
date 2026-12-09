@@ -214,6 +214,7 @@ final class PackDecTests {
         final net.minecraft.world.level.block.state.BlockState[] was = new net.minecraft.world.level.block.state.BlockState[1];
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p);
+            com.xenowarriors.recarnet.AuroraSecurity.testOff = true;      // (the arena's in Aurora City: its first hit would move the fight to a Room)
             for (int i = 0; i < 3; i++) PackTests.husk(p, -2 + i * 2, 6);
             p.setYRot(0F); p.setXRot(20F);
             n0[0] = com.xenowarriors.you.YouDomains.opened; n0[1] = com.xenowarriors.you.YouDomains.pulsesHit; n0[2] = com.xenowarriors.you.YouDomains.coughs;
@@ -238,6 +239,7 @@ final class PackDecTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             var now = p.serverLevel().getBlockState(under[0]);
             PackTests.check("custom ultimates: ...and when it's over the ground's put back as it was", was[0] != null && was[0].equals(now), "was " + was[0] + " now " + now);
+            com.xenowarriors.recarnet.AuroraSecurity.testOff = false;
             PackTests.clear(p);
         }), 5));
     }
@@ -280,6 +282,9 @@ final class PackDecTests {
     }
 
     /** Kamatsu Norio Style of Life: every note hit lands on who you're locked on to; an attack can come up as a skull note - hit it and it lands, let it pass and it's dodged. */
+    /** (A blow big enough to get through the tester's DragonMineZ defence - a husk's 4 is soaked up to nothing.) */
+    static final float SKULL_BLOW = 100000F;
+
     static void styleOfLifeSkulls(Minecraft mc, List<Step> l) {
         final net.minecraft.world.entity.LivingEntity[] foe = new net.minecraft.world.entity.LivingEntity[1];
         final float[] hp = new float[2];
@@ -314,7 +319,7 @@ final class PackDecTests {
             com.xenowarriors.game.Rhythm.note(p, id, 3);
             PackTests.check("style of life: far off, a hit teleports you in to land it (or it's a Karma Blast)", com.xenowarriors.skill.ffr.KamatsuNorio.dashes + com.xenowarriors.skill.ffr.KamatsuNorio.karmaBlasts == dash0 + 1 && foe[0].getHealth() < far0,
                     "dashes " + com.xenowarriors.skill.ffr.KamatsuNorio.dashes + " blasts " + com.xenowarriors.skill.ffr.KamatsuNorio.karmaBlasts + " dist " + PackTests.f(p.distanceTo(foe[0])));
-            boolean sent = com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), 4F);
+            boolean sent = com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), SKULL_BLOW);
             if (!sent) PackTests.check("style of life: a skull note sent", false, "");
         }), 12));
         l.add(new Step("dec_skull_note", () -> {
@@ -331,7 +336,7 @@ final class PackDecTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("style of life: hit the skull note and that attack lands", com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit == n0[0] + 1 && p.getHealth() < hp[1],
                     "hit " + (com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit - n0[0]) + " health " + PackTests.f(hp[1]) + " -> " + PackTests.f(p.getHealth()));
-            if (foe[0] != null) com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), 4F);
+            if (foe[0] != null) com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), SKULL_BLOW);
             hp[1] = p.getHealth();
         }), 8));
         l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.rhythm.RhythmScreen r) r.skullForTest(false); }, 8));

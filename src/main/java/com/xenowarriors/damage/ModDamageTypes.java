@@ -29,6 +29,8 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> FIRE_BLITZ = key("fire_blitz");
     public static final ResourceKey<DamageType> BLAZING_WIND = key("blazing_wind");
     public static final ResourceKey<DamageType> HEKUBLADE_RAIN = key("hekublade_rain");
+    /** Kamatsu Norio Style of Life: a note's hit (a strike - it scales with DragonMineZ strike damage, not its melee rules). */
+    public static final ResourceKey<DamageType> STYLE_OF_LIFE = key("style_of_life");
 
     private static ResourceKey<DamageType> key(String id) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, XenoWarriors.id(id));

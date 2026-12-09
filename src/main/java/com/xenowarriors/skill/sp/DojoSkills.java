@@ -21,7 +21,10 @@ import org.joml.Vector3f;
 public final class DojoSkills {
     private DojoSkills() {}
 
-    public static void blast(ServerPlayer p, LivingEntity t, float dmg, int rgb) {
+    public static void blast(ServerPlayer p, LivingEntity t, float dmg, int rgb) { blast(p, t, dmg, rgb, p.damageSources().playerAttack(p)); }
+
+    /** A Karma Blast dealt as the given damage. */
+    public static void blast(ServerPlayer p, LivingEntity t, float dmg, int rgb, net.minecraft.world.damagesource.DamageSource src) {
         ServerLevel l = p.serverLevel();
         DustParticleOptions c = new DustParticleOptions(new Vector3f((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F), 1.6F);
         if (com.xenowarriors.compat.DmzFx.on()) {          // DragonMineZ's ki look: a blast streaking across, going off on them
@@ -29,7 +32,7 @@ public final class DojoSkills {
             com.xenowarriors.compat.DmzFx.beam(l, from, to, rgb, 0.7F);
             com.xenowarriors.compat.DmzFx.burst(l, to, rgb, 1.2F);
         } else SpUtil.line(l, p.getEyePosition().subtract(0, 0.3, 0), t.position().add(0, t.getBbHeight() / 2, 0), c, 20);
-        t.hurt(p.damageSources().playerAttack(p), dmg);
+        t.hurt(src, dmg);
         Vec3 k = t.position().subtract(p.position()).multiply(1, 0, 1).normalize();
         t.setDeltaMovement(k.scale(0.9).add(0, 0.3, 0)); t.hurtMarked = true;
         l.sendParticles(ParticleTypes.FLASH, t.getX(), t.getY() + 1, t.getZ(), 1, 0, 0, 0, 0);
