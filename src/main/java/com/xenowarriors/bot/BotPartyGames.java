@@ -62,7 +62,7 @@ public final class BotPartyGames {
         for (ServerPlayer m : com.xenowarriors.party.Parties.members(o)) {
             Games g = GAMES.get(m.getUUID());
             if (g != null && g.bot != null && g.playing) return true;
-            if (BotRps.waitingForTest(m) || com.xenowarriors.game.PvpGames.inGame(m)) return true;
+            if (BotRps.waitingForTest(m) || com.xenowarriors.game.PvpGames.inGame(m) || com.xenowarriors.game.Uno.inGame(m)) return true;
         }
         return false;
     }
@@ -86,7 +86,8 @@ public final class BotPartyGames {
             {"3", "Go Fish", "Ask for characters you hold - four of a kind is a book"},
             {"4", "Rap battle", "Hit the arrows to the beat - beat their score"},
             {"5", "Dance-off", "Hit the arrows to the beat - beat their score"},
-            {"6", "Rock, paper, scissors", "Best of three"}};
+            {"6", "Rock, paper, scissors", "Best of three"},
+            {"7", "Uno", "Match the colour or the number - first to play their last card wins (2-6 players: your party and the bots)"}};
     /** (Tests) games you asked for that started. */
     public static int requested;
 
@@ -104,9 +105,10 @@ public final class BotPartyGames {
 
     /** You asked for a game: the nearest free bot at the party plays it with you, now. */
     static int request(ServerPlayer o, int kind) {
+        if (kind == 7) { int r = com.xenowarriors.game.Uno.request(o); if (r > 0) requested++; return r; }   // (Uno: a table for the whole party - game/Uno)
         Games g = GAMES.get(o.getUUID());
         if (g == null) { o.displayClientMessage(Component.literal("There's no party going on - throw one first").withStyle(ChatFormatting.RED), true); return 0; }
-        if (g.bot != null && g.playing || BotRps.waitingForTest(o) || com.xenowarriors.game.PvpGames.inGame(o) || com.xenowarriors.game.Rhythm.busy(o)) {
+        if (g.bot != null && g.playing || BotRps.waitingForTest(o) || com.xenowarriors.game.PvpGames.inGame(o) || com.xenowarriors.game.Rhythm.busy(o) || com.xenowarriors.game.Uno.inGame(o)) {
             o.displayClientMessage(Component.literal("You're already in a game - finish that one first").withStyle(ChatFormatting.RED), true);
             return 0;
         }
@@ -340,11 +342,21 @@ public final class BotPartyGames {
         }
     }
 
-    private static void reward(ServerPlayer o, Stat[] stats, float share, float tpShare, String what) {
+    public static void reward(ServerPlayer o, Stat[] stats, float share, float tpShare, String what) {
         for (Stat s : stats) com.xenowarriors.stats.Stats.addXp(o, s, s.needed(com.xenowarriors.stats.Stats.level(o, s)) * share);
         float tp = BotSpar.tp(o, true, false) * tpShare;
         if (tp >= 1) com.xenowarriors.compat.DmzTpRewards.give(o, Math.round(tp), what);
         cheer(o);
+    }
+
+    /** A bot won a game (Uno): its reward, and a cheer. */
+    public static void botWon(PartyBotEntity w) { botReward(w); cheer(w); }
+
+    /** A party on for you - yours, or one your party's throwing. */
+    public static boolean partyOn(ServerPlayer o) {
+        if (GAMES.containsKey(o.getUUID())) return true;
+        for (ServerPlayer m : com.xenowarriors.party.Parties.members(o)) if (GAMES.containsKey(m.getUUID())) return true;
+        return false;
     }
 
     private static void botReward(PartyBotEntity w) {
@@ -368,7 +380,7 @@ public final class BotPartyGames {
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("xenopartygame")
-                .then(Commands.literal("play").then(Commands.argument("kind", IntegerArgumentType.integer(1, 6)).executes(c -> request(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "kind")))))
+                .then(Commands.literal("play").then(Commands.argument("kind", IntegerArgumentType.integer(1, 7)).executes(c -> request(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "kind")))))
                 .then(Commands.literal("menu").executes(c -> { menu(c.getSource().getPlayerOrException()); return 1; }))
                 .then(Commands.literal("yes").then(Commands.argument("kind", IntegerArgumentType.integer(1, 5)).executes(c -> answer(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "kind"), true))))
                 .then(Commands.literal("no").then(Commands.argument("kind", IntegerArgumentType.integer(1, 5)).executes(c -> answer(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "kind"), false)))));

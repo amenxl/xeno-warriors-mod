@@ -628,6 +628,10 @@ public final class ModNetwork {
                 .encoder(RhythmSkullPacket::encode).decoder(RhythmSkullPacket::decode).consumerMainThread(RhythmSkullPacket::handle).add();
         CHANNEL.messageBuilder(RhythmTeamPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(RhythmTeamPacket::encode).decoder(RhythmTeamPacket::decode).consumerMainThread(RhythmTeamPacket::handle).add();
+        CHANNEL.messageBuilder(UnoStatePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(UnoStatePacket::encode).decoder(UnoStatePacket::decode).consumerMainThread(UnoStatePacket::handle).add();
+        CHANNEL.messageBuilder(UnoActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(UnoActionPacket::encode).decoder(UnoActionPacket::decode).consumerMainThread(UnoActionPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

@@ -36,6 +36,7 @@ final class PackDecTests {
         storyRebuilt(mc, l);
         youWingsBattle(mc, l);
         gunToSword(mc, l);
+        uno(mc, l);
     }
 
     /** Kamatsu Norio together: a bot of yours with it joins, back to back; you take turns (its notes on your screen's left), and its turns land hits. */
@@ -278,6 +279,44 @@ final class PackDecTests {
                     + " inaction=" + st.inaction() + " attacking=" + st.attacking() + " canBasic=" + st.canBasicAttack()
                     + (patch instanceof yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch<?> pp ? " battle=" + pp.isEpicFightMode() : "");
         } catch (Throwable t) { return "err " + t; }
+    }
+
+    /** Uno at a party: a table with the party's bots, your hand on screen, the bots play their turns; winning pays well. */
+    static void uno(Minecraft mc, List<Step> l) {
+        final long[] money = new long[1];
+        final int[] w0 = new int[2];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.MIKIKO);
+            for (CharacterType t : new CharacterType[]{CharacterType.SAM, CharacterType.STEVIE, CharacterType.GARRY}) {
+                var b = com.xenowarriors.bot.PartyBots.spawn(p, t, null);
+                if (b != null) b.moveTo(p.getX() + 2, p.getY(), p.getZ() + 1, 0, 0);
+            }
+            boolean party = com.xenowarriors.bot.BotPartyTime.start(p);
+            com.xenowarriors.game.Uno.testFast = true;
+            int got = com.xenowarriors.bot.BotPartyGames.requestForTest(p, 7);
+            PackTests.check("uno: on the party games menu - asking for it sits you down at a table", party && got == 1 && com.xenowarriors.game.Uno.atTableForTest(p), "party " + party + " got " + got);
+        }), 10));
+        l.add(new Step("dec_uno", () -> {
+            var st = com.xenowarriors.client.party.UnoScreen.state;
+            PackTests.check("uno: dealt - seven cards each, the party's bots at the table, your hand on screen", mc.screen instanceof com.xenowarriors.client.party.UnoScreen && st != null
+                    && st.names().length >= 3 && st.top() >= 0, st == null ? "screen " + mc.screen : "seats " + st.names().length + " hand " + st.hand().length + " log " + st.log());
+            PackTests.server(p -> PackTests.log("uno: " + com.xenowarriors.game.Uno.stateForTest(p)));
+        }, 3));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            money[0] = com.xenowarriors.economy.Money.get(p);
+            w0[0] = com.xenowarriors.game.Uno.wins; w0[1] = com.xenowarriors.game.Uno.played;
+            com.xenowarriors.game.Uno.almostWonForTest(p);
+        }), 2));
+        for (int i = 0; i < 30; i++) l.add(new Step(null, () -> PackTests.server(p -> { if (com.xenowarriors.game.Uno.wins == w0[0]) com.xenowarriors.game.Uno.autoTurnForTest(p); }), 3));
+        l.add(new Step("dec_uno_win", () -> PackTests.server(p -> {
+            long gained = com.xenowarriors.economy.Money.get(p) - money[0];
+            PackTests.check("uno: the bots play their turns, and playing your last card wins - a lot of Money (and XP)", com.xenowarriors.game.Uno.wins == w0[0] + 1 && gained >= com.xenowarriors.game.Uno.WIN_MONEY
+                    && com.xenowarriors.game.Uno.played > w0[1], "wins " + (com.xenowarriors.game.Uno.wins - w0[0]) + " money +" + gained + " cards played " + (com.xenowarriors.game.Uno.played - w0[1]) + " | " + com.xenowarriors.game.Uno.stateForTest(p));
+            com.xenowarriors.game.Uno.testFast = false;
+            com.xenowarriors.bot.BotPartyTime.endEarlyForTest(p);
+        }), 5));
+        l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.party.UnoScreen) mc.setScreen(null); PackTests.server(PackTests::clear); }, 5));
     }
 
     /** The user's report: after shooting a TACZ gun, switching to a sword, clicks sometimes do nothing at all. */
