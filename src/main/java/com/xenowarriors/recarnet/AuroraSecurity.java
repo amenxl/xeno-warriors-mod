@@ -31,6 +31,8 @@ public final class AuroraSecurity {
     private static final Map<UUID, LivingEntity> PENDING = new LinkedHashMap<>();
     /** (For the tests) Rooms the security system opened. */
     public static int opened;
+    /** (Tests) off for tests that fight in the arena (it sits in Aurora City) and aren't about the Rooms. */
+    public static boolean testOff;
 
     private static boolean hostile(LivingEntity e, LivingEntity other) {
         if (!(e instanceof Mob m) || e instanceof PartyBotEntity || !e.isAlive()) return false;
@@ -47,7 +49,7 @@ public final class AuroraSecurity {
     @SubscribeEvent
     public static void onAttack(LivingAttackEvent event) {
         LivingEntity victim = event.getEntity();
-        if (victim.level().isClientSide || !(event.getSource().getEntity() instanceof LivingEntity attacker) || attacker == victim) return;
+        if (testOff || victim.level().isClientSide || !(event.getSource().getEntity() instanceof LivingEntity attacker) || attacker == victim) return;
         ServerPlayer p = side(attacker);
         if (attacker instanceof ServerPlayer a && victim instanceof ServerPlayer v && com.xenowarriors.party.Duels.dueling(a, v)) {   // a duel counts as a battle too
             if (p != null) PENDING.putIfAbsent(p.getUUID(), v);

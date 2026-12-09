@@ -391,9 +391,18 @@ public class KamatsuNorio implements Skill {
 
     static float damageMult(ServerPlayer p) { return com.xenowarriors.skill.SkillLevels.damageMult(com.xenowarriors.skill.SkillLevels.tier(p, ID)); }
 
+    /** (Tests) how the last note's hit went. */
+    public static String lastHit = "-";
+
     static void hit(ServerPlayer p, LivingEntity t, float dmg) {
         t.invulnerableTime = 0;
-        t.hurt(p.damageSources().playerAttack(p), dmg);
+        float h0 = t.getHealth();
+        var src = p.damageSources().playerAttack(p);
+        boolean ok = t.hurt(src, dmg);
+        lastHit = "hurt " + ok + " dmg " + String.format("%.1f", dmg) + " hp " + String.format("%.1f", h0) + "->" + String.format("%.1f", t.getHealth())
+                + " stag " + com.xenowarriors.combat.Stagger.staggered(p) + " stun " + com.xenowarriors.bot.ReviveAftermath.stunned(p)
+                + " invT " + com.xenowarriors.bot.ReviveAftermath.invulnerable(t) + " frozen " + com.xenowarriors.combat.Frozen.is(p)
+                + " ally " + com.xenowarriors.combat.Allies.isAlly(p, t) + " call " + com.xenowarriors.item.PhoneItem.onCall(p) + " invTo " + t.isInvulnerableTo(src);
         ((ServerLevel) p.level()).sendParticles(ParticleTypes.CRIT, t.getX(), t.getY() + t.getBbHeight() * 0.6, t.getZ(), 8, 0.3, 0.3, 0.3, 0.2);
     }
 
@@ -544,7 +553,7 @@ public class KamatsuNorio implements Skill {
         Dance d = DANCING.get(p.getUUID());
         if (d == null) return "not dancing";
         LivingEntity t = targetOf(p, d);
-        return "target " + d.target + " -> " + (t == null ? "none" : t.getType().toShortString() + " at " + String.format("%.1f", t.distanceTo(p))) + ", round " + surrounding(p).size() + ", over " + d.over + ", notes " + d.notes;
+        return "target " + d.target + " -> " + (t == null ? "none" : t.getType().toShortString() + " at " + String.format("%.1f", t.distanceTo(p))) + ", round " + surrounding(p).size() + ", over " + d.over + ", notes " + d.notes + " | last hit: " + lastHit;
     }
 
     @SubscribeEvent

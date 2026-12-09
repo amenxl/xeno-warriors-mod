@@ -73,7 +73,12 @@ public class RhythmScreen extends Screen {
 
     public static void received(RhythmStartPacket m) {
         Minecraft mc = Minecraft.getInstance();
-        if (m.id() < 0) { if (mc.screen instanceof RhythmScreen s && s.m.id() == -m.id()) { s.sent = true; mc.setScreen(null); } return; }
+        if (m.id() < 0) {
+            if (RhythmQuiet.parked != null && RhythmQuiet.parked.m.id() == -m.id()) { RhythmQuiet.parked.sent = true; RhythmQuiet.parked.stopMusic(); RhythmQuiet.parked = null; }
+            if (mc.screen instanceof RhythmScreen s && s.m.id() == -m.id()) { s.sent = true; mc.setScreen(null); }
+            return;
+        }
+        if (RhythmQuiet.parked != null) { RhythmQuiet.parked.parked = false; RhythmQuiet.parked.stopMusic(); RhythmQuiet.parked.forfeit(); RhythmQuiet.parked = null; }
         mc.setScreen(new RhythmScreen(m));
     }
 
@@ -373,7 +378,7 @@ public class RhythmScreen extends Screen {
             ours(music);
         }
         while (t >= (nextBeat + 2) * beat) {                    // the beat: a hat every beat, a kick on 1 and 3
-            if (minecraft != null && nextBeat >= -2 && (song() == null || t < 0)) {
+            if (minecraft != null && nextBeat >= -2 && (song() == null || t < 0 || songLost)) {
                 ours(SimpleSoundInstance.forUI(nextBeat % 2 == 0 ? SoundEvents.NOTE_BLOCK_BASEDRUM.get() : SoundEvents.NOTE_BLOCK_HAT.get(), 1F, 0.45F));
             }
             nextBeat++;
@@ -421,9 +426,26 @@ public class RhythmScreen extends Screen {
 
     @Override
     public void removed() {
+        if (parked) { super.removed(); return; }                // (a world change mid-song - a Room, a portal: it comes back after)
         stopMusic();
-        if (!sent) { sent = true; ModNetwork.sendToServer(new RhythmResultPacket(m.id(), false, score, accuracy(), true)); }   // (closed some other way: a loss)
+        forfeit();
         super.removed();
+    }
+
+    /** Closed some other way: a loss. */
+    void forfeit() { if (!sent) { sent = true; ModNetwork.sendToServer(new RhythmResultPacket(m.id(), false, score, accuracy(), true)); } }
+
+    /** Put aside while the world changed under you (see RhythmQuiet): the song goes on where it was. */
+    boolean parked;
+    /** The song was cut off by the world change: the beat keeps time instead. */
+    boolean songLost;
+
+    /** Mid-song (counting in or playing)? */
+    boolean live() { return fight() && !sent && (phase == COUNT || phase == PLAY); }
+
+    void resume() {
+        parked = false;
+        if (music != null && minecraft != null && !minecraft.getSoundManager().isActive(music)) { music = null; songLost = true; }
     }
 
     // ------------------------------------------------------------------ drawing

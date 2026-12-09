@@ -43,6 +43,7 @@ final class PackDecTests {
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             p.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);
             p.setHealth(p.getMaxHealth());
+            com.xenowarriors.recarnet.AuroraSecurity.testOff = true;
             bot[0] = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.STEVIE, new net.minecraft.nbt.CompoundTag());
             if (bot[0] != null) bot[0].moveTo(p.getX() + 3, p.getY(), p.getZ(), 0F, 0F);
             PackTests.husk(p, 0, 5); PackTests.husk(p, 0, -5);
@@ -84,6 +85,7 @@ final class PackDecTests {
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             p.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);
             p.setHealth(p.getMaxHealth());
+            com.xenowarriors.recarnet.AuroraSecurity.testOff = true;
             foe[0] = PackTests.husk(p, 6, 12);
             p.setYRot(0F);
             new com.xenowarriors.skill.ffr.KamatsuNorio().use(p);
@@ -109,6 +111,7 @@ final class PackDecTests {
             var now = tile[0] == null ? null : p.serverLevel().getBlockState(tile[0]);
             PackTests.check("dance floor: when the dance is over, the ground's put back as it was", !com.xenowarriors.skill.ffr.DanceFloor.active(p) && was[0] != null && was[0].equals(now),
                     "was " + was[0] + " now " + now);
+            com.xenowarriors.recarnet.AuroraSecurity.testOff = false;
             PackTests.clear(p);
             p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             p.setHealth(p.getMaxHealth());
@@ -286,6 +289,7 @@ final class PackDecTests {
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             p.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);     // (the arena's Resistance V would stop every hit)
             p.setHealth(p.getMaxHealth());
+            com.xenowarriors.recarnet.AuroraSecurity.testOff = true;      // (the arena's in Aurora City: a hit would move the fight to a Room)
             foe[0] = PackTests.husk(p, 0, 4);
             p.setYRot(0F); p.setXRot(0F);
             boolean on = new com.xenowarriors.skill.ffr.KamatsuNorio().use(p);
