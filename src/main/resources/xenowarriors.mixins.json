@@ -53,7 +53,8 @@
     "compat.DragonMineZTamagamiPillarsMixin",
     "ServerPlayerChatMixin",
     "compat.EpicFightSkillTraceMixin",
-    "compat.EpicFightRequestTraceMixin"
+    "compat.EpicFightRequestTraceMixin",
+    "compat.EpicFightComboFixMixin"
   ],
   "client": [
     "compat.GeckoBufferGuardMixin",
