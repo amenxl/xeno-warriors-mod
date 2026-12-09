@@ -35,6 +35,7 @@ final class PackDecTests {
         partyRequestsAndNeck(mc, l);
         storyRebuilt(mc, l);
         youWingsBattle(mc, l);
+        gunToSword(mc, l);
     }
 
     /** Kamatsu Norio together: a bot of yours with it joins, back to back; you take turns (its notes on your screen's left), and its turns land hits. */
@@ -253,6 +254,81 @@ final class PackDecTests {
             if (on && !pp.isEpicFightMode()) pp.toEpicFightMode(true);
             if (!on && pp.isEpicFightMode()) pp.toVanillaMode(true);
         } catch (Throwable t) { PackTests.log("battle mode: couldn't switch " + t); }
+    }
+
+    private static void click(Minecraft mc, boolean down) {
+        for (net.minecraft.client.KeyMapping k : mc.options.keyMappings) {
+            if (!k.getKey().equals(mc.options.keyAttack.getKey())) continue;
+            k.setDown(down);
+            if (down) try {                                                     // one click queued (clickCount: KeyMapping's only int field)
+                for (var fld : net.minecraft.client.KeyMapping.class.getDeclaredFields())
+                    if (fld.getType() == int.class && !java.lang.reflect.Modifier.isStatic(fld.getModifiers())) { fld.setAccessible(true); fld.setInt(k, fld.getInt(k) + 1); }
+            } catch (Throwable t) { PackTests.log("click: " + t); }
+        }
+    }
+
+    /** What Epic Fight is playing on someone and its state (client or server patch). */
+    private static String efNow(yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch<?> patch) {
+        if (patch == null) return "no patch";
+        try {
+            var pl = patch.getAnimator().getPlayerFor(null);
+            String anim = pl == null || pl.isEmpty() ? "none" : String.valueOf(pl.getRealAnimation() == null ? null : pl.getRealAnimation().get());
+            var st = patch.getEntityState();
+            return anim + (pl == null ? "" : " t=" + String.format("%.2f", pl.getElapsedTime()) + (pl.isEnd() ? " end" : ""))
+                    + " inaction=" + st.inaction() + " attacking=" + st.attacking() + " canBasic=" + st.canBasicAttack()
+                    + (patch instanceof yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch<?> pp ? " battle=" + pp.isEpicFightMode() : "");
+        } catch (Throwable t) { return "err " + t; }
+    }
+
+    /** The user's report: after shooting a TACZ gun, switching to a sword, clicks sometimes do nothing at all. */
+    static void gunToSword(Minecraft mc, List<Step> l) {
+        if (!com.xenowarriors.compat.TaczGuns.available()) { l.add(new Step(null, () -> PackTests.log("gun to sword: no TACZ here - skipped"), 1)); return; }
+        final int[] n = new int[4];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getInventory().setItem(0, com.xenowarriors.compat.TaczGuns.gun("tacz:glock_17", 17));
+            p.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.LOGAN_BLADE.get()));
+            p.getInventory().selected = 0;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));
+            PackTests.husk(p, 0, 3);
+            p.setYRot(0F); p.setXRot(10F);
+        }), 20));
+        l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); battleMode(true); }, 20));
+        for (int round = 0; round < 3; round++) {
+            final int r = round;
+            // shoot a few times, then straight onto the sword (as fast as a scroll) and click
+            l.add(new Step(null, () -> click(mc, true), 2));
+            l.add(new Step(null, () -> click(mc, false), 3));
+            l.add(new Step(null, () -> click(mc, true), 2));
+            l.add(new Step(null, () -> {
+                click(mc, false);
+                mc.player.getInventory().selected = 1;
+                PackTests.log("gun to sword " + r + ": swapped - client " + efNow(yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch()));
+            }, r == 0 ? 1 : r == 1 ? 6 : 20));
+            l.add(new Step(null, () -> {
+                var cp = yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch();
+                PackTests.log("gun to sword " + r + ": before the click - client " + efNow(cp));
+                PackTests.server(p -> PackTests.log("gun to sword " + r + ": before the click - server " + efNow(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class))
+                        + " held " + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(p.getMainHandItem().getItem())));
+                click(mc, true);
+            }, 2));
+            l.add(new Step(null, () -> click(mc, false), 6));
+            l.add(new Step(null, () -> {
+                var cp = yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch();
+                String c = efNow(cp);
+                boolean swung = c.contains("attacking=true") || c.contains("inaction=true");
+                PackTests.server(p -> {
+                    String sv = efNow(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class));
+                    PackTests.check("gun to sword (" + (r == 0 ? "at once" : r == 1 ? "a moment later" : "a second later") + "): the first click with the sword attacks",
+                            swung && (sv.contains("attacking=true") || sv.contains("inaction=true")), "client " + c + " | server " + sv);
+                });
+                mc.player.getInventory().selected = 0;
+            }, 30));
+        }
+        l.add(new Step(null, () -> { battleMode(false); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            PackTests.server(p -> { p.getInventory().setItem(0, net.minecraft.world.item.ItemStack.EMPTY); p.getInventory().setItem(1, net.minecraft.world.item.ItemStack.EMPTY);
+                PackTests.clear(p); p.setGameMode(net.minecraft.world.level.GameType.CREATIVE); }); }, 5));
     }
 
     /** Your own character's wings stay on your back in Epic Fight's battle mode (its moves, on its chest bone). */
