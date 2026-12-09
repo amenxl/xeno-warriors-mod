@@ -310,6 +310,19 @@ final class PackDecTests {
         } catch (Throwable t) { return "err " + t; }
     }
 
+    /** Epic Fight's packets waiting to go to the server. */
+    private static String queued() {
+        try {
+            Object ce = yesman.epicfight.client.ClientEngine.getInstance().controlEngine;
+            var f = ce.getClass().getDeclaredField("packets");
+            f.setAccessible(true);
+            var set = (java.util.Set<?>) f.get(ce);
+            StringBuilder b = new StringBuilder(String.valueOf(set.size()));
+            for (Object o : set) b.append(' ').append(o.getClass().getSimpleName());
+            return b.toString();
+        } catch (Throwable t) { return "err " + t; }
+    }
+
     /** Epic Fight's input state (its private fields): what it thinks is held or waiting. */
     private static String controlState() {
         try {
@@ -427,8 +440,16 @@ final class PackDecTests {
                         + " inAir " + yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class).isInAir()
                         + " | " + serverAttackState(p) + " | exec " + execState(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class))));
                 click(mc, true);
-            }, 2));
-            l.add(new Step(null, () -> click(mc, false), 6));
+            }, 1));
+            for (int k = 0; k < 6; k++) {                                         // (tick by tick after the click: does an attack start and get cut off?)
+                final int kk = k;
+                l.add(new Step(null, () -> {
+                    if (kk == 1) click(mc, false);
+                    PackTests.log("gun to sword " + r + " tick " + kk + ": client " + efNow(yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch()) + " packets " + queued()
+                            + " swing " + mc.player.swinging + " strength " + String.format("%.2f", mc.player.getAttackStrengthScale(0F)));
+                    PackTests.server(p -> PackTests.log("gun to sword " + r + " tick " + kk + ": server " + efNow(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class))));
+                }, 1));
+            }
             l.add(new Step(null, () -> {
                 var cp = yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch();
                 String c = efNow(cp);
