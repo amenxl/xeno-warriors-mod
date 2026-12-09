@@ -40,17 +40,20 @@ final class PackDecTests {
         uno(mc, l);
     }
 
-    /** Kamatsu Norio together: a bot of yours with it joins, back to back; you take turns (its notes on your screen's left), and its turns land hits. */
+    /** Kamatsu Norio together: bots of yours with it join (more than one - up to six dancing), back to back round you; the turns go round all of you (theirs on your screen's left), and their turns land hits. */
     static void styleOfLifeTeam(Minecraft mc, List<Step> l) {
-        final com.xenowarriors.bot.PartyBotEntity[] bot = new com.xenowarriors.bot.PartyBotEntity[1];
+        final com.xenowarriors.bot.PartyBotEntity[] bot = new com.xenowarriors.bot.PartyBotEntity[3];
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p); PackTests.clear(p);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             p.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);
             p.setHealth(p.getMaxHealth());
             com.xenowarriors.recarnet.AuroraSecurity.testOff = true;
-            bot[0] = com.xenowarriors.bot.PartyBots.spawn(p, CharacterType.STEVIE, new net.minecraft.nbt.CompoundTag());
-            if (bot[0] != null) bot[0].moveTo(p.getX() + 3, p.getY(), p.getZ(), 0F, 0F);
+            CharacterType[] who = {CharacterType.STEVIE, CharacterType.GARRY, CharacterType.YURI};
+            for (int i = 0; i < 3; i++) {
+                bot[i] = com.xenowarriors.bot.PartyBots.spawn(p, who[i], new net.minecraft.nbt.CompoundTag());
+                if (bot[i] != null) bot[i].moveTo(p.getX() + 3, p.getY(), p.getZ() + i - 1, 0F, 0F);
+            }
             PackTests.husk(p, 0, 5); PackTests.husk(p, 0, -5);
             p.setYRot(0F);
             com.xenowarriors.skill.ffr.KamatsuNorio.testAnySeason = true;
@@ -58,13 +61,19 @@ final class PackDecTests {
             boolean on = new com.xenowarriors.skill.ffr.KamatsuNorio().use(p);
             com.xenowarriors.skill.ffr.KamatsuNorio.testAnySeason = false;
             double back = bot[0] == null ? -1 : bot[0].distanceTo(p);
-            PackTests.check("style of life together: a bot of yours that has it joins - back to back", on && com.xenowarriors.skill.ffr.KamatsuNorio.botTeamUps == t0 + 1 && back >= 0 && back < 1.5,
-                    "on " + on + " joined " + (com.xenowarriors.skill.ffr.KamatsuNorio.botTeamUps - t0) + " apart " + PackTests.f(back) + " | " + com.xenowarriors.skill.ffr.KamatsuNorio.teamForTest(p));
+            double far = 0, close = 99;                                     // (each round you, none on top of another)
+            for (int i = 0; i < 3; i++) {
+                far = Math.max(far, bot[i] == null ? 99 : bot[i].distanceTo(p));
+                for (int j = i + 1; j < 3; j++) if (bot[i] != null && bot[j] != null) close = Math.min(close, bot[i].distanceTo(bot[j]));
+            }
+            PackTests.check("style of life together: all your bots that have it join (more than one) - back to back round you", on && com.xenowarriors.skill.ffr.KamatsuNorio.botTeamUps == t0 + 3
+                    && com.xenowarriors.skill.ffr.KamatsuNorio.teamSizeForTest(p) == 3 && back >= 0 && back < 1.5 && far < 1.6 && close > 0.5,
+                    "on " + on + " joined " + (com.xenowarriors.skill.ffr.KamatsuNorio.botTeamUps - t0) + " apart " + PackTests.f(back) + " furthest " + PackTests.f(far) + " closest pair " + PackTests.f(close) + " | " + com.xenowarriors.skill.ffr.KamatsuNorio.teamForTest(p));
         }), 60));
         l.add(new Step("dec_style_team", () -> {
             var sc = mc.screen instanceof com.xenowarriors.client.rhythm.RhythmScreen r ? r : null;
-            PackTests.check("style of life together: you take turns - your partner's notes on the left, played for them",
-                    sc != null && sc.teamForTest() == 0 && sc.partnerNotesForTest() > 0, sc == null ? "screen " + mc.screen : "turns " + sc.teamForTest() + " partner notes " + sc.partnerNotesForTest());
+            PackTests.check("style of life together: the turns go round all four of you - theirs on the left, played for them",
+                    sc != null && sc.teamForTest() == 0 && sc.teamSizeForTest() == 4 && sc.partnerNotesForTest() > 0, sc == null ? "screen " + mc.screen : "turns " + sc.teamForTest() + " of " + sc.teamSizeForTest() + " partner notes " + sc.partnerNotesForTest());
         }, 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
             int id = com.xenowarriors.game.Rhythm.fightId(p);
@@ -74,6 +83,7 @@ final class PackDecTests {
             PackTests.check("style of life together: on its turns your partner bot lands hits on the enemies round you, staying back to back",
                     com.xenowarriors.skill.ffr.KamatsuNorio.partnerHits > h0 && back >= 0 && back < 1.5, "hits " + (com.xenowarriors.skill.ffr.KamatsuNorio.partnerHits - h0) + " apart " + PackTests.f(back));
             com.xenowarriors.game.Rhythm.cancel(p);
+            for (var b : bot) if (b != null) b.discard();
             PackTests.clear(p);
             p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             p.setHealth(p.getMaxHealth());

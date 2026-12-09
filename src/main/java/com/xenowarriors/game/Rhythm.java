@@ -45,9 +45,9 @@ public final class Rhythm {
         return fightGame(p, level, seed, song == null ? "fight" : "fight:" + song, onNote, done, "", "");
     }
 
-    /** ...teamed up, back to back (Kamatsu Norio): turns about with the partner - {@code idx} 0 or 1 says whose come first. */
-    public static boolean startTeamFight(ServerPlayer p, int level, long seed, String song, int idx, String partner, String partnerChar, java.util.function.IntConsumer onNote, Consumer<Result> done) {
-        return fightGame(p, level, seed, (song == null ? "fight" : "fight:" + song) + "#t" + idx, onNote, done, partner, partnerChar);
+    /** ...teamed up, back to back (Kamatsu Norio): turns go round the {@code size} of you - {@code idx} (0 the first) says which are yours. */
+    public static boolean startTeamFight(ServerPlayer p, int level, long seed, String song, int idx, int size, String partner, String partnerChar, java.util.function.IntConsumer onNote, Consumer<Result> done) {
+        return fightGame(p, level, seed, (song == null ? "fight" : "fight:" + song) + "#t" + idx + "/" + size, onNote, done, partner, partnerChar);
     }
 
     /** Practice at the Disco Dojo: a Style of Life song on its own, nothing hit (the notes go nowhere). */

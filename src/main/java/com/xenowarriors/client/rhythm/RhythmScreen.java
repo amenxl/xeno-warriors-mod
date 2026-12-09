@@ -208,11 +208,15 @@ public class RhythmScreen extends Screen {
 
     /** How long each turn lasts (ms). */
     static final long TURN_MS = 4000;
-    /** Whose turns are yours (0 the first, 1 the second), -1 not teamed; the partner's name. */
-    int teamIdx = -1;
+    /** Whose turns are yours (0 the first, 1 the second...), -1 not teamed; how many take turns (2-6); the partner's name; everyone's (in turn order), if known. */
+    int teamIdx = -1, teamSize = 2;
     String partner;
+    java.util.List<String> teamNames = java.util.List.of();
 
-    boolean mine(long t) { return (t / TURN_MS) % 2 == teamIdx; }
+    /** Whose turn it is at this time (turns go round all of you). */
+    int turnOf(long t) { return (int) (Math.max(0, t) / TURN_MS % teamSize); }
+
+    boolean mine(long t) { return turnOf(t) == teamIdx; }
 
     /** From this time on, the notes are split into turns. */
     void splitTurns(long from) {
@@ -221,10 +225,20 @@ public class RhythmScreen extends Screen {
 
     String oppName() { return partner != null ? partner : m.opponent(); }
 
-    /** The server: someone's joined you back to back - turns about from a moment from now. */
-    public static void team(int id, String name, int idx) {
-        if (!(Minecraft.getInstance().screen instanceof RhythmScreen s) || s.m.id() != id || !s.fight()) return;
-        s.teamIdx = idx; s.partner = name;
+    /** Whose turn (not yours) it is at this time - or comes next, if it's yours. */
+    String oppName(long t) {
+        if (teamIdx < 0 || teamNames.size() != teamSize) return oppName();
+        int k = turnOf(t);
+        if (k == teamIdx) k = (k + 1) % teamSize;
+        return teamNames.get(k);
+    }
+
+    /** The server: who's dancing with you (in turn order) - the turns go round all of you from a moment from now. */
+    public static void team(int id, java.util.List<String> names, int idx, int size) {
+        if (!(Minecraft.getInstance().screen instanceof RhythmScreen s) || s.m.id() != id || !s.fight() || size < 2 || idx < 0 || idx >= size) return;
+        s.teamIdx = idx; s.teamSize = size;
+        s.teamNames = java.util.List.copyOf(names);
+        s.partner = names.size() == size ? names.get((idx + 1) % size) : s.partner;
         s.splitTurns(Math.max(0, s.now()) + 700);
     }
     net.minecraft.client.resources.sounds.SoundInstance music;
@@ -295,7 +309,13 @@ public class RhythmScreen extends Screen {
         chart();
         int h = m.mode().indexOf("#t");
         if (h >= 0) {                                           // (joined someone's: turns about from the start)
-            try { teamIdx = Integer.parseInt(m.mode().substring(h + 2)); } catch (NumberFormatException x) { teamIdx = 1; }
+            String tt = m.mode().substring(h + 2);
+            int sl = tt.indexOf('/');
+            try {
+                teamIdx = Integer.parseInt(sl < 0 ? tt : tt.substring(0, sl));
+                teamSize = sl < 0 ? 2 : Math.max(2, Math.min(8, Integer.parseInt(tt.substring(sl + 1))));
+            } catch (NumberFormatException x) { teamIdx = 1; teamSize = 2; }
+            if (teamIdx < 0 || teamIdx >= teamSize) teamIdx = teamSize - 1;
             partner = m.opponent();
             splitTurns(0);
         }
@@ -513,7 +533,7 @@ public class RhythmScreen extends Screen {
             arrow(g, n.lane, x, y, s, n.missed ? 0xFF404048 : LANE_COLOR[n.lane], 0xFF000000);
         }
         // names, health, score
-        g.drawCenteredString(font, oppName(), cx[0], height - 30, 0xFFFFFF);
+        g.drawCenteredString(font, oppName(t), cx[0], height - 30, 0xFFFFFF);
         g.drawCenteredString(font, "You", cx[1], height - 30, 0xFFFFFF);
         int bw = Math.min(300, width / 2), bx = width / 2 - bw / 2, by = height - 16;
         g.fill(bx - 1, by - 1, bx + bw + 1, by + 7, 0xFF000000);
@@ -530,8 +550,9 @@ public class RhythmScreen extends Screen {
         }
         if (phase == PLAY) {                                    // whose turn
             boolean yours = false;
-            for (Note n : notes) if (n.t > t - 200) { yours = n.you; break; }
-            g.drawCenteredString(font, yours ? "YOUR TURN!" : oppName() + "'s turn...", width / 2, recY + 4, yours ? 0x60FF60 : 0xA0A0B0);
+            long at = t;
+            for (Note n : notes) if (n.t > t - 200) { yours = n.you; at = n.t; break; }
+            g.drawCenteredString(font, yours ? "YOUR TURN!" : oppName(at) + "'s turn...", width / 2, recY + 4, yours ? 0x60FF60 : 0xA0A0B0);
         }
         if (phase == DONE) {
             g.fill(width / 2 - 120, height / 2 - 34, width / 2 + 120, height / 2 + 34, 0xF0141420);
@@ -553,6 +574,7 @@ public class RhythmScreen extends Screen {
     public int phaseForTest() { return phase; }
     /** (Tests) teamed up: whose turns are yours (-1 not), and how many of the notes are your partner's. */
     public int teamForTest() { return teamIdx; }
+    public int teamSizeForTest() { return teamIdx < 0 ? 0 : teamSize; }
     public int partnerNotesForTest() { int k = 0; for (Note n : notes) if (!n.you) k++; return k; }
     /** (Tests) skull notes waiting; hit the next one / let it pass. */
     public int skullsForTest() { int k = 0; for (Note n : notes) if (n.skull && !n.hit && !n.missed) k++; return k; }
