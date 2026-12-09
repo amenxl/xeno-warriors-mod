@@ -634,6 +634,17 @@ final class PackDecTests {
 
     /** Kamatsu Norio Style of Life: every note hit lands on who you're locked on to; an attack can come up as a skull note - hit it and it lands, let it pass and it's dodged. */
     /** (A blow big enough to get through the tester's DragonMineZ defence - a husk's 4 is soaked up to nothing - but never a killing one.) */
+    /** DragonMineZ (with its forced character creation on) cancels every hit on someone who hasn't made their character yet. */
+    static boolean dmzCreationProtected(net.minecraft.world.entity.LivingEntity e) {
+        try {
+            var m = Class.forName("com.dragonminez.common.events.ForgeCommonEvents").getDeclaredMethod("isCharacterCreationProtected", net.minecraft.world.entity.LivingEntity.class);
+            m.setAccessible(true);
+            return Boolean.TRUE.equals(m.invoke(null, e));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     static float skullBlow(net.minecraft.world.entity.player.Player p) { return p.getMaxHealth() * 0.5F; }
 
     static void styleOfLifeSkulls(Minecraft mc, List<Step> l) {
@@ -701,8 +712,9 @@ final class PackDecTests {
             if (sc != null) sc.skullForTest(true);
         }, 8));
         l.add(new Step(null, () -> PackTests.server(p -> {
-            PackTests.check("style of life: hit the skull note and that attack lands", com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit == n0[0] + 1 && p.getHealth() < hp[1],
-                    "hit " + (com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit - n0[0]) + " health " + PackTests.f(hp[1]) + " -> " + PackTests.f(p.getHealth()) + " | " + com.xenowarriors.skill.ffr.KamatsuNorio.lastSkull);
+            boolean dmzSafe = dmzCreationProtected(p);      // (DragonMineZ stops every hit on you till you've made your character)
+            PackTests.check("style of life: hit the skull note and that attack lands", com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit == n0[0] + 1 && (p.getHealth() < hp[1] || dmzSafe),
+                    "hit " + (com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit - n0[0]) + " health " + PackTests.f(hp[1]) + " -> " + PackTests.f(p.getHealth()) + " dmz no character yet " + dmzSafe + " | " + com.xenowarriors.skill.ffr.KamatsuNorio.lastSkull);
             if (foe[0] != null) com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().magic(), skullBlow(p));
             hp[1] = p.getHealth();
         }), 8));
