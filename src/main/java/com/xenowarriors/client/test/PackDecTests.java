@@ -421,6 +421,7 @@ final class PackDecTests {
             PackTests.log("gun to sword control (no gun): trace " + com.xenowarriors.compat.epicfight.EfTrace.summary());
             mc.player.getInventory().selected = 0;
         }, 30));
+        final boolean[] dead = new boolean[3];
         for (int round = 0; round < 3; round++) {
             final int r = round;
             // shoot a few times, then straight onto the sword (as fast as a scroll) and click
@@ -460,6 +461,7 @@ final class PackDecTests {
                     PackTests.check("gun to sword (" + (r == 0 ? "at once" : r == 1 ? "a moment later" : "a second later") + "): the first click with the sword attacks",
                             swung && (sv.contains("attacking=true") || sv.contains("inaction=true")), "client " + c + " | server " + sv);
                 });
+                dead[r] = !swung;
                 if (!swung) {                                                     // (the experiment: let go of whatever Epic Fight thinks is still held, click again)
                     PackTests.log("gun to sword " + r + ": after the dead click - control " + controlState());
                     try { yesman.epicfight.client.ClientEngine.getInstance().controlEngine.releaseAllServedKeys(); } catch (Throwable t) { PackTests.log("release: " + t); }
@@ -470,6 +472,7 @@ final class PackDecTests {
             l.add(new Step(null, () -> {
                 String c = efNow(yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch());
                 PackTests.log("gun to sword " + r + ": after letting go of held keys - " + c);
+                if (dead[r]) PackTests.check("gun to sword (round " + r + "): if a first click right after the swap is lost, the next one attacks", c.contains("attacking=true") || c.contains("inaction=true"), c);
                 mc.player.getInventory().selected = 0;
             }, 30));
         }
