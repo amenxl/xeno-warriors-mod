@@ -440,6 +440,18 @@ final class PackDecTests {
                         + " held " + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(p.getMainHandItem().getItem()) + " ground " + p.onGround()
                         + " inAir " + yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class).isInAir()
                         + " | " + serverAttackState(p) + " | exec " + execState(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class))));
+                if (r == 2) PackTests.server(p -> {                              // (the server's side of a click, run by hand: does it throw?)
+                    var sp = yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class);
+                    try {
+                        boolean ok = sp.getSkill(yesman.epicfight.skill.SkillSlots.BASIC_ATTACK).requestCasting(sp, new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer()));
+                        PackTests.log("gun to sword 2: the attack run by hand on the server -> " + ok + " now " + efNow(sp));
+                    } catch (Throwable t) {
+                        StringBuilder b = new StringBuilder("gun to sword 2: the attack run by hand on the server THREW " + t);
+                        for (StackTraceElement e : t.getStackTrace()) { b.append("\n    at ").append(e); if (b.length() > 6000) break; }
+                        for (Throwable c = t.getCause(); c != null; c = c.getCause()) b.append("\n  caused by ").append(c);
+                        PackTests.log(b.toString());
+                    }
+                });
                 click(mc, true);
             }, 1));
             for (int k = 0; k < 6; k++) {                                         // (tick by tick after the click: does an attack start and get cut off?)
