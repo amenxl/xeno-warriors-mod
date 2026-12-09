@@ -298,6 +298,18 @@ final class PackDecTests {
         } catch (Throwable t) { return "err " + t; }
     }
 
+    /** Would Epic Fight let this player's basic attack go now, and if not, which check says no (client or server side). */
+    private static String execState(yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch<?> pp) {
+        try {
+            var c = pp.getSkill(yesman.epicfight.skill.SkillSlots.BASIC_ATTACK);
+            var sk = c.getSkill();
+            var ev = new yesman.epicfight.world.entity.eventlistener.SkillCastEvent(pp, c, null);
+            boolean use = c.canUse(pp, ev);
+            return "canExecute " + sk.canExecute(c) + " cond " + sk.checkExecuteCondition(c) + " state " + sk.isExecutableState(pp) + " holding " + pp.isHoldingSkill(sk)
+                    + " -> canUse " + use + " (canceled " + ev.isCanceled() + " skillOk " + ev.isSkillExecutable() + " stateOk " + ev.isStateExecutable() + ") activated " + c.isActivated();
+        } catch (Throwable t) { return "err " + t; }
+    }
+
     /** Epic Fight's input state (its private fields): what it thinks is held or waiting. */
     private static String controlState() {
         try {
@@ -392,6 +404,7 @@ final class PackDecTests {
             String c = efNow(yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch());
             PackTests.log("gun to sword control (no gun): " + c);
             PackTests.server(p -> PackTests.log("gun to sword control (no gun): server " + serverAttackState(p)));
+            PackTests.log("gun to sword control (no gun): client exec " + execState(yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch()));
             mc.player.getInventory().selected = 0;
         }, 30));
         for (int round = 0; round < 3; round++) {
@@ -408,11 +421,11 @@ final class PackDecTests {
             l.add(new Step(null, () -> {
                 var cp = yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch();
                 PackTests.log("gun to sword " + r + ": before the click - client " + efNow(cp) + " hit " + (mc.hitResult == null ? null : mc.hitResult.getType())
-                        + " canPlayAttack " + cp.canPlayAttackAnimation() + " ground " + mc.player.onGround() + " inAir " + cp.isInAir() + " | control " + controlState());
+                        + " canPlayAttack " + cp.canPlayAttackAnimation() + " ground " + mc.player.onGround() + " inAir " + cp.isInAir() + " | control " + controlState() + " | exec " + execState(cp));
                 PackTests.server(p -> PackTests.log("gun to sword " + r + ": before the click - server " + efNow(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class))
                         + " held " + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(p.getMainHandItem().getItem()) + " ground " + p.onGround()
                         + " inAir " + yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class).isInAir()
-                        + " | " + serverAttackState(p)));
+                        + " | " + serverAttackState(p) + " | exec " + execState(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class))));
                 click(mc, true);
             }, 2));
             l.add(new Step(null, () -> click(mc, false), 6));
