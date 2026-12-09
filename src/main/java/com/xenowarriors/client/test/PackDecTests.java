@@ -477,8 +477,8 @@ final class PackDecTests {
     }
 
     /** Kamatsu Norio Style of Life: every note hit lands on who you're locked on to; an attack can come up as a skull note - hit it and it lands, let it pass and it's dodged. */
-    /** (A blow big enough to get through the tester's DragonMineZ defence - a husk's 4 is soaked up to nothing.) */
-    static final float SKULL_BLOW = 100000F;
+    /** (A blow big enough to get through the tester's DragonMineZ defence - a husk's 4 is soaked up to nothing - but never a killing one.) */
+    static float skullBlow(net.minecraft.world.entity.player.Player p) { return p.getMaxHealth() * 0.5F; }
 
     static void styleOfLifeSkulls(Minecraft mc, List<Step> l) {
         final net.minecraft.world.entity.LivingEntity[] foe = new net.minecraft.world.entity.LivingEntity[1];
@@ -514,7 +514,7 @@ final class PackDecTests {
             com.xenowarriors.game.Rhythm.note(p, id, 3);
             PackTests.check("style of life: far off, a hit teleports you in to land it (or it's a Karma Blast)", com.xenowarriors.skill.ffr.KamatsuNorio.dashes + com.xenowarriors.skill.ffr.KamatsuNorio.karmaBlasts == dash0 + 1 && foe[0].getHealth() < far0,
                     "dashes " + com.xenowarriors.skill.ffr.KamatsuNorio.dashes + " blasts " + com.xenowarriors.skill.ffr.KamatsuNorio.karmaBlasts + " dist " + PackTests.f(p.distanceTo(foe[0])));
-            boolean sent = com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), SKULL_BLOW);
+            boolean sent = com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), skullBlow(p));
             if (!sent) PackTests.check("style of life: a skull note sent", false, "");
         }), 12));
         l.add(new Step("dec_skull_note", () -> {
@@ -531,12 +531,12 @@ final class PackDecTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("style of life: hit the skull note and that attack lands", com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit == n0[0] + 1 && p.getHealth() < hp[1],
                     "hit " + (com.xenowarriors.skill.ffr.KamatsuNorio.skullsHit - n0[0]) + " health " + PackTests.f(hp[1]) + " -> " + PackTests.f(p.getHealth()));
-            if (foe[0] != null) com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), SKULL_BLOW);
+            if (foe[0] != null) com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().mobAttack(foe[0]), skullBlow(p));
             hp[1] = p.getHealth();
         }), 8));
         l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.rhythm.RhythmScreen r) r.skullForTest(false); }, 8));
         l.add(new Step(null, () -> PackTests.server(p -> {
-            PackTests.check("style of life: let the skull note pass and the attack is dodged", com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged == n0[1] + 1 && p.getHealth() > hp[1] - SKULL_BLOW / 10,   // (the notes going by unplayed meanwhile sting a little: not the blow)
+            PackTests.check("style of life: let the skull note pass and the attack is dodged", com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged == n0[1] + 1 && p.getHealth() > hp[1] - skullBlow(p) * 0.8F,   // (the notes going by unplayed meanwhile sting a little: not the blow)
                     "dodged " + (com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged - n0[1]) + " health " + PackTests.f(hp[1]) + " -> " + PackTests.f(p.getHealth()));
         }), 10));
         // the song ends: no results screen holding you still - the screen's gone at once and you're free
