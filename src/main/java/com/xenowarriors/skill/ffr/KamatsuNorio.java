@@ -89,6 +89,8 @@ public class KamatsuNorio implements Skill {
     public static int dances, spins, finishers, missed, duels;
     /** (Tests) skull notes sent, hit (the attack landed), dodged; enemies hit by notes. */
     public static int skullsSent, skullsHit, skullsDodged, noteHits;
+    /** Teleporting in to land a hit: at most this far, and this much higher or lower. */
+    public static final double DASH_MAX = 16, DASH_DY = 3;
     /** (Tests) teleports in to land a note, Karma Blasts instead, ticks spent dancing over. */
     public static int dashes, karmaBlasts, walkTicks;
     /** (Tests) teamed up with a player, with a bot; a partner's hits. */
@@ -177,6 +179,10 @@ public class KamatsuNorio implements Skill {
         Dance ld = lp == null ? null : DANCING.get(lp.getUUID());
         if (ld == null || ld.over || ld.partner != null) { m.displayClientMessage(Component.literal("Too late - the dance has moved on").withStyle(ChatFormatting.RED), true); return 0; }
         if (DANCING.containsKey(m.getUUID()) || com.xenowarriors.game.Rhythm.busy(m)) return 0;
+        if (m.level() != lp.level() || m.distanceTo(lp) > TEAM_RANGE) {               // (gone off since the invite: no warping over to them)
+            m.displayClientMessage(Component.literal("You're too far from " + lp.getName().getString() + " to join in").withStyle(ChatFormatting.RED), true);
+            return 0;
+        }
         Dance md = new Dance(m.getUUID());
         md.leader = lp.getUUID(); md.idx = 1; md.started = now; md.lv = ld.lv; md.song = ld.song;
         String leadChar = com.xenowarriors.character.ModCapabilities.getType(lp).getId();
@@ -216,9 +222,27 @@ public class KamatsuNorio implements Skill {
         return lead.position().subtract(f.scale(0.75));
     }
 
+    /** (Tests) moves refused because the spot wasn't safe (inside blocks, nothing underfoot, out of sight, another world). */
+    public static int unsafeMoves;
+
+    /** Somewhere this one can stand: no blocks in the way of its body, and ground under its feet. */
+    static boolean safeSpot(LivingEntity e, net.minecraft.world.level.Level l, Vec3 at) {
+        var box = e.getBoundingBox().move(at.subtract(e.position()));
+        if (!l.noCollision(e, box)) return false;                                   // (in a wall, the floor, the ground)
+        if (l.noCollision(e, new net.minecraft.world.phys.AABB(box.minX, box.minY - 1.0, box.minZ, box.maxX, box.minY, box.maxZ))) return false;   // (nothing underfoot: over a drop)
+        return l.isLoaded(net.minecraft.core.BlockPos.containing(at));
+    }
+
     static void backToBack(ServerPlayer lead, LivingEntity other) {
         Vec3 at = behind(lead);
         float yaw = lead.getYRot() + 180F;
+        if (other.level() != lead.level() || !safeSpot(other, lead.level(), at)) {   // (a wall or a drop behind them: you stay where you are, just turned)
+            unsafeMoves++;
+            if (other.level() != lead.level()) return;
+            if (other instanceof ServerPlayer op) op.connection.teleport(0, 0, 0, yaw, 0F, java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X, net.minecraft.world.entity.RelativeMovement.Y, net.minecraft.world.entity.RelativeMovement.Z));
+            else { other.setYRot(yaw); other.setYHeadRot(yaw); other.yBodyRot = yaw; }
+            return;
+        }
         if (other instanceof ServerPlayer op) op.connection.teleport(at.x, at.y, at.z, yaw, 0F);
         else {
             other.moveTo(at.x, at.y, at.z, yaw, 0F);
@@ -347,6 +371,7 @@ public class KamatsuNorio implements Skill {
         noteHits++;
         if (t.distanceTo(p) <= REACH + t.getBbWidth() / 2) { hit(p, t, dmg); return; }
         if (p.getRandom().nextFloat() < KARMA_CHANCE || !dashTo(p, t)) {
+            if (!p.hasLineOfSight(t)) return;                                       // (out of sight: this note's hit doesn't reach them)
             karmaBlasts++;
             com.xenowarriors.skill.sp.DojoSkills.blast(p, t, dmg * KARMA_MULT, KARMA_RGB, source(p));
             return;
@@ -356,12 +381,14 @@ public class KamatsuNorio implements Skill {
 
     /** Teleported in front of them (facing them), if there's room there. */
     static boolean dashTo(ServerPlayer p, LivingEntity t) {
+        // (never through walls or floors: someone in a cave under you, behind a wall, far above or below - no teleport)
+        if (t.level() != p.level() || !p.hasLineOfSight(t) || Math.abs(t.getY() - p.getY()) > DASH_DY || t.distanceTo(p) > DASH_MAX) { unsafeMoves++; return false; }
         Vec3 away = p.position().subtract(t.position()).multiply(1, 0, 1);
         if (away.lengthSqr() < 1e-4) away = new Vec3(0, 0, 1);
         away = away.normalize().scale(t.getBbWidth() / 2 + 1.1);
         for (double dy : new double[]{0, 1, -1}) {
             Vec3 at = t.position().add(away).add(0, dy, 0);
-            if (!p.level().noCollision(p, p.getBoundingBox().move(at.subtract(p.position())))) continue;
+            if (!safeSpot(p, p.level(), at)) continue;
             ServerLevel l = p.serverLevel();
             l.sendParticles(ParticleTypes.NOTE, p.getX(), p.getY() + 1, p.getZ(), 4, 0.3, 0.5, 0.3, 0.5);
             float yaw = (float) Math.toDegrees(Math.atan2(-(t.getX() - at.x), t.getZ() - at.z));
@@ -513,7 +540,7 @@ public class KamatsuNorio implements Skill {
             else {
                 b.getNavigation().stop();
                 Vec3 at = behind(p);
-                if (b.position().distanceToSqr(at) > 0.2) b.moveTo(at.x, at.y, at.z, p.getYRot() + 180F, 0F);
+                if (b.position().distanceToSqr(at) > 0.2 && b.level() == p.level() && safeSpot(b, p.level(), at)) b.moveTo(at.x, at.y, at.z, p.getYRot() + 180F, 0F);
                 float yaw = p.getYRot() + 180F;
                 b.setYRot(yaw); b.yBodyRot = yaw; b.setYHeadRot(yaw);
                 b.setDeltaMovement(0, Math.min(0, b.getDeltaMovement().y), 0);
@@ -524,7 +551,9 @@ public class KamatsuNorio implements Skill {
             double dist = tp.distanceTo(p);
             if (dist > HOLD) {
                 Vec3 to = p.position().add(tp.position().subtract(p.position()).normalize().scale(HOLD - 0.5));
-                tp.connection.teleport(to.x, Math.max(to.y, p.getY()), to.z, tp.getYRot(), tp.getXRot());
+                to = new Vec3(to.x, Math.max(to.y, p.getY()), to.z);
+                if (tp.level() != p.level() || !safeSpot(tp, p.level(), to)) to = p.position();   // (no spot there to stand: next to the dancer)
+                tp.connection.teleport(to.x, to.y, to.z, tp.getYRot(), tp.getXRot());
                 tp.displayClientMessage(Component.literal(p.getName().getString() + "'s Style of Life holds you in - it's not over yet!").withStyle(ChatFormatting.LIGHT_PURPLE), true);
             }
         }
@@ -552,6 +581,9 @@ public class KamatsuNorio implements Skill {
             com.xenowarriors.anim.Poses.play(p, go ? com.xenowarriors.anim.Poses.DANCE_WALK : d.dance, DANCE_TICKS);
         }
     }
+
+    /** (Tests) a note's teleport in to this one: true if it went. */
+    public static boolean dashForTest(ServerPlayer p, LivingEntity t) { return dashTo(p, t); }
 
     /** (Tests) who the dance is on, and who's round you. */
     public static String targetsForTest(ServerPlayer p) {

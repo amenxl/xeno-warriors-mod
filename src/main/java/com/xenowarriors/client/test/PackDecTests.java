@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -659,6 +660,21 @@ final class PackDecTests {
             com.xenowarriors.game.Rhythm.note(p, id, 3);
             PackTests.check("style of life: far off, a hit teleports you in to land it (or it's a Karma Blast)", com.xenowarriors.skill.ffr.KamatsuNorio.dashes + com.xenowarriors.skill.ffr.KamatsuNorio.karmaBlasts == dash0 + 1 && foe[0].getHealth() < far0,
                     "dashes " + com.xenowarriors.skill.ffr.KamatsuNorio.dashes + " blasts " + com.xenowarriors.skill.ffr.KamatsuNorio.karmaBlasts + " dist " + PackTests.f(p.distanceTo(foe[0])));
+            // something under the floor (a cave) or behind a wall: no teleporting into the ground or through it
+            {
+                BlockPos below = BlockPos.containing(p.getX(), PackTests.HOME[1] - 7, p.getZ() + 3);
+                var lv = p.serverLevel();
+                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = -1; dy <= 2; dy++)
+                    lv.setBlock(below.offset(dx, dy, dz), dy == -1 ? Blocks.STONE.defaultBlockState() : dy == 2 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+                var cave = PackTests.husk(p, 0, 0);
+                cave.moveTo(below.getX() + 0.5, below.getY(), below.getZ() + 0.5, 0F, 0F);
+                Vec3 was = p.position();
+                int u0 = com.xenowarriors.skill.ffr.KamatsuNorio.unsafeMoves;
+                boolean went = com.xenowarriors.skill.ffr.KamatsuNorio.dashForTest(p, cave);
+                PackTests.check("style of life: an enemy in a cave under you - no teleporting down into the ground to it", !went && p.position().distanceTo(was) < 0.01
+                        && com.xenowarriors.skill.ffr.KamatsuNorio.unsafeMoves > u0, "went " + went + " moved " + PackTests.f(p.position().distanceTo(was)) + " y " + PackTests.f(p.getY()));
+                cave.discard();
+            }
             boolean sent = com.xenowarriors.skill.ffr.KamatsuNorio.skullForTest(p, p.damageSources().magic(), skullBlow(p));
             if (!sent) PackTests.check("style of life: a skull note sent", false, "");
         }), 12));
