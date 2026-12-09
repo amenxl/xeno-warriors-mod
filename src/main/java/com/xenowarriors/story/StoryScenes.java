@@ -43,6 +43,10 @@ public final class StoryScenes {
         };
     }
     private static final Set<String> BUILT = new HashSet<>();
+    /** A world closed: forget what was built in it (the next world you open hasn't got its places yet - they were never built there and you fell). */
+    public static void serverReset() { BUILT.clear(); COURSES.clear(); }
+    /** (Tests) places built. */
+    public static int builds;
     /** A timed run course's reach (it runs from 50 blocks south of the middle to 50 north). */
     public static final int RUN_R = 58;
     /** The timed-run courses built (slot|place -> course). */
@@ -180,7 +184,7 @@ public final class StoryScenes {
     }
 
     public static void ensure(ServerLevel l, int slot, String place) {
-        if (BUILT.add(slot + "|" + place)) build(l, center(slot, place), place);
+        if (BUILT.add(slot + "|" + place)) { build(l, center(slot, place), place); builds++; }
     }
 
     /** (Tests) healing potions put in barrels. */

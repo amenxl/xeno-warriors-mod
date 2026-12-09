@@ -33,6 +33,7 @@ final class PackDecTests {
         sidesLearnLunar(mc, l);
         youDomains(mc, l);
         partyRequestsAndNeck(mc, l);
+        storyRebuilt(mc, l);
     }
 
     /** Kamatsu Norio together: a bot of yours with it joins, back to back; you take turns (its notes on your screen's left), and its turns land hits. */
@@ -241,6 +242,22 @@ final class PackDecTests {
             PackTests.check("custom ultimates: ...and when it's over the ground's put back as it was", was[0] != null && was[0].equals(now), "was " + was[0] + " now " + now);
             com.xenowarriors.recarnet.AuroraSecurity.testOff = false;
             PackTests.clear(p);
+        }), 5));
+    }
+
+    /** A world closing forgets the story places built in it - the next world builds its own (you fell through nothing). */
+    static void storyRebuilt(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var tl = p.server.getLevel(com.xenowarriors.tower.Tower.LEVEL);
+            if (tl == null) { PackTests.check("story places: the story world", false, "no tower level"); return; }
+            int b0 = com.xenowarriors.story.StoryScenes.builds;
+            com.xenowarriors.story.StoryScenes.ensure(tl, 9, "farm");
+            com.xenowarriors.story.StoryScenes.ensure(tl, 9, "farm");
+            int once = com.xenowarriors.story.StoryScenes.builds - b0;
+            com.xenowarriors.story.StoryScenes.serverReset();               // (what closing a world does)
+            com.xenowarriors.story.StoryScenes.ensure(tl, 9, "farm");
+            int after = com.xenowarriors.story.StoryScenes.builds - b0;
+            PackTests.check("story places: built once in a world - and built again in the next world you open (no more falling through nothing)", once == 1 && after == 2, "once " + once + " after " + after);
         }), 5));
     }
 

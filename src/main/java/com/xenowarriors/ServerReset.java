@@ -18,6 +18,8 @@ public final class ServerReset {
         run(com.xenowarriors.story.StorySides::serverReset);
         run(com.xenowarriors.story.StoryRaces::serverReset);
         run(com.xenowarriors.story.StoryRun::serverReset);
+        run(com.xenowarriors.story.StoryScenes::serverReset);
+        run(com.xenowarriors.story.VehicleTrack::serverReset);
         run(com.xenowarriors.bot.BotPartyTime::serverReset);
         run(com.xenowarriors.bot.BotRainTent::serverReset);
         run(com.xenowarriors.bot.BotPartyGames::serverReset);
