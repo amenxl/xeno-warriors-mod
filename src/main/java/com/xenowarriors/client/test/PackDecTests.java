@@ -294,7 +294,17 @@ final class PackDecTests {
             PackTests.husk(p, 0, 3);
             p.setYRot(0F); p.setXRot(10F);
         }), 20));
-        l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); battleMode(true); }, 20));
+        l.add(new Step(null, () -> battleMode(true), 15));
+        l.add(new Step(null, () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK), 10));
+        // control: the sword alone, no gun first
+        l.add(new Step(null, () -> { mc.player.getInventory().selected = 1; }, 10));
+        l.add(new Step(null, () -> click(mc, true), 2));
+        l.add(new Step(null, () -> click(mc, false), 6));
+        l.add(new Step(null, () -> {
+            String c = efNow(yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch());
+            PackTests.log("gun to sword control (no gun): " + c);
+            mc.player.getInventory().selected = 0;
+        }, 30));
         for (int round = 0; round < 3; round++) {
             final int r = round;
             // shoot a few times, then straight onto the sword (as fast as a scroll) and click
@@ -308,9 +318,11 @@ final class PackDecTests {
             }, r == 0 ? 1 : r == 1 ? 6 : 20));
             l.add(new Step(null, () -> {
                 var cp = yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch();
-                PackTests.log("gun to sword " + r + ": before the click - client " + efNow(cp));
+                PackTests.log("gun to sword " + r + ": before the click - client " + efNow(cp) + " hit " + (mc.hitResult == null ? null : mc.hitResult.getType())
+                        + " canPlayAttack " + cp.canPlayAttackAnimation() + " ground " + mc.player.onGround() + " inAir " + cp.isInAir());
                 PackTests.server(p -> PackTests.log("gun to sword " + r + ": before the click - server " + efNow(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class))
-                        + " held " + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(p.getMainHandItem().getItem())));
+                        + " held " + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(p.getMainHandItem().getItem()) + " ground " + p.onGround()
+                        + " inAir " + yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class).isInAir()));
                 click(mc, true);
             }, 2));
             l.add(new Step(null, () -> click(mc, false), 6));
@@ -348,9 +360,9 @@ final class PackDecTests {
         l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); n[0] = com.xenowarriors.client.you.YouWingsLayer.wingsDrawn; }, 10));
         l.add(new Step(null, () -> {
             PackTests.check("your own wings: drawn out of battle mode", com.xenowarriors.client.you.YouWingsLayer.wingsDrawn > n[0], "drawn " + (com.xenowarriors.client.you.YouWingsLayer.wingsDrawn - n[0]));
-            n[1] = com.xenowarriors.client.you.YouWingsLayer.efDrawn;
             battleMode(true);
         }, 15));
+        l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); n[1] = com.xenowarriors.client.you.YouWingsLayer.efDrawn; }, 15));   // (switching modes can put the camera back in first person)
         l.add(new Step("dec_you_wings_battle", () -> {
             PackTests.check("your own wings: still on your back in Epic Fight's battle mode", com.xenowarriors.client.you.YouWingsLayer.efDrawn > n[1], "drawn in battle mode " + (com.xenowarriors.client.you.YouWingsLayer.efDrawn - n[1]));
             battleMode(false);
@@ -366,9 +378,25 @@ final class PackDecTests {
         l.add(new Step("dec_menu_visor_skills", () -> {}, 3));
         l.add(new Step(null, () -> { mc.setScreen(null); battleMode(true); }, 15));
         l.add(new Step(null, () -> mc.setScreen(new com.xenowarriors.client.menu.CharacterCustomScreen(null)), 40));
-        l.add(new Step("dec_menu_visor_battle", () -> { mc.setScreen(null); battleMode(false);
-            PackTests.server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY)); }, 3));
+        l.add(new Step("dec_menu_visor_battle", () -> {}, 3));
+        l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen cs) cs.testTab(1); }, 30));
+        l.add(new Step("dec_menu_visor_battle_skills", () -> {}, 3));
+        // ...and on a show character (the user's: Mikiko, an Elite scanner)
+        l.add(new Step(null, () -> { mc.setScreen(null); battleMode(false); com.xenowarriors.client.UiTest.character(CharacterType.MIKIKO);
+            PackTests.server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(com.xenowarriors.gov.GovItems.ELITE_KARMA_SCANNER.get()))); }, 40));
+        l.add(new Step(null, () -> mc.setScreen(new com.xenowarriors.client.menu.CharacterCustomScreen(null)), 40));
+        l.add(new Step("dec_menu_visor_mikiko", () -> {}, 3));
+        l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen cs) cs.testTab(1); }, 30));
+        l.add(new Step("dec_menu_visor_mikiko_skills", () -> {}, 3));
+        l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen cs) cs.testTab(2); }, 12));
+        l.add(new Step("dec_menu_visor_mikiko_spin", () -> {}, 3));
+        l.add(new Step(null, () -> { mc.setScreen(null); battleMode(true); }, 15));
+        l.add(new Step(null, () -> mc.setScreen(new com.xenowarriors.client.menu.CharacterCustomScreen(null)), 40));
+        l.add(new Step("dec_menu_visor_mikiko_battle", () -> {}, 3));
+        l.add(new Step(null, () -> { mc.setScreen(null); battleMode(false);
+            PackTests.server(p -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY)); }, 5));
         // Lunar / Solar Form: transformations on the transform key now, not slot skills
+        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.character.CharacterManager.setYou(p, 2)), 20));
         l.add(new Step(null, () -> PackTests.server(p -> {
             var pool = com.xenowarriors.skill.SkillPool.of(p);
             boolean offBar = pool.stream().anyMatch(e -> e.skill().getId().equals("you_lunar"))
