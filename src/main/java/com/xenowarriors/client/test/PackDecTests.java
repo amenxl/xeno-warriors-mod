@@ -393,7 +393,7 @@ final class PackDecTests {
             w0[0] = com.xenowarriors.game.Uno.wins; w0[1] = com.xenowarriors.game.Uno.played;
             com.xenowarriors.game.Uno.almostWonForTest(p);
         }), 2));
-        for (int i = 0; i < 30; i++) l.add(new Step(null, () -> PackTests.server(p -> { if (com.xenowarriors.game.Uno.wins == w0[0]) com.xenowarriors.game.Uno.autoTurnForTest(p); }), 3));
+        for (int i = 0; i < 30; i++) l.add(new Step(null, () -> PackTests.server(p -> { if (com.xenowarriors.game.Uno.wins == w0[0]) { com.xenowarriors.game.Uno.almostWonForTest(p); com.xenowarriors.game.Uno.autoTurnForTest(p); } }), 3));   // (a bot's +2 on you before your turn: still just the one card)
         l.add(new Step("dec_uno_win", () -> PackTests.server(p -> {
             long gained = com.xenowarriors.economy.Money.get(p) - money[0];
             PackTests.check("uno: the bots play their turns, and playing your last card wins - a lot of Money (and XP)", com.xenowarriors.game.Uno.wins == w0[0] + 1 && gained >= com.xenowarriors.game.Uno.WIN_MONEY
