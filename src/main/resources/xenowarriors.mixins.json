@@ -52,7 +52,8 @@
     "PlayerHungerMixin",
     "compat.DragonMineZTamagamiPillarsMixin",
     "ServerPlayerChatMixin",
-    "compat.EpicFightSkillTraceMixin"
+    "compat.EpicFightSkillTraceMixin",
+    "compat.EpicFightRequestTraceMixin"
   ],
   "client": [
     "compat.GeckoBufferGuardMixin",

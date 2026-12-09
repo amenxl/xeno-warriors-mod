@@ -4,10 +4,24 @@ package com.xenowarriors.compat.epicfight;
 public final class EfTrace {
     private EfTrace() {}
 
-    public static int clientAsks, clientOk, packets, serverAsks, serverOk;
-    public static String lastClient = "-", lastPacket = "-", lastServer = "-";
+    public static int clientAsks, clientOk, packets, arrivals, serverAsks, serverOk;
+    public static String lastClient = "-", lastPacket = "-", lastArrival = "-", lastServer = "-";
+
+    /** A skill request reached the server (its slot and kind, read off its fields). */
+    public static void arrived(Object m) {
+        arrivals++;
+        StringBuilder b = new StringBuilder();
+        try {
+            for (var f : m.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() == net.minecraft.network.FriendlyByteBuf.class) continue;
+                f.setAccessible(true);
+                b.append(f.getName()).append('=').append(f.get(m)).append(' ');
+            }
+        } catch (Throwable t) { b.append(t); }
+        lastArrival = b.toString().trim();
+    }
 
     public static String summary() {
-        return "client asks " + clientAsks + " ok " + clientOk + " (" + lastClient + ") packets " + packets + " (" + lastPacket + ") server asks " + serverAsks + " ok " + serverOk + " (" + lastServer + ")";
+        return "client asks " + clientAsks + " ok " + clientOk + " (" + lastClient + ") packets " + packets + " (" + lastPacket + ") arrived " + arrivals + " (" + lastArrival + ") server asks " + serverAsks + " ok " + serverOk + " (" + lastServer + ")";
     }
 }
