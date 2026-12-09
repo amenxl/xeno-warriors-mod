@@ -151,6 +151,11 @@ public final class PackTests {
         if (focus.startsWith("packside")) { PackSideTests.build(mc, l); return; }      // (side missions in their own map)
         if (focus.startsWith("packmikihurt")) { PackMikiHurtTests.build(mc, l); return; }      // (Mikiko hurt, every outfit: no missing textures)
         if (focus.startsWith("packcine")) { PackCineTests.build(mc, l); return; }      // (story cutscenes, name Easter eggs, Rage)
+        if (focus.startsWith("packdec")) {                                                   // (just this December's checks - packdown with everything runs past the time limit)
+            l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 40));
+            PackDecTests.run(mc, l);
+            return;
+        }
         if (focus.startsWith("packdown")) { PackDownTests.build(mc, l); return; }      // (down: blade kneels, crawling, floating in water)
         if (focus.startsWith("packraces")) { PackRaceTests2.build(mc, l); return; }      // (races, timed runs, parkour spots)
         if (focus.startsWith("packrace")) { PackRaceTests.build(mc, l); return; }      // (race passives, the Rebringer race, demon wings)

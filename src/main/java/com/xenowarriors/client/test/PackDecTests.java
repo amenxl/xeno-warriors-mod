@@ -508,7 +508,7 @@ final class PackDecTests {
         }), 8));
         l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.rhythm.RhythmScreen r) r.skullForTest(false); }, 8));
         l.add(new Step(null, () -> PackTests.server(p -> {
-            PackTests.check("style of life: let the skull note pass and the attack is dodged", com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged == n0[1] + 1 && p.getHealth() >= hp[1],
+            PackTests.check("style of life: let the skull note pass and the attack is dodged", com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged == n0[1] + 1 && p.getHealth() > hp[1] - SKULL_BLOW / 10,   // (the notes going by unplayed meanwhile sting a little: not the blow)
                     "dodged " + (com.xenowarriors.skill.ffr.KamatsuNorio.skullsDodged - n0[1]) + " health " + PackTests.f(hp[1]) + " -> " + PackTests.f(p.getHealth()));
         }), 10));
         // the song ends: no results screen holding you still - the screen's gone at once and you're free
