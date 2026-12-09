@@ -443,10 +443,11 @@ public class KamatsuNorio implements Skill {
         net.minecraft.world.damagesource.DamageSource src = a == null ? p.damageSources().magic() : (net.minecraft.world.damagesource.DamageSource) a[0];
         selfHurt = true;
         float h0 = p.getHealth();
+        skullTrace = "";
         boolean took;
         try { p.invulnerableTime = 0; took = p.hurt(src, dmg); } finally { selfHurt = false; }
         lastSkull = "took " + took + " dmg " + dmg + " " + src.getMsgId() + " hp " + h0 + "->" + p.getHealth() + " abs " + p.getAbsorptionAmount() + " invTo " + p.isInvulnerableTo(src)
-                + " creative " + p.getAbilities().invulnerable + " dead " + p.isDeadOrDying();
+                + " creative " + p.getAbilities().invulnerable + " dead " + p.isDeadOrDying() + " trace [" + skullTrace + "]";
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 0.9F, 0.8F);
         p.displayClientMessage(Component.literal("You hit the skull note - the attack lands!").withStyle(ChatFormatting.RED), true);
     }
@@ -542,6 +543,14 @@ public class KamatsuNorio implements Skill {
     }
 
     // ---------------------------------------------------------------- dancing: no damage, no knockback; a player you face can't get away
+
+    /** (Tests) where a skull note's own blow got stopped: the priorities it went through, and canceled or not at each. */
+    public static String skullTrace = "";
+    private static void trace(LivingAttackEvent e, String at) { if (selfHurt && e.getEntity() instanceof ServerPlayer) skullTrace += at + (e.isCanceled() ? "x " : " "); }
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true) public static void t1(LivingAttackEvent e) { trace(e, "H+"); }
+    @SubscribeEvent(priority = EventPriority.NORMAL, receiveCanceled = true) public static void t3(LivingAttackEvent e) { trace(e, "N"); }
+    @SubscribeEvent(priority = EventPriority.LOW, receiveCanceled = true) public static void t4(LivingAttackEvent e) { trace(e, "L"); }
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true) public static void t5(LivingAttackEvent e) { trace(e, "L-"); }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onAttacked(LivingAttackEvent e) {

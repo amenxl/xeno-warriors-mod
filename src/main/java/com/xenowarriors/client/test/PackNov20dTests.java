@@ -1377,6 +1377,7 @@ final class PackNov20dTests {
             var v = net.minecraft.world.entity.EntityType.VILLAGER.create(tower);
             if (v == null) return;
             v.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 1.5, 0, 0);
+            v.addTag("xw_village_checked");      // (not swapped for a human the next tick - out from under the pod's session)
             v.setHealth(5F);
             tower.addFreshEntity(v);
             String why = com.xenowarriors.gov.HealingPods.start(tower, base, v, 400, null);
