@@ -51,6 +51,7 @@ public final class TitleCardOverlay {
     private static void draw(GuiGraphics g, float pt) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        if (com.xenowarriors.client.rhythm.RhythmScreen.quiet()) { if (now != null) started = mc.level.getGameTime() - IN; return; }   // (not over a Style of Life's notes: it waits - and comes back in full after)
         float a = age(mc, pt);
         if (a < 0 || now == null) return;
         int sw = g.guiWidth(), sh = g.guiHeight();

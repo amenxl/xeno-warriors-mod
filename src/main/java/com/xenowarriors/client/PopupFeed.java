@@ -133,6 +133,7 @@ public final class PopupFeed implements IGuiOverlay {
     public void render(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
         if (POPS.isEmpty() && NEWS.isEmpty() || mc.player == null || mc.options.hideGui) return;
+        if (com.xenowarriors.client.rhythm.RhythmScreen.quiet()) return;          // (not over a Style of Life's note lanes - they'll show after)
         long now = Util.getMillis();
         Font font = mc.font;
         int w = 150, h = 26, gap = 9;

@@ -27,6 +27,7 @@ public class KhParty implements IGuiOverlay {
         height = 0;
         blazingTop = 0;
         if (!KhHud.active() || mc.options.hideGui || PartyClient.members().isEmpty()) return;
+        if (com.xenowarriors.client.rhythm.RhythmScreen.quiet()) return;          // (a Style of Life's note lanes are up there - out of their way while it plays)
         if (com.xenowarriors.client.ClientSettings.blazingHud()) {
             com.xenowarriors.client.HudFade.begin();
             try { blazing(g, mc, width, screenH); } finally { com.xenowarriors.client.HudFade.end(); }

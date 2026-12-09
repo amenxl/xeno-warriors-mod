@@ -353,9 +353,11 @@ public final class Uno {
             close(s, t);
             return;
         }
+        boolean theirTurn = who == t.turn;
         if (who < t.turn) t.turn--;
-        if (t.turn >= t.seats.size()) t.turn = 0;
-        if (who == t.turn || t.drawnCard >= 0) { t.drawnCard = -1; t.turnSince = t.level.getGameTime(); t.nextBot = t.turnSince + BOT_THINK; }
+        else if (theirTurn && t.dir < 0) t.turn = who - 1;                     // (their turn, going the other way round: the one before them is next)
+        t.turn = Math.floorMod(t.turn, t.seats.size());
+        if (theirTurn) { t.drawnCard = -1; t.turnSince = t.level.getGameTime(); t.nextBot = t.turnSince + BOT_THINK; }
         t.log = st.name + " " + why + ".";
         send(s, t, false);
     }

@@ -137,7 +137,7 @@ public class UnoScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         renderBackground(g);
-        g.fill(0, 0, width, height, 0x99103018);                                  // (the green of a card table)
+        g.fill(0, 0, width, height, 0xD0103018);                                  // (the green of a card table - the HUD behind kept well down)
         if (state == null) { super.render(g, mx, my, pt); return; }
         var f = font;
         g.drawCenteredString(f, Component.literal("UNO").withStyle(ChatFormatting.BOLD), width / 2, 6, 0xFFFFE060);
@@ -155,8 +155,10 @@ public class UnoScreen extends Screen {
             String nm = state.names()[i];
             g.drawString(f, f.plainSubstrByWidth(nm, boxW - 14), x + 3, y + 3, state.winner() == i ? 0xFFFFE060 : 0xFFFFFFFF);
             int c = state.counts()[i];
-            for (int b = 0; b < Math.min(c, 10); b++) back(g, x + 3 + b * 6, y + 14, 10, 14);
-            g.drawString(f, "x" + c + (c == 1 ? " UNO!" : ""), x + 3 + Math.min(c, 10) * 6 + 8, y + 18, c == 1 ? 0xFFFF5050 : 0xFFDDDDDD);
+            int fit = Math.max(1, Math.min(10, (boxW - 8 - 3 - 10 - 6 - f.width("x" + c)) / 6 + 1));   // (as many backs as fit the box - six at the table makes them narrow)
+            String cnt = c == 1 && fit > 1 ? "x1 UNO!" : "x" + c;
+            for (int b = 0; b < Math.min(c, fit); b++) back(g, x + 3 + b * 6, y + 14, 10, 14);
+            g.drawString(f, cnt, x + 3 + (Math.min(c, fit) - 1) * 6 + 10 + 4, y + 18, c == 1 ? 0xFFFF5050 : 0xFFDDDDDD);
             slot++;
         }
         // the middle: the pile and the top card, ringed in the colour to play
@@ -164,7 +166,7 @@ public class UnoScreen extends Screen {
         boolean pileHot = myTurn() && mx >= pileX() && mx < pileX() + CW && my >= midY() && my < midY() + CH;
         if (myTurn()) g.renderOutline(pileX() - 1, midY() - 1, CW + 2, CH + 2, pileHot ? 0xFFFFFFFF : 0xAAFFFFFF);
         g.drawCenteredString(f, state.drawn() >= 0 ? "Keep" : "Draw", pileX() + CW / 2, midY() + CH + 3, 0xFFDDDDDD);
-        g.drawCenteredString(f, state.deck() + " left", pileX() + CW / 2, midY() - 10, 0xFF999999);
+        if (!state.over()) g.drawCenteredString(f, state.deck() + " left", pileX() + CW / 2, midY() - 12, 0xFF999999);
         int ring = RGB[Math.max(0, Math.min(3, state.color()))];
         g.fill(topX() - 4, midY() - 4, topX() + CW + 4, midY() + CH + 4, ring);
         if (state.top() >= 0) card(g, topX(), midY(), state.top(), false);
@@ -203,6 +205,8 @@ public class UnoScreen extends Screen {
         if (state.over()) {
             String big = state.winner() == state.me() ? "YOU WIN!" : state.winner() >= 0 ? state.names()[state.winner()] + " wins" : "Game over";
             g.pose().pushPose();
+            int bw = (int) (f.width(big) * 2.5F) + 16;
+            g.fill(width / 2 - bw / 2, height / 2 - 64, width / 2 + bw / 2, height / 2 - 34, 0xCC000000);   // (clear of the pile behind it)
             g.pose().translate(width / 2F, height / 2F - 60, 0);
             g.pose().scale(2.5F, 2.5F, 1F);
             g.drawCenteredString(f, big, 0, 0, state.winner() == state.me() ? 0xFFFFE060 : 0xFFFFFFFF);
