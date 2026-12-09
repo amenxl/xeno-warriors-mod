@@ -418,6 +418,7 @@ final class PackDecTests {
             PackTests.log("gun to sword control (no gun): " + c);
             PackTests.server(p -> PackTests.log("gun to sword control (no gun): server " + serverAttackState(p)));
             PackTests.log("gun to sword control (no gun): client exec " + execState(yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch()));
+            PackTests.log("gun to sword control (no gun): trace " + com.xenowarriors.compat.epicfight.EfTrace.summary());
             mc.player.getInventory().selected = 0;
         }, 30));
         for (int round = 0; round < 3; round++) {
@@ -446,7 +447,7 @@ final class PackDecTests {
                 l.add(new Step(null, () -> {
                     if (kk == 1) click(mc, false);
                     PackTests.log("gun to sword " + r + " tick " + kk + ": client " + efNow(yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch()) + " packets " + queued()
-                            + " swing " + mc.player.swinging + " strength " + String.format("%.2f", mc.player.getAttackStrengthScale(0F)));
+                            + " swing " + mc.player.swinging + " strength " + String.format("%.2f", mc.player.getAttackStrengthScale(0F)) + " | trace " + com.xenowarriors.compat.epicfight.EfTrace.summary());
                     PackTests.server(p -> PackTests.log("gun to sword " + r + " tick " + kk + ": server " + efNow(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class))));
                 }, 1));
             }

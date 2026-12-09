@@ -51,7 +51,8 @@
     "compat.DragonMineZQuestCleanupMixin",
     "PlayerHungerMixin",
     "compat.DragonMineZTamagamiPillarsMixin",
-    "ServerPlayerChatMixin"
+    "ServerPlayerChatMixin",
+    "compat.EpicFightSkillTraceMixin"
   ],
   "client": [
     "compat.GeckoBufferGuardMixin",
@@ -91,7 +92,9 @@
     "KeenNoseMixin",
     "compat.EpicFightDmzGunUseMixin",
     "compat.DragonMineZSkillMenuCooldownMixin",
-    "FontMixin"
+    "FontMixin",
+    "compat.EpicFightClientTraceMixin",
+    "compat.EpicFightCastTraceMixin"
   ],
   "injectors": {
     "defaultRequire": 1
