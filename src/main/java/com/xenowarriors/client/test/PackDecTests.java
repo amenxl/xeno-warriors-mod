@@ -697,6 +697,7 @@ final class PackDecTests {
             boolean dancing = pose == com.xenowarriors.anim.Poses.DANCE_WALK;
             for (int dn : com.xenowarriors.anim.Poses.DANCES) dancing |= pose == dn;
             PackTests.check("style of life: you dance (one of the dances, or dancing over to them)", dancing, "pose " + pose);
+            com.xenowarriors.skill.ffr.KamatsuNorio.traceListeners = true;
             if (sc != null) sc.skullForTest(true);
         }, 8));
         l.add(new Step(null, () -> PackTests.server(p -> {

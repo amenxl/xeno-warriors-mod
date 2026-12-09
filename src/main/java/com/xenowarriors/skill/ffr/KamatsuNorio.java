@@ -444,6 +444,7 @@ public class KamatsuNorio implements Skill {
         selfHurt = true;
         float h0 = p.getHealth();
         skullTrace = "";
+        if (traceListeners) { traceListeners = false; skullTrace = "by " + whoCancels(p, src, dmg) + " | "; }
         boolean took;
         try { p.invulnerableTime = 0; took = p.hurt(src, dmg); } finally { selfHurt = false; }
         lastSkull = "took " + took + " dmg " + dmg + " " + src.getMsgId() + " hp " + h0 + "->" + p.getHealth() + " abs " + p.getAbsorptionAmount() + " invTo " + p.isInvulnerableTo(src)
@@ -543,6 +544,25 @@ public class KamatsuNorio implements Skill {
     }
 
     // ---------------------------------------------------------------- dancing: no damage, no knockback; a player you face can't get away
+
+    /** (Tests) find which listener cancels a skull note's blow (runs them one by one, once, before the real hit). */
+    public static boolean traceListeners;
+    private static String whoCancels(ServerPlayer p, net.minecraft.world.damagesource.DamageSource src, float dmg) {
+        try {
+            java.lang.reflect.Field f = net.minecraftforge.eventbus.EventBus.class.getDeclaredField("busID");
+            f.setAccessible(true);
+            int bus = f.getInt(net.minecraftforge.common.MinecraftForge.EVENT_BUS);
+            LivingAttackEvent ev = new LivingAttackEvent(p, src, dmg);
+            for (net.minecraftforge.eventbus.api.IEventListener li : ev.getListenerList().getListeners(bus)) {
+                if (li instanceof net.minecraftforge.eventbus.api.EventPriority) continue;
+                li.invoke(ev);
+                if (ev.isCanceled()) return String.valueOf(li);
+            }
+            return "nobody";
+        } catch (Throwable t) {
+            return "? " + t;
+        }
+    }
 
     /** (Tests) where a skull note's own blow got stopped: the priorities it went through, and canceled or not at each. */
     public static String skullTrace = "";
