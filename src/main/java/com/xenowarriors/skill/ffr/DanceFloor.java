@@ -43,7 +43,7 @@ public final class DanceFloor {
     private DanceFloor() {}
 
     /** How far out the floor goes; how far enemies come in from; how long it stays after the dance (ticks); the longest it lasts. */
-    public static final int RADIUS = 7, PULL = 24, LINGER = 40, MAX_TICKS = 20 * 150;
+    public static final int RADIUS = 7, PULL = 32, LINGER = 40, MAX_TICKS = 20 * 150;
     /** A roll: this many good notes in a row, at least this accuracy. */
     public static final int STREAK = 12;
     public static final float ACCURACY = 0.8F;
@@ -60,6 +60,15 @@ public final class DanceFloor {
     private static final Map<UUID, Floor> FLOORS = new HashMap<>();
     /** (Tests) floors laid, tiles, enemies drawn in. */
     public static int laid, tiles, pulled;
+
+    /** The middle of their floor (on top of it), or null. */
+    public static net.minecraft.world.phys.Vec3 centre(ServerPlayer p) {
+        Floor f = FLOORS.get(p.getUUID());
+        return f == null || f.dim != p.level().dimension() ? null : net.minecraft.world.phys.Vec3.atBottomCenterOf(f.center.above());
+    }
+
+    /** (Tests) hits enemies took standing on a floor. */
+    public static int floorHits;
 
     /** On a floor now (their own, or their team's). */
     public static boolean active(ServerPlayer p) { return FLOORS.containsKey(p.getUUID()); }
@@ -143,14 +152,42 @@ public final class DanceFloor {
                 continue;
             }
             if (now % 6 == 0) paint(l, f, (int) (now / 6));
-            if (now % 10 == 0 && o != null) {                                       // (everyone round about comes for the dancer)
+            boolean lap = o != null && KamatsuNorio.circling(o);
+            net.minecraft.world.phys.Vec3 mid = net.minecraft.world.phys.Vec3.atBottomCenterOf(f.center.above());
+            if (o != null && (now % 10 == 0 || lap)) {                              // (everyone round about is drawn to the floor and comes for the dancer)
                 var box = new net.minecraft.world.phys.AABB(f.center).inflate(PULL, 8, PULL);
                 for (Mob m : l.getEntitiesOfClass(Mob.class, box, m -> m.isAlive() && m instanceof net.minecraft.world.entity.monster.Enemy
                         && com.xenowarriors.skill.SkillTargeting.canTarget(o, m))) {
-                    if (m.getTarget() != o) { m.setTarget(o); pulled++; }
-                    if (!m.isNoAi() && m.distanceToSqr(o) > 4) m.getNavigation().moveTo(o, 1.2);
+                    if (now % 10 == 0) {
+                        if (m.getTarget() != o) { m.setTarget(o); pulled++; }
+                        if (!m.isNoAi() && m.distanceToSqr(o) > 4) m.getNavigation().moveTo(o, 1.3);
+                    }
+                    if (lap && !m.isNoAi()) {                                         // (the lap round the edge: they're swept in onto the floor)
+                        net.minecraft.world.phys.Vec3 in = mid.subtract(m.position()).multiply(1, 0, 1);
+                        double dist = in.length();
+                        if (dist > RADIUS - 2.5 && dist < PULL) {
+                            in = in.scale(0.22 / dist);
+                            m.setDeltaMovement(in.x, m.getDeltaMovement().y, in.z);
+                            m.hurtMarked = true;
+                            if (now % 10 == 0) KamatsuNorio.gathered++;
+                        }
+                    }
                 }
-                l.sendParticles(ParticleTypes.NOTE, f.center.getX() + 0.5, f.center.getY() + 1.3, f.center.getZ() + 0.5, 4, RADIUS * 0.5, 0.2, RADIUS * 0.5, 1);
+                if (now % 10 == 0) l.sendParticles(ParticleTypes.NOTE, f.center.getX() + 0.5, f.center.getY() + 1.3, f.center.getZ() + 0.5, 4, RADIUS * 0.5, 0.2, RADIUS * 0.5, 1);
+            }
+            if (on && o != null && now % 20 == 0) {                                   // (on the floor, an enemy keeps getting hurt - harder with the skill's tier)
+                float dmg = (1.5F + 0.5F * com.xenowarriors.skill.SkillLevels.tier(o, KamatsuNorio.ID)) * KamatsuNorio.damageMult(o);
+                var box = new net.minecraft.world.phys.AABB(f.center).inflate(RADIUS, 3, RADIUS);
+                for (Mob m : l.getEntitiesOfClass(Mob.class, box, m -> m.isAlive() && m instanceof net.minecraft.world.entity.monster.Enemy
+                        && com.xenowarriors.skill.SkillTargeting.canTarget(o, m))) {
+                    double dx = m.getX() - mid.x, dz = m.getZ() - mid.z;
+                    if (dx * dx + dz * dz > (RADIUS + 0.5) * (RADIUS + 0.5)) continue;
+                    m.invulnerableTime = 0;
+                    if (m.hurt(KamatsuNorio.source(o), dmg)) {
+                        floorHits++;
+                        l.sendParticles(ParticleTypes.NOTE, m.getX(), m.getY() + m.getBbHeight() + 0.3, m.getZ(), 2, 0.3, 0.1, 0.3, 1);
+                    }
+                }
             }
         }
         if (changed) save(s);

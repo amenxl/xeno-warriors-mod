@@ -79,6 +79,8 @@ public class KamatsuNorio implements Skill {
         final List<UUID> team = new ArrayList<>(); UUID leader; int idx = -1; int lv = 1; String song; int botTurn;
         /** good notes in a row; the dance floor's down (DanceFloor) */
         int streak; boolean floored;
+        /** how many times its song goes round (the skill's tier); round the floor's edge gathering them in (a lap: when it ends; when the next comes); seconds with no one to fight about */
+        int loops = 1; long lapUntil = -1, nextLap = -1; double lapAngle; int noFoes;
         /** the attacks waiting on skull notes (oldest first): hit the note and that one lands */
         final ArrayDeque<Object[]> skulls = new ArrayDeque<>();
         Dance(UUID player) { this.player = player; }
@@ -133,7 +135,8 @@ public class KamatsuNorio implements Skill {
         } else {
             String song = SONGS.isEmpty() ? null : SONGS.get(p.getRandom().nextInt(SONGS.size()));   // (always one of its songs - no longer waiting for Season 7)
             d.song = song; d.lv = lv;
-            ok = com.xenowarriors.game.Rhythm.startFight(p, lv, p.getRandom().nextLong(), song, k -> note(p, d, k), r -> end(p, d, r));
+            d.loops = loopsFor(p);
+            ok = com.xenowarriors.game.Rhythm.startFight(p, lv, p.getRandom().nextLong(), song, d.loops, k -> note(p, d, k), r -> end(p, d, r));
         }
         if (!ok) return false;
         d.dance = com.xenowarriors.anim.Poses.DANCES[p.getRandom().nextInt(com.xenowarriors.anim.Poses.DANCES.length)];
@@ -212,7 +215,8 @@ public class KamatsuNorio implements Skill {
         Dance md = new Dance(m.getUUID());
         md.leader = lp.getUUID(); md.idx = ld.team.size() + 1; md.started = now; md.lv = ld.lv; md.song = ld.song;
         String leadChar = com.xenowarriors.character.ModCapabilities.getType(lp).getId();
-        if (!com.xenowarriors.game.Rhythm.startTeamFight(m, ld.lv, m.getRandom().nextLong(), ld.song, md.idx, md.idx + 1, lp.getName().getString(), leadChar, k -> note(m, md, k), r -> end(m, md, r))) return 0;
+        md.loops = ld.loops;
+        if (!com.xenowarriors.game.Rhythm.startTeamFight(m, ld.lv, m.getRandom().nextLong(), ld.song, ld.loops, md.idx, md.idx + 1, lp.getName().getString(), leadChar, k -> note(m, md, k), r -> end(m, md, r))) return 0;
         md.dance = com.xenowarriors.anim.Poses.DANCES[m.getRandom().nextInt(com.xenowarriors.anim.Poses.DANCES.length)];
         DANCING.put(m.getUUID(), md);
         ld.team.add(m.getUUID()); ld.idx = 0;
@@ -606,12 +610,49 @@ public class KamatsuNorio implements Skill {
         if (e.getEntity() instanceof ServerPlayer p && DANCING.containsKey(p.getUUID())) e.setCanceled(true);
     }
 
+    /** How many times the song goes round: once, and once more every 3 tiers of the skill (up to 4) - the better at it, the longer it lasts. */
+    public static int loopsFor(ServerPlayer p) {
+        return Math.max(1, Math.min(4, 1 + com.xenowarriors.skill.SkillLevels.tier(p, ID) / 3));
+    }
+
+    /** No one to fight within this far for {@link #ALONE_SECONDS}: the dance stops by itself. */
+    public static final double FOES_NEAR = 24;
+    public static final int ALONE_SECONDS = 4;
+    /** (Tests) dances stopped for want of anyone to fight; laps round the floor; enemies gathered in. */
+    public static int aloneStops, laps, gathered;
+    /** A lap round the floor every so often (ticks), lasting this long. */
+    static final int LAP_EVERY = 20 * 9, LAP_TICKS = 20 * 4;
+
+    /** Anyone to fight round here: an enemy, or who it's on. */
+    static boolean foesNear(ServerPlayer p, Dance d) {
+        LivingEntity t = targetOf(p, d);
+        if (t != null && t.isAlive() && t.distanceTo(p) <= FOES_NEAR) return true;
+        return !p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(FOES_NEAR, 8, FOES_NEAR),
+                x -> x.isAlive() && x != p && x instanceof net.minecraft.world.entity.monster.Enemy && com.xenowarriors.skill.SkillTargeting.canTarget(p, x)).isEmpty();
+    }
+
+    /** Going round the floor's edge right now (DanceFloor gathers the enemies in meanwhile). */
+    public static boolean circling(ServerPlayer p) {
+        Dance d = DANCING.get(p.getUUID());
+        return d != null && d.lapUntil > p.level().getGameTime();
+    }
+
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
         Dance d = DANCING.get(p.getUUID());
         if (d == null) return;
         if (!p.isAlive()) { DANCING.remove(p.getUUID()); return; }
+        long now0 = p.level().getGameTime();
+        if (now0 % 20 == 0 && now0 - d.started > 60 && !(p instanceof net.minecraftforge.common.util.FakePlayer)) {   // (nobody left about to fight: it stops)
+            d.noFoes = foesNear(p, d) ? 0 : d.noFoes + 1;
+            if (d.noFoes >= ALONE_SECONDS) {
+                aloneStops++;
+                p.displayClientMessage(Component.literal("No one left to dance on - the Style of Life ends").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                com.xenowarriors.game.Rhythm.cancel(p);
+                return;
+            }
+        }
         LivingEntity t = targetOf(p, d);
         if (!(p instanceof net.minecraftforge.common.util.FakePlayer)) walk(p, d, t);
         for (int i = 0; i < d.team.size(); i++) {                                 // (partner bots stay back to back with you, each in its place - one down keeps its place)
@@ -639,6 +680,35 @@ public class KamatsuNorio implements Skill {
     /** Dancing over to who you're locked on to (a dance-walk), when they're not close; the dance again when you get there. */
     static void walk(ServerPlayer p, Dance d, LivingEntity t) {
         long now = p.level().getGameTime();
+        Vec3 fc = d.idx < 0 ? DanceFloor.centre(p) : null;
+        if (fc != null) {                                                         // (on their floor: now and then a lap round its edge, gathering everyone in)
+            if (d.nextLap < 0) d.nextLap = now + LAP_EVERY / 2;
+            if (d.lapUntil < now && now >= d.nextLap) {
+                d.lapUntil = now + LAP_TICKS; d.nextLap = now + LAP_EVERY;
+                d.lapAngle = Math.atan2(p.getZ() - fc.z, p.getX() - fc.x);
+                laps++;
+                com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.DANCE_WALK, LAP_TICKS);
+                p.displayClientMessage(Component.literal("Round the floor - gathering them in!").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+            }
+            if (d.lapUntil >= now) {
+                if (d.lapUntil == now) { d.repose = now; }                        // (the lap's done: back to the dance)
+                double r = Math.max(2.5, DanceFloor.RADIUS - 1.5);
+                d.lapAngle += (2 * Math.PI) / LAP_TICKS;                          // (once round in a lap)
+                Vec3 to = new Vec3(fc.x + Math.cos(d.lapAngle) * r, p.getY(), fc.z + Math.sin(d.lapAngle) * r);
+                Vec3 dir = to.subtract(p.position()).multiply(1, 0, 1);
+                double len = dir.length();
+                if (len > 1e-3) {
+                    dir = dir.scale(Math.min(len, 0.5) / len);
+                    double vy = p.horizontalCollision && p.onGround() ? 0.42 : p.getDeltaMovement().y;
+                    p.setDeltaMovement(dir.x, vy, dir.z);
+                    p.hurtMarked = true;
+                    float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+                    if (Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - p.getYRot())) > 8F)
+                        p.connection.teleport(0, 0, 0, yaw, p.getXRot(), java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X, net.minecraft.world.entity.RelativeMovement.Y, net.minecraft.world.entity.RelativeMovement.Z));
+                }
+                if (d.lapUntil > now) { d.walking = true; return; }
+            }
+        }
         boolean go = d.idx < 0 && t != null && !(t instanceof Player tp && dancing(tp)) && t.distanceTo(p) > WALK_FROM + t.getBbWidth() / 2 && surrounding(p).size() < 2;
         if (go) {
             Vec3 dir = t.position().subtract(p.position()).multiply(1, 0, 1);

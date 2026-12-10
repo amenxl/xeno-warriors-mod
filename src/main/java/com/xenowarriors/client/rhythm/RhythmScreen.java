@@ -202,8 +202,8 @@ public class RhythmScreen extends Screen {
     /** A real song to fight to ("fight:<id>", Season 7): its chart (notes on its beat) and its music. */
     String song() {
         String md = m.mode();
-        int h = md.indexOf("#t");
-        if (h >= 0) md = md.substring(0, h);                    // (teamed: "#t<turn>" on the end)
+        int h = md.indexOf('#');
+        if (h >= 0) md = md.substring(0, h);                    // (teamed: "#t<turn>" on the end; going round more than once: "#x<times>")
         return md.startsWith("fight:") ? md.substring(6) : md.startsWith("practice:") ? md.substring(9)
                 : md.startsWith("rap:") ? md.substring(4) : md.startsWith("dance:") ? md.substring(6) : null;   // (a rap battle / dance-off: its backing song)
     }
@@ -260,6 +260,8 @@ public class RhythmScreen extends Screen {
     long musicT, nextMusicAt;
     /** (Tests) times the song was started again (it stopped by itself, or a long battle went round). */
     public static int musicRestarts;
+    /** (Tests) Style of Lifes stopped with Esc. */
+    public static int stopped;
 
     /** A rap battle / dance-off's backing song: its beat, first beat and length (for going round). False if it can't be read. */
     boolean songBeat() {
@@ -314,6 +316,17 @@ public class RhythmScreen extends Screen {
                 lastT = t;
             }
             end = o.get("length").getAsLong();
+            int loops = com.xenowarriors.game.Rhythm.loops(m.mode());
+            if (loops > 1) {                                    // (the skill's tier: the song goes round again - on a beat, so the notes stay on it)
+                long loop = (long) (Math.floor((end - 300) / beatMs) * beatMs);
+                if (loop >= beatMs * 8) {
+                    List<Note> once = new ArrayList<>(notes);
+                    notes.clear();
+                    for (int k = 0; k < loops; k++) for (Note n : once) if (k == loops - 1 || n.t < loop) notes.add(new Note(n.t + k * loop, n.lane, n.you));   // (the last time round plays out to the end)
+                    end += (loops - 1) * loop;
+                    loopMs = loop;
+                }
+            }
             return !notes.isEmpty();
         } catch (Exception x) { XenoWarriors.LOGGER.warn("Rhythm song chart " + id, x); notes.clear(); return false; }
     }
@@ -388,6 +401,7 @@ public class RhythmScreen extends Screen {
             }
             return super.keyPressed(key, scan, mods) || true;
         }
+        if (key == InputConstants.KEY_ESCAPE && fight() && (phase == PLAY || phase == COUNT) && !sent) { stopped++; finish(true); return true; }   // (Esc: the Style of Life stops here)
         if (phase == PLAY) for (int i = 0; i < 4; i++) if (keys[i] == key && !down[i]) { down[i] = true; press(i); }
         return true;                                            // (every other key: nothing)
     }
@@ -609,6 +623,7 @@ public class RhythmScreen extends Screen {
         g.fill(bx, by, split, by + 6, 0xFFE04040);
         g.fill(split, by, bx + bw, by + 6, 0xFF40E060);
         g.drawCenteredString(font, "Score " + score + "   Combo " + combo + "   Accuracy " + accuracy() / 10 + "." + accuracy() % 10 + "%   Misses " + miss, width / 2, height - 44, 0xE0E0E8);
+        if (fight() && (phase == PLAY || phase == COUNT)) g.drawString(font, "Esc: stop", 6, height - 14, 0x8890A0, false);
         if (phase == COUNT) {
             long left = -t;
             g.drawCenteredString(font, left > 1600 ? "3" : left > 800 ? "2" : "1", width / 2, height / 2, 0xFFE070);

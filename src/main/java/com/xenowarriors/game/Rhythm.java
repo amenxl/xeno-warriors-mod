@@ -47,12 +47,31 @@ public final class Rhythm {
 
     /** ... to a real song (Season 7 - its chart on its beat), or none (a made-up beat). */
     public static boolean startFight(ServerPlayer p, int level, long seed, String song, java.util.function.IntConsumer onNote, Consumer<Result> done) {
-        return fightGame(p, level, seed, song == null ? "fight" : "fight:" + song, onNote, done, "", "");
+        return startFight(p, level, seed, song, 1, onNote, done);
+    }
+
+    /** ...the song gone round {@code loops} times (Kamatsu Norio's tier: the better at it, the longer it lasts). */
+    public static boolean startFight(ServerPlayer p, int level, long seed, String song, int loops, java.util.function.IntConsumer onNote, Consumer<Result> done) {
+        return fightGame(p, level, seed, (song == null ? "fight" : "fight:" + song) + loopTag(song, loops), onNote, done, "", "");
+    }
+
+    /** "#x<loops>" on a song's mode when it goes round more than once. */
+    static String loopTag(String song, int loops) { return song == null || loops <= 1 ? "" : "#x" + Math.min(9, loops); }
+
+    /** How many times the song in this mode goes round. */
+    public static int loops(String mode) {
+        int h = mode.indexOf("#x");
+        if (h < 0 || h + 2 >= mode.length()) return 1;
+        return Math.max(1, Math.min(9, Character.digit(mode.charAt(h + 2), 10)));
     }
 
     /** ...teamed up, back to back (Kamatsu Norio): turns go round the {@code size} of you - {@code idx} (0 the first) says which are yours. */
     public static boolean startTeamFight(ServerPlayer p, int level, long seed, String song, int idx, int size, String partner, String partnerChar, java.util.function.IntConsumer onNote, Consumer<Result> done) {
-        return fightGame(p, level, seed, (song == null ? "fight" : "fight:" + song) + "#t" + idx + "/" + size, onNote, done, partner, partnerChar);
+        return startTeamFight(p, level, seed, song, 1, idx, size, partner, partnerChar, onNote, done);
+    }
+
+    public static boolean startTeamFight(ServerPlayer p, int level, long seed, String song, int loops, int idx, int size, String partner, String partnerChar, java.util.function.IntConsumer onNote, Consumer<Result> done) {
+        return fightGame(p, level, seed, (song == null ? "fight" : "fight:" + song) + loopTag(song, loops) + "#t" + idx + "/" + size, onNote, done, partner, partnerChar);
     }
 
     /** Practice at the Disco Dojo: a Style of Life song on its own, nothing hit (the notes go nowhere). */
@@ -64,7 +83,7 @@ public final class Rhythm {
         if (busy(p)) return false;
         int id = nextId++;
         int lv = Math.max(1, Math.min(5, level));
-        long until = p.level().getGameTime() + 20L * (RhythmStartPacket.fightSeconds(lv) + 20);
+        long until = p.level().getGameTime() + 20L * (Math.max(RhythmStartPacket.fightSeconds(lv), 26) * loops(mode) + 20);
         Session s = new Session(id, p.getUUID(), until, done);
         s.onNote = onNote;
         SESSIONS.put(p.getUUID(), s);
