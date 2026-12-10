@@ -56,8 +56,40 @@ public final class StoryCards {
         root.put(SEEN, seen);
         p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, root);
         com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.TitleCardPacket(card), p);
+        long now = p.serverLevel().getGameTime();
+        UNTIL.merge(p.getUUID(), now + CARD_TICKS, (was, add) -> Math.max(was, now) + CARD_TICKS);   // (one after another on their screen)
         shown++;
     }
+
+    /** How long a card's on screen (client TitleCardOverlay: in, hold, out). */
+    public static final int CARD_TICKS = 72;
+    /** Till when each player has a title card up (a story fight waits for it). */
+    private static final java.util.Map<java.util.UUID, Long> UNTIL = new java.util.HashMap<>();
+
+    /** A title card on their screen right now. */
+    public static boolean showing(ServerPlayer p) {
+        Long u = UNTIL.get(p.getUUID());
+        if (u == null) return false;
+        if (u <= p.serverLevel().getGameTime()) { UNTIL.remove(p.getUUID()); return false; }
+        return true;
+    }
+
+    /** They clicked it away: what's left on their screen now. */
+    public static void skipped(ServerPlayer p, int left) {
+        Long u = UNTIL.get(p.getUUID());
+        if (u == null) return;
+        long now = p.serverLevel().getGameTime();
+        UNTIL.put(p.getUUID(), Math.min(u, now + Math.max(0, Math.min(left, 6 * CARD_TICKS))));
+        skips++;
+    }
+
+    /** (Tests) cards clicked away. */
+    public static int skips;
+
+    public static void serverReset() { UNTIL.clear(); }
+
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void onStopped(net.minecraftforge.event.server.ServerStoppedEvent e) { serverReset(); }
 
     /**
      * Seen this card already - ever (kept where it lasts through dying: it used to be forgotten when you respawned, so

@@ -632,6 +632,8 @@ public final class ModNetwork {
                 .encoder(UnoStatePacket::encode).decoder(UnoStatePacket::decode).consumerMainThread(UnoStatePacket::handle).add();
         CHANNEL.messageBuilder(UnoActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(UnoActionPacket::encode).decoder(UnoActionPacket::decode).consumerMainThread(UnoActionPacket::handle).add();
+        CHANNEL.messageBuilder(TitleCardSkipPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(TitleCardSkipPacket::encode).decoder(TitleCardSkipPacket::decode).consumerMainThread(TitleCardSkipPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

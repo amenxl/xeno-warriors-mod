@@ -143,6 +143,8 @@ public final class StoryRun {
     private static CompoundTag menuTag() { CompoundTag t = new CompoundTag(); t.putBoolean("menu", true); return t; }
 
     private static ServerLevel world(MinecraftServer s) { return s.getLevel(Tower.LEVEL); }
+    /** (Tests) ticks a story fight waited for a title card. */
+    public static int cardHolds;
 
     private static int freeSlot() {
         Set<Integer> used = new HashSet<>();
@@ -1886,6 +1888,15 @@ public final class StoryRun {
     private static void tickFight(MinecraftServer s, ServerLevel l, Run r) {
         List<ServerPlayer> ps = players(s, r);
         int alive = 0;
+        boolean card = false;
+        for (ServerPlayer p : ps) card |= StoryCards.showing(p);
+        if (card) {                                                                   // (a title card's up: nothing starts till it's gone - foes held, the clock stopped)
+            for (UUID id : r.foes) if (l.getEntity(id) instanceof Mob m && m.isAlive()) com.xenowarriors.combat.Frozen.freeze(m, 3);
+            if (r.phase == SURVIVE) r.surviveUntil++;
+            if (r.lastCombat > 0) r.lastCombat++;
+            cardHolds++;
+            return;
+        }
         if (r.lastCombat > 0 && r.now - r.lastCombat > NO_COMBAT_TICKS && !r.foes.isEmpty()) {        // (no soft-locks)
             for (ServerPlayer p : ps) p.displayClientMessage(Component.literal("No fighting for a minute - on to the next wave.").withStyle(ChatFormatting.GOLD), false);
             if (r.phase == SURVIVE && r.now + NO_COMBAT_TICKS >= r.surviveUntil) { next(s, r); return; }
