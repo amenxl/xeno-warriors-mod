@@ -195,6 +195,8 @@ public final class FactionRequests {
         if (q.getBoolean("job")) return "You're already on it.";
         long wait = q.getLong("jobUntil") - now(p);
         if (wait > 0) return "The " + f.title + " have nothing for you yet - " + (wait / 1200 + 1) + " min.";
+        String away = com.xenowarriors.modes.Travel.why(p);                      // (its fight may be in an arena: not from Aurora City, a Room...)
+        if (away != null) return away + ".";
         if (!com.xenowarriors.item.PhoneBattery.use(p, com.xenowarriors.item.PhoneBattery.OPEN)) return "Your phone's battery is dead.";
         q.putBoolean("job", true); q.putInt("kills", 0);
         Job j = JOBS[idx];

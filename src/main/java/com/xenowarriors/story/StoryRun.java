@@ -472,8 +472,8 @@ public final class StoryRun {
         if (!p.isAlive()) return "You're down";
         if (inRun(p)) return "You're already on a story mission";
         if (com.xenowarriors.journey.Journey.inLobbyOrRun(p)) return "You're on a Journey";
-        if (Tower.is(p.level()) || com.xenowarriors.vr.Vr.is(p.level()) || com.xenowarriors.room.RoomTech.is(p.level()) || com.xenowarriors.mikiko.HekubladeRealm.inRealm(p))
-            return "Not from here - go back to the world first";
+        String away = com.xenowarriors.modes.Travel.why(p);                  // (Aurora City, a Room, the Tower, VR... - modes.Travel)
+        if (away != null) return away;
         if (com.xenowarriors.party.Parties.inParty(p) && !com.xenowarriors.party.Parties.isLeader(p)) return "Only your party's leader can start story missions (you follow their story)";
         return null;
     }
@@ -520,6 +520,11 @@ public final class StoryRun {
                 p.sendSystemMessage(Component.literal(host.getGameProfile().getName() + " started \"" + m.title() + "\" - but " + pt.getDisplayName().getString()
                         + (villain ? " is its villain (playable in it on Hard)" : " isn't in it") + ". Switch to your own character and ask them to start it again to come along.").withStyle(ChatFormatting.GOLD));
                 host.sendSystemMessage(Component.literal(p.getGameProfile().getName() + " is playing " + pt.getDisplayName().getString() + (villain ? ", this story's villain" : ", who isn't in this mission") + " - they stay behind.").withStyle(ChatFormatting.GOLD));
+                continue;
+            }
+            String away = com.xenowarriors.modes.Travel.why(p);
+            if (away != null && !inRun(p)) {                                      // (somewhere that holds them - Aurora City, a Room...: not pulled out of it)
+                p.sendSystemMessage(Component.literal(host.getGameProfile().getName() + " started \"" + m.title() + "\" - you can't come along from where you are (" + away.toLowerCase(java.util.Locale.ROOT) + ").").withStyle(ChatFormatting.GOLD));
                 continue;
             }
             enter(p, r);

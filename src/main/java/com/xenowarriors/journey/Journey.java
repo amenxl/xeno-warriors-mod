@@ -232,7 +232,8 @@ public final class Journey {
     public static void open(ServerPlayer p) {
         Run r = BY.get(p.getUUID());
         if (r != null) { sync(p.server, r, p.getUUID(), r.phase == LOBBY ? OPEN_LOBBY : r.phase == CHOOSING ? OPEN_TEAM : OPEN_MENU); return; }
-        if (Tower.is(p.level()) || com.xenowarriors.room.RoomTech.is(p.level()) || com.xenowarriors.mikiko.HekubladeRealm.inRealm(p)) { p.displayClientMessage(msg("You can't start a journey from here", ChatFormatting.GRAY), true); return; }
+        String away = com.xenowarriors.modes.Travel.why(p);
+        if (away != null) { p.displayClientMessage(msg(away, ChatFormatting.GRAY), true); return; }
         List<ServerPlayer> mates = new ArrayList<>(com.xenowarriors.party.Parties.members(p));
         mates.remove(p);
         if (mates.size() > 1) { p.sendSystemMessage(msg("Journey mode is for you and one partner - your party has " + (mates.size() + 1) + " players.", ChatFormatting.RED)); return; }

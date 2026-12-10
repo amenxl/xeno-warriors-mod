@@ -70,9 +70,8 @@ public final class HomeKeys {
         if (com.xenowarriors.story.StoryRun.inRun(p)) return "Not during Story Mode";
         if (com.xenowarriors.journey.Journey.inRun(p)) return "Not during a Journey";
         if (com.xenowarriors.tower.Tower.is(p.level())) return "Not in the Tower";
-        if (com.xenowarriors.room.RoomTech.inAnyRoom(p)) return "Not from inside a room";
-        if (com.xenowarriors.vr.Vr.inVr(p)) return "Not in VR";
-        if (com.xenowarriors.mikiko.HekubladeRealm.inRealm(p)) return "Not from the Hekublade Realm";
+        String away = com.xenowarriors.modes.Travel.why(p);                      // (a Room, Aurora City, VR, the Hekublade Realm... - modes.Travel)
+        if (away != null) return away;
         if (p.isPassenger()) return "Get off first";
         return null;
     }

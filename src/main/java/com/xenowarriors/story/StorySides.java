@@ -254,6 +254,10 @@ public final class StorySides {
         if (ch.equals("end")) return;
         List<String> kinds = OFFERED.remove(p.getUUID());
         String kind = kinds == null ? (choice == 0 ? "side" : "no") : choice >= 0 && choice < kinds.size() ? kinds.get(choice) : "no";
+        if ((kind.equals("race") || kind.equals("side") || kind.startsWith("go:")) && com.xenowarriors.modes.Travel.why(p) != null) {   // (somewhere that holds you - Aurora City, a Room...)
+            p.displayClientMessage(net.minecraft.network.chat.Component.literal(com.xenowarriors.modes.Travel.why(p)).withStyle(net.minecraft.ChatFormatting.RED), true);
+            return;
+        }
         if (kind.equals("race")) {
             if (!canRace(p, ch) || sideOf(p) != null) return;
             StoryRun.Run hub = StoryRun.runOf(p);
@@ -405,6 +409,8 @@ public final class StorySides {
         if (sideOf(p) != null) return "You're already on a side mission - finish it first.";
         StoryRun.Run r = StoryRun.runOf(p);
         if (r != null && !r.hub) return "Finish your story mission first.";
+        String away = com.xenowarriors.modes.Travel.why(p);
+        if (away != null) return away + ".";
         if (StoryRaces.busy(p) || com.xenowarriors.story.StoryVehicles.busy(p)) return "Not in the middle of a race.";
         if (doneOnce(p, id)) return "Done already - " + d.title() + " is completed.";
         if (!com.xenowarriors.item.PhoneBattery.use(p, com.xenowarriors.item.PhoneBattery.SIDE)) return "Your phone's battery is dead.";
