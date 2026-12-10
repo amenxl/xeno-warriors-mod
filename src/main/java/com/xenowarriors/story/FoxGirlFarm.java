@@ -61,7 +61,7 @@ public final class FoxGirlFarm {
     /** At Mikiko's storyline hub, talking to Fox Girl: her farm's choices come first. */
     static boolean here(ServerPlayer p) {
         StoryRun.Run r = StoryRun.runOf(p);
-        return r != null && r.hub && "mikiko".equals(r.path);
+        return r != null && r.hub && ("mikiko".equals(r.path) || "farm".equals(r.place));   // (any season's visit to the farm: she's in her store)
     }
 
     /** What she offers: her old phone (once), a delivery, the front desk - or her usual (side mission, a race). */

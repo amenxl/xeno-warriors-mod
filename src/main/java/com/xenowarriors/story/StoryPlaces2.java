@@ -812,10 +812,11 @@ final class StoryPlaces2 {
         fill(l, c, 9, 1, z1, 10, 2, z1, b(Blocks.AIR));
         fill(l, c, 9, 3, z1, 10, 3, z1, b(Blocks.GLASS));
         fill(l, c, 13, 2, z1, 15, 3, z1, b(Blocks.GLASS));
-        // the stairs up (west side, going north)
-        for (int k = 0; k < 4; k++) { set(l, c.offset(x0 + 1, 1 + k, z1 - 2 - k), stair(Blocks.SPRUCE_STAIRS, Direction.NORTH, false)); set(l, c.offset(x0 + 1, 5, z1 - 2 - k), b(Blocks.AIR)); }
-        set(l, c.offset(x0 + 1, 5, z1 - 6), b(Blocks.AIR));
-        for (int k = 0; k < 4; k++) set(l, c.offset(x0 + 2, 2 + k, z1 - 2 - k), b(Blocks.SPRUCE_FENCE));
+        // the stairs up (west side, going north): five steps, the last one in the upstairs floor - they go all the way up
+        for (int k = 0; k < 5; k++) set(l, c.offset(x0 + 1, 1 + k, z1 - 2 - k), stair(Blocks.SPRUCE_STAIRS, Direction.NORTH, false));
+        for (int k = 0; k < 4; k++) set(l, c.offset(x0 + 1, 5, z1 - 2 - k), b(Blocks.AIR));          // (room overhead on the way up)
+        for (int k = 0; k < 4; k++) set(l, c.offset(x0 + 2, 6, z1 - 2 - k), b(Blocks.SPRUCE_FENCE));   // upstairs, a rail round the stairwell
+        set(l, c.offset(x0 + 1, 6, z1 - 1), b(Blocks.SPRUCE_FENCE));
         // the counter, the till, the trays
         fill(l, c, 9, 1, -12, 14, 1, -12, b(Blocks.STRIPPED_SPRUCE_WOOD));
         set(l, c.offset(11, 2, -12), b(Blocks.LOOM));
@@ -834,18 +835,24 @@ final class StoryPlaces2 {
         set(l, c.offset(10, 4, -10), hanging(Blocks.LANTERN));
         // upstairs: Mikiko's room
         for (int x = x0 + 4; x < x1; x++) for (int z = z0 + 1; z < z1; z++) if (x >= 9 && x <= 13 && z >= -14 && z <= -10) set(l, c.offset(x, 5, z), b(Blocks.PINK_TERRACOTTA));   // the rug (in the floor)
-        set(l, c.offset(7, 6, -16), b(Blocks.LIGHT_BLUE_BED).setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.SOUTH).setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
-        set(l, c.offset(7, 6, -15), b(Blocks.LIGHT_BLUE_BED).setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.SOUTH).setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT));
+        // his bed: its head against the back wall, the foot towards the room (a bed's facing is foot -> head: north)
+        set(l, c.offset(7, 6, -17), b(Blocks.LIGHT_BLUE_BED).setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.NORTH).setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+        set(l, c.offset(7, 6, -16), b(Blocks.LIGHT_BLUE_BED).setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.NORTH).setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT));
         set(l, c.offset(8, 6, -17), b(Blocks.MANGROVE_PLANKS)); set(l, c.offset(8, 7, -17), b(Blocks.LANTERN));   // nightstand and lamp
-        set(l, c.offset(9, 6, -17), b(Blocks.MANGROVE_PLANKS)); set(l, c.offset(9, 7, -17), slab(Blocks.BLACKSTONE_SLAB, false));   // (his game console)
+        set(l, c.offset(14, 6, -17), b(Blocks.BOOKSHELF)); set(l, c.offset(14, 7, -17), b(Blocks.BOOKSHELF));   // a bookshelf by the window
+        // the TV on the front wall, his game console under it, a beanbag in front
+        set(l, c.offset(11, 7, -7), b(Blocks.BLACK_CONCRETE)); set(l, c.offset(12, 7, -7), b(Blocks.BLACK_CONCRETE));
+        set(l, c.offset(11, 6, -7), slab(Blocks.MANGROVE_SLAB, false)); set(l, c.offset(12, 6, -7), slab(Blocks.MANGROVE_SLAB, false));
+        set(l, c.offset(11, 6, -9), b(Blocks.ORANGE_CARPET));
+        set(l, c.offset(16, 6, -7), b(Blocks.POTTED_AZALEA_BUSH));
         fill(l, c, 10, 7, z0, 13, 8, z0, b(Blocks.GLASS));                               // the window
         for (int x = 10; x <= 13; x++) set(l, c.offset(x, 8, z0 + 1), b(Blocks.SPRUCE_TRAPDOOR).setValue(net.minecraft.world.level.block.TrapDoorBlock.HALF, Half.TOP));   // blinds, half down
         fill(l, c, 15, 6, -17, 16, 8, -16, b(Blocks.ACACIA_PLANKS));                     // the wardrobe
         set(l, c.offset(15, 7, -15), b(Blocks.WHITE_STAINED_GLASS));                     // its mirror
-        fill(l, c, 15, 6, -12, 16, 6, -9, b(Blocks.SMOOTH_SANDSTONE));                   // the desk
-        set(l, c.offset(16, 7, -11), b(Blocks.BLACK_CONCRETE)); set(l, c.offset(16, 7, -10), b(Blocks.BLACK_CONCRETE));   // the computer
-        set(l, c.offset(14, 6, -10), stair(Blocks.POLISHED_ANDESITE_STAIRS, Direction.WEST, false));   // the chair
-        set(l, c.offset(16, 8, -12), b(Blocks.LIME_CONCRETE)); set(l, c.offset(16, 8, -9), b(Blocks.ORANGE_CONCRETE));   // sticky notes
+        fill(l, c, 16, 6, -12, 16, 6, -10, b(Blocks.SMOOTH_SANDSTONE));                  // the desk, along the wall
+        set(l, c.offset(16, 7, -11), b(Blocks.BLACK_CONCRETE));                              // the computer
+        set(l, c.offset(15, 6, -11), stair(Blocks.POLISHED_ANDESITE_STAIRS, Direction.WEST, false));   // the chair, at the desk
+        set(l, c.offset(17, 8, -12), b(Blocks.LIME_CONCRETE)); set(l, c.offset(17, 8, -10), b(Blocks.ORANGE_CONCRETE));   // sticky notes on the wall
         set(l, c.offset(11, 9, -12), b(Blocks.SHROOMLIGHT));                             // the ceiling light
         // the store's sign
         sign(l, c.offset(12, 4, z1 + 1), Blocks.OAK_WALL_SIGN, Direction.SOUTH, "Kitsune's", "Farm Store", "", "");

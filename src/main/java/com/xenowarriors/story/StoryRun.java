@@ -1592,6 +1592,7 @@ public final class StoryRun {
     private static void spawnNpcs(MinecraftServer s, Run r, List<String> who) {
         ServerLevel l = world(s);
         if (l == null) return;
+        if (r.hub && "farm".equals(r.place) && !who.contains("fox_girl")) { who = new ArrayList<>(who); who.add("fox_girl"); }   // (Kusini's Farm: Fox Girl's always in her store - any season's visit)
         Set<String> there = new HashSet<>();
         int standing = 0;
         for (UUID id : r.npcs) {
@@ -1651,6 +1652,7 @@ public final class StoryRun {
                 b.setCharacter(ct);
             }
             Vec3 at = StoryScenes.fit(StoryScenes.npcSpot(r.slot, r.place, i++, Math.max(n, 1)), reach);
+            if (r.hub && "farm".equals(r.place) && "fox_girl".equals(c)) at = foxGirlAtCounter(r.slot);   // (behind the counter in her store - go in and talk to her)
             b.moveTo(at.x, at.y, at.z, 0F, 0F);
             b.setYRot(0F); b.setYHeadRot(0F); b.yBodyRot = 0F;
             b.setNoAi(true);
@@ -1663,6 +1665,12 @@ public final class StoryRun {
             if (fresh) l.addFreshEntity(b);
             r.npcs.add(b.getUUID());
         }
+    }
+
+    /** Fox Girl's place at a farm visit: behind the counter of Kitsune's Farm Store, facing the door. */
+    public static Vec3 foxGirlAtCounter(int slot) {
+        net.minecraft.core.BlockPos c = StoryScenes.center(slot, "farm");
+        return new Vec3(c.getX() + 11.5, c.getY() + 1, c.getZ() - 14.5);
     }
 
     /** (Tests) story people who came as copies of your own bots of them. */
