@@ -81,6 +81,29 @@ public final class HealingPods {
 
     private static Vec3 center(BlockPos base) { return new Vec3(base.getX() + .5, base.getY() + 3 / 16.0, base.getZ() + .5); }
 
+    /** Where they stand in this pod (the upright one's floor is a little lower since it grew). */
+    private static Vec3 center(ServerLevel l, BlockPos base) {
+        Vec3 c = center(base);
+        return l.getBlockState(base).getBlock() instanceof ReclinePodBlock ? c : new Vec3(c.x, base.getY() + 2.5 / 16.0, c.z);
+    }
+
+    /** How tall someone can be and still fit (blocks): the upright pod's inside, the reclining one's capsule. */
+    public static final float FITS = 2.75F;
+    /** DragonMineZ's giant forms (the Great Ape, a giant Namekian, ...): far too big for any pod. */
+    static final java.util.Set<String> GIANT = java.util.Set.of("oozaru", "goldenoozaru", "giant", "evilgiantnamek", "giantinnocencedemon", "metalcore", "xenomax", "trueform");
+    /** (Tests) turned away for being too big. */
+    public static int tooBigCount;
+
+    /** Why they won't fit in the pod (null: they do). */
+    public static String tooBig(LivingEntity e) {
+        String form = e instanceof ServerPlayer p ? com.xenowarriors.compat.DmzBotPower.playerForm(p) : null;
+        String f = form == null ? "" : form.toLowerCase(java.util.Locale.ROOT);
+        if (f.contains("oozaru")) return "A Great Ape won't fit in the pod - change back first";
+        if (GIANT.contains(f)) return "You're far too big for the pod in this form - change back first";
+        if (e.getBbHeight() > FITS) return "Too big to fit in the pod";
+        return null;
+    }
+
     /** Free to use right now (by this entity): a pod, nobody in it, not cooling down, not claimed by someone else walking over. */
     public static boolean free(ServerLevel l, BlockPos base, Entity by) {
         if (!pod(l.getBlockState(base))) return false;
@@ -106,6 +129,8 @@ public final class HealingPods {
         if (c != null && c > l.getGameTime()) return "The pod is recharging - " + Math.max(1, (c - l.getGameTime()) / 20) + "s";
         if (!e.isAlive()) return "";
         if (e instanceof ServerPlayer p && com.xenowarriors.party.Duels.isKnockedOut(p)) return "You can't get in while you're down";
+        String big = tooBig(e);
+        if (big != null) { tooBigCount++; return big; }
         // the modes have their own healing rules (a Journey heals only at its own steps, VR challenges):
         // a pod there (a Journey step's, left standing) doesn't work on its own
         // (the Tower's own pods - the ones that turn up on a floor, or placed there in creative - do work: their healing isn't counted)
@@ -117,7 +142,7 @@ public final class HealingPods {
         BY.put(e.getUUID(), s);
         CLOSE.remove(k);
         Direction f = st.getValue(HealingPodBlock.FACING);
-        Vec3 c0 = center(base);
+        Vec3 c0 = center(l, base);
         if (e instanceof ServerPlayer sp0) sp0.connection.teleport(c0.x, c0.y, c0.z, f.toYRot(), 0F);     // (facing out of the glass)
         else e.teleportTo(c0.x, c0.y, c0.z);
         e.setYRot(f.toYRot()); e.setYHeadRot(f.toYRot()); e.setYBodyRot(f.toYRot()); e.setXRot(0);
@@ -154,7 +179,7 @@ public final class HealingPods {
         if (pod(st)) HealingPodBlock.set(l, s.at.pos(), true, true);
         l.playSound(null, s.at.pos(), SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.8F, 1.2F);
         l.playSound(null, s.at.pos(), SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, SoundSource.BLOCKS, 1F, 1F);
-        Vec3 c = center(s.at.pos());
+        Vec3 c = center(l, s.at.pos());
         l.sendParticles(ParticleTypes.CLOUD, c.x, c.y + 1, c.z, 12, .35, .7, .35, .02);
     }
 
@@ -181,7 +206,7 @@ public final class HealingPods {
                 Direction f = st.getValue(HealingPodBlock.FACING);
                 BlockPos out = s.at.pos().relative(f);
                 if (l.getBlockState(out).getCollisionShape(l, out).isEmpty() && l.getBlockState(out.above()).getCollisionShape(l, out.above()).isEmpty()) {
-                    Vec3 c = center(s.at.pos());
+                    Vec3 c = center(l, s.at.pos());
                     le.teleportTo(c.x + f.getStepX() * 1.3, s.at.pos().getY(), c.z + f.getStepZ() * 1.3);
                 }
             }
@@ -219,7 +244,7 @@ public final class HealingPods {
         BlockState st = l.getBlockState(s.at.pos());
         if (!(en instanceof LivingEntity e) || !e.isAlive() || en.isRemoved() || !pod(st)) { release(server, s, false); return; }
         long now = l.getGameTime(), t = now - s.start;
-        Vec3 c = center(s.at.pos());
+        Vec3 c = center(l, s.at.pos());
         // held in place, facing out
         if (e.position().distanceToSqr(c) > 0.3 * 0.3) {
             if (e.position().distanceToSqr(c) > 4 * 4) { release(server, s, false); return; }     // (teleported away)

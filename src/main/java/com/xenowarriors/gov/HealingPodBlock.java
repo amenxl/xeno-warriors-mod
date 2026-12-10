@@ -28,8 +28,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Government healing pod: an upright white tank with a glowing green glass front, about 2.6 blocks tall and a little
- * wider than a block (one placeable block that fills two: the lower half draws the bottom of the pod, the upper half
+ * Government healing pod: an upright white tank with a glowing green glass front, 3 blocks tall (2.7 inside - big
+ * enough for a DragonMineZ buffed form; a Great Ape won't fit: HealingPods.tooBig) and over a block and a half
+ * wide (one placeable block that fills two: the lower half draws the bottom of the pod, the upper half
  * the top). Right-click to get in: you (or a bot / NPC) stand inside with your eyes closed while green light and
  * bubbles heal you; when you're healed the glass doors swing open, you open your eyes and step out.
  * One at a time, and a short cooldown after each use (see {@link HealingPods}). Only a diamond (or better) pickaxe
@@ -42,8 +43,8 @@ public class HealingPodBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty OPEN = BooleanProperty.create("open");
     /** Someone is inside (the healing fluid glows). */
     public static final BooleanProperty OCCUPIED = BooleanProperty.create("occupied");
-    private static final VoxelShape BASE = Block.box(0, 0, 0, 16, 3, 16);
-    private static final VoxelShape OUTLINE_LOWER = Block.box(-3, 0, -3, 19, 16, 19), OUTLINE_UPPER = Block.box(-3, 0, -3, 19, 26, 19);
+    private static final VoxelShape BASE = Block.box(0, 0, 0, 16, 2.5, 16), RECLINE_BASE = Block.box(0, 0, 0, 16, 3, 16);
+    private static final VoxelShape OUTLINE_LOWER = Block.box(-5, 0, -5, 21, 16, 21), OUTLINE_UPPER = Block.box(-5, 0, -5, 21, 32, 21);
 
     public HealingPodBlock(Properties p) {
         super(p);
@@ -122,7 +123,7 @@ public class HealingPodBlock extends HorizontalDirectionalBlock {
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? BASE : Shapes.empty();     // you can step in
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? (this instanceof ReclinePodBlock ? RECLINE_BASE : BASE) : Shapes.empty();     // you can step in
     }
 
     @Override
