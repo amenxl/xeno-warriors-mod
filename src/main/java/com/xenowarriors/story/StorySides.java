@@ -404,13 +404,13 @@ public final class StorySides {
     public static String phoneStart(ServerPlayer p, String id) {
         StoryDefs.Side d = StoryDefs.SIDES.get(id);
         if (d == null) return "No such side mission.";
+        String away = com.xenowarriors.modes.Travel.why(p);                      // (Aurora City, a Room... - modes.Travel)
+        if (away != null && !(StoryRun.runOf(p) != null && StoryRun.runOf(p).hub && com.xenowarriors.tower.Tower.is(p.level()) && away.startsWith("Not in the Tower"))) return away + ".";
         String ch = d.ch();
         if (!Story.met(p, ch)) return "Meet " + CharacterType.byId(ch).getDisplayName().getString() + " in the story first.";
         if (sideOf(p) != null) return "You're already on a side mission - finish it first.";
         StoryRun.Run r = StoryRun.runOf(p);
         if (r != null && !r.hub) return "Finish your story mission first.";
-        String away = com.xenowarriors.modes.Travel.why(p);
-        if (away != null) return away + ".";
         if (StoryRaces.busy(p) || com.xenowarriors.story.StoryVehicles.busy(p)) return "Not in the middle of a race.";
         if (doneOnce(p, id)) return "Done already - " + d.title() + " is completed.";
         if (!com.xenowarriors.item.PhoneBattery.use(p, com.xenowarriors.item.PhoneBattery.SIDE)) return "Your phone's battery is dead.";

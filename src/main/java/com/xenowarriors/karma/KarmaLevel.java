@@ -14,7 +14,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public final class KarmaLevel {
     private KarmaLevel() {}
 
+    /** (Tests) every player's Karma Level, when 0 or more. */
+    public static long testLevel = -1;
+
     public static long of(LivingEntity e) {
+        if (testLevel >= 0 && e instanceof ServerPlayer) return testLevel;
         if (com.xenowarriors.you.YouDevil.masked(e)) return 1;                  // (a Devil's Karma Mask: nothing to read)
         double hp = Math.max(1, e.getMaxHealth());
         var atkAttr = e.getAttribute(Attributes.ATTACK_DAMAGE);

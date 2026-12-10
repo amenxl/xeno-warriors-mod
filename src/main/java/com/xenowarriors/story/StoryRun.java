@@ -1667,6 +1667,9 @@ public final class StoryRun {
         }
     }
 
+    /** (Tests) which slot this player's story places are built in. */
+    public static int slotForTest(ServerPlayer p) { Run r = runOf(p); return r == null ? 0 : r.slot; }
+
     /** Fox Girl's place at a farm visit: behind the counter of Kitsune's Farm Store, facing the door. */
     public static Vec3 foxGirlAtCounter(int slot) {
         net.minecraft.core.BlockPos c = StoryScenes.center(slot, "farm");

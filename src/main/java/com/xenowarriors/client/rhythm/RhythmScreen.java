@@ -260,6 +260,10 @@ public class RhythmScreen extends Screen {
     long musicT, nextMusicAt;
     /** (Tests) times the song was started again (it stopped by itself, or a long battle went round). */
     public static int musicRestarts;
+    /** (Tests) straight in (as if START were pressed); its song; whether its song was started. */
+    public void testBegin() { if (phase == SETUP) begin(); }
+    public String songForTest() { return song(); }
+    public boolean musicTriedForTest() { return musicOn; }
     /** (Tests) Style of Lifes stopped with Esc. */
     public static int stopped;
 
