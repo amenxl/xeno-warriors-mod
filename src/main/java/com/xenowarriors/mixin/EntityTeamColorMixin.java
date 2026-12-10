@@ -14,5 +14,6 @@ public abstract class EntityTeamColorMixin {
     private void xenowarriors$karmaColor(CallbackInfoReturnable<Integer> cir) {
         Entity self = (Entity) (Object) this;
         if (self.level().isClientSide && KarmaSense.isSensed(self)) cir.setReturnValue(KarmaSense.color(self));
+        else if (self.level().isClientSide && com.xenowarriors.client.RaidGlow.has(self)) cir.setReturnValue(com.xenowarriors.client.RaidGlow.RED);   // (a raider: red)
     }
 }

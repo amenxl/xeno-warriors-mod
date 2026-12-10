@@ -134,6 +134,9 @@ public final class SkyHaterRaids {
             else if (e != null) it.remove();
             else unloaded++;                                    // (in an unloaded chunk: still part of the raid, not beaten)
         }
+        if (r.age % 20 == 0) {                                  // (red outlines on them; the ones that wandered off brought back)
+            com.xenowarriors.raid.RaidHelp.assist(level, alive, near, true);
+        }
         if (r.waveSize > 0) r.bar.setProgress(Math.max(0F, alive.size() / (float) r.waveSize));
         for (HumanNpcEntity h : alive) {
             if (!h.onGround() && h.tickCount % 4 == 0) level.sendParticles(ParticleTypes.CLOUD, h.getX(), h.getY() + 1.8, h.getZ(), 1, 0.3, 0.1, 0.3, 0);

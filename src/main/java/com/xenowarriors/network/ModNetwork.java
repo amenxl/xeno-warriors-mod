@@ -634,6 +634,8 @@ public final class ModNetwork {
                 .encoder(UnoActionPacket::encode).decoder(UnoActionPacket::decode).consumerMainThread(UnoActionPacket::handle).add();
         CHANNEL.messageBuilder(MissionLoadPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(MissionLoadPacket::encode).decoder(MissionLoadPacket::decode).consumerMainThread(MissionLoadPacket::handle).add();
+        CHANNEL.messageBuilder(RaidGlowPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RaidGlowPacket::encode).decoder(RaidGlowPacket::decode).consumerMainThread(RaidGlowPacket::handle).add();
         CHANNEL.messageBuilder(TitleCardSkipPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(TitleCardSkipPacket::encode).decoder(TitleCardSkipPacket::decode).consumerMainThread(TitleCardSkipPacket::handle).add();
     }

@@ -146,6 +146,7 @@ public final class PirateRaids {
             return;
         }
         v.getPersistentData().putInt(ALONE, 0);
+        if (v.tickCount % 20 == 0 && t instanceof ServerPlayer tsp) com.xenowarriors.raid.RaidHelp.assist(l, crew, java.util.List.of(tsp), false);   // (the crew outlined red - they stay on their ship)
         if (v.tickCount % 20 == 0) for (LivingEntity c : crew) if (c instanceof net.minecraft.world.entity.Mob m && (m.getTarget() == null || !m.getTarget().isAlive())) m.setTarget(t);
         double d = Math.sqrt(v.distanceToSqr(t));
         // sail in and come alongside (about 5 blocks off their side)

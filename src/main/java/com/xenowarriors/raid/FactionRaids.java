@@ -380,6 +380,7 @@ public final class FactionRaids {
         }
         if (r.age % 10 != 0) return;
         List<LivingEntity> alive = upkeep(r, t);
+        if (r.age % 20 == 0) com.xenowarriors.raid.RaidHelp.assist(r.level, alive, near, true);   // (red outlines on them; the far ones brought to you)
         int pending = 0;
         for (UUID u : r.raiders) if (!(r.level.getEntity(u) instanceof LivingEntity)) pending++;
         int left = alive.size() + pending;
