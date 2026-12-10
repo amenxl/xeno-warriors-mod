@@ -249,8 +249,10 @@ final class PackDec10Tests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             var lv = p.serverLevel();
             BlockPos c = com.xenowarriors.story.StoryScenes.center(com.xenowarriors.story.StoryRun.slotForTest(p), "farm");
-            var top = lv.getBlockState(c.offset(5, 5, -12)), rail = lv.getBlockState(c.offset(6, 5, -11));
-            var head = lv.getBlockState(c.offset(7, 6, -17)), foot = lv.getBlockState(c.offset(7, 6, -16));
+            var top = lv.getBlockState(c.offset(5, 5, -12));
+            var rail = lv.getBlockState(c.offset(6, 5, -11));
+            var head = lv.getBlockState(c.offset(7, 6, -17));
+            var foot = lv.getBlockState(c.offset(7, 6, -16));
             PackTests.check("mikiko's room: the stairs go all the way up", top.getBlock() == net.minecraft.world.level.block.Blocks.SPRUCE_STAIRS, "top " + top);
             PackTests.check("mikiko's room: no fence in the floor", !(rail.getBlock() instanceof net.minecraft.world.level.block.FenceBlock), "floor " + rail);
             PackTests.check("mikiko's room: the bed is whole, the right way round",
