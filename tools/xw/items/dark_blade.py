@@ -88,7 +88,8 @@ def main():
     if os.path.exists(RES + 'textures/item/dark_blade_3d.png'): os.remove(RES + 'textures/item/dark_blade_3d.png')
     old = json.load(open(RES + 'models/item/3d/dark_blade.json'))
     display = old.get('display', {})
-    three = {'credit': "Xeno Warriors - Mikiko's Dark Blade, from the user's picture (tools/xw/items/dark_blade.py)", 'parent': 'minecraft:item/handheld',
+    three = {'credit': "Xeno Warriors - Mikiko's Dark Blade, from the user's picture (tools/xw/items/dark_blade.py)",  # (no parent: an item/generated one would throw the cubes away - invisible in hand)
+            
              'texture_size': [N, N], 'textures': {'t': 'xenowarriors:item/dark_blade', 'particle': 'xenowarriors:item/dark_blade'}, 'elements': model(im), 'display': display}
     flat = {'parent': 'minecraft:item/handheld', 'textures': {'layer0': 'xenowarriors:item/dark_blade'}}
     json.dump(three, open(RES + 'models/item/3d/dark_blade.json', 'w'), separators=(',', ':'))
