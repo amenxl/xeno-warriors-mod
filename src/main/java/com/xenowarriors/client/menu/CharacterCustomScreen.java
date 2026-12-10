@@ -52,6 +52,49 @@ public class CharacterCustomScreen extends Screen {
     private final Screen parent;
     private int tab;                       // the position in the tab bar (what it shows: cur())
     /** What each tab shows (ids): the bar runs Stats, Skills, Passives, R+L Click, Outfits, KAs. */
+    /** Karma Level from which the Stats tab shows their aura (faint), and from which it's full (a million). */
+    static final long AURA_FROM = 100_000L, AURA_FULL = 1_000_000L;
+    /** (Tests) frames the aura was drawn. */
+    public static int auraDrawn;
+
+    /** How strong their Karma aura shows (0 none): growing from a Karma Level of 100,000 to full at a million. */
+    float auraStrength() {
+        if (self == null || self.karmaLevel() < AURA_FROM) return 0F;
+        double k = Math.log((double) self.karmaLevel() / AURA_FROM) / Math.log((double) AURA_FULL / AURA_FROM);
+        return (float) (0.3 + 0.7 * Math.min(1.0, k));
+    }
+
+    /**
+     * Their Karma aura charging round them (the Dragon Ball style flame, in their Karma colour): behind them, and a
+     * glowing veil over the front - swelling and surging like they're powering up.
+     */
+    static void karmaAura(GuiGraphics g, float cx, float feet, float size, float t, int rgb, float strength, boolean front) {
+        float surge = 0.5F + 0.5F * Mth.sin(t * 1.6F);                             // (it builds and eases, over and over)
+        float sw = 0.92F + 0.08F * surge + 0.02F * Mth.sin(t * 9F);
+        float h = 3.3F * size * sw * (0.8F + 0.2F * strength), w = 2.5F * size * sw * (0.8F + 0.2F * strength);
+        int frame = (int) (t * 15F) % 8;
+        float r = (rgb >> 16 & 255) / 255F, gr = (rgb >> 8 & 255) / 255F, b = (rgb & 255) / 255F;
+        int x0 = Math.round(cx - w / 2), y0 = Math.round(feet + 0.3F * size - h), iw = Math.round(w), ih = Math.round(h);
+        RenderSystem.enableBlend();
+        RenderSystem.disableDepthTest();
+        if (!front) {
+            RenderSystem.defaultBlendFunc();
+            g.setColor(r, gr, b, 0.75F * strength * (0.8F + 0.2F * surge));
+            g.blit(com.xenowarriors.XenoWarriors.id("textures/entity/aura/dbz_aura_a.png"), x0, y0, iw, ih, frame * 64, 0, 64, 128, 512, 128);
+        }
+        RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);   // (glowing: added on)
+        float k = front ? 0.25F * strength : 0.6F * strength * (0.7F + 0.3F * surge);
+        g.setColor(r * k + (front ? 0F : 0.25F * k), gr * k + (front ? 0F : 0.25F * k), b * k + (front ? 0F : 0.25F * k), 1F);
+        int f2 = (frame + (front ? 5 : 3)) % 8;
+        int iw2 = Math.round(w * (front ? 0.94F : 0.7F)), ih2 = Math.round(h * (front ? 0.95F : 0.8F));
+        g.blit(com.xenowarriors.XenoWarriors.id("textures/entity/aura/dbz_aura.png"), Math.round(cx - iw2 / 2F), Math.round(feet + 0.3F * size - ih2), iw2, ih2, f2 * 64, 0, 64, 128, 512, 128);
+        g.setColor(1F, 1F, 1F, 1F);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableBlend();
+        auraDrawn++;
+    }
+
     private static final int T_STATS = 0, T_SKILLS = 1, T_OUTFITS = 2, T_KA = 3, T_PASSIVES = 4, T_RL = 5, T_ABIL = 6;
     private int[] ids() { return hasKa() ? new int[]{T_STATS, T_SKILLS, T_PASSIVES, T_RL, T_ABIL, T_OUTFITS, T_KA} : new int[]{T_STATS, T_SKILLS, T_PASSIVES, T_RL, T_ABIL, T_OUTFITS}; }
     /** What the selected tab shows. */
@@ -506,8 +549,12 @@ public class CharacterCustomScreen extends Screen {
             String face = rw > 0F ? (reactBored ? "bored" : "excited") : MenuPoses.face(pid, t, pk);
             com.xenowarriors.client.render.CharacterDetailLayer.menuExpr = face;
             lastFace = face;
+            float aura = cur() == T_STATS ? auraStrength() : 0F;                // (a high Karma Level: their Karma aura charging round them on the Stats tab)
+            int auraRgb = type == CharacterType.YOU ? ClientCharacterData.color(mc.player) & 0xFFFFFF : com.xenowarriors.client.DbzAura.color(type);
+            if (aura > 0F) karmaAura(g, cx, feet, size, t, auraRgb, aura, false);
             try { PortraitScreen.drawCharacterCam(g, mc.player, type, (int) cx, (int) feet, (int) size, yaw, camNow[4], pose); }
             finally { Cel.force = false; com.xenowarriors.client.render.CharacterDetailLayer.menuExpr = null; }
+            if (aura > 0F) karmaAura(g, cx, feet, size, t, auraRgb, aura, true);
             if (rw > 0F) emote(g, cx + size * 0.32F, feet - size * 1.98F, rs, rw, us);
         }
 
