@@ -22,13 +22,37 @@ public final class ClashClient implements IGuiOverlay {
     /** (tests) clash pushes sent. */
     public static int pushes;
 
-    public static void set(boolean a, float p, int t, String o) { active = a; pos = p; ticks = t; opponent = o; if (!a) shown = 0.5F; }
+    public static void set(boolean a, float p, int t, String o) { active = a; pos = p; ticks = t; opponent = o; heard = net.minecraft.Util.getMillis(); if (!a) shown = 0.5F; }
 
-    public static boolean active() { return active; }
+    /**
+     * In a clash - the server tells us every tick while one lasts. Not heard from in a while (it ended while you went
+     * through a portal, into a Room, died...): it's over. It used to stay on, and every attack click became a push to
+     * nowhere - the swing showed, nothing else happened - till you logged out.
+     */
+    public static boolean active() {
+        if (active && net.minecraft.Util.getMillis() - heard > STALE_MS) { active = false; shown = 0.5F; staleCleared++; }
+        return active;
+    }
+
+    private static long heard;
+    static final long STALE_MS = 1500;
+    /** (Tests) clashes that had stopped being heard from and were let go. */
+    public static int staleCleared;
+
+    /** (Tests) as if a clash's end never came. */
+    public static void staleForTest() { active = true; heard = net.minecraft.Util.getMillis() - STALE_MS - 10; }
+
+    static {
+        com.xenowarriors.client.ClientReset.onNewLife(id -> {                   // (you came back - a respawn, a Room, a portal: no clash carried over)
+            var p = Minecraft.getInstance().player;
+            if (p != null && p.getId() == id) { active = false; shown = 0.5F; }
+        });
+        com.xenowarriors.client.ClientReset.onReset(() -> { active = false; shown = 0.5F; });
+    }
 
     @SubscribeEvent
     public static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
-        if (!active) return;
+        if (!active()) return;
         if (event.isAttack()) { ModNetwork.sendToServer(new ClashPushPacket()); pushes++; }
         event.setCanceled(true);
         event.setSwingHand(event.isAttack());
@@ -36,7 +60,7 @@ public final class ClashClient implements IGuiOverlay {
 
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
-        if (!active || Minecraft.getInstance().options.hideGui) return;
+        if (!active() || Minecraft.getInstance().options.hideGui) return;
         shown += (pos - shown) * 0.3F;
         int w = Math.min(220, width - 40), x = width / 2 - w / 2, y = height / 2 - 52;
         var font = Minecraft.getInstance().font;
