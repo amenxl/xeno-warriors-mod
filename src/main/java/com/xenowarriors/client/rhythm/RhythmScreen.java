@@ -162,6 +162,7 @@ public class RhythmScreen extends Screen {
         double beat = 60000.0 / bpm;
         long off = 0;
         if (!fight() && songBeat()) { beat = beatMs; off = songOffset; }   // (a rap battle / dance-off: turns on its backing song's beat)
+        turnFrom = off + (long) (2 * beat); turnLen = 16 * beat;
         boolean fight = fight();
         long songMs = (fight ? RhythmStartPacket.fightSeconds(lv) : RhythmStartPacket.songSeconds(lv)) * 1000L;
         Random r = new Random(m.seed());
@@ -463,6 +464,10 @@ public class RhythmScreen extends Screen {
             nextBeat++;
         }
         if (phase != PLAY) return;
+        if (!fight() && turnLen > 0 && t >= turnFrom) {                     // (whose turn: shown on you both - a mic up or arms crossed)
+            int who = ((long) ((t - turnFrom) / turnLen)) % 2 == 1 ? 7 : 8;
+            if (who != toldTurn) { toldTurn = who; ModNetwork.sendToServer(new com.xenowarriors.network.RhythmNotePacket(m.id(), who)); }
+        }
         for (Note n : notes) {
             if (!n.you) {
                 if (!n.played && t >= n.t) { n.played = true; litUntil[n.lane] = t + 120; sound(false, n.lane); if (teamIdx >= 0) tellNote(6); }   // (teamed: your partner's note - a bot partner hits with it)
@@ -518,6 +523,8 @@ public class RhythmScreen extends Screen {
     boolean parked;
     /** The song was cut off by the world change: the beat keeps time instead. */
     boolean songLost;
+    /** A rap battle / dance-off: when the first turn starts and how long each lasts (theirs, yours, theirs...); the last told to the server (7 yours, 8 theirs). */
+    long turnFrom; double turnLen; int toldTurn;
     /** Times the song may be started again after something cut it off. */
     int restartsLeft = 4;
 

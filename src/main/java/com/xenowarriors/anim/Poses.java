@@ -36,7 +36,13 @@ public final class Poses {
             /** knees bent, arms out in front, hopping side to side */
             DANCE_SHUFFLE = 51,
             /** dancing on the way over to them: a skipping walk, arms swinging */
-            DANCE_WALK = 52;
+            DANCE_WALK = 52,
+            // rap battles: your bars (mic up to your mouth, the other hand chopping the beat; pointing them out; both arms
+            // swinging down, bouncing) and theirs (arms crossed, nodding along, unimpressed)
+            RAP_SPIT = 53, RAP_POINT = 54, RAP_HYPE = 55, RAP_LISTEN = 56;
+
+    /** Rapping your bars (RAP_LISTEN aside). */
+    public static final int[] RAPS = {RAP_SPIT, RAP_POINT, RAP_HYPE};
 
     /** The dances (DANCE_WALK aside). */
     public static final int[] DANCES = {DANCE_ARMS, DANCE_HEAD, DANCE_CHIKA, DANCE_PUMP, DANCE_SHUFFLE};

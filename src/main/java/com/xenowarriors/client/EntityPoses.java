@@ -133,6 +133,29 @@ public final class EntityPoses {
                 {-1.1F, 0F, 0.3F, 0.6F, 0F, -0.15F, 0.5F, 0.05F, -1.0F, -0.05F, 0.15F, 0F, 0F, 0.1F, 0F},
                 {0.6F, 0F, 0.15F, -1.1F, 0F, -0.3F, -1.0F, 0.05F, 0.5F, -0.05F, -0.15F, 0F, 0F, -0.1F, 0F}});
         DANCE_STEP.put(Poses.DANCE_WALK, 5);
+        // rap battles (keyframes as above: right arm, left arm, legs, body, head, dip)
+        DANCE.put(Poses.RAP_SPIT, new float[][]{             // the mic up at the mouth, the other hand chopping the beat
+                {-2.0F, -0.45F, 0F, -0.9F, 0.2F, 0.1F, 0F, 0.05F, 0F, -0.05F, 0.1F, 0F, 0.12F, 0F, 0.3F},
+                {-2.0F, -0.45F, 0F, -1.5F, 0.3F, 0F, 0F, 0.05F, 0F, -0.05F, 0.15F, 0F, -0.05F, 0F, 0F},
+                {-2.0F, -0.45F, 0F, -0.6F, 0.5F, 0.2F, -0.15F, 0.05F, 0F, -0.05F, 0.05F, 0F, 0.14F, 0F, 0.45F},
+                {-2.0F, -0.4F, 0F, -1.7F, -0.2F, 0F, 0F, 0.05F, 0F, -0.05F, 0.1F, 0F, -0.08F, 0F, 0F}});
+        DANCE_STEP.put(Poses.RAP_SPIT, 5);
+        DANCE.put(Poses.RAP_POINT, new float[][]{            // pointing them out, leaning in, a step
+                {-1.6F, 0.05F, 0F, -0.3F, 0F, -0.2F, 0F, 0.05F, 0F, -0.05F, -0.1F, 0F, 0.1F, 0F, 0.3F},
+                {-1.45F, 0.05F, 0F, -0.6F, 0.2F, -0.1F, 0F, 0.05F, 0F, -0.05F, -0.15F, 0F, -0.05F, 0F, 0F},
+                {-1.7F, -0.1F, 0F, -0.2F, 0F, -0.3F, -0.25F, 0.05F, 0F, -0.05F, -0.05F, 0F, 0.12F, 0F, 0.4F},
+                {-1.5F, 0.1F, 0F, -0.5F, 0.1F, -0.1F, 0F, 0.05F, 0F, -0.05F, -0.1F, 0F, 0F, 0F, 0F}});
+        DANCE_STEP.put(Poses.RAP_POINT, 5);
+        DANCE.put(Poses.RAP_HYPE, new float[][]{             // both arms swinging down on the beat, bouncing
+                {-1.2F, 0F, 0.3F, -1.2F, 0F, -0.3F, 0F, 0.05F, 0F, -0.05F, 0F, 0F, 0.15F, 0F, 0.6F},
+                {-0.3F, 0F, 0.5F, -0.3F, 0F, -0.5F, 0F, 0.05F, 0F, -0.05F, 0F, 0F, -0.1F, 0F, 0F},
+                {-1.4F, -0.3F, 0.2F, -1.4F, 0.3F, -0.2F, 0F, 0.05F, 0F, -0.05F, 0.2F, 0F, 0.15F, 0F, 0.6F},
+                {-0.2F, 0F, 0.6F, -0.2F, 0F, -0.6F, 0F, 0.05F, 0F, -0.05F, -0.2F, 0F, -0.1F, 0F, 0F}});
+        DANCE_STEP.put(Poses.RAP_HYPE, 5);
+        DANCE.put(Poses.RAP_LISTEN, new float[][]{           // their bars: arms crossed, nodding along
+                {-1.05F, -0.75F, 0F, -0.95F, 0.75F, 0F, 0F, 0.05F, 0F, -0.05F, 0F, 0F, 0.15F, 0F, 0F},
+                {-1.05F, -0.75F, 0F, -0.95F, 0.75F, 0F, 0F, 0.05F, 0F, -0.05F, 0.05F, 0F, -0.05F, 0.05F, 0.2F}});
+        DANCE_STEP.put(Poses.RAP_LISTEN, 7);
     }
 
     private static void dance(HumanoidModel<?> m, int pose, float t, int dur) {
@@ -458,7 +481,8 @@ public final class EntityPoses {
                 m.body.xRot = lerp(m.body.xRot, -0.2F, w);
                 m.head.xRot -= 0.3F * w;
             }
-            case Poses.DANCE_ARMS, Poses.DANCE_HEAD, Poses.DANCE_CHIKA, Poses.DANCE_PUMP, Poses.DANCE_SHUFFLE, Poses.DANCE_WALK -> dance(m, pose, t, dur);
+            case Poses.DANCE_ARMS, Poses.DANCE_HEAD, Poses.DANCE_CHIKA, Poses.DANCE_PUMP, Poses.DANCE_SHUFFLE, Poses.DANCE_WALK,
+                    Poses.RAP_SPIT, Poses.RAP_POINT, Poses.RAP_HYPE, Poses.RAP_LISTEN -> dance(m, pose, t, dur);
             case Poses.SHAPE -> {           // hands held out, shaping crystal into place
                 float w = w(t, dur, 2F, 3F), circ = Mth.sin(t * 0.7F) * 0.3F;
                 pose(m.rightArm, w, -1.4F + circ, -0.35F, 0F);

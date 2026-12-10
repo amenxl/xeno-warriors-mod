@@ -34,6 +34,11 @@ public final class Rhythm {
         final int id; final UUID player; final long until; final Consumer<Result> done;
         /** each note as it's judged (a fighting game): 0 miss .. 3 sick; 4 a skull note hit, 5 one dodged; 6 a teammate's note played (their turn) */
         java.util.function.IntConsumer onNote;
+        /** "rap..." / "dance..." (a battle: whose turn it is shows on them); who they're up against, if it's a body here (a bot) */
+        String mode = "";
+        UUID opp;
+        /** whose turn it was last (1 theirs, 2 yours), and the moves they've done on theirs */
+        int turn, moves;
         Session(int id, UUID player, long until, Consumer<Result> done) { this.id = id; this.player = player; this.until = until; this.done = done; }
     }
 
@@ -68,9 +73,45 @@ public final class Rhythm {
         return true;
     }
 
+    /** Who a rap battle / dance-off is against, when it's someone standing here (a bot): they show their turns too. */
+    public static void opponent(ServerPlayer p, net.minecraft.world.entity.LivingEntity e) {
+        Session s = SESSIONS.get(p.getUUID());
+        if (s != null && e != null) s.opp = e.getUUID();
+    }
+
+    /** (Tests) turns shown on someone in a rap battle / dance-off. */
+    public static int turnsShown;
+
+    /**
+     * A rap battle / dance-off's turns, from the player's screen (7 yours start, 8 theirs, 9 it's over): yours, you rap
+     * your bars (a mic up, pointing them out, hyping) or dance; theirs, you stand arms crossed nodding along - and a bot
+     * you're up against the other way round.
+     */
+    static void turn(ServerPlayer p, Session s, int kind) {
+        boolean dance = s.mode.startsWith("dance");
+        net.minecraft.world.entity.LivingEntity o = s.opp != null && p.serverLevel().getEntity(s.opp) instanceof net.minecraft.world.entity.LivingEntity le && le.isAlive() ? le : null;
+        if (kind == 9) {
+            com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.CLEAR, 0);
+            if (o != null) com.xenowarriors.anim.Poses.play(o, com.xenowarriors.anim.Poses.CLEAR, 0);
+            s.turn = 0;
+            return;
+        }
+        int t = kind == 7 ? 2 : 1;
+        if (t == s.turn) return;
+        s.turn = t;
+        s.moves++;
+        int[] act = dance ? com.xenowarriors.anim.Poses.DANCES : com.xenowarriors.anim.Poses.RAPS;
+        int go = act[Math.floorMod(s.moves * 7 + p.getId(), act.length)];
+        int ticks = 20 * 14;                                                       // (till the next turn says otherwise)
+        com.xenowarriors.anim.Poses.play(p, t == 2 ? go : com.xenowarriors.anim.Poses.RAP_LISTEN, ticks);
+        if (o != null) com.xenowarriors.anim.Poses.play(o, t == 2 ? com.xenowarriors.anim.Poses.RAP_LISTEN : go, ticks);
+        turnsShown++;
+    }
+
     /** A note judged (a fighting game). */
     public static void note(ServerPlayer p, int id, int kind) {
         Session s = SESSIONS.get(p.getUUID());
+        if (s != null && s.id == id && kind >= 7 && kind <= 9 && s.onNote == null) { turn(p, s, kind); return; }
         if (s == null || s.id != id || s.onNote == null) return;
         try { s.onNote.accept(Math.max(0, Math.min(6, kind))); } catch (Throwable x) { XenoWarriors.LOGGER.error("Rhythm note", x); }
     }
@@ -96,7 +137,9 @@ public final class Rhythm {
         int id = nextId++;
         int lv = Math.max(1, Math.min(5, level));
         long until = p.level().getGameTime() + 20L * (RhythmStartPacket.songSeconds(lv) + 150);   // (the setup screen, the song, and some)
-        SESSIONS.put(p.getUUID(), new Session(id, p.getUUID(), until, done));
+        Session ns = new Session(id, p.getUUID(), until, done);
+        ns.mode = mode;
+        SESSIONS.put(p.getUUID(), ns);
         ModNetwork.sendToPlayer(new RhythmStartPacket(id, mode, lv, opponent, opponentChar == null ? "" : opponentChar, seed), p);
         started++;
         return true;
@@ -116,6 +159,7 @@ public final class Rhythm {
     public static void result(ServerPlayer p, int id, boolean won, int score, int accuracy, boolean quit) {
         Session s = SESSIONS.get(p.getUUID());
         if (s == null || s.id != id) return;
+        if (s.onNote == null && s.turn != 0) turn(p, s, 9);                      // (a rap battle / dance-off: everyone stops)
         SESSIONS.remove(p.getUUID());
         results++;
         if (won) wins++;
@@ -127,6 +171,7 @@ public final class Rhythm {
     public static void cancel(ServerPlayer p) {
         Session s = SESSIONS.remove(p.getUUID());
         if (s == null) return;
+        if (s.onNote == null && s.turn != 0) turn(p, s, 9);
         ModNetwork.sendToPlayer(new RhythmStartPacket(-s.id, "", 0, "", "", 0), p);
         try { s.done.accept(new Result(false, 0, 0, true)); } catch (Throwable x) { XenoWarriors.LOGGER.error("Rhythm game cancel", x); }
     }

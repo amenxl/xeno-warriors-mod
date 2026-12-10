@@ -258,6 +258,7 @@ public final class BotPartyGames {
             int botId = b.getId();
             com.xenowarriors.game.Rhythm.start(o, g.kind == 4 ? "rap" : "dance", lv, n, b.character().getId(), o.getRandom().nextLong(),
                     r -> result(o, botId, r.won() ? 1 : 0, r.won() ? 0 : 1));
+            com.xenowarriors.game.Rhythm.opponent(o, b);                       // (the bot raps / dances its turns too)
             return;
         }
         if (g.kind == 3) {

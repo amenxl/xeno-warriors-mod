@@ -408,6 +408,8 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
         if (hurt != null) return hurt;
         String beat = com.xenowarriors.client.GarryBeatbox.face(p);
         if (beat != null) return beat;
+        String style = com.xenowarriors.client.StyleFace.face(p);           // (dancing - a Style of Life, a dance-off - or rapping: their own faces)
+        if (style != null) return style;
         String doze = com.xenowarriors.client.KeitaDoze.face(p);
         if (doze != null) return doze;
         if (com.xenowarriors.client.KarmaFocusClient.weight(p) > 0.4F) return "sense";      // eyes closed, sensing Karma
