@@ -37,7 +37,24 @@ public class StoryDialogueScreen extends Screen {
         host = tag.getBoolean("host");
         ctx = tag.getString("ctx");
         cine = tag.getBoolean("cine");
+        i = Math.max(0, Math.min(lines.size() - 1, tag.getInt("at")));            // (brought back mid-scene: where the host is)
     }
+
+    /** (Tests) lines followed from the host. */
+    public static int followed;
+
+    /** The host moved on to line {@code to}: here too (everyone on the same line). */
+    public void follow(String c, int to) {
+        if (host || !ctx.equals(c) || lines.isEmpty()) return;
+        int n = Math.max(0, Math.min(lines.size() - 1, to));
+        if (n == i) return;
+        i = n; shown = net.minecraft.Util.getMillis();
+        followed++;
+        init();
+    }
+
+    /** The host: tell everyone else which line they're on. */
+    private void tell() { if (host && !ctx.isEmpty()) StoryClient.act(StoryActionPacket.LINE, ctx, i); }
 
     /** a story cutscene: the camera on whoever's talking, black bars (StoryCinematic) */
     private final boolean cine;
@@ -79,7 +96,10 @@ public class StoryDialogueScreen extends Screen {
 
     private void advance() {
         if (!typed()) { shown = 0; return; }                          // (first click: show the whole line)
-        if (!last()) { i++; shown = net.minecraft.Util.getMillis(); init(); return; }
+        if (!last()) {
+            if (!host) return;                                       // (the host moves the scene on - you follow them, line by line)
+            i++; shown = net.minecraft.Util.getMillis(); init(); tell(); return;
+        }
         if (line().contains("choice") && host) return;              // (pick one)
         finish(-1);
     }
@@ -123,7 +143,7 @@ public class StoryDialogueScreen extends Screen {
             if (skipHeld >= StoryCinematic.SKIP_HOLD) {
                 skipHeld = 0;
                 StoryCinematic.skip();
-                if (host && !last()) { i = lines.size() - 1; shown = 0; init(); }   // (the host: on to the scene's last line - and its choice, if it has one)
+                if (host && !last()) { i = lines.size() - 1; shown = 0; init(); tell(); }   // (the host: on to the scene's last line - and its choice, if it has one)
             }
         }
     }
@@ -214,7 +234,7 @@ public class StoryDialogueScreen extends Screen {
         List<FormattedCharSequence> wrapped = font.split(Component.literal(vis).withStyle(narr ? net.minecraft.ChatFormatting.ITALIC : net.minecraft.ChatFormatting.RESET), bx + bw - tx - 10);
         int ty = by + 22;
         for (FormattedCharSequence w : wrapped) { g.drawString(font, w, tx, ty, narr ? 0xFFC8C8D8 : 0xFFF0F0F0, false); ty += 10; if (ty > by + bh - 10) break; }
-        String hint = choosing() ? (host ? "Pick one" : "Waiting for whoever's playing their own character to choose...") : !typed() ? "" : last() ? (host ? "Click to continue" : "Click to close - the host moves the story on") : "Click / Space";
+        String hint = choosing() ? (host ? "Pick one" : "Waiting for whoever's playing their own character to choose...") : !typed() ? "" : last() ? (host ? "Click to continue" : "Click to close - the host moves the story on") : host ? "Click / Space" : "The host moves the story on";
         g.drawString(font, hint, bx + bw - font.width(hint) - 6, by + bh - 11, 0xFF8890A0, false);
         if (!tag.getString("place").isEmpty()) g.drawString(font, tag.getString("place"), 8, 8, 0xFFE8B030, true);
         super.render(g, mx, my, pt);

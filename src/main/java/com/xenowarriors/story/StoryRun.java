@@ -1067,6 +1067,20 @@ public final class StoryRun {
     }
 
     /** The host finished reading (and picked a choice, if there was one). */
+    /** (Tests) lines the host moved on that the others followed. */
+    public static int linesRelayed;
+
+    /** The host (whoever moves the story on) went to line {@code i} of the scene: everyone else's dialogue follows - all on the same line. */
+    public static void hostLine(ServerPlayer p, String ctx, int i) {
+        Run r = runOf(p);
+        if (r == null || !p.getUUID().equals(controller(p.server, r)) || !ctx.equals(r.ctx) || i < 0) return;
+        if (r.last != null) r.last.putInt("at", i);                              // (a scene brought back - Resume scene - opens where they were)
+        CompoundTag t = new CompoundTag();
+        t.putBoolean("follow", true); t.putString("ctx", ctx); t.putInt("i", i);
+        for (ServerPlayer m : players(p.server, r)) if (m != p) ModNetwork.sendToPlayer(new StoryDialoguePacket(t), m);
+        linesRelayed++;
+    }
+
     public static void dialogueDone(ServerPlayer p, String ctx, int choice) {
         if (ctx.startsWith("side:")) { StorySides.dialogueDone(p, ctx, choice); return; }
         if (ctx.startsWith("rerace:")) { StorySides.rematchDone(p, ctx, choice); return; }   // (after a race: the next level right away)
