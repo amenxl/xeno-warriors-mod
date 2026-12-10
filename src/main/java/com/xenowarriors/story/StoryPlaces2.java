@@ -844,7 +844,7 @@ final class StoryPlaces2 {
         set(l, c.offset(11, 7, -7), b(Blocks.BLACK_CONCRETE)); set(l, c.offset(12, 7, -7), b(Blocks.BLACK_CONCRETE));
         set(l, c.offset(11, 6, -7), slab(Blocks.MANGROVE_SLAB, false)); set(l, c.offset(12, 6, -7), slab(Blocks.MANGROVE_SLAB, false));
         set(l, c.offset(11, 6, -9), b(Blocks.ORANGE_CARPET));
-        set(l, c.offset(16, 6, -7), b(Blocks.POTTED_AZALEA_BUSH));
+        set(l, c.offset(16, 6, -7), b(Blocks.POTTED_AZALEA));
         fill(l, c, 10, 7, z0, 13, 8, z0, b(Blocks.GLASS));                               // the window
         for (int x = 10; x <= 13; x++) set(l, c.offset(x, 8, z0 + 1), b(Blocks.SPRUCE_TRAPDOOR).setValue(net.minecraft.world.level.block.TrapDoorBlock.HALF, Half.TOP));   // blinds, half down
         fill(l, c, 15, 6, -17, 16, 8, -16, b(Blocks.ACACIA_PLANKS));                     // the wardrobe
