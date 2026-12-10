@@ -66,7 +66,7 @@ public class RhythmScreen extends Screen {
 
     public RhythmScreen(RhythmStartPacket m) {
         super(Component.literal(m.mode().startsWith("practice:") ? "Disco Dojo practice: " + com.xenowarriors.skill.ffr.KamatsuNorio.songName(m.mode().substring(9))
-                : m.mode().startsWith("fight") ? "Kamatsu Norio Style of Life" : m.mode().equals("dance") ? "Dance-off" : "Rap battle"));
+                : m.mode().startsWith("fight") ? "Kamatsu Norio Style of Life" : m.mode().startsWith("dance") ? "Dance-off" : "Rap battle"));
         this.m = m;
         last = this;
     }
@@ -156,10 +156,12 @@ public class RhythmScreen extends Screen {
     // ------------------------------------------------------------------ the song
 
     void chart() {
-        if (songChart()) return;                                // (a real song: its own chart)
+        if (fight() && songChart()) return;                     // (a real song: its own chart)
         int lv = m.level();
         bpm = 96 + lv * 12;
         double beat = 60000.0 / bpm;
+        long off = 0;
+        if (!fight() && songBeat()) { beat = beatMs; off = songOffset; }   // (a rap battle / dance-off: turns on its backing song's beat)
         boolean fight = fight();
         long songMs = (fight ? RhythmStartPacket.fightSeconds(lv) : RhythmStartPacket.songSeconds(lv)) * 1000L;
         Random r = new Random(m.seed());
@@ -181,7 +183,7 @@ public class RhythmScreen extends Screen {
                 int lane = rs.nextInt(4);
                 if (lane == lastLane && lv < 3 && rs.nextBoolean()) lane = (lane + 1 + rs.nextInt(3)) % 4;
                 lastLane = lane;
-                long t = (long) ((2 + s * section) * beat + i * beat / 2);
+                long t = off + (long) ((2 + s * section) * beat + i * beat / 2);
                 notes.add(new Note(t, lane, you));
                 if (lv >= 4 && onBeat && rs.nextDouble() < 0.12) notes.add(new Note(t, (lane + 2) % 4, you));   // (a chord)
             }
@@ -201,7 +203,8 @@ public class RhythmScreen extends Screen {
         String md = m.mode();
         int h = md.indexOf("#t");
         if (h >= 0) md = md.substring(0, h);                    // (teamed: "#t<turn>" on the end)
-        return md.startsWith("fight:") ? md.substring(6) : md.startsWith("practice:") ? md.substring(9) : null;
+        return md.startsWith("fight:") ? md.substring(6) : md.startsWith("practice:") ? md.substring(9)
+                : md.startsWith("rap:") ? md.substring(4) : md.startsWith("dance:") ? md.substring(6) : null;   // (a rap battle / dance-off: its backing song)
     }
 
     // ---- teamed up (Kamatsu Norio, back to back): turns about - yours on the right, your partner's on the left, played for them
@@ -249,6 +252,45 @@ public class RhythmScreen extends Screen {
     }
     net.minecraft.client.resources.sounds.SoundInstance music;
     boolean musicOn;
+    /** The song's beat (ms, exact - not rounded like bpm), its first beat in the clip, and when the clip should start over (a long rap battle: on a beat, so the beat never slips; -1 never). */
+    double beatMs;
+    long songOffset, loopMs = -1;
+    /** When the song (this play of it) started, on the game's clock; when it starts (again) next - -1 not to. */
+    long musicT, nextMusicAt;
+    /** (Tests) times the song was started again (it stopped by itself, or a long battle went round). */
+    public static int musicRestarts;
+
+    /** A rap battle / dance-off's backing song: its beat, first beat and length (for going round). False if it can't be read. */
+    boolean songBeat() {
+        String id = song();
+        if (id == null || minecraft == null) return false;
+        try {
+            var res = minecraft.getResourceManager().getResource(XenoWarriors.id("rhythm/" + id + ".json"));
+            if (res.isEmpty()) return false;
+            JsonObject o;
+            try (var r = res.get().openAsReader()) { o = JsonParser.parseReader(r).getAsJsonObject(); }
+            double b = o.get("bpm").getAsDouble();
+            if (b < 40 || b > 260) return false;
+            beatMs = 60000.0 / b;
+            bpm = (int) Math.round(b);
+            songOffset = o.has("offset") ? o.get("offset").getAsLong() : 0;
+            long len = o.get("length").getAsLong();
+            loopMs = (long) (Math.floor((len - 300) / beatMs) * beatMs);   // (goes round a whole number of beats in: the beat carries on)
+            if (loopMs < beatMs * 8) loopMs = -1;
+            return true;
+        } catch (Exception x) { XenoWarriors.LOGGER.warn("Rhythm song beat " + id, x); return false; }
+    }
+
+    /** The song plays (again), on the game's clock {@code at}. */
+    void playSong(long at) {
+        if (minecraft == null || song() == null) return;
+        if (music != null) minecraft.getSoundManager().stop(music);
+        music = new SimpleSoundInstance(XenoWarriors.id("rhythm." + song()), net.minecraft.sounds.SoundSource.MASTER, 1F, 1F,   // (Master: heard whatever the Jukebox / Music sliders are on)
+                net.minecraft.util.RandomSource.create(), false, 0, net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true);
+        ours(music);
+        musicT = at;
+        nextMusicAt = loopMs > 0 ? at + loopMs : -1;
+    }
 
     /** The song's chart: notes kept by how hard it is (the stronger the enemy, the more of them). False if it can't be read. */
     boolean songChart() {
@@ -260,6 +302,7 @@ public class RhythmScreen extends Screen {
             JsonObject o;
             try (var r = res.get().openAsReader()) { o = JsonParser.parseReader(r).getAsJsonObject(); }
             bpm = (int) Math.round(o.get("bpm").getAsDouble());
+            beatMs = 60000.0 / o.get("bpm").getAsDouble();
             float keep = new float[]{0.55F, 0.4F, 0.28F, 0.15F, 0F}[Math.max(0, Math.min(4, m.level() - 1))];
             long lastT = -1;
             for (var el : o.getAsJsonArray("notes")) {
@@ -285,7 +328,7 @@ public class RhythmScreen extends Screen {
 
     /** A Style of Life (or its practice) going on: everything but its own sounds is muted. */
     public static boolean quiet() {
-        return Minecraft.getInstance().screen instanceof RhythmScreen s && s.fight() && (s.phase == COUNT || s.phase == PLAY);
+        return Minecraft.getInstance().screen instanceof RhythmScreen s && (s.phase == COUNT || s.phase == PLAY);   // (a rap battle / dance-off too: the song's heard)
     }
 
     void stopMusic() { if (music != null && minecraft != null) minecraft.getSoundManager().stop(music); music = null; }
@@ -309,7 +352,7 @@ public class RhythmScreen extends Screen {
     }
 
     void begin() {
-        if (fight() && minecraft != null) { minecraft.getSoundManager().stop(); minecraft.getMusicManager().stopPlaying(); }   // (just the song and your notes from here)
+        if (minecraft != null) { minecraft.getSoundManager().stop(); minecraft.getMusicManager().stopPlaying(); }   // (just the song and your notes from here)
         save(keys);
         assigning = -1;
         chart();
@@ -380,10 +423,10 @@ public class RhythmScreen extends Screen {
 
     void sound(boolean you, int lane) {
         if (minecraft == null) return;
-        boolean rap = !m.mode().equals("dance");
+        boolean rap = !m.mode().startsWith("dance");
         SoundEvent s = you ? (rap ? SoundEvents.NOTE_BLOCK_BIT.get() : SoundEvents.NOTE_BLOCK_FLUTE.get()) : (rap ? SoundEvents.NOTE_BLOCK_BASS.get() : SoundEvents.NOTE_BLOCK_CHIME.get());
         float[] pitch = {0.7F, 0.84F, 1.06F, 1.26F};
-        ours(SimpleSoundInstance.forUI(s, pitch[lane], 0.6F));
+        ours(SimpleSoundInstance.forUI(s, pitch[lane], song() != null ? 0.3F : 0.6F));   // (softer over a song: the music's what you hear)
     }
 
     @Override
@@ -396,12 +439,22 @@ public class RhythmScreen extends Screen {
     void update() {
         if (phase != PLAY && phase != COUNT) return;
         long t = now();
-        double beat = 60000.0 / bpm;
+        double beat = beatMs > 0 ? beatMs : 60000.0 / bpm;
         if (song() != null && !musicOn && t >= 0 && minecraft != null) {   // (the song starts on the count's last beat: its notes are on its beat)
             musicOn = true;
-            music = new SimpleSoundInstance(XenoWarriors.id("rhythm." + song()), net.minecraft.sounds.SoundSource.RECORDS, 1F, 1F,
-                    net.minecraft.util.RandomSource.create(), false, 0, net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true);
-            ours(music);
+            playSong(0);
+        }
+        if (musicOn && !songLost && minecraft != null && t < end - 1000) {
+            double bt = beatMs > 0 ? beatMs : beat;
+            boolean gone = music == null || t - musicT > 1500 && !minecraft.getSoundManager().isActive(music);
+            if (gone) {                                         // (it stopped by itself - something cut it off: back in on the next beat)
+                long nb = (long) (Math.ceil((t + 1) / bt) * bt);
+                if (nextMusicAt < t || nextMusicAt > nb) nextMusicAt = nb;
+            }
+            if (nextMusicAt >= 0 && t >= nextMusicAt) {
+                if (gone && restartsLeft-- <= 0) { songLost = true; nextMusicAt = -1; }   // (it won't stay on: the beat keeps time instead)
+                else { musicRestarts++; playSong(nextMusicAt); }
+            }
         }
         while (t >= (nextBeat + 2) * beat) {                    // the beat: a hat every beat, a kick on 1 and 3
             if (minecraft != null && nextBeat >= -2 && (song() == null || t < 0 || songLost)) {
@@ -465,13 +518,15 @@ public class RhythmScreen extends Screen {
     boolean parked;
     /** The song was cut off by the world change: the beat keeps time instead. */
     boolean songLost;
+    /** Times the song may be started again after something cut it off. */
+    int restartsLeft = 4;
 
     /** Mid-song (counting in or playing)? */
     boolean live() { return fight() && !sent && (phase == COUNT || phase == PLAY); }
 
     void resume() {
         parked = false;
-        if (music != null && minecraft != null && !minecraft.getSoundManager().isActive(music)) { music = null; songLost = true; }
+        if (music != null && minecraft != null && !minecraft.getSoundManager().isActive(music)) { minecraft.getSoundManager().stop(music); music = null; }   // (cut off by the world change: back in on the next beat - update())
     }
 
     // ------------------------------------------------------------------ drawing
@@ -512,7 +567,7 @@ public class RhythmScreen extends Screen {
         int s = Math.max(3, Math.min(5, height / 90)), gap = s * 10;
         int recY = 36;
         if (phase == SETUP) {
-            g.drawCenteredString(font, (m.mode().equals("dance") ? "DANCE-OFF" : "RAP BATTLE") + " vs " + m.opponent(), width / 2, height / 2 - 70, 0xFFE070);
+            g.drawCenteredString(font, (m.mode().startsWith("dance") ? "DANCE-OFF" : "RAP BATTLE") + " vs " + m.opponent(), width / 2, height / 2 - 70, 0xFFE070);
             g.drawCenteredString(font, "Pick your four keys (click a lane, then press a key) - they're remembered for next time.", width / 2, height / 2 - 52, 0xC8C8D0);
             g.drawCenteredString(font, "Hit each arrow as it reaches the top. " + m.opponent() + " raps first - then it's your turn.", width / 2, height / 2 - 40, 0x9AA0B0);
             for (int i = 0; i < 4; i++) arrow(g, i, width / 2 - 122 + i * 80, height / 2 - 22, 2, LANE_COLOR[i], 0xFF000000);

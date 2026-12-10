@@ -125,6 +125,7 @@ public final class SkillManager {
         SkillPool.Entry e = SkillPool.entry(player, index);
         if (e == null) return;
         if (SkillPool.transformOnly(e) && com.xenowarriors.toggle.Stances.is(e.skill().getId())) { player.displayClientMessage(Component.literal("That's a passive form now - switch it on from the toggle wheel (Character Customization > Passives)").withStyle(net.minecraft.ChatFormatting.GRAY), true); return; }
+        if (SkillPool.transformOnly(e) && e.skill().getId().equals("netsu")) { player.displayClientMessage(Component.literal("Netsu is a buff now - light it from the toggle wheel (Character Customization > Passives)").withStyle(net.minecraft.ChatFormatting.GRAY), true); return; }
         if (SkillPool.transformOnly(e)) { player.displayClientMessage(Component.literal("That's a transformation now - use it from the Transformations wheel (Character Customization > Transformations)").withStyle(net.minecraft.ChatFormatting.GRAY), true); return; }
         if (SkillPool.rlOnly(type, e)) { player.displayClientMessage(Component.literal("That's a middle click skill - pick it in Character Customization > Middle Click").withStyle(net.minecraft.ChatFormatting.GRAY), true); return; }
         int level = com.xenowarriors.stats.Stats.characterLevel(player);

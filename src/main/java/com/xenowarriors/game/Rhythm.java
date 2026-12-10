@@ -92,6 +92,7 @@ public final class Rhythm {
      */
     public static boolean start(ServerPlayer p, String mode, int level, String opponent, String opponentChar, long seed, Consumer<Result> done) {
         if (busy(p)) return false;
+        mode = withSong(mode, seed);
         int id = nextId++;
         int lv = Math.max(1, Math.min(5, level));
         long until = p.level().getGameTime() + 20L * (RhythmStartPacket.songSeconds(lv) + 150);   // (the setup screen, the song, and some)
@@ -99,6 +100,16 @@ public final class Rhythm {
         ModNetwork.sendToPlayer(new RhythmStartPacket(id, mode, lv, opponent, opponentChar == null ? "" : opponentChar, seed), p);
         started++;
         return true;
+    }
+
+    /**
+     * A rap battle or dance-off gets a backing song (one of the Style of Life songs) - picked from the seed, so both
+     * sides of a duel hear the same one: "rap" -> "rap:<song>".
+     */
+    public static String withSong(String mode, long seed) {
+        if (!(mode.equals("rap") || mode.equals("dance"))) return mode;
+        java.util.List<String> songs = com.xenowarriors.skill.ffr.KamatsuNorio.SONGS;
+        return songs.isEmpty() ? mode : mode + ":" + songs.get(Math.floorMod(new java.util.Random(seed).nextInt(), songs.size()));
     }
 
     /** The player's screen sent the result. */

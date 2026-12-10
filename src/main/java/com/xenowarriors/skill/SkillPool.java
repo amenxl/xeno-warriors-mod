@@ -313,6 +313,8 @@ public final class SkillPool {
     public static final java.util.Set<String> TRANSFORM_ONLY = java.util.Set.of("dark_mode", "persephone_fusion",
             // passive forms now (toggle wheel / Character Customization > Passives - toggle.Stances)
             "manifest_greatness", "boxing_stance", "war_cry", "royal_guard", "mana_barrier", "tough_body", "blood_frenzy", "shopping_spree", "override", "you_overclock",
+            // Mikiko's Netsu: a buff from the wheel now (Character Customization > Passives), not a slot skill
+            "netsu",
             // transformations now (the transform key / wheel - you/YouSkyForms)
             "you_lunar", "you_solar");
 
