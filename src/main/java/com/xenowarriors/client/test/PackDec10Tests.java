@@ -31,6 +31,27 @@ final class PackDec10Tests {
         farmRoom(mc, l);
         pets(mc, l);
         clashAndAura(mc, l);
+        founders(mc, l);
+    }
+
+    /** Two village founders: no turning on each other, no hurting each other. */
+    static void founders(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p);
+            var lv = p.serverLevel();
+            var a = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(lv);
+            var b = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(lv);
+            a.moveTo(p.getX() + 3, p.getY(), p.getZ(), 0F, 0F); b.moveTo(p.getX() + 4, p.getY(), p.getZ(), 0F, 0F);
+            a.addTag(com.xenowarriors.npc.VillageFounders.TAG); b.addTag(com.xenowarriors.npc.VillageFounders.TAG);
+            a.addTag("xw_pack"); b.addTag("xw_pack");
+            lv.addFreshEntity(a); lv.addFreshEntity(b);
+            a.setTarget(b);
+            float hp = b.getHealth();
+            b.hurt(lv.damageSources().mobAttack(a), 6F);
+            PackTests.check("village founders: they don't turn on each other", a.getTarget() == null, "target " + a.getTarget());
+            PackTests.check("village founders: nor hurt each other (a stray hit does nothing)", b.getHealth() >= hp, "health " + hp + " -> " + b.getHealth());
+            a.discard(); b.discard();
+        }), 5));
     }
 
     static void netsuAndBlade(Minecraft mc, List<Step> l) {

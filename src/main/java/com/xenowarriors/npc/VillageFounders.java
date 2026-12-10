@@ -192,6 +192,43 @@ public final class VillageFounders {
         }
     }
 
+    // ------------------------------------------------------------------ founders never fight each other (or the village's own people)
+
+    /** (Tests) founder-on-founder fights stopped: targets dropped, hits cancelled. */
+    public static int targetsStopped, hitsStopped;
+
+    /** A village's own: a founder, or a peaceful townsperson (not a raider, a Sky Hater, or someone carrying a soul). */
+    static boolean villageSide(Entity e) {
+        if (!(e instanceof HumanNpcEntity h)) return false;
+        return is(h) || !h.raider() && !h.skyHater() && !h.carriesSoul() && (!h.fighter() || h.defender());
+    }
+
+    /** These two are both the village's own, at least one a founder: they never turn on each other. */
+    public static boolean friends(Entity a, Entity b) {
+        if (a == null || b == null || a == b) return false;
+        boolean fa = is(a), fb = is(b);
+        if (!fa && !fb) return false;
+        return (fa || villageSide(a)) && (fb || villageSide(b));
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
+    public static void onTarget(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
+        if (e.getEntity().level().isClientSide || e.getNewTarget() == null) return;
+        if (friends(e.getEntity(), e.getNewTarget())) { e.setCanceled(true); targetsStopped++; }
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
+    public static void onAttack(net.minecraftforge.event.entity.living.LivingAttackEvent e) {
+        if (e.getEntity().level().isClientSide) return;
+        Entity by = e.getSource().getEntity();
+        if (by != null && friends(by, e.getEntity())) {                                       // (a sweep, a stray arrow, a blast: no harm between them)
+            e.setCanceled(true);
+            hitsStopped++;
+            if (by instanceof net.minecraft.world.entity.Mob m && m.getTarget() == e.getEntity()) m.setTarget(null);
+            if (e.getEntity() instanceof net.minecraft.world.entity.Mob v && v.getTarget() == by) v.setTarget(null);
+        }
+    }
+
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent e) {
         if (!(e.getEntity() instanceof HumanNpcEntity h) || !(h.level() instanceof ServerLevel l) || !is(h) || e.isCanceled()) return;
