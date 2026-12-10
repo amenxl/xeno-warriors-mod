@@ -52,7 +52,7 @@ public final class TitleCardOverlay {
     private static void draw(GuiGraphics g, float pt) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        if (com.xenowarriors.client.rhythm.RhythmScreen.quiet()) { if (now != null) started = mc.level.getGameTime() - IN; return; }   // (not over a Style of Life's notes: it waits - and comes back in full after)
+        if (com.xenowarriors.client.rhythm.RhythmScreen.quiet() || MissionLoadingScreen.up()) { if (now != null) started = mc.level.getGameTime() - IN; return; }   // (nor over a mission's loading screen)   // (not over a Style of Life's notes: it waits - and comes back in full after)
         float a = age(mc, pt);
         if (a < 0 || now == null) return;
         int sw = g.guiWidth(), sh = g.guiHeight();
@@ -126,7 +126,7 @@ public final class TitleCardOverlay {
     /** Up on the screen right now. */
     public static boolean up() {
         Minecraft mc = Minecraft.getInstance();
-        return now != null && mc.level != null && mc.level.getGameTime() - started <= LENGTH && !com.xenowarriors.client.rhythm.RhythmScreen.quiet();
+        return now != null && mc.level != null && mc.level.getGameTime() - started <= LENGTH && !com.xenowarriors.client.rhythm.RhythmScreen.quiet() && !MissionLoadingScreen.up();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

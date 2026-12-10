@@ -143,6 +143,10 @@ public final class StoryRun {
     private static CompoundTag menuTag() { CompoundTag t = new CompoundTag(); t.putBoolean("menu", true); return t; }
 
     private static ServerLevel world(MinecraftServer s) { return s.getLevel(Tower.LEVEL); }
+    /** How long a mission's loading screen lasts on their screen (client MissionLoadingScreen.LENGTH, and a little to arrive). */
+    public static final int LOADING_TICKS = 150;
+    /** (Tests) loading screens sent. */
+    public static int loadingsSent;
     /** (Tests) ticks a story fight waited for a title card. */
     public static int cardHolds;
 
@@ -539,7 +543,11 @@ public final class StoryRun {
         String logo = StoryCards.logoFor(r.path);                                    // (a storyline's own logo: the first time you start one)
         if (logo != null) for (ServerPlayer p : players(host.server, r)) StoryCards.show(p, logo);
         StoryAwards.start(r.host);                                              // (MVP and the other awards: counted from now)
-        for (ServerPlayer p : players(host.server, r)) title(p, m.title(), StoryDefs.path(r.path) == null ? "" : StoryDefs.path(r.path).title());
+        for (ServerPlayer p : players(host.server, r)) {                       // (the mission's loading screen - Now Conceptualizing: the fight waits for it)
+            ModNetwork.sendToPlayer(new com.xenowarriors.network.MissionLoadPacket(m.title(), StoryDefs.path(r.path) == null ? "" : StoryDefs.path(r.path).title()), p);
+            StoryCards.hold(p, LOADING_TICKS);
+            loadingsSent++;
+        }
         next(host.server, r);
     }
 

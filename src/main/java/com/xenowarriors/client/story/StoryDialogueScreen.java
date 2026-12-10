@@ -40,6 +40,9 @@ public class StoryDialogueScreen extends Screen {
         i = Math.max(0, Math.min(lines.size() - 1, tag.getInt("at")));            // (brought back mid-scene: where the host is)
     }
 
+    /** Its lines, to open again after a mission's loading screen (where it is). */
+    public net.minecraft.nbt.CompoundTag tagForLoading() { net.minecraft.nbt.CompoundTag t = tag.copy(); t.putInt("at", i); return t; }
+
     /** (Tests) lines followed from the host. */
     public static int followed;
 

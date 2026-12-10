@@ -46,6 +46,7 @@ public final class StoryClient {
         Minecraft mc = Minecraft.getInstance();
         if (t.getBoolean("menu")) { mc.setScreen(new StoryScreen(mc.screen instanceof StoryDialogueScreen ? null : mc.screen)); return; }
         if (t.getBoolean("close")) { if (mc.screen instanceof StoryDialogueScreen) mc.setScreen(null); return; }
+        if (!t.getBoolean("follow") && mc.screen instanceof MissionLoadingScreen ml) { ml.after = t; return; }   // (the mission's loading screen first: the lines after it)
         if (t.getBoolean("follow")) { if (mc.screen instanceof StoryDialogueScreen d) d.follow(t.getString("ctx"), t.getInt("i")); return; }   // (the host moved on: the same line here)
         mc.setScreen(new StoryDialogueScreen(t));
     }

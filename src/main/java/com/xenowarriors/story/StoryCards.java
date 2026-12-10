@@ -74,6 +74,12 @@ public final class StoryCards {
         return true;
     }
 
+    /** Something else on their screen the fight waits for (a mission's loading screen): this many ticks from now. */
+    public static void hold(ServerPlayer p, int ticks) {
+        long now = p.serverLevel().getGameTime();
+        UNTIL.merge(p.getUUID(), now + ticks, (was, add) -> Math.max(was, now) + ticks);
+    }
+
     /** They clicked it away: what's left on their screen now. */
     public static void skipped(ServerPlayer p, int left) {
         Long u = UNTIL.get(p.getUUID());
