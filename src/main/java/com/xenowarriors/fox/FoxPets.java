@@ -419,6 +419,21 @@ public final class FoxPets {
         return out;
     }
 
+    /** A fox just bought (a townsperson's or the Pet Dealer's): its name and level go with it. */
+    public static void bought(ServerPlayer p, Fox fox, int level, String name) {
+        for (Tag t : pets(p)) {
+            CompoundTag rec = (CompoundTag) t;
+            if (!rec.hasUUID("uuid") || !rec.getUUID("uuid").equals(fox.getUUID())) continue;
+            rec.putInt("level", Math.max(1, Math.min(FoxLevels.MAX, level)));
+            rec.putFloat("xp", 0);
+            if (name != null && !name.isBlank()) rec.putString("name", name);
+            applyLevel(fox, rec.getInt("level"));
+            fox.setHealth(fox.getMaxHealth());
+            updateName(fox, rec);
+            return;
+        }
+    }
+
     /** Sets the level of your foxes (all of them, or just the one with this name). Returns how many changed. */
     public static int setLevel(ServerPlayer p, int level, String name) {
         int n = 0;

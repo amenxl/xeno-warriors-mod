@@ -188,6 +188,23 @@ public final class WingPets {
     /** Would this item tame that animal (bats, parrots, chickens, bees)? */
     public static boolean tamingFood(Entity e, ItemStack s) { return food(e, s); }
 
+    /** Can keep winged companions: Rhalix. */
+    public static boolean keeper(Player p) { return ModCapabilities.getType(p) == CharacterType.RHALIX; }
+
+    /** Bought from a townsperson or the Pet Dealer: it's his on the spot (with its name and look). */
+    public static void adoptNow(ServerPlayer p, Mob mob, String name) {
+        CompoundTag rec = new CompoundTag();
+        rec.putUUID("uuid", mob.getUUID());
+        rec.putString("name", name == null || name.isBlank() ? defaultName(mob) : name);
+        rec.putString("type", EntityType.getKey(mob.getType()).toString());
+        rec.putInt("gen", 0);
+        rec.putInt("skin", mob.getPersistentData().getInt(SKIN));
+        cap(p).ifPresent(c -> c.wingPets.add(rec));
+        prepare(p, mob, rec);
+        snapshot(mob, rec);
+        p.serverLevel().sendParticles(ParticleTypes.HEART, mob.getX(), mob.getY() + mob.getBbHeight(), mob.getZ(), 7, 0.3, 0.3, 0.3, 0);
+    }
+
     private static void tryTame(ServerPlayer p, Mob mob, ItemStack stack) {
         if (!com.xenowarriors.party.Parties.petRoom(p)) return;
         if (pets(p).size() >= MAX) {
