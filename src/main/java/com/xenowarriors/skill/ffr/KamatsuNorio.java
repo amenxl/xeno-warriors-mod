@@ -111,6 +111,21 @@ public class KamatsuNorio implements Skill {
         if (e instanceof ServerPlayer sp) { Dance d = DANCING.get(sp.getUUID()); if (d != null) { d.lastAt = sp.position(); d.lastDim = sp.level().dimension(); } }
     }
 
+    /** (Tests) dashes refused because the way there went through the ground (a cave or hole below, a ledge in the way). */
+    public static int pitDashes;
+
+    /** A straight way there - at the feet and at the eyes - with nothing solid in it: you could have run it. */
+    static boolean clearPath(ServerPlayer p, Vec3 at) {
+        net.minecraft.world.level.Level l = p.level();
+        double eye = p.getEyeHeight();
+        for (double h : new double[]{0.3, eye}) {
+            Vec3 from = p.position().add(0, h, 0), to = at.add(0, h, 0);
+            if (l.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType()
+                    != net.minecraft.world.phys.HitResult.Type.MISS) return false;
+        }
+        return true;
+    }
+
     /** Ground within a few blocks under this spot (no dancing off an edge into the void). */
     static boolean groundAhead(ServerPlayer p, Vec3 at) {
         net.minecraft.world.level.Level l = p.level();
@@ -446,6 +461,7 @@ public class KamatsuNorio implements Skill {
         for (double dy : new double[]{0, 1, -1}) {
             Vec3 at = t.position().add(away).add(0, dy, 0);
             if (!safeSpot(p, p.level(), at)) continue;
+            if (!clearPath(p, at)) { pitDashes++; continue; }                     // (no dashing through the ground - into a cave, a hole, under a floor)
             ServerLevel l = p.serverLevel();
             l.sendParticles(ParticleTypes.NOTE, p.getX(), p.getY() + 1, p.getZ(), 4, 0.3, 0.5, 0.3, 0.5);
             float yaw = (float) Math.toDegrees(Math.atan2(-(t.getX() - at.x), t.getZ() - at.z));

@@ -22,6 +22,7 @@ final class PackDec10Tests {
     static void build(Minecraft mc, List<Step> l) {
         creativePick(mc, l);
         movedAway(mc, l);
+        noPitDash(mc, l);
         netsuAndBlade(mc, l);
         emptyHands(mc, l);
         floorStops(mc, l);
@@ -94,6 +95,28 @@ final class PackDec10Tests {
             PackTests.arena(p); PackTests.clear(p);
             p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         }), 10));
+    }
+
+    /** Style of Life: someone down a hole, seen through it - no dashing in under the ground after them (stuck in a cave). */
+    static void noPitDash(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            var lv = p.serverLevel();
+            BlockPos base = BlockPos.containing(PackTests.HOME[0], PackTests.HOME[1], PackTests.HOME[2]);
+            for (int x = -1; x <= 1; x++) for (int z = 3; z <= 7; z++) lv.setBlock(base.offset(x, -4, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            for (int z = 3; z <= 6; z++) lv.setBlock(base.offset(0, -1, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);   // (the hole)
+            var t = PackTests.husk(p, 0, 6);
+            t.teleportTo(t.getX(), PackTests.HOME[1] - 3, t.getZ());
+            if (t instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
+            boolean los = p.hasLineOfSight(t);
+            int before = com.xenowarriors.skill.ffr.KamatsuNorio.pitDashes;
+            double y0 = p.getY();
+            boolean dashed = com.xenowarriors.skill.ffr.KamatsuNorio.dashForTest(p, t);
+            PackTests.check("style of life: an enemy seen down a hole - no dashing in under the ground (you'd be stuck in a cave)", los && !dashed && p.getY() >= y0 - 0.01 && com.xenowarriors.skill.ffr.KamatsuNorio.pitDashes > before,
+                    "sees it " + los + " dashed " + dashed + " y " + y0 + " -> " + p.getY() + " refused " + (com.xenowarriors.skill.ffr.KamatsuNorio.pitDashes - before));
+            for (int x = -1; x <= 1; x++) for (int z = 3; z <= 7; z++) lv.setBlock(base.offset(x, -4, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            PackTests.arena(p); PackTests.clear(p);
+        }), 20));
     }
 
     /** Two village founders: no turning on each other, no hurting each other. */
