@@ -139,15 +139,16 @@ final class PackDec10Tests {
             boolean on = new com.xenowarriors.skill.ffr.KamatsuNorio().use(p);
             boolean laid = com.xenowarriors.skill.ffr.DanceFloor.lay(p);
             n[0] = com.xenowarriors.skill.ffr.DanceFloor.floorHits; n[1] = com.xenowarriors.skill.ffr.KamatsuNorio.laps;
+            n[2] = com.xenowarriors.skill.ffr.KamatsuNorio.aloneStops;             // (it may stop itself as soon as the one on the floor's beaten)
             PackTests.check("style of life floor: laid", on && laid, "on " + on + " laid " + laid);
         }), 130));
         l.add(new Step("dec10_floor_lap", () -> PackTests.server(p -> {
             PackTests.check("style of life floor: an enemy on it keeps getting hurt", com.xenowarriors.skill.ffr.DanceFloor.floorHits > n[0], "hits " + (com.xenowarriors.skill.ffr.DanceFloor.floorHits - n[0]));
             PackTests.check("style of life floor: now and then a lap round its edge (gathering them in)", com.xenowarriors.skill.ffr.KamatsuNorio.laps > n[1], "laps " + (com.xenowarriors.skill.ffr.KamatsuNorio.laps - n[1]));
-            n[2] = com.xenowarriors.skill.ffr.KamatsuNorio.aloneStops;
             if (foe[0] != null) foe[0].discard();
             for (var x : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, p.getBoundingBox().inflate(40))) x.discard();
         }), 6 * 20));
+        l.add(new Step(null, () -> {}, 60));
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("style of life: with nobody left to fight about, it stops by itself", com.xenowarriors.skill.ffr.KamatsuNorio.aloneStops > n[2] && !com.xenowarriors.skill.ffr.KamatsuNorio.dancing(p),
                     "stops " + (com.xenowarriors.skill.ffr.KamatsuNorio.aloneStops - n[2]) + " dancing " + com.xenowarriors.skill.ffr.KamatsuNorio.dancing(p));
@@ -212,7 +213,8 @@ final class PackDec10Tests {
     static void loadingScreen(Minecraft mc, List<Step> l) {
         l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 30));
         l.add(new Step(null, () -> com.xenowarriors.client.story.MissionLoadingScreen.start("The Test Mission", "Sky Patrol"), 15));
-        l.add(new Step("dec10_loading_dark", () -> PackTests.check("mission loading screen: up", mc.screen instanceof com.xenowarriors.client.story.MissionLoadingScreen, "screen " + mc.screen), 60));
+        l.add(new Step("dec10_loading_dark", () -> PackTests.check("mission loading screen: up", mc.screen instanceof com.xenowarriors.client.story.MissionLoadingScreen, "screen " + mc.screen), 40));
+        l.add(new Step(null, () -> {}, 45));
         l.add(new Step("dec10_loading_open", () -> PackTests.check("mission loading screen: the colour's in, eyes open", com.xenowarriors.client.story.MissionLoadingScreen.openedCount > 0, "opened " + com.xenowarriors.client.story.MissionLoadingScreen.openedCount), 60));
         l.add(new Step(null, () -> PackTests.check("mission loading screen: gone by itself", !(mc.screen instanceof com.xenowarriors.client.story.MissionLoadingScreen), "screen " + mc.screen), 2));
     }
@@ -338,7 +340,7 @@ final class PackDec10Tests {
         }, 2));
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.karma.KarmaLevel.testLevel = 1_500_000L), 10));
         final int[] n = new int[1];
-        l.add(new Step(null, () -> { n[0] = com.xenowarriors.client.menu.CharacterCustomScreen.auraDrawn; mc.setScreen(new com.xenowarriors.client.menu.CharacterCustomScreen(null)); }, 40));
+        l.add(new Step(null, () -> { n[0] = com.xenowarriors.client.menu.CharacterCustomScreen.auraDrawn; mc.setScreen(new com.xenowarriors.client.menu.CharacterCustomScreen(null)); }, 100));   // (its stats come from the server first)
         l.add(new Step("dec10_karma_aura", () -> PackTests.check("customization: Stats tab, a million Karma Level - their aura charging round them",
                 com.xenowarriors.client.menu.CharacterCustomScreen.auraDrawn > n[0], "drawn " + (com.xenowarriors.client.menu.CharacterCustomScreen.auraDrawn - n[0])), 2));
         l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> com.xenowarriors.karma.KarmaLevel.testLevel = -1); }, 5));
