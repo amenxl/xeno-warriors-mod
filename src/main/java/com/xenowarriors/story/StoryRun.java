@@ -1794,6 +1794,9 @@ public final class StoryRun {
 
     private static CompoundTag closeTag() { CompoundTag t = new CompoundTag(); t.putBoolean("close", true); return t; }
 
+    /** (Tests) players who drifted off a mission's world into the void around it, sent home. */
+    public static int strandedHome;
+
     static void sendHome(ServerPlayer p) {
         com.xenowarriors.skill.ServerScheduler.later(10, () -> { if (!p.hasDisconnected() && !inRun(p)) com.xenowarriors.bot.PartyBots.unstash(p, STASH, "Your bot teammates are back."); });
         CompoundTag b = p.getPersistentData().getCompound(BACK);
@@ -1830,8 +1833,11 @@ public final class StoryRun {
             for (UUID id : new ArrayList<>(r.members)) {
                 ServerPlayer p = s.getPlayerList().getPlayer(id);
                 if (p == null || !StoryScenes.inArea(p)) {
-                    if (p != null && r.place != null && r.now % 20 == 0) { r.members.remove(id); MEMBER.remove(id); p.getPersistentData().remove(BACK); Story.sync(p);
-                        com.xenowarriors.bot.PartyBots.unstash(p, STASH, "Your bot teammates are back."); }
+                    if (p != null && r.place != null && r.now % 20 == 0) {
+                        r.members.remove(id); MEMBER.remove(id);
+                        if (p.level().dimension() == Tower.LEVEL && com.xenowarriors.tower.Tower.floorOf(p) == 0) { strandedHome++; unspectate(p); sendHome(p); }   // (wandered off the mission's world but still out in its void: home, not left there)
+                        else { p.getPersistentData().remove(BACK); com.xenowarriors.bot.PartyBots.unstash(p, STASH, "Your bot teammates are back."); }
+                        Story.sync(p); }
                     else if (p == null) { r.members.remove(id); MEMBER.remove(id); }
                     continue;
                 }

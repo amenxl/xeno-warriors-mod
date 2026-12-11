@@ -81,6 +81,8 @@ public class KamatsuNorio implements Skill {
         int streak; boolean floored;
         /** how many times its song goes round (the skill's tier); round the floor's edge gathering them in (a lap: when it ends; when the next comes); seconds with no one to fight about */
         int loops = 1; long lapUntil = -1, nextLap = -1; double lapAngle; int noFoes;
+        /** where they were last tick (a big jump - another place, another world - ends the dance) */
+        Vec3 lastAt; net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> lastDim;
         /** the attacks waiting on skull notes (oldest first): hit the note and that one lands */
         final ArrayDeque<Object[]> skulls = new ArrayDeque<>();
         Dance(UUID player) { this.player = player; }
@@ -97,6 +99,26 @@ public class KamatsuNorio implements Skill {
     public static String lastSkull = "-";
     /** Teleporting in to land a hit: at most this far, and this much higher or lower. */
     public static final double DASH_MAX = 16, DASH_DY = 3;
+    /** Moved further than this in a tick by something else (a mission's next place, a teleport, another world): the dance ends. */
+    public static final double JUMP = 24;
+    /** How far from its floor's centre a lap still goes round it; how far off (and how far above or below) it still dances over to its target. */
+    public static final double LAP_FROM = DanceFloor.RADIUS + 6, WALK_MAX = 24, WALK_DY = 6;
+    /** (Tests) dances ended by being moved away; steps not taken because there was no ground ahead. */
+    public static int movedStops, edgeStops;
+
+    /** The dance's own teleports (a dash in, back to back): not a move away. */
+    static void settle(LivingEntity e) {
+        if (e instanceof ServerPlayer sp) { Dance d = DANCING.get(sp.getUUID()); if (d != null) { d.lastAt = sp.position(); d.lastDim = sp.level().dimension(); } }
+    }
+
+    /** Ground within a few blocks under this spot (no dancing off an edge into the void). */
+    static boolean groundAhead(ServerPlayer p, Vec3 at) {
+        net.minecraft.world.level.Level l = p.level();
+        net.minecraft.core.BlockPos.MutableBlockPos b = net.minecraft.core.BlockPos.containing(at.x, p.getY() + 0.5, at.z).mutable();
+        if (!l.isLoaded(b)) return false;
+        for (int i = 0; i < 5; i++) { b.move(0, -1, 0); if (!l.getBlockState(b).getCollisionShape(l, b).isEmpty()) return true; }
+        return false;
+    }
     /** (Tests) teleports in to land a note, Karma Blasts instead, ticks spent dancing over. */
     public static int dashes, karmaBlasts, walkTicks;
     /** (Tests) teamed up with a player, with a bot; a partner's hits. */
@@ -275,7 +297,7 @@ public class KamatsuNorio implements Skill {
             else { other.setYRot(yaw); other.setYHeadRot(yaw); other.yBodyRot = yaw; }
             return;
         }
-        if (other instanceof ServerPlayer op) op.connection.teleport(at.x, at.y, at.z, yaw, 0F);
+        if (other instanceof ServerPlayer op) { op.connection.teleport(at.x, at.y, at.z, yaw, 0F); settle(op); }
         else {
             other.moveTo(at.x, at.y, at.z, yaw, 0F);
             other.setYHeadRot(yaw); other.yBodyRot = yaw;
@@ -428,6 +450,7 @@ public class KamatsuNorio implements Skill {
             l.sendParticles(ParticleTypes.NOTE, p.getX(), p.getY() + 1, p.getZ(), 4, 0.3, 0.5, 0.3, 0.5);
             float yaw = (float) Math.toDegrees(Math.atan2(-(t.getX() - at.x), t.getZ() - at.z));
             p.connection.teleport(at.x, at.y, at.z, yaw, p.getXRot());
+            settle(p);
             p.setYHeadRot(yaw);
             p.fallDistance = 0;
             l.sendParticles(ParticleTypes.NOTE, at.x, at.y + 1, at.z, 4, 0.3, 0.5, 0.3, 0.5);
@@ -644,6 +667,18 @@ public class KamatsuNorio implements Skill {
         Dance d = DANCING.get(p.getUUID());
         if (d == null) return;
         if (!p.isAlive()) { DANCING.remove(p.getUUID()); return; }
+        if (!(p instanceof net.minecraftforge.common.util.FakePlayer)) {
+            Vec3 here = p.position();
+            boolean moved = d.lastAt != null && (p.level().dimension() != d.lastDim || here.distanceToSqr(d.lastAt) > JUMP * JUMP);
+            d.lastAt = here; d.lastDim = p.level().dimension();
+            if (moved) {                                                          // (taken somewhere else - the mission's next place, a teleport: its floor and foes are back there)
+                movedStops++;
+                p.displayClientMessage(Component.literal("Moved away from the dance - the Style of Life ends").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                com.xenowarriors.game.Rhythm.cancel(p);
+                if (DANCING.get(p.getUUID()) == d) end(p, d, new com.xenowarriors.game.Rhythm.Result(false, 0, 0, true));
+                return;
+            }
+        }
         long now0 = p.level().getGameTime();
         if (now0 % 20 == 0 && now0 - d.started > 60 && !(p instanceof net.minecraftforge.common.util.FakePlayer)) {   // (nobody left about to fight: it stops)
             d.noFoes = foesNear(p, d) ? 0 : d.noFoes + 1;
@@ -673,6 +708,7 @@ public class KamatsuNorio implements Skill {
                 to = new Vec3(to.x, Math.max(to.y, p.getY()), to.z);
                 if (tp.level() != p.level() || !safeSpot(tp, p.level(), to)) to = p.position();   // (no spot there to stand: next to the dancer)
                 tp.connection.teleport(to.x, to.y, to.z, tp.getYRot(), tp.getXRot());
+                settle(tp);
                 tp.displayClientMessage(Component.literal(p.getName().getString() + "'s Style of Life holds you in - it's not over yet!").withStyle(ChatFormatting.LIGHT_PURPLE), true);
             }
         }
@@ -682,6 +718,7 @@ public class KamatsuNorio implements Skill {
     static void walk(ServerPlayer p, Dance d, LivingEntity t) {
         long now = p.level().getGameTime();
         Vec3 fc = d.idx < 0 ? DanceFloor.centre(p) : null;
+        if (fc != null && (Math.hypot(fc.x - p.getX(), fc.z - p.getZ()) > LAP_FROM || Math.abs(fc.y - p.getY()) > 4)) fc = null;   // (nowhere near its floor: no lap back to it)
         if (fc != null) {                                                         // (on their floor: now and then a lap round its edge, gathering everyone in)
             if (d.nextLap < 0) d.nextLap = now + LAP_EVERY / 2;
             if (d.lapUntil < now && now >= d.nextLap) {
@@ -698,6 +735,7 @@ public class KamatsuNorio implements Skill {
                 Vec3 to = new Vec3(fc.x + Math.cos(d.lapAngle) * r, p.getY(), fc.z + Math.sin(d.lapAngle) * r);
                 Vec3 dir = to.subtract(p.position()).multiply(1, 0, 1);
                 double len = dir.length();
+                if (len > 1e-3 && !groundAhead(p, p.position().add(dir.scale(Math.min(len, 1.5) / len)))) { edgeStops++; p.setDeltaMovement(0, p.getDeltaMovement().y, 0); p.hurtMarked = true; len = 0; }   // (an edge: no stepping off it)
                 if (len > 1e-3) {
                     dir = dir.scale(Math.min(len, 0.5) / len);
                     double vy = p.horizontalCollision && p.onGround() ? 0.42 : p.getDeltaMovement().y;
@@ -710,7 +748,12 @@ public class KamatsuNorio implements Skill {
                 if (d.lapUntil > now) { d.walking = true; return; }
             }
         }
-        boolean go = d.idx < 0 && t != null && !(t instanceof Player tp && dancing(tp)) && t.distanceTo(p) > WALK_FROM + t.getBbWidth() / 2 && surrounding(p).size() < 2;
+        boolean go = d.idx < 0 && t != null && t.isAlive() && t.level() == p.level() && !(t instanceof Player tp && dancing(tp)) && t.distanceTo(p) > WALK_FROM + t.getBbWidth() / 2
+                && t.distanceTo(p) <= WALK_MAX && Math.abs(t.getY() - p.getY()) <= WALK_DY && surrounding(p).size() < 2;   // (too far off, or well above or below: it doesn't wander off after them)
+        if (go) {
+            Vec3 ahead = t.position().subtract(p.position()).multiply(1, 0, 1);
+            if (ahead.lengthSqr() > 1e-4 && !groundAhead(p, p.position().add(ahead.normalize().scale(1.5)))) { go = false; edgeStops++; }   // (an edge between you: no dancing off it)
+        }
         if (go) {
             Vec3 dir = t.position().subtract(p.position()).multiply(1, 0, 1);
             if (dir.lengthSqr() > 1e-4) {

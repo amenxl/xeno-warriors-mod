@@ -21,6 +21,7 @@ final class PackDec10Tests {
 
     static void build(Minecraft mc, List<Step> l) {
         creativePick(mc, l);
+        movedAway(mc, l);
         netsuAndBlade(mc, l);
         emptyHands(mc, l);
         floorStops(mc, l);
@@ -69,6 +70,30 @@ final class PackDec10Tests {
             });
             mc.setScreen(null);
         }, 10));
+    }
+
+    /** Style of Life: taken somewhere else mid-dance (a mission's next place) - the dance ends, no dancing back to the old floor. */
+    static void movedAway(Minecraft mc, List<Step> l) {
+        final int[] n = new int[2];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            var foe = PackTests.husk(p, 0, 4);
+            if (foe instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
+            n[0] = com.xenowarriors.skill.ffr.KamatsuNorio.movedStops;
+            n[1] = com.xenowarriors.skill.ffr.KamatsuNorio.dances;
+            new com.xenowarriors.skill.ffr.KamatsuNorio().use(p);
+        }), 60));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("style of life moved: it was dancing", com.xenowarriors.skill.ffr.KamatsuNorio.dancing(p), "dances " + (com.xenowarriors.skill.ffr.KamatsuNorio.dances - n[1]));
+            p.teleportTo(p.getX() + 80, p.getY(), p.getZ());
+        }), 10));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("style of life: taken somewhere else mid-dance (a mission's next place), it ends", com.xenowarriors.skill.ffr.KamatsuNorio.movedStops > n[0] && !com.xenowarriors.skill.ffr.KamatsuNorio.dancing(p) && !com.xenowarriors.game.Rhythm.busy(p),
+                    "stops " + (com.xenowarriors.skill.ffr.KamatsuNorio.movedStops - n[0]) + " dancing " + com.xenowarriors.skill.ffr.KamatsuNorio.dancing(p) + " rhythm " + com.xenowarriors.game.Rhythm.busy(p));
+            PackTests.arena(p); PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        }), 10));
     }
 
     /** Two village founders: no turning on each other, no hurting each other. */
