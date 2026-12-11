@@ -93,7 +93,7 @@ public final class YouSkills {
             default -> {}
         }
         if (s.devil) l.add(e(new YouDevil.SelfSplit(), 0));
-        if (r == Race.SKYLANDER) l.add(e(new YouSkillSet.SkyForm(s.form == YouSlot.FORM_SOLAR), YouAngel.SECOND_FORM_LEVEL));   // (a born Skylander's other path, from Lv 50)
+        // (a Skylander keeps to its own path - Lunar or Solar, never both; only an Angel has both)
         if (s.element2 != null) { l.add(e(new YouSkillSet.Bolt(s.element2, true), 0)); l.add(e(new YouSkillSet.Wave(s.element2, true), 0)); }   // (an Element Crystal's)
         if (s.ascended) { l.add(e(new YouSkillSet.DivineLight(), 0)); l.add(e(new YouAngel.AngelEye(), 0)); }
         if (r == Race.FOX_KIN) l.add(e(new YouSkillSet.KitsuneFinal(), YouSkillSet.KitsuneFinal.LEVEL));   // (after the rest: saved loadouts keep their skills)

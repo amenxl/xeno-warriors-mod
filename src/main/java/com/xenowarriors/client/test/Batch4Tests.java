@@ -2797,12 +2797,16 @@ public final class Batch4Tests {
             com.xenowarriors.compat.DmzPerCharacter.markCreatedForTest(p);
             var s = you(p, 3, "Seraph", com.xenowarriors.character.Race.SKYLANDER, com.xenowarriors.ka.Element.LIGHTNING, 30);
             com.xenowarriors.compat.DmzPerCharacter.markCreatedForTest(p);
-            boolean second = com.xenowarriors.skill.SkillPool.of(p).stream().filter(x -> x.skill().getId().equals("you_lunar") || x.skill().getId().equals("you_solar")).count() == 2;
+            boolean lunarPath = s.form != com.xenowarriors.you.YouSlot.FORM_SOLAR;
+            String own = lunarPath ? "you_lunar" : "you_solar", other = lunarPath ? "you_solar" : "you_lunar";
+            boolean second = com.xenowarriors.skill.SkillPool.of(p).stream().anyMatch(x -> x.skill().getId().equals(own))
+                    && com.xenowarriors.skill.SkillPool.of(p).stream().noneMatch(x -> x.skill().getId().equals(other));   // (its own path only - never both)
             boolean notYet = !com.xenowarriors.you.YouAngel.ready(p, s);
             for (int i = 0; i < 30; i++) { com.xenowarriors.you.YouAngel.formUsed(p, true); com.xenowarriors.you.YouAngel.formUsed(p, false); }
             boolean ready = com.xenowarriors.you.YouAngel.ready(p, s);
-            log("angel: Lv " + com.xenowarriors.stats.Stats.characterLevel(p) + " Skylander - both forms " + second + ", not ready before mastery " + notYet + ", Lunar " + s.lunarM + " Solar " + s.solarM + " -> ready " + ready
-                    + " -> " + (second && notYet && ready ? "PASS" : "FAIL"));
+            boolean otherStill = (lunarPath ? s.solarM : s.lunarM) == 0;
+            log("angel: Lv " + com.xenowarriors.stats.Stats.characterLevel(p) + " Skylander - its own form only " + second + ", not ready before mastery " + notYet + ", Lunar " + s.lunarM + " Solar " + s.solarM + " -> ready " + ready
+                    + " -> " + (second && notYet && ready && otherStill ? "PASS" : "FAIL"));
             var rec = p.server.getLevel(com.xenowarriors.recarnet.Recarnet.LEVEL);
             if (rec != null) p.teleportTo(rec, 6.5, 140, 6.5, 0, 0);
         }), 20 * 2);

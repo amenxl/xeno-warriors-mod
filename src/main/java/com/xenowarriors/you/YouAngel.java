@@ -32,8 +32,8 @@ import java.util.*;
 
 /**
  * Angel Ascension (survival): Skylanders descend from angels, and a born Skylander can rise to be one.
- * Their other path (Lunar / Solar) opens at Level 50; each path's mastery grows by using that form at its own time of
- * day (Lunar at night, Solar by day). At Level 80, both paths mastered, they pray at the Royal Capital at dawn (sneak,
+ * A Skylander keeps to its own path - Lunar or Solar, never both; its mastery grows by using that form at its own time
+ * of day (Lunar at night, Solar by day). At Level 80, their path mastered, they pray at the Royal Capital at dawn (sneak,
  * still, a few seconds): a trial of three waves - Sky Haters and corrupted souls - and if they hold out, they ascend as
  * an Angel: seraph wings, Divine Light, Angel Eye, both forms, +20 health and 1.5x damage.
  */
@@ -51,26 +51,28 @@ public final class YouAngel {
     /** (Tests) trials started, ascensions. */
     public static int trials, ascensions;
 
+    /** Their own path: Lunar (true) or Solar. */
+    static boolean lunarPath(YouSlot s) { return s.form != YouSlot.FORM_SOLAR; }
+
     /** A born Skylander that hasn't ascended. */
     static boolean candidate(YouSlot s) { return s != null && s.race == Race.SKYLANDER && !s.ascended; }
 
     /** A form used at its own time of day: that path's mastery grows. */
     public static void formUsed(ServerPlayer p, boolean lunar) {
         YouSlot s = You.slot(p);
-        if (!candidate(s)) return;
+        if (!candidate(s) || lunar != lunarPath(s)) return;                       // (only their own path)
         int before = lunar ? s.lunarM : s.solarM;
         if (before >= MASTERY) return;
         if (lunar) s.lunarM++; else s.solarM++;
         int now = before + 1;
-        if (now == MASTERY) p.sendSystemMessage(Component.literal("Your " + (lunar ? "Lunar" : "Solar") + " path is mastered." + (s.lunarM >= MASTERY && s.solarM >= MASTERY
-                ? " Both paths are yours - at Level " + LEVEL + ", pray at the Royal Capital at dawn to ascend." : "")).withStyle(ChatFormatting.GOLD));
+        if (now == MASTERY) p.sendSystemMessage(Component.literal("Your " + (lunar ? "Lunar" : "Solar") + " path is mastered - at Level " + LEVEL + ", pray at the Royal Capital at dawn to ascend.").withStyle(ChatFormatting.GOLD));
         else if (now % 10 == 0) p.displayClientMessage(Component.literal((lunar ? "Lunar" : "Solar") + " path " + now + " / " + MASTERY).withStyle(ChatFormatting.YELLOW), true);
         com.xenowarriors.character.CharacterManager.syncToTrackingAndSelf(p);
     }
 
-    /** Ready to ascend: Level 80, both paths mastered. */
+    /** Ready to ascend: Level 80, their own path mastered. */
     public static boolean ready(ServerPlayer p, YouSlot s) {
-        return candidate(s) && com.xenowarriors.character.Seasons.unlocked(p.server, SEASON) && s.lunarM >= MASTERY && s.solarM >= MASTERY && com.xenowarriors.stats.Stats.characterLevel(p) >= LEVEL;
+        return candidate(s) && com.xenowarriors.character.Seasons.unlocked(p.server, SEASON) && (lunarPath(s) ? s.lunarM : s.solarM) >= MASTERY && com.xenowarriors.stats.Stats.characterLevel(p) >= LEVEL;
     }
 
     /** Angel Ascension is Season 3 (the Skylanders' angel ancestry). */
