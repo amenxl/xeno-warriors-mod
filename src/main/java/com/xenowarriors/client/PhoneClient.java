@@ -43,6 +43,7 @@ public final class PhoneClient {
     public static void onAttackKey(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.isAttack() && mc.player != null && PhoneItem.onCall(mc.player)) {
+            AttackCheck.took("a phone call (hang up to fight)");
             event.setSwingHand(false);
             event.setCanceled(true);
         }

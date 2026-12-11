@@ -109,6 +109,7 @@ public final class FormsClient {
         if (event.isAttack() && FormsFx.boundBy(mc.player.getId()) >= 0) {       // caught in a bind: every click pulls at the wires
             event.setCanceled(true);
             event.setSwingHand(true);
+            com.xenowarriors.client.AttackCheck.took("held in a bind (clicks pull at it)");
             mash();
             return;
         }

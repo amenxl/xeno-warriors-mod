@@ -53,7 +53,7 @@ public final class ClashClient implements IGuiOverlay {
     @SubscribeEvent
     public static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
         if (!active()) return;
-        if (event.isAttack()) { ModNetwork.sendToServer(new ClashPushPacket()); pushes++; }
+        if (event.isAttack()) { ModNetwork.sendToServer(new ClashPushPacket()); pushes++; AttackCheck.took("a clash (each click a push)"); }
         event.setCanceled(true);
         event.setSwingHand(event.isAttack());
     }

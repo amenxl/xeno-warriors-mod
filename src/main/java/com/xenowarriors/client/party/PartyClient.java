@@ -68,8 +68,13 @@ public final class PartyClient {
         else KNOCKED.put(player, mc.level.getGameTime() + ticks);
     }
 
+    /** Knocked out or downed - till the time the server said they'd be up (and a little): a lost "up again" can't leave you down for good. */
     public static boolean knockedOut(Player p) {
-        return KNOCKED.containsKey(p.getUUID());
+        Long until = KNOCKED.get(p.getUUID());
+        if (until == null) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getGameTime() > until + 60) { KNOCKED.remove(p.getUUID()); return false; }
+        return true;
     }
 
     @SubscribeEvent
@@ -143,6 +148,7 @@ public final class PartyClient {
     public static void onInteractKey(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && knockedOut(mc.player)) {
+            if (event.isAttack()) com.xenowarriors.client.AttackCheck.took("knocked out / downed");
             event.setSwingHand(false);
             event.setCanceled(true);
         }
