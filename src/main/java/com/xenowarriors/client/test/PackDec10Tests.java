@@ -145,17 +145,29 @@ final class PackDec10Tests {
         l.add(new Step("dec10_floor_lap", () -> PackTests.server(p -> {
             PackTests.check("style of life floor: an enemy on it keeps getting hurt", com.xenowarriors.skill.ffr.DanceFloor.floorHits > n[0], "hits " + (com.xenowarriors.skill.ffr.DanceFloor.floorHits - n[0]));
             PackTests.check("style of life floor: now and then a lap round its edge (gathering them in)", com.xenowarriors.skill.ffr.KamatsuNorio.laps > n[1], "laps " + (com.xenowarriors.skill.ffr.KamatsuNorio.laps - n[1]));
-            if (foe[0] != null) foe[0].discard();
-            for (var x : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, p.getBoundingBox().inflate(40))) x.discard();
-        }), 6 * 20));
-        l.add(new Step(null, () -> {}, 60));
+            com.xenowarriors.game.Rhythm.cancel(p);
+        }), 20));
+        // a fresh one: the enemy gone a few seconds in - it stops by itself (well before its song ends)
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            for (var x : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(40), m -> m instanceof net.minecraft.world.entity.monster.Enemy)) x.discard();
+            foe[0] = PackTests.husk(p, 0, 4);
+            if (foe[0] instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
+            n[2] = com.xenowarriors.skill.ffr.KamatsuNorio.aloneStops;
+            new com.xenowarriors.skill.ffr.KamatsuNorio().use(p);
+        }), 80));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            for (var x : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(40), m -> m instanceof net.minecraft.world.entity.monster.Enemy)) x.discard();
+        }), 7 * 20));
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("style of life: with nobody left to fight about, it stops by itself", com.xenowarriors.skill.ffr.KamatsuNorio.aloneStops > n[2] && !com.xenowarriors.skill.ffr.KamatsuNorio.dancing(p),
                     "stops " + (com.xenowarriors.skill.ffr.KamatsuNorio.aloneStops - n[2]) + " dancing " + com.xenowarriors.skill.ffr.KamatsuNorio.dancing(p));
-            PackTests.husk(p, 0, 4);
-            new com.xenowarriors.skill.ffr.KamatsuNorio().use(p);
+            com.xenowarriors.game.Rhythm.cancel(p);
+            // and one more, stopped by hand with Esc
+            foe[0] = PackTests.husk(p, 0, 4);
+            if (foe[0] instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
             n[3] = com.xenowarriors.client.rhythm.RhythmScreen.stopped;
-        }), 50));
+            new com.xenowarriors.skill.ffr.KamatsuNorio().use(p);
+        }), 60));
         l.add(new Step(null, () -> {
             if (mc.screen instanceof com.xenowarriors.client.rhythm.RhythmScreen r) r.keyPressed(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0);
         }, 20));
