@@ -9,9 +9,19 @@ import net.minecraft.server.level.ServerPlayer;
 public final class CharacterLock {
     private CharacterLock() {}
 
+    /** (Tests) the UI tests run in creative - they keep every lock unless a test turns this off. */
+    public static boolean strictForTest = System.getenv("XW_UITEST_FOCUS") != null;
+
+    /** Creative: pick any character - in story mode too (not met, bond, someone else playing them, busy off duty,
+     *  a mission's cast). Locked seasons stay locked. */
+    public static boolean freePick(net.minecraft.world.entity.player.Player p) {
+        return p != null && p.isCreative() && !(p instanceof net.minecraftforge.common.util.FakePlayer) && !strictForTest;
+    }
+
     /** Another (real) player on the server playing this character, or null. */
     public static ServerPlayer takenBy(ServerPlayer asker, CharacterType t) {
         if (t == CharacterType.NONE || t == CharacterType.YOU) return null;         // (any number of players can be their own You characters)
+        if (freePick(asker)) return null;                                           // (creative: anyone, even if someone's playing them)
         for (ServerPlayer o : asker.server.getPlayerList().getPlayers())
             if (o != asker && ModCapabilities.getType(o) == t && !com.xenowarriors.journey.Journey.inRun(o)
                     && !com.xenowarriors.story.StorySides.forcedAs(o)) return o;   // (nor someone lent them for a side mission)   // (journey characters don't count)

@@ -106,7 +106,7 @@ public class CharacterSelectScreen extends Screen {
     private static boolean locked(CharacterType t) { return com.xenowarriors.client.ClientSkillState.season() < t.season(); }
     /** Someone else is playing them (and there's still someone free to pick instead). */
     private static boolean taken(CharacterType t) {
-        return t != null && t != ClientCharacterData.getLocal() && !com.xenowarriors.network.TakenCharsPacket.who(t).isEmpty() && com.xenowarriors.network.TakenCharsPacket.CLIENT_ANY_FREE;
+        return t != null && t != ClientCharacterData.getLocal() && !com.xenowarriors.character.CharacterLock.freePick(net.minecraft.client.Minecraft.getInstance().player) && !com.xenowarriors.network.TakenCharsPacket.who(t).isEmpty() && com.xenowarriors.network.TakenCharsPacket.CLIENT_ANY_FREE;
     }
     private static boolean pickable(CharacterType t) { return t != null && !locked(t) && !taken(t) && !com.xenowarriors.client.story.StoryClient.locked(t); }
     /** Story mode: not met yet (shown as a silhouette, like a locked season). */

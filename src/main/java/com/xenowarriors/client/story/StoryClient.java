@@ -28,6 +28,7 @@ public final class StoryClient {
 
     /** Locked by story mode (not met yet, or not enough bond)? */
     public static boolean locked(CharacterType t) {
+        if (com.xenowarriors.character.CharacterLock.freePick(Minecraft.getInstance().player)) return false;   // (creative: anyone)
         if (t == CharacterType.DEMON_BARRY && !state.getBoolean("barry")) return true;   // (beat the story on Hard first)
         if (!active() || t == CharacterType.YOU || t == CharacterType.NONE) return false;
         CompoundTag c = ch(t);

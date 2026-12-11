@@ -69,6 +69,8 @@ public final class StoryRun {
         int step = -1, phase = SCENE, wave, deaths, endAt = -1;
         /** The story's difficulty (Story.DIFFS), from the host when it began. */
         int diff;
+        /** The host began it in creative: anyone can be played in it (as on Hard) - no one's switched to its protagonist. */
+        boolean anyone;
         long surviveUntil;
         String place;
         boolean sky;
@@ -220,11 +222,13 @@ public final class StoryRun {
     /** From Hard up there's no one you have to be for a mission: anyone can play it (no switching to its protagonist, no "only them", no "only its cast"). */
     static final int FREE_DIFF = 2;
     static boolean free(int diff) { return diff >= FREE_DIFF; }
+    /** Anyone can be played in this run: Hard or harder, or begun in creative. */
+    static boolean free(Run r) { return r != null && (free(r.diff) || r.anyone); }
 
     /** A protagonist's mission really played as them (below Hard always; from Hard, only if the host chose them). */
     static boolean asPlayed(MinecraftServer s, Run r) {
         if (r == null || r.mission == null || r.mission.as() == null) return false;
-        if (!free(r.diff)) return true;
+        if (!free(r)) return true;
         ServerPlayer h = s.getPlayerList().getPlayer(r.host);
         return h != null && com.xenowarriors.character.ModCapabilities.getType(h).getId().equals(r.mission.as());
     }
@@ -252,7 +256,7 @@ public final class StoryRun {
 
     /** Can this character be on your side in this run's mission? Your own characters always; the story's people only if they're in it (and its villains only on Hard). */
     static boolean allowed(Run r, CharacterType t) {
-        if (r != null && !r.hub && r.mission != null && free(r.diff)) return true;   // (Hard or harder: anyone)
+        if (r != null && !r.hub && r.mission != null && free(r)) return true;   // (Hard or harder - or creative: anyone)
         if (r != null && !r.hub && r.mission != null && villainReason(r.path, r.mission, r.diff, t) != null) return false;
         if (r != null && !r.hub && r.mission != null && r.mission.solo() != null && t != null) return t.getId().equals(r.mission.solo());   // (a solo mission: only them)
         if (r != null && !r.hub && r.mission != null && r.mission.as() != null && t != null && t.getId().equals(r.mission.as())) return true;   // (its protagonist)
@@ -270,7 +274,7 @@ public final class StoryRun {
 
     /** A protagonist's mission ("play as" someone): that character can be in the party only as a player - never a bot. */
     static boolean protagonist(Run r, CharacterType t) {
-        return r != null && !r.hub && r.mission != null && r.mission.as() != null && !free(r.diff) && t != null && t.getId().equals(r.mission.as());
+        return r != null && !r.hub && r.mission != null && r.mission.as() != null && !free(r) && t != null && t.getId().equals(r.mission.as());
     }
 
     /** (Story.botAllowed) why this character can't come as a bot on the mission you're on, or null. */
@@ -359,7 +363,7 @@ public final class StoryRun {
         ListTag l = new ListTag();
         CharacterType now = com.xenowarriors.character.ModCapabilities.getType(p);
         List<CharacterType> who = new ArrayList<>();
-        boolean any = free(Story.difficulty(p));
+        boolean any = free(Story.difficulty(p)) || com.xenowarriors.character.CharacterLock.freePick(p);   // (creative: anyone too)
         if (any) {                                                                 // (Hard or harder: anyone - its people shown first)
             t.putString("mode", "any");
             for (String id : new String[]{m.as(), m.solo()}) if (id != null && !who.contains(CharacterType.byId(id))) who.add(CharacterType.byId(id));
@@ -378,7 +382,7 @@ public final class StoryRun {
             CompoundTag c = new CompoundTag();
             c.putString("id", ct.getId());
             c.putBoolean("on", now == ct);
-            String v = villainReason(Story.current(p), m, Story.difficulty(p), ct);
+            String v = com.xenowarriors.character.CharacterLock.freePick(p) ? null : villainReason(Story.current(p), m, Story.difficulty(p), ct);
             boolean switched = m.as() != null && !any;                              // (a protagonist's mission switches you itself - below Hard)
             c.putString("why", v != null ? v : switched ? "" : pickReason(p, ct));
             if (v == null && !switched && com.xenowarriors.bot.SwitchQueue.busy(p, ct))
@@ -411,8 +415,9 @@ public final class StoryRun {
         CompoundTag who = whoCanPlay(p, m);
         boolean listed = false;
         for (net.minecraft.nbt.Tag x : who.getList("list", 10)) if (((CompoundTag) x).getString("id").equals(id)) listed = true;
-        if (!listed && !free(Story.difficulty(p))) { p.displayClientMessage(Component.literal(t.getDisplayName().getString() + " isn't in \"" + m.title() + "\"").withStyle(ChatFormatting.RED), true); return; }
-        String v = villainReason(Story.current(p), m, Story.difficulty(p), t);
+        boolean creative = com.xenowarriors.character.CharacterLock.freePick(p);   // (creative: anyone - its villain too)
+        if (!listed && !free(Story.difficulty(p)) && !creative) { p.displayClientMessage(Component.literal(t.getDisplayName().getString() + " isn't in \"" + m.title() + "\"").withStyle(ChatFormatting.RED), true); return; }
+        String v = creative ? null : villainReason(Story.current(p), m, Story.difficulty(p), t);
         if (v != null) { p.displayClientMessage(Component.literal(v).withStyle(ChatFormatting.RED), true); return; }
         boolean busy = com.xenowarriors.character.ModCapabilities.getType(p) != CharacterType.NONE && com.xenowarriors.bot.SwitchQueue.busy(p, t);
         String doing = busy ? com.xenowarriors.bot.OffDuty.verbOf(com.xenowarriors.bot.OffDuty.act(p, t)) : null;
@@ -507,7 +512,8 @@ public final class StoryRun {
         }
         Run r = new Run(host.getUUID(), Story.current(host), m, freeSlot(), false);
         r.diff = Story.difficulty(host);
-        playAs(host, m, r.diff);                                               // (a protagonist's mission: the host plays them for it - below Hard)
+        r.anyone = com.xenowarriors.character.CharacterLock.freePick(host);     // (creative: they play whoever they picked)
+        playAs(host, m, r);                                                    // (a protagonist's mission: the host plays them for it - below Hard)
         CharacterType ht = com.xenowarriors.character.ModCapabilities.getType(host);
         if (!allowed(r, ht)) {
             String v = villainReason(r.path, m, r.diff, ht);
@@ -521,7 +527,7 @@ public final class StoryRun {
         for (ServerPlayer p : party(host)) {
             if (p == host) continue;
             CharacterType pt = com.xenowarriors.character.ModCapabilities.getType(p);
-            if (!allowed(r, pt)) {                                                 // (playing someone who isn't in this mission - or its villain: not brought along)
+            if (!allowed(r, pt) && !com.xenowarriors.character.CharacterLock.freePick(p)) {   // (playing someone who isn't in this mission - or its villain: not brought along)
                 boolean villain = villainReason(r.path, m, r.diff, pt) != null;
                 p.sendSystemMessage(Component.literal(host.getGameProfile().getName() + " started \"" + m.title() + "\" - but " + pt.getDisplayName().getString()
                         + (villain ? " is its villain (playable in it on Hard)" : " isn't in it") + ". Switch to your own character and ask them to start it again to come along.").withStyle(ChatFormatting.GOLD));
@@ -558,8 +564,8 @@ public final class StoryRun {
     public static int playedAs, restoredAs;
 
     /** A protagonist's mission: the host becomes them for it (who they were is remembered, to switch back after). */
-    static void playAs(ServerPlayer host, StoryDefs.Mission m, int diff) {
-        if (m == null || m.as() == null || free(diff)) return;                    // (Hard or harder: you play whoever you like)
+    static void playAs(ServerPlayer host, StoryDefs.Mission m, Run r) {
+        if (m == null || m.as() == null || free(r)) return;                       // (Hard or harder - or creative: you play whoever you like)
         lendAs(host, CharacterType.byId(m.as()), "This part of the story is theirs");
         String key = missionOutfit(m.id(), m.as());                                // (as they looked then: Kaeru at 13, Dylan in Year 90)
         int k = key == null ? -1 : java.util.Arrays.asList(CharacterType.byId(m.as()).outfitKeys()).indexOf(key);
@@ -660,7 +666,8 @@ public final class StoryRun {
         StoryDefs.Mission m = pd.missions().get(pd.indexOf(missionId));
         Run r = new Run(host.getUUID(), path, m, freeSlot(), false);
         r.diff = testDiff >= 0 ? testDiff : Story.difficulty(host);
-        playAs(host, m, r.diff);
+        r.anyone = com.xenowarriors.character.CharacterLock.freePick(host);
+        playAs(host, m, r);
         enter(host, r);
         RUNS.put(r.host, r);
         StoryAwards.start(r.host);

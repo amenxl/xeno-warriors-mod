@@ -71,7 +71,7 @@ public record SelectCharacterPacket(CharacterType type) {
             ModNetwork.sendToPlayer(new OpenSelectScreenPacket(), player);
             return;
         }
-        if (now != CharacterType.NONE && !ignoreBusy) {                        // busy off duty: a strong bond takes them off it, otherwise it's queued
+        if (now != CharacterType.NONE && !ignoreBusy && !com.xenowarriors.character.CharacterLock.freePick(player)) {                        // busy off duty: a strong bond takes them off it, otherwise it's queued
             String busy = com.xenowarriors.bot.SwitchQueue.check(player, msg.type);
             if (busy != null) { player.displayClientMessage(net.minecraft.network.chat.Component.literal(busy).withStyle(net.minecraft.ChatFormatting.GOLD), false); return; }
         }

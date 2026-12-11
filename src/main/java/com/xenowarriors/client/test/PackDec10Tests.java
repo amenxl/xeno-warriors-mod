@@ -20,6 +20,7 @@ final class PackDec10Tests {
     private PackDec10Tests() {}
 
     static void build(Minecraft mc, List<Step> l) {
+        creativePick(mc, l);
         netsuAndBlade(mc, l);
         emptyHands(mc, l);
         floorStops(mc, l);
@@ -32,6 +33,42 @@ final class PackDec10Tests {
         pets(mc, l);
         clashAndAura(mc, l);
         founders(mc, l);
+    }
+
+    /** Creative: any character can be picked - in story mode too (not met yet, a mission's cast); survival keeps the locks. */
+    static void creativePick(Minecraft mc, List<Step> l) {
+        final String[] got = new String[6];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.character.CharacterLock.strictForTest = false;
+            PackTests.arena(p); PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            com.xenowarriors.network.SelectCharacterPacket.select(p, CharacterType.MIKIKO);
+            com.xenowarriors.story.Story.reset(p);
+            com.xenowarriors.story.Story.start(p);                                  // (survival: Mikiko's not yours - dropped)
+            got[0] = String.valueOf(com.xenowarriors.story.Story.lockReason(p, CharacterType.RHALIX));
+            got[1] = com.xenowarriors.character.ModCapabilities.getType(p).getId();
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            got[2] = String.valueOf(com.xenowarriors.story.Story.lockReason(p, CharacterType.RHALIX));
+            com.xenowarriors.network.SelectCharacterPacket.select(p, CharacterType.RHALIX);
+            got[3] = com.xenowarriors.character.ModCapabilities.getType(p).getId();
+            com.xenowarriors.story.Story.pick(p, "mikiko");
+            var m = com.xenowarriors.story.Story.mission(p);
+            got[4] = m == null ? "no mission" : com.xenowarriors.story.StoryRun.whoCanPlay(p, m).getString("mode");
+            com.xenowarriors.story.Story.start(p);                                  // (creative: you keep who you're playing)
+            got[5] = com.xenowarriors.character.ModCapabilities.getType(p).getId();
+            com.xenowarriors.story.Story.sync(p);
+        }), 20));
+        l.add(new Step(null, () -> {
+            boolean clientOpen = !com.xenowarriors.client.story.StoryClient.locked(CharacterType.GARRY);
+            PackTests.server(p -> {
+                PackTests.check("survival story mode: characters you haven't met stay locked (and someone not yours is dropped)", !"null".equals(got[0]) && !"mikiko".equals(got[1]), got[0] + " | playing " + got[1]);
+                PackTests.check("creative: any character can be picked in story mode", "null".equals(got[2]) && "rhalix".equals(got[3]) && clientOpen, "lock " + got[2] + " playing " + got[3] + " client open " + clientOpen);
+                PackTests.check("creative: a mission can be played as anyone, and story mode keeps who you're playing", "any".equals(got[4]) && "rhalix".equals(got[5]), "mode " + got[4] + " playing " + got[5]);
+                com.xenowarriors.story.Story.reset(p);
+                com.xenowarriors.character.CharacterLock.strictForTest = true;
+            });
+            mc.setScreen(null);
+        }, 10));
     }
 
     /** Two village founders: no turning on each other, no hurting each other. */

@@ -163,7 +163,8 @@ public final class Story {
         r.putBoolean("active", true);
         p.sendSystemMessage(Component.literal(again ? "STORY MODE - back on. Your progress was kept." : "STORY MODE - Season 1").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
         p.sendSystemMessage(Component.literal("Every character is locked except your own. Meet people to call them as bots; grow your bond (or finish their story) to play them. Pick Rhalix's or Mikiko's storyline to begin.").withStyle(ChatFormatting.GRAY));
-        if (ModCapabilities.getType(p) != CharacterType.YOU && ModCapabilities.getType(p) != CharacterType.NONE && !playable(p, ModCapabilities.getType(p))) {
+        if (ModCapabilities.getType(p) != CharacterType.YOU && ModCapabilities.getType(p) != CharacterType.NONE && !playable(p, ModCapabilities.getType(p))
+                && !com.xenowarriors.character.CharacterLock.freePick(p)) {               // (creative: keep whoever you're playing)
             com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.NONE);
             p.sendSystemMessage(Component.literal("Make or pick your own character (Your Own) to play the story.").withStyle(ChatFormatting.YELLOW));
         }
@@ -313,6 +314,7 @@ public final class Story {
     public static void barryForTest(Player p, boolean on) { root(p).putBoolean("barry", on); }
 
     public static String lockReason(Player p, CharacterType t) {
+        if (com.xenowarriors.character.CharacterLock.freePick(p)) return null;    // (creative: anyone)
         if (t == CharacterType.DEMON_BARRY && !barry(p)) return "Beat the story on Hard (or harder) to unlock Demon Barry";
         String mission = StoryRun.notInMission(p, t);
         if (mission != null) return "Story mode: " + mission + " - pick your own character or someone who is";
