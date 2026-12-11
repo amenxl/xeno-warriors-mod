@@ -104,8 +104,8 @@ public class MissionLoadingScreen extends Screen {
             boolean own = type == CharacterType.YOU || type == CharacterType.NONE;
             String was = com.xenowarriors.client.render.CharacterDetailLayer.menuExpr;
             if (!own) com.xenowarriors.client.render.CharacterDetailLayer.menuExpr = open ? (a < DARK + COLOUR + 10 ? "focused" : "fierce") : "meditate";
-            int s = (int) (h * 0.62F);
-            int cx = (int) (w * 0.70F), feet = (int) (h * 0.06F + 1.95F * s);
+            int s = (int) (h * 0.5F);
+            int cx = (int) (w * 0.70F), feet = (int) (h * 0.14F + 1.95F * s);   // (from the chest up, the top of the head in)
             g.enableScissor(w * 2 / 5, 0, w, h);
             try {
                 com.xenowarriors.client.portrait.PortraitScreen.drawCharacterCam(g, mc.player, type, cx, feet, s, -18F + Mth.sin(a * 0.05F) * 2F, 0.05F, null);
@@ -116,7 +116,12 @@ public class MissionLoadingScreen extends Screen {
             }
             // drained of colour: a dark veil over them that lifts as the colour floods in
             int veil = (int) ((1F - colour) * 0.72F * alpha);
-            if (veil > 0) g.fill(w * 2 / 5, 0, w, h, veil << 24 | 0x0A0A12);
+            if (veil > 0) {
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 450);                                   // (in front of the model, not behind it)
+                g.fill(w * 2 / 5, 0, w, h, veil << 24 | 0x0A0A12);
+                g.pose().popPose();
+            }
             g.disableScissor();
         }
         // their moves, down the left
@@ -134,8 +139,10 @@ public class MissionLoadingScreen extends Screen {
                 y += 24;
             }
         }
-        if (!mission.isEmpty()) g.drawString(font, mission, 18, h - 70, alpha << 24 | lerpRgb(0x9A9AA8, 0xFFD24A, colour), true);
-        if (!line.isEmpty()) g.drawString(font, line, 18, h - 58, alpha << 24 | 0xA8A8B0, true);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 460);                                           // (text and the gem over everything)
+        if (!mission.isEmpty()) g.drawString(font, mission, 18, h - 84, alpha << 24 | lerpRgb(0x9A9AA8, 0xFFD24A, colour), true);
+        if (!line.isEmpty()) g.drawString(font, line, 18, h - 72, alpha << 24 | 0xA8A8B0, true);
         // Now Conceptualizing, by its spinning gem
         gem(g, 34, h - 30, 13, a, alpha);
         String nc = "Now Conceptualizing";
@@ -154,6 +161,7 @@ public class MissionLoadingScreen extends Screen {
             g.fill(tx, ty, tx + tw, ty + 14, ((int) (la * 170)) << 24);
             g.drawCenteredString(font, go, tx + tw / 2, ty + 3, ((int) (la * 255)) << 24 | 0xFFFFFF);
         }
+        g.pose().popPose();
         RenderSystem.disableBlend();
     }
 
