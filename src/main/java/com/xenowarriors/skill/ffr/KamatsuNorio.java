@@ -626,7 +626,8 @@ public class KamatsuNorio implements Skill {
     /** Anyone to fight round here: an enemy, or who it's on. */
     static boolean foesNear(ServerPlayer p, Dance d) {
         LivingEntity t = targetOf(p, d);
-        if (t != null && t.isAlive() && t.distanceTo(p) <= FOES_NEAR) return true;
+        if (t != null && t.isAlive() && t.distanceTo(p) <= FOES_NEAR                    // (who it's on - if they're someone to fight: an enemy, a player, or anything after you)
+                && (t instanceof net.minecraft.world.entity.monster.Enemy || t instanceof Player || t instanceof net.minecraft.world.entity.Mob m && m.getTarget() == p)) return true;
         return !p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(FOES_NEAR, 8, FOES_NEAR),
                 x -> x.isAlive() && x != p && x instanceof net.minecraft.world.entity.monster.Enemy && com.xenowarriors.skill.SkillTargeting.canTarget(p, x)).isEmpty();
     }
