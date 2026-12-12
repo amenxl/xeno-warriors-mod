@@ -181,7 +181,7 @@ final class PackStoryTests {
             PackTests.check("story party: on The Ultimate Weapon the Mikiko bot comes along, the one who isn't in it waits at home (and can't be picked)", !outHere && StoryRun.sentAway - (Integer) tb[2] == 1 && why != null,       // (only the one who isn't in it was sent home; the Mikiko bot may still be on its way over)
                     "mikiko " + inHere + " other " + outHere + " sent away " + (StoryRun.sentAway - (Integer) tb[2]) + " lock " + why);
         }), 5));
-        drive(mc, l, "s2", 160, "story_s2_fight");
+        drive(mc, l, "s2", 260, "story_s2_fight");   // (more rounds: the loading screen and title cards now hold the fight a while)
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("story s2: the first Season 2 mission (Xeno Warriors vs Ultima) plays through", "s2_xeno".equals(Story.current(p)) && Story.missionIndex(p) >= 1, "cur " + Story.current(p) + " mi " + Story.missionIndex(p) + " hits " + HITS[0]);
             StoryRun.quit(p, null);
