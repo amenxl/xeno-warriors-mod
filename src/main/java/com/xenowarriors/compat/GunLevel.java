@@ -44,7 +44,7 @@ public final class GunLevel {
     /** A magazine's size at this gun level: +1% a level, never past 999 (one already bigger stays as it is). */
     public static int magazine(int base, int level) {
         if (base <= 0 || level <= 1 || base >= MAG_CAP) return base;
-        long m = base + (long) Math.floor(base * (double) level * MAG_PER_LEVEL);
+        long m = base + (long) base * level / 100;                               // (+1% a level - whole numbers: no float rounding down)
         return (int) Math.max(base, Math.min(MAG_CAP, m));
     }
 
