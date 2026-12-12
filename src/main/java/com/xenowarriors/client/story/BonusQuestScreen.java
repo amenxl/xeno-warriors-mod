@@ -105,13 +105,12 @@ public class BonusQuestScreen extends Screen {
                     "Where: " + q.area(),
                     "Karma Level needed: " + com.xenowarriors.karma.KarmaLevel.fmt(q.karma()) + (locked ? "  (not yet)" : ""),
                     "Enemies: " + q.foes() + " from all over the series, at random - then a boss",
-                    q.rivals() > 0 ? (q.rivals() == 1 ? "A Parallel character fights you too: a version of" : q.rivals() + " Parallel characters fight you too: versions of") : null,
-                    q.rivals() > 0 ? "someone you've unlocked - or one of your own characters" : null,
+                    q.rivals() > 0 ? (q.rivals() == 1 ? "A Parallel character fights you too: a version of someone you've unlocked - or one of your own characters" : q.rivals() + " Parallel characters fight you too: versions of people you've unlocked - or your own characters") : null,
                     "Reward: " + com.xenowarriors.economy.Money.fmt(q.money()) + " Money and about " + String.format(java.util.Locale.ROOT, "%.1f", q.xpLevels()) + " levels of XP in every stat",
                     dn ? "Cleared - play it again as often as you like" : "First clear: double rewards",
                     "15 minutes. Your party comes along (the leader starts it)."}) {
                 if (line == null) continue;
-                for (var part : font.split(Component.literal(line), w)) { g.drawString(font, part, x, ly, 0xFFDDDDDD, false); ly += 11; }
+                for (var part : font.split(Component.literal(line), w)) { if (ly > height - 50) break; g.drawString(font, part, x, ly, 0xFFDDDDDD, false); ly += 11; }
                 ly += 3;
             }
         }
