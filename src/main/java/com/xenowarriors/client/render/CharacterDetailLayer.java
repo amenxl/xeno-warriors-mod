@@ -229,8 +229,16 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
         return plain;
     }
 
+    private static final java.util.Map<String, Boolean> HAS_SET = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whether this face set is there at all (its plain face texture). */
+    public static boolean hasFaceSet(String set) {
+        return HAS_SET.computeIfAbsent(set, k -> net.minecraft.client.Minecraft.getInstance().getResourceManager()
+                .getResource(com.xenowarriors.XenoWarriors.id("textures/entity/character/" + k + "_face.png")).isPresent());
+    }
+
     /** Resource packs changed: look the faces up again. */
-    public static void clearFaceCache() { FACES.clear(); }
+    public static void clearFaceCache() { FACES.clear(); HAS_SET.clear(); }
 
     public static net.minecraft.resources.ResourceLocation faceTexture(AbstractClientPlayer p) {
         return faceFrame(p, new FaceFrame()).face;
@@ -275,7 +283,7 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
         else if (!dr && com.xenowarriors.client.compat.DmzForms.faceSet(p) != null)       // Super Saiyan forms: teal eyes, SSJ3 no brows, SSJ4 red-ringed gold eyes...
             f.face = face(type.getId() + "_" + com.xenowarriors.client.compat.DmzForms.faceSet(p), expr);
         else f.face = expr == null ? baseFace(type) : face(fp, expr);
-        if (!dr && p instanceof com.xenowarriors.client.bot.BotAvatar av && av.bot() != null && av.bot().possessed())   // story: a demon inside - red eyes
+        if (!dr && p instanceof com.xenowarriors.client.bot.BotAvatar av && av.bot() != null && av.bot().possessed() && hasFaceSet(type.getId() + "_possessed"))   // story: a demon inside - red eyes (only characters with that face: a bonus mission's Parallel of anyone else keeps theirs)
             f.face = face(type.getId() + "_possessed", expr);
         else if (!dr && type == CharacterType.LEXY && ClientCharacterData.outfit(p) == 1 && fusion == null)   // her Season 2 (SR) outfit: Persephone's red eyes
             f.face = face("lexy_possessed", expr);
