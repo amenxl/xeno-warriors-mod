@@ -151,6 +151,7 @@ public final class PackTests {
         if (focus.startsWith("packside")) { PackSideTests.build(mc, l); return; }      // (side missions in their own map)
         if (focus.startsWith("packmikihurt")) { PackMikiHurtTests.build(mc, l); return; }      // (Mikiko hurt, every outfit: no missing textures)
         if (focus.startsWith("packcine")) { PackCineTests.build(mc, l); return; }      // (story cutscenes, name Easter eggs, Rage)
+        if (focus.startsWith("packguntacz")) { PackGunTests.build(mc, l); return; }      // (gun level with TACZ: magazines, reloads; the Bullet Element Infuser)
         if (focus.startsWith("packdec10")) { PackDec10Tests.build(mc, l); return; }      // (December 10th's: Netsu, Dark Blade, Style of Life, rap songs, title cards, loading screen, travel, pods, pets...)
         if (focus.startsWith("packdec")) {                                                   // (just this December's checks - packdown with everything runs past the time limit)
             l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 40));

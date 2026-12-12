@@ -71,7 +71,10 @@ public final class Apl {
                 "Your gun reloads by itself the moment its magazine runs dry - if you're carrying more ammo for it (client/AutoReload)", new String[]{"on"}),
         AUTO_FOX_HEAL("auto_fox_heal", "Auto Fox Heal", new int[]{50}, "auto_fox_heal",
                 "Fox Heal goes off by itself when you or a teammate near you is hurt or down - even when it isn't in your skill slots (its usual cooldown and Karma, and it still levels up). Only characters who have Fox Heal",
-                new String[]{"under half health, or someone down within 8 blocks"});
+                new String[]{"under half health, or someone down within 8 blocks"}),
+        BULLET_INFUSER("bullet_infuser", "Bullet Element Infuser", new int[]{100}, "bullet_infuser",
+                "Your element rides on your bullets: whoever your gun hits gets its effect (fire burns, ice freezes, lightning stuns...). TACZ guns and summoned guns. Costs 6 Karma every infused hit. Only characters with an element",
+                new String[]{"on - 6 Karma a hit"});
 
         /** Orb Luck: the drop chance at each rank (none: the usual 5%). */
         public static final float[] ORB_CHANCE = {0.05F, 0.08F, 0.12F, 0.16F};
@@ -118,6 +121,7 @@ public final class Apl {
 
     /** Can this character learn it (Auto Fox Heal: only characters who have Fox Heal)? */
     public static boolean availableTo(Player p, Ability a) {
+        if (a == Ability.BULLET_INFUSER) return com.xenowarriors.compat.BulletInfuser.hasElement(p);
         return a != Ability.AUTO_FOX_HEAL || foxHeal(p) != null;
     }
 

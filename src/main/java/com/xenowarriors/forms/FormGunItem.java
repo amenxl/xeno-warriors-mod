@@ -233,6 +233,7 @@ public class FormGunItem extends Item implements FormItems.Summoned, com.xenowar
                 WeaponForms.HITS++;
                 // XP for the damage really done (a hit that does nothing - resistance, shields - trains nothing)
                 com.xenowarriors.compat.GunLevel.addXp(p, Math.min(dmg, Math.max(0F, hpBefore - t.getHealth() - t.getAbsorptionAmount())));
+                com.xenowarriors.compat.BulletInfuser.hit(p, t);                       // (the Bullet Element Infuser)
                 if (style == Form.Style.HEKU) com.xenowarriors.mikiko.Hekublade.rollFire(t, 3);
                 else t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1, false, true));
                 if (!t.isAlive()) { com.xenowarriors.compat.GunLevel.addXp(p, com.xenowarriors.compat.GunLevel.KILL_XP); kills[0]++; }

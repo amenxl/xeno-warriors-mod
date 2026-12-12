@@ -22,7 +22,8 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Gun level: every character has one, per character, raised by hitting things with TACZ guns (XP = damage dealt, a
  * bonus per kill), with the guns Mikiko and Rhalix summon from their weapons (no TACZ needed) and - when TACZ isn't
- * installed - with bows and crossbows (half XP). Each level adds a little gun damage (+0.2%, up to +150%), and at
+ * installed - with bows and crossbows (half XP). Each level adds a little gun damage (+0.2%, up to +150%), a TACZ gun's
+ * magazine holds more (+1% of its size a level, up to {@link #MAG_CAP}) and reloads faster (up to 4x), and at
  * level {@link #INFINITE} the magazine never runs dry. Technica is the Sky Patrol's gunsmith: her gun level starts at
  * {@link #TECHNICA_START} and her guns hit {@link #TECHNICA_BONUS} harder on top - and the same for Yuri, a natural with guns.
  * <p>Bots the same: a bot's gun level is its character's (kept in its owner's save - the one the owner gets playing
@@ -34,6 +35,31 @@ public final class GunLevel {
     public static final int MAX = 30000, INFINITE = 500, TECHNICA_START = 100;
     public static final float PER_LEVEL = 0.002F, MAX_BONUS = 1.5F, TECHNICA_BONUS = 0.25F, KILL_XP = 5F;
     private static final String LV = "xw_gun_lv_", XP = "xw_gun_xp_", MAG = "xw_mag_max";
+    /** On a TACZ gun: the gun level of whoever's holding it (its magazine grows with it - TaczMagazineMixin). */
+    public static final String MAG_LV = "xw_mag_lv";
+    /** The biggest a magazine gets from gun level; +1% of its size a level; reloads up to this much faster (from gun level 750). */
+    public static final int MAG_CAP = 999;
+    public static final float MAG_PER_LEVEL = 0.01F, RELOAD_MAX = 4F, RELOAD_LEVELS = 250F;
+
+    /** A magazine's size at this gun level: +1% a level, never past 999 (one already bigger stays as it is). */
+    public static int magazine(int base, int level) {
+        if (base <= 0 || level <= 1 || base >= MAG_CAP) return base;
+        long m = base + (long) Math.floor(base * (double) level * MAG_PER_LEVEL);
+        return (int) Math.max(base, Math.min(MAG_CAP, m));
+    }
+
+    /** (TaczMagazineMixin) a gun's magazine with its holder's gun level on it. */
+    public static int magazine(ItemStack gun, int base) {
+        if (gun == null || !gun.hasTag()) return base;
+        int lv = gun.getTag().getInt(MAG_LV);
+        return lv > 1 ? magazine(base, lv) : base;
+    }
+
+    /** How much faster reloads are at this gun level: 2x at 250, 4x (the most) from 750. */
+    public static float reloadSpeed(int level) { return Math.min(RELOAD_MAX, 1F + Math.max(0, level - 1) / RELOAD_LEVELS); }
+
+    /** (Tests) reload ticks hurried along. */
+    public static int hurried;
 
     private GunLevel() {}
 
@@ -185,6 +211,7 @@ public final class GunLevel {
         float m = multiplier(p);
         event.setAmount(event.getAmount() * m);
         addXp(p, Math.min(event.getAmount(), event.getEntity().getHealth() + 1F));
+        BulletInfuser.hit(p, event.getEntity());                                 // (the Bullet Element Infuser: their element on it)
     }
 
     @SubscribeEvent
@@ -197,6 +224,15 @@ public final class GunLevel {
     }
 
     /** Unlimited ammo: the magazine is kept as full as it's ever been seen. */
+    /** Faster reloads with gun level: each tick of a reload counts for more (TACZ's reload clock moved on). */
+    @SubscribeEvent
+    public static void onReloadTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || p instanceof net.minecraftforge.common.util.FakePlayer || !on()) return;
+        if (!TaczGuns.isGun(p.getMainHandItem())) return;
+        float speed = reloadSpeed(level(p));
+        if (speed > 1.001F && TaczGuns.hurryReload(p, Math.round(50F * (speed - 1F)))) hurried++;
+    }
+
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || p.tickCount % 2 != 0) return;
@@ -207,6 +243,8 @@ public final class GunLevel {
         int ammo = TaczGuns.ammo(g);
         if (ammo < 0) return;
         CompoundTag tag = g.getOrCreateTag();
+        int lv = level(p);
+        if (tag.getInt(MAG_LV) != lv) tag.putInt(MAG_LV, lv);                     // (its magazine grows with its holder's gun level)
         int max = tag.getInt(MAG);
         if (ammo > max) { tag.putInt(MAG, ammo); return; }
         if (ammo < max && (level(p) >= INFINITE || com.xenowarriors.forms.SignatureWeapons.isSummoned(g))) TaczGuns.setAmmo(g, max);   // (a summoned gun - Yuri's pistol - never runs dry)

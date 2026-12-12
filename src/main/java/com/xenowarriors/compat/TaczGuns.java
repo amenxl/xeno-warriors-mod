@@ -187,6 +187,40 @@ public final class TaczGuns {
         } catch (Throwable t) { return ItemStack.EMPTY; }
     }
 
+    private static Method dataHolder;
+    private static java.lang.reflect.Field reloadAt, reloadState;
+    private static Method isReloading;
+    private static boolean reloadBroken;
+
+    /**
+     * A reload going on: moved on by this many milliseconds (TACZ times a reload from when it began - starting it
+     * earlier finishes it sooner, the way its own scripts adjust it). True if a reload was going on.
+     */
+    public static boolean hurryReload(net.minecraft.world.entity.LivingEntity e, long ms) {
+        if (!available() || reloadBroken || ms <= 0) return false;
+        try {
+            if (dataHolder == null) {
+                dataHolder = operator.getMethod("getDataHolder");
+                Class<?> h = Class.forName("com.tacz.guns.entity.shooter.ShooterDataHolder");
+                reloadAt = h.getField("reloadTimestamp");
+                reloadState = h.getField("reloadStateType");
+                isReloading = Class.forName("com.tacz.guns.api.entity.ReloadState$StateType").getMethod("isReloading");
+            }
+            if (!operator.isInstance(e)) return false;
+            Object d = dataHolder.invoke(e);
+            if (d == null) return false;
+            long at = reloadAt.getLong(d);
+            Object st = reloadState.get(d);
+            if (at == -1L || st == null || !(boolean) isReloading.invoke(st)) return false;
+            reloadAt.setLong(d, at - ms);
+            return true;
+        } catch (Throwable t) {
+            reloadBroken = true;
+            com.xenowarriors.XenoWarriors.LOGGER.warn("TACZ reload didn't match - no faster reloads from gun level: {}", t.toString());
+            return false;
+        }
+    }
+
     /** Rounds in the magazine (-1 if not a gun / unknown). */
     public static int ammo(ItemStack g) {
         if (!isGun(g)) return -1;

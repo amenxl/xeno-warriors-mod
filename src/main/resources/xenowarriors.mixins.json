@@ -54,7 +54,8 @@
     "ServerPlayerChatMixin",
     "compat.EpicFightSkillTraceMixin",
     "compat.EpicFightRequestTraceMixin",
-    "compat.EpicFightComboFixMixin"
+    "compat.EpicFightComboFixMixin",
+    "compat.TaczMagazineMixin"
   ],
   "client": [
     "compat.GeckoBufferGuardMixin",
