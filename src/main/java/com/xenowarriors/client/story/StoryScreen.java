@@ -72,6 +72,16 @@ public class StoryScreen extends Screen {
             }
         }
         int bx = width - 132, by = height - 30;
+        {                                                                           // Bonus Missions: any time, story mode on or off (in the footer's left corner - right of the Karma Level when that's there)
+            String kl = "Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(st.getLong("karma"));
+            int klw0 = font.width(kl) + 12;
+            int tabsEnd = st.getBoolean("s2") && st.getBoolean("active") ? tabX() + tabCount() * tabStep() - 4 : 12 + font.width(title());
+            boolean klLow = (st.getInt("diffMax") > 0 && st.getBoolean("active") && !st.contains("obj")) || width - 12 - klw0 <= tabsEnd + 6;   // (as render() places it)
+            int bxl = LIST_X + (klLow ? font.width(kl) + 18 : 0);
+            addRenderableWidget(Button.builder(Component.literal("Bonus Missions"), b -> minecraft.setScreen(new BonusQuestScreen(this)))
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("200 optional missions to grind Money and XP - random enemies, bosses and Parallel versions of characters. They need high Karma Levels.")))
+                    .bounds(bxl, by, 110, 20).build());
+        }
         if (!st.getBoolean("active")) {
             addRenderableWidget(Button.builder(Component.literal("Start Story Mode"), b -> StoryClient.act(StoryActionPacket.START, "", 0)).bounds(bx - 120, by, 240, 20).build());
             return;

@@ -758,7 +758,7 @@ public final class StoryRun {
         return l;
     }
 
-    private static void title(ServerPlayer p, String a, String b) {
+    static void title(ServerPlayer p, String a, String b) {
         p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(8, 50, 12));
         p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.literal(a).withStyle(ChatFormatting.GOLD)));
         p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(Component.literal(b).withStyle(ChatFormatting.GRAY)));

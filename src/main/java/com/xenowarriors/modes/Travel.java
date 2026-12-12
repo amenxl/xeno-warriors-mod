@@ -29,6 +29,7 @@ public final class Travel {
         if (com.xenowarriors.vr.Vr.inVr(p)) return "Not in VR";
         if (com.xenowarriors.mikiko.HekubladeRealm.inRealm(p)) return "Not from the Hekublade Realm";
         if (com.xenowarriors.gov.ArenaLock.sealed(p)) return "The arena's sealed - you can't leave";
+        if (com.xenowarriors.story.BonusQuests.in(p)) return "Not during a bonus mission";
         if (p.isCreative() || p.isSpectator()) return null;
         if (com.xenowarriors.room.RoomTech.is(p.level()) || com.xenowarriors.room.RoomTech.inAnyRoom(p)) return "Not from inside a Room";
         if (com.xenowarriors.recarnet.Recarnet.inAurora(p.level(), p.blockPosition())) return "Not from inside Aurora City";

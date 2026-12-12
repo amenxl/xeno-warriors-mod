@@ -16,6 +16,7 @@ public final class StoryClient {
     public static void state(CompoundTag t) {
         state = t;
         if (Minecraft.getInstance().screen instanceof StoryScreen s) s.refresh();
+        else if (Minecraft.getInstance().screen instanceof BonusQuestScreen b) b.refresh();
     }
 
     public static boolean active() { return state.getBoolean("active") && !state.getBoolean("all"); }

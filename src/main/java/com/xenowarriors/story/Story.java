@@ -343,6 +343,8 @@ public final class Story {
         t.putBoolean("active", active(p));
         t.putBoolean("all", finished(p));
         t.putBoolean("barry", barry(p));
+        t.putLongArray("bonusDone", BonusQuests.doneBits(p));                  // (bonus missions: which are cleared, and the one going on)
+        t.putInt("bonusOn", BonusQuests.current(p));
         t.putBoolean("s2done", root(p).getBoolean("s2beat") || done(p).contains("s2_finale"));
         t.putInt("diff", difficulty(p));
         t.putInt("diffMax", unlockedDifficulty(p));

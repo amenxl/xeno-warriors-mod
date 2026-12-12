@@ -279,6 +279,9 @@ public class PartyBotEntity extends PathfinderMob {
         return s != null && s.exists() ? s : null;
     }
 
+    /** A bonus mission's Parallel version of one of a player's own characters: drawn as that character (nobody's bot). */
+    public void setRivalLook(int slot, CompoundTag look) { entityData.set(YOU_SLOT, slot); entityData.set(YOU_LOOK, look == null ? new CompoundTag() : look); }
+
     /** Sends clients its character as it is now (wings, horns, skin...) - when that changed. */
     public void refreshYou() {
         if (level().isClientSide || !ownCharacter()) return;
@@ -1198,7 +1201,7 @@ public class PartyBotEntity extends PathfinderMob {
         if (tickCount % 20 == 15) BotBags.tick(this);
         if (tickCount % 20 == 17) BotJukebox.tick(this);                       // (now and then: a jukebox and a disc from its bag, some music)                            // (keeps its things tidy when it's idle)
         ServerPlayer o = owner();
-        if (o == null && ownerId() == null) { if (tickCount > 100 && !isNoAi() && !getTags().contains(com.xenowarriors.story.StoryRun.NPC_TAG)) { PartyBots.forgetFake(getUUID()); discard(); } return; }   // (nobody's bot, e.g. summoned by command: it goes; a no-AI display one stays, and a story hub's people fighting off trouble)
+        if (o == null && ownerId() == null) { if (tickCount > 100 && !isNoAi() && !getTags().contains(com.xenowarriors.story.StoryRun.NPC_TAG) && !com.xenowarriors.story.BonusQuests.rival(this)) { PartyBots.forgetFake(getUUID()); discard(); } return; }   // (nobody's bot, e.g. summoned by command: it goes; a no-AI display one stays, and a story hub's people fighting off trouble)
         if (o == null && tickCount > 100 && tickCount % 40 == 0) { if (!journey()) PartyBots.LEFT_BEHIND.add(java.util.Map.entry(ownerId(), record())); PartyBots.forgetFake(getUUID()); discard(); }   // owner gone: kept until they're back
         else if (o != null && o.level() != level() && tickCount % 20 == 0 && !journey()) {   // owner in another world (respawned, portal): follow, or wait
             if (PartyBots.canFollowTo(character(), o.level())) PartyBots.teleportNear(this, o);
@@ -1356,6 +1359,7 @@ public class PartyBotEntity extends PathfinderMob {
     /** Instead of dying: goes down (sparring just ends the spar). */
     @Override
     public void die(DamageSource src) {
+        if (!level().isClientSide && com.xenowarriors.story.BonusQuests.rival(this)) { super.die(src); return; }   // (a bonus mission's Parallel: beaten, it's gone)
         if (!level().isClientSide && !src.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && !isRemoved()) {
             setHealth(1F);
             if (BotSpar.inMatch(this)) { BotSpar.out(this); return; }

@@ -312,7 +312,7 @@ public final class SideArenas {
     /** Logged in inside an arena whose mission is over (after a crash or a logout): back where they were. */
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && is(p.level()) && !StorySides.inSide(p) && !com.xenowarriors.faction.FactionJobArenas.inArena(p)) {
+        if (e.getEntity() instanceof ServerPlayer p && is(p.level()) && !StorySides.inSide(p) && !BonusQuests.in(p) && !com.xenowarriors.faction.FactionJobArenas.inArena(p)) {
             leave(p);
             p.displayClientMessage(Component.literal("That side mission is over - you're back where you were.").withStyle(ChatFormatting.GRAY), false);
         }

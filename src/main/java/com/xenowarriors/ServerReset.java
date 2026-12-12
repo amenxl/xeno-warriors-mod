@@ -16,6 +16,7 @@ public final class ServerReset {
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent e) {
         run(com.xenowarriors.story.StorySides::serverReset);
+        run(com.xenowarriors.story.BonusQuests::serverReset);
         run(com.xenowarriors.story.StoryRaces::serverReset);
         run(com.xenowarriors.story.StoryRun::serverReset);
         run(com.xenowarriors.story.StoryScenes::serverReset);
