@@ -49,6 +49,7 @@ public final class Batch3Tests {
         String f = focus.replaceFirst("^ef", "").replaceFirst("^batch3", "").replace("tacz", "");
         boolean all = f.isEmpty();
         l.add(null, () -> { mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); mc.getToasts().clear(); mc.setScreen(null); }, 5);
+        if (ef && f.contains("mode")) { efMode(mc, l); l.add(null, () -> log("done"), 5); return; }
         if (ef || f.contains("wings")) wings(mc, l, ef);
         if (ef) { l.add(null, () -> { mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); log("done"); }, 5); return; }
         if (focus.contains("tacz")) { guns(mc, l); l.add(null, () -> log("done"), 5); return; }
@@ -606,6 +607,26 @@ public final class Batch3Tests {
         l.add(null, () -> server(p -> log("famished tower next floor: " + com.xenowarriors.tower.Tower.testInfo(p) + " hunger effect=" + p.hasEffect(net.minecraft.world.effect.MobEffects.HUNGER))), 60);
         l.add(null, () -> server(p -> log("famished tower 3s later: hunger effect=" + p.hasEffect(net.minecraft.world.effect.MobEffects.HUNGER))), 3);
         l.add(null, () -> server(p -> { com.xenowarriors.tower.Tower.leave(p, "test over"); p.setGameMode(net.minecraft.world.level.GameType.CREATIVE); }), 60);
+    }
+
+    // ------------------------------------------------------------------ Epic Fight: battle mode comes with you to another world
+
+    private static void efMode(Minecraft mc, MikikoTests.Steps l) {
+        character(l, CharacterType.MIKIKO);
+        int[] n = new int[1];
+        l.add(null, () -> { com.xenowarriors.client.compat.epicfight.EpicFightCompat.setBattleForTest(true); }, 60);
+        l.add(null, () -> {
+            boolean before = com.xenowarriors.client.compat.epicfight.EpicFightCompat.battleForTest();
+            n[0] = com.xenowarriors.client.compat.epicfight.EpicFightCompat.modeRestores;
+            log("efmode: battle before " + before);
+            server(p -> { var nether = p.server.getLevel(net.minecraft.world.level.Level.NETHER); if (nether != null) p.teleportTo(nether, 0.5, 100, 0.5, 0F, 0F); });
+        }, 160);
+        l.add("ef_mode_after_world", () -> {
+            boolean after = com.xenowarriors.client.compat.epicfight.EpicFightCompat.battleForTest();
+            log("efmode: another world - still in battle mode " + after + " (put back " + (com.xenowarriors.client.compat.epicfight.EpicFightCompat.modeRestores - n[0]) + ") -> " + (after ? "PASS" : "FAIL"));
+            server(p -> { p.teleportTo(p.server.overworld(), p.server.overworld().getSharedSpawnPos().getX() + 0.5, p.server.overworld().getSharedSpawnPos().getY() + 1, p.server.overworld().getSharedSpawnPos().getZ() + 0.5, 0F, 0F); });
+        }, 120);
+        l.add(null, () -> log("efmode: back home - battle mode " + com.xenowarriors.client.compat.epicfight.EpicFightCompat.battleForTest() + " -> " + (com.xenowarriors.client.compat.epicfight.EpicFightCompat.battleForTest() ? "PASS" : "FAIL")), 5);
     }
 
     // ------------------------------------------------------------------ 2 + 3. guns (TACZ): bots reload and pace their shots; you don't combo

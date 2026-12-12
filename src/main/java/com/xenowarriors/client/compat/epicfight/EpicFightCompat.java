@@ -298,6 +298,22 @@ public final class EpicFightCompat {
     }
 
     /** Each new Epic Fight combo attack (with fists or a sword) starts the character's own attack animation. */
+    /** The body you had last tick, whether it was in battle mode, tries left to put battle mode back on a new one. */
+    private static Object lastMe;
+    private static boolean wasBattle;
+    private static int restoreTries;
+    /** (Tests) battle mode put back on a new body. */
+    public static int modeRestores;
+    /** (Tests) your body's in battle mode / puts it there (or in mining mode). */
+    public static boolean battleForTest() { var me = net.minecraft.client.Minecraft.getInstance().player; var pp = me == null ? null : patch(me); return pp != null && pp.isEpicFightMode(); }
+    public static void setBattleForTest(boolean on) {
+        var me = net.minecraft.client.Minecraft.getInstance().player; var pp = me == null ? null : patch(me);
+        if (pp == null) return;
+        if (on) pp.toEpicFightMode(true); else pp.toVanillaMode(true);
+    }
+    /** (Tests) whether battle mode would be put back on a new body now. */
+    public static boolean wasBattleForTest() { return wasBattle; }
+
     private static void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.START) return;
         var level = net.minecraft.client.Minecraft.getInstance().level;
@@ -307,8 +323,26 @@ public final class EpicFightCompat {
             LAST.clear();
             return;
         }
-        // always in battle mode (Epic Fight's mode key would switch to mining mode: it switches straight back)
         var me = net.minecraft.client.Minecraft.getInstance().player;
+        // A new you (another world - a Room and back, a portal - or a respawn): Epic Fight starts the new body in mining
+        // mode, so attacks came out as plain swings until a weapon swap switched it back (the user's video). Whatever
+        // mode you were in comes back with you.
+        if (me != null && me != lastMe) {
+            boolean had = lastMe != null && wasBattle;
+            lastMe = me;
+            battleRequests = 0;
+            restoreTries = had ? 8 : 0;
+        }
+        if (me != null && restoreTries > 0 && me.tickCount >= 10 && me.tickCount % 10 == 0) {
+            var mine = patch(me);
+            if (mine != null && mine.isEpicFightMode()) restoreTries = 0;
+            else if (mine != null) {
+                restoreTries--;
+                try { mine.toEpicFightMode(true); modeRestores++; } catch (Throwable ignored) {}
+            }
+        }
+        if (me != null && restoreTries == 0 && me.tickCount > 20) { var mine = patch(me); if (mine != null) wasBattle = mine.isEpicFightMode(); }
+        // always in battle mode (Epic Fight's mode key would switch to mining mode: it switches straight back)
         if (me != null && me.tickCount % 20 == 0 && ClientSettings.efAlwaysBattle() && battleRequests < 6) {
             var mine = patch(me);
             if (mine != null && !mine.isEpicFightMode()) {
