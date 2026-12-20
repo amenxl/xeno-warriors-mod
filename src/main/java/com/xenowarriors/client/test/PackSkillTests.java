@@ -82,7 +82,9 @@ final class PackSkillTests {
             for (int i = 0; i < 40; i++) com.xenowarriors.combat.SkillContext.callSkill(p, "karma_blast", () -> { h.invulnerableTime = 0; return h.hurt(p.damageSources().indirectMagic(p, p), 30F); });
             int afterKarma = com.xenowarriors.stats.KarmaPower.ups - n[4];
             int lv0 = com.xenowarriors.stats.KarmaPower.level(p);
-            for (int i = 0; i < 10; i++) com.xenowarriors.combat.SkillContext.callSkill(p, "haymaker", () -> { h.invulnerableTime = 0; return h.hurt(p.damageSources().playerAttack(p), 30F); });
+            var h2 = PackTests.husk(p, 2, 3);                                    // (a fresh one: the Karma blasts may have finished the first)
+            h2.getPersistentData().putInt("xw_lvl", 1);
+            for (int i = 0; i < 10; i++) com.xenowarriors.combat.SkillContext.callSkill(p, "haymaker", () -> { h2.invulnerableTime = 0; return h2.hurt(p.damageSources().playerAttack(p), 30F); });
             PackTests.check("karma damage: Karma skills level it", afterKarma > 0, "ups " + afterKarma);
             PackTests.check("karma damage: ...strikes don't", com.xenowarriors.stats.KarmaPower.level(p) == lv0, "level " + lv0 + " -> " + com.xenowarriors.stats.KarmaPower.level(p));
         }), 25));

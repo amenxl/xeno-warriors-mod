@@ -1453,5 +1453,8 @@
   "item.xenowarriors.base_kit_desert_oasis": "Base Kit: Desert Oasis",
   "item.xenowarriors.home_key": "Home Key",
   "item.xenowarriors.party_popper": "Party Popper",
-  "item.xenowarriors.picnic_basket": "Picnic Basket"
+  "item.xenowarriors.picnic_basket": "Picnic Basket",
+  "item.xenowarriors.full_moon_crystal": "Full Moon Crystal",
+  "item.xenowarriors.sleeping_dog_spawn_egg": "Sleeping Dog Spawn Egg",
+  "entity.xenowarriors.sleeping_dog": "Sleeping Dog"
 }

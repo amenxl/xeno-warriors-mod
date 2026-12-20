@@ -53,6 +53,7 @@ public final class ClientModEvents {
                 ctx -> com.xenowarriors.client.npc.NpcRenderer.<com.xenowarriors.foes.ElementalistEntity>glowing(ctx, com.xenowarriors.foes.ElementalistEntity::look));
         event.registerEntityRenderer(com.xenowarriors.foes.Foes.SWORDSTRESS.get(), com.xenowarriors.client.foes.SwordstressRenderer::new);
         event.registerEntityRenderer(com.xenowarriors.foes.Foes.VESSEL.get(), com.xenowarriors.client.foes.VesselRenderer::new);
+        event.registerEntityRenderer(com.xenowarriors.foes.Foes.SLEEPING_DOG.get(), com.xenowarriors.client.foes.SleepingDogRenderer::new);
         event.registerEntityRenderer(com.xenowarriors.gov.GovEntities.GOV_AGENT.get(),
                 ctx -> com.xenowarriors.client.npc.NpcRenderer.<com.xenowarriors.gov.GovAgentEntity>plain(ctx, com.xenowarriors.gov.GovAgentEntity::look, e -> false));
         event.registerEntityRenderer(com.xenowarriors.s3.S3Entities.ORDER_ASSASSIN.get(),
@@ -90,6 +91,8 @@ public final class ClientModEvents {
                 com.xenowarriors.client.compat.FoxTailLayer::create);
         event.registerLayerDefinition(com.xenowarriors.client.corrupted.CSoulModel.LAYER,
                 com.xenowarriors.client.corrupted.CSoulModel::create);
+        event.registerLayerDefinition(com.xenowarriors.client.foes.SleepingDogModel.LAYER,
+                com.xenowarriors.client.foes.SleepingDogModel::create);
     }
 
     @SubscribeEvent

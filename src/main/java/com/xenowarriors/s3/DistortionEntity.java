@@ -70,11 +70,16 @@ public class DistortionEntity extends Mob {
     @Override public void knockback(double s, double x, double z) {}
     @Override protected boolean shouldDespawnInPeaceful() { return false; }
 
-    /** (Tests) Vessels and Spell Casters that came out. */
-    public static int others;
+    /** (Tests) Vessels and Spell Casters (and Sleeping Dogs) that came out; Sleeping Dogs. */
+    public static int others, dogs;
 
     private net.minecraft.world.entity.Mob pick(ServerLevel s) {
         float r = random.nextFloat();
+        if (r < 0.06F && s.getEntitiesOfClass(com.xenowarriors.foes.SleepingDogEntity.class, getBoundingBox().inflate(32)).isEmpty()) {   // (now and then a Sleeping Dog - one at a time)
+            var d = com.xenowarriors.foes.Foes.SLEEPING_DOG.get().create(s);
+            if (d != null) { others++; dogs++; }
+            return d;
+        }
         if (r < 0.15F) {
             var v = com.xenowarriors.foes.Foes.VESSEL.get().create(s);
             if (v != null) others++;
@@ -97,7 +102,8 @@ public class DistortionEntity extends Mob {
     /** What came out of it (C-souls - and Vessels and Spell Casters too). */
     private List<net.minecraft.world.entity.Mob> souls() {
         return level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(blockPosition()).inflate(28), s -> s.getPersistentData().getBoolean(TAG)
-                && (s instanceof CorruptedSoulEntity || s instanceof com.xenowarriors.foes.VesselEntity || s instanceof com.xenowarriors.foes.ElementalistEntity));
+                && (s instanceof CorruptedSoulEntity || s instanceof com.xenowarriors.foes.VesselEntity || s instanceof com.xenowarriors.foes.ElementalistEntity
+                || s instanceof com.xenowarriors.foes.SleepingDogEntity));
     }
 
     @Override

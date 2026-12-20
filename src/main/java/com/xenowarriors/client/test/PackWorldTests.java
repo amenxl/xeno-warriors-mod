@@ -187,5 +187,82 @@ final class PackWorldTests {
             if (p.getAbilities().flying && p.isCreative()) { p.getAbilities().flying = false; p.onUpdateAbilities(); }
             PackTests.clear(p);
         }), 10));
+        // the Sleeping Dog: snot bubbles asleep, wakes after a while ENRAGED (no knockback, dashing), then calms down
+        final com.xenowarriors.foes.SleepingDogEntity[] dog = new com.xenowarriors.foes.SleepingDogEntity[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            var lv = p.serverLevel();
+            var d = com.xenowarriors.foes.Foes.SLEEPING_DOG.get().create(lv);
+            if (d == null) return;
+            d.moveTo(p.getX() + 3, p.getY(), p.getZ() + 5, 180F, 0);
+            d.getPersistentData().putInt("xw_lvl", 1);
+            d.addTag("xw_pack");
+            lv.addFreshEntity(d);
+            var bait = PackTests.husk(p, -3, 9);
+            d.setTarget(bait);
+            dog[0] = d;
+            n[7] = com.xenowarriors.foes.SleepingDogEntity.bubbles;
+            com.xenowarriors.foes.SleepingDogEntity.testWakeAfter = 100;
+        }), 90));
+        l.add(new Step("sleeping_dog_asleep", () -> PackTests.server(p -> {
+            var d = dog[0];
+            PackTests.check("sleeping dog: asleep, it only blows snot bubbles", d != null && d.asleep() && com.xenowarriors.foes.SleepingDogEntity.bubbles > n[7],
+                    d == null ? "no dog" : "asleep " + d.asleep() + " bubbles " + (com.xenowarriors.foes.SleepingDogEntity.bubbles - n[7]));
+            n[7] = com.xenowarriors.foes.SleepingDogEntity.dashes;
+        }), 60));
+        l.add(new Step("sleeping_dog_enraged", () -> PackTests.server(p -> {
+            var d = dog[0];
+            if (d == null) return;
+            PackTests.check("sleeping dog: after a while it wakes ENRAGED", d.enraged(), "state " + d.state());
+            var before = d.getDeltaMovement();
+            d.knockback(3, 1, 0);
+            PackTests.check("sleeping dog: enraged, no knockback", d.getDeltaMovement().equals(before), before + " -> " + d.getDeltaMovement());
+            PackTests.check("sleeping dog: ...and it dashes at them", com.xenowarriors.foes.SleepingDogEntity.dashes > n[7], "dashes " + (com.xenowarriors.foes.SleepingDogEntity.dashes - n[7]));
+            d.rageEndForTest();
+        }), 10));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var d = dog[0];
+            com.xenowarriors.foes.SleepingDogEntity.testWakeAfter = -1;
+            PackTests.check("sleeping dog: the rage wears off - an ordinary enemy", d != null && d.state() == com.xenowarriors.foes.SleepingDogEntity.NORMAL, d == null ? "" : "state " + d.state());
+            PackTests.clear(p);
+        }), 5));
+        // the Full Moon Crystal
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("full moon crystal: the next full-moon midnight", com.xenowarriors.item.FullMoonCrystalItem.nextFullMoon(1000) == 18000
+                    && com.xenowarriors.item.FullMoonCrystalItem.nextFullMoon(19000) == 8 * 24000 + 18000, "");
+            var st = new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.FULL_MOON_CRYSTAL.get());
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, st);
+            p.serverLevel().setDayTime(3 * 24000 + 6000);                     // (a day, not a full moon's)
+            st.getItem().use(p.serverLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            long t = p.serverLevel().getDayTime();
+            PackTests.check("full moon crystal: it's midnight under a full moon", t % 24000 == 18000 && (t / 24000) % 8 == 0 && p.serverLevel().getMoonBrightness() >= 1F, "time " + t);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            p.serverLevel().setDayTime(t + 6000 + 1000);                       // (morning again for the rest)
+        }), 5));
+        // Spell Casters keep their distance, more so with company
+        final net.minecraft.world.entity.Mob[] sc = new net.minecraft.world.entity.Mob[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.clear(p);
+            var lv = p.serverLevel();
+            var foe = PackTests.husk(p, 0, 4);
+            var buddy = PackTests.husk(p, 2, 4);
+            if (buddy instanceof net.minecraft.world.entity.Mob bm) bm.setTarget(foe);
+            var e = com.xenowarriors.foes.Foes.ELEMENTALIST.get().create(lv);
+            if (e == null) return;
+            e.moveTo(foe.getX() + 1.5, foe.getY(), foe.getZ() + 1.5, 0, 0);
+            e.getPersistentData().putInt("xw_lvl", 1);
+            e.addTag("xw_pack");
+            lv.addFreshEntity(e);
+            e.setTarget(foe);
+            sc[0] = e;
+            n[7] = com.xenowarriors.foes.ElementalistEntity.backedOff;
+        }), 80));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var e = sc[0];
+            double d = e == null || e.getTarget() == null ? -1 : e.distanceTo(e.getTarget());
+            PackTests.check("spell casters: they back off to fight from range", e != null && com.xenowarriors.foes.ElementalistEntity.backedOff > n[7] && d > 5,
+                    "distance " + PackTests.f(d) + " backed off " + (com.xenowarriors.foes.ElementalistEntity.backedOff - n[7]));
+            PackTests.clear(p);
+        }), 5));
     }
 }

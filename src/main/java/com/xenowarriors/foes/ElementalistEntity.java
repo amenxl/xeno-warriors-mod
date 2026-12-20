@@ -10,6 +10,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A Spell Caster (the Elementalists): a rogue who already has both their elements ("everyone eventually gets two") and hunts strong
@@ -64,6 +66,7 @@ public class ElementalistEntity extends PathfinderMob implements Enemy {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new KeepRangeGoal());                          // (casting from afar: up close only when cornered)
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.1, false));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12F));
@@ -74,6 +77,64 @@ public class ElementalistEntity extends PathfinderMob implements Enemy {
         // (the type triangle: they hunt C-souls - their elements burn them)
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, com.xenowarriors.corrupted.CorruptedSoulEntity.class, 10, true, false, e -> true));
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, com.xenowarriors.corrupted.CorruptedVillagerEntity.class, 10, true, false, e -> true));
+    }
+
+    /** Most Spell Casters (7 in 10) fight from afar; all of them do when other enemies are about. */
+    private final boolean keepsAway = random.nextFloat() < 0.7F;
+    /** (Tests) ticks spent backing off to range. */
+    public static int backedOff;
+
+    /** Other enemies near it (or near whoever it's fighting) to do the close work. */
+    boolean company(LivingEntity t) {
+        return !level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, getBoundingBox().inflate(14),
+                m -> m != this && m.isAlive() && m instanceof net.minecraft.world.entity.monster.Enemy && (m.getTarget() == t || m.distanceTo(t) < 10)).isEmpty();
+    }
+
+    /** How far off it likes to fight: 10 blocks; 13 with others in the fight (still inside its casting range of 16). */
+    public double preferred(LivingEntity t) { return company(t) ? 13 : 10; }
+
+    /** Keeps its distance: backs away when they close in, comes closer when too far, and sidesteps while it casts. */
+    final class KeepRangeGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        private int strafe = 1, nextStrafe;
+        KeepRangeGoal() { setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        private LivingEntity target() { LivingEntity t = getTarget(); return t != null && t.isAlive() ? t : null; }
+
+        @Override public boolean canUse() {
+            LivingEntity t = target();
+            if (t == null || !(keepsAway || company(t))) return false;
+            return distanceTo(t) > 2.2 || !cornered(t);                          // (right on top of it with nowhere to go: it fights)
+        }
+        @Override public boolean canContinueToUse() { return canUse(); }
+        @Override public void stop() { getNavigation().stop(); getMoveControl().strafe(0, 0); }
+
+        private boolean cornered(LivingEntity t) {
+            Vec3 away = position().subtract(t.position()).multiply(1, 0, 1);
+            if (away.lengthSqr() < 1.0E-4) return false;
+            Vec3 to = position().add(away.normalize().scale(4));
+            var path = getNavigation().createPath(net.minecraft.core.BlockPos.containing(to), 0);
+            return path == null || !path.canReach();
+        }
+
+        @Override public void tick() {
+            LivingEntity t = target();
+            if (t == null) return;
+            getLookControl().setLookAt(t, 30F, 30F);
+            double d = distanceTo(t), want = preferred(t);
+            if (d < want - 2.5) {                                              // too close: back off
+                Vec3 away = position().subtract(t.position()).multiply(1, 0, 1);
+                if (away.lengthSqr() < 1.0E-4) away = new Vec3(1, 0, 0);
+                Vec3 to = position().add(away.normalize().scale(want - d + 2));
+                getNavigation().moveTo(to.x, to.y, to.z, 1.25);
+                backedOff++;
+            } else if (d > want + 4 || !hasLineOfSight(t)) {                   // too far (or can't see them): closer
+                getNavigation().moveTo(t, 1.0);
+            } else {                                                           // in range: sidestep while casting
+                getNavigation().stop();
+                if (--nextStrafe <= 0) { strafe = -strafe; nextStrafe = 30 + random.nextInt(40); }
+                getMoveControl().strafe(0, strafe * 0.45F);
+            }
+        }
     }
 
     @Override

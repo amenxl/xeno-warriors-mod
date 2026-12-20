@@ -38,7 +38,22 @@ public final class Foes {
     public static final RegistryObject<EntityType<SwordstressEntity>> SWORDSTRESS = ModEntities.ENTITY_TYPES.register("ancient_swordstress",
             () -> EntityType.Builder.<SwordstressEntity>of(SwordstressEntity::new, MobCategory.MONSTER).sized(0.7F, 1.9F).clientTrackingRange(10).build("ancient_swordstress"));
 
+    /** The Sleeping Dog: a Distortion's Vessel shaped like a dog (SleepingDogEntity). */
+    public static final RegistryObject<EntityType<SleepingDogEntity>> SLEEPING_DOG = ModEntities.ENTITY_TYPES.register("sleeping_dog",
+            () -> EntityType.Builder.<SleepingDogEntity>of(SleepingDogEntity::new, MobCategory.MONSTER).sized(1.1F, 1.0F).clientTrackingRange(10).build("sleeping_dog"));
+
     public static void init() {}
+
+    /** A Sleeping Dog's snot bubble lands. */
+    @SubscribeEvent
+    public static void onSnot(net.minecraftforge.event.entity.ProjectileImpactEvent e) {
+        if (!(e.getProjectile() instanceof net.minecraft.world.entity.projectile.Snowball s) || !s.getTags().contains(SleepingDogEntity.SNOT) || s.level().isClientSide) return;
+        if (s.level() instanceof ServerLevel l)
+            l.sendParticles(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, s.getX(), s.getY(), s.getZ(), 10, 0.2, 0.2, 0.2, 0.05);
+        if (e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult eh && eh.getEntity() instanceof net.minecraft.world.entity.LivingEntity hit
+                && hit != s.getOwner() && !(hit instanceof SleepingDogEntity))
+            SleepingDogEntity.snotHit(s.getOwner() instanceof net.minecraft.world.entity.LivingEntity o ? o : null, hit);
+    }
 
     @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class Attrs {
@@ -47,6 +62,7 @@ public final class Foes {
             event.put(ELEMENTALIST.get(), ElementalistEntity.createAttributes().build());
             event.put(VESSEL.get(), VesselEntity.createAttributes().build());
             event.put(SWORDSTRESS.get(), SwordstressEntity.createAttributes().build());
+            event.put(SLEEPING_DOG.get(), SleepingDogEntity.createAttributes().build());
         }
     }
 
