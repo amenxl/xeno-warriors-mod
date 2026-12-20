@@ -19,7 +19,11 @@ import java.util.function.Supplier;
  * The party setup screen's cards: everyone in your party (or just you) and the bots, with their level and pets.
  * Client -> server with an empty list asks for it; server -> client answers.
  */
-public record PartyCardsPacket(List<Card> cards, boolean inParty, boolean leader, List<Syn> synergies, int bondHearts, int bestBond) {
+public record PartyCardsPacket(List<Card> cards, boolean inParty, boolean leader, List<Syn> synergies, int bondHearts, int bestBond, int limit) {
+    /** (limit: the world's party size - players and bots, /xeno partylimit - so the menu shows that many slots) */
+    public PartyCardsPacket(List<Card> cards, boolean inParty, boolean leader, List<Syn> synergies, int bondHearts, int bestBond) {
+        this(cards, inParty, leader, synergies, bondHearts, bestBond, Parties.MAX_SIZE);
+    }
     /** {@code bond}: your bond with this member's character (-1 for yourself); {@code bondXp} 0..1 toward the next. */
     public record Card(UUID id, int entityId, String name, String owner, int type, int outfit, int level, boolean bot,
                        boolean leader, boolean mine, List<String> pets, int bond, float bondXp) {}
@@ -43,7 +47,7 @@ public record PartyCardsPacket(List<Card> cards, boolean inParty, boolean leader
         }
         b.writeVarInt(m.synergies.size());
         for (Syn y : m.synergies) { b.writeUtf(y.name); b.writeUtf(y.members); b.writeUtf(y.effect); b.writeUtf(y.downside); b.writeVarInt(y.state); b.writeVarInt(y.bond); b.writeUtf(y.needs); }
-        b.writeVarInt(m.bondHearts); b.writeVarInt(m.bestBond);
+        b.writeVarInt(m.bondHearts); b.writeVarInt(m.bestBond); b.writeVarInt(m.limit);
     }
 
     public static PartyCardsPacket decode(FriendlyByteBuf b) {
@@ -60,7 +64,8 @@ public record PartyCardsPacket(List<Card> cards, boolean inParty, boolean leader
         int sn = b.readVarInt();
         List<Syn> syn = new ArrayList<>(Math.min(sn, 64));
         for (int i = 0; i < sn; i++) syn.add(new Syn(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readUtf()));
-        return new PartyCardsPacket(l, in, lead, syn, b.readVarInt(), b.readVarInt());
+        int hearts = b.readVarInt(), best = b.readVarInt();
+        return new PartyCardsPacket(l, in, lead, syn, hearts, best, Math.max(1, Math.min(64, b.readVarInt())));
     }
 
     public static void handle(PartyCardsPacket m, Supplier<NetworkEvent.Context> ctx) {
@@ -91,7 +96,7 @@ public record PartyCardsPacket(List<Card> cards, boolean inParty, boolean leader
             for (PartyBotEntity b : PartyBots.bots(p)) if (!b.getTags().contains(com.xenowarriors.story.StoryRun.NPC_TAG))   // (a story place's people - copies of your bots - aren't your team)
                 cards.add(new Card(b.getUUID(), b.getId(), b.ownCharacter() && b.you() != null ? b.you().name : b.character().getDisplayName().getString(), p.getName().getString(), b.character().ordinal(),
                         0, b.botLevel(), true, false, p == me, List.of(), com.xenowarriors.party.Bonds.level(me, b.charKey()), com.xenowarriors.party.Bonds.progress(me, b.charKey())));
-        return new PartyCardsPacket(cards, Parties.inParty(me), amLeader, synergies(me), com.xenowarriors.party.Bonds.hearts(com.xenowarriors.party.Bonds.best(me)), com.xenowarriors.party.Bonds.best(me));
+        return new PartyCardsPacket(cards, Parties.inParty(me), amLeader, synergies(me), com.xenowarriors.party.Bonds.hearts(com.xenowarriors.party.Bonds.best(me)), com.xenowarriors.party.Bonds.best(me), Parties.limit());
     }
 
     /** Every synergy, with whether it's on for you now (and how strong). */

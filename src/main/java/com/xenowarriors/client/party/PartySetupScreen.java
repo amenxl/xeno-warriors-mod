@@ -27,13 +27,14 @@ import java.util.Random;
  * Party Setup: the whole party standing side by side under a starry sky (like a gacha game's party screen). Each slot
  * shows the member in 3D with their name, level and pets above them; empty slots are for adding a bot or inviting
  * someone. Click a member for their options (a bot's mode / menu / dismiss, kick, leave).
+ * A bigger party (/xeno partylimit) stands in two rows, smaller, with pages past that - so everyone can be seen.
  */
 public class PartySetupScreen extends Screen {
     private static final int SLOTS = 4;
     private static PartyCardsPacket last;
     private static int version;
 
-    private int seen = -1, selected = -1, ticks;
+    private int seen = -1, selected = -1, ticks, page;
     private final List<Button> actions = new ArrayList<>();
     private final Map<Integer, PartyBotEntity> stand_ins = new HashMap<>();
     private final Screen parent;
@@ -86,8 +87,40 @@ public class PartySetupScreen extends Screen {
         if (seen != version) { seen = version; rebuild(); }
     }
 
-    private int slotX(int i) { return (int) (width * (0.14 + 0.24 * i)); }
+    /** How many slots: the world's party size (or more, if more are in it). */
+    int slots() { return Math.max(1, Math.max(cards().size(), last == null ? SLOTS : last.limit())); }
+    /** More than 4: they stand in two rows, smaller. */
+    boolean grid() { return slots() > SLOTS; }
+    int cols() { return grid() ? Mth.clamp(width / 85, 4, 8) : SLOTS; }
+    int perPage() { return cols() * (grid() ? 2 : 1); }
+    int pages() { return (slots() + perPage() - 1) / perPage(); }
+    /** The slots on this page: first, and how many. */
+    private int first() { return Math.min(page, pages() - 1) * perPage(); }
+    private int shown() { return Math.min(perPage(), slots() - first()); }
+    private int row(int i) { return (i - first()) / cols(); }
+    private double spacing() { return Math.min(0.24, 0.9 / cols()); }
+
+    private int slotX(int i) {
+        if (!grid()) return (int) (width * (0.14 + 0.24 * i));
+        int local = i - first(), rw = row(i), inRow = Math.min(cols(), shown() - rw * cols());
+        return (int) (width * (0.5 + (local % cols() - (inRow - 1) / 2.0) * spacing()));
+    }
     private int feetY() { return (int) (height * 0.78); }
+    private int feetY(int i) {
+        if (!grid()) return feetY();
+        int top = (int) (height * 0.24), bottom = height - 34, rowH = (bottom - top) / 2;
+        return top + rowH * (row(i) + 1) - 24;
+    }
+    /** How big they're drawn. */
+    private int size() {
+        if (!grid()) return (int) Math.max(24, height * 0.2);
+        int rowH = (height - 34 - (int) (height * 0.24)) / 2;
+        return Math.max(14, Math.min((int) (rowH * 0.3), (int) (width * spacing() * 0.42)));
+    }
+    private boolean over(int i, double mx, double my) {
+        int f = feetY(i);
+        return Math.abs(mx - slotX(i)) < width * spacing() / 2 && my > f - size() * 2.25 - (grid() ? 22 : 30) && my < f + 14;
+    }
 
     // ------------------------------------------------------------------ the buttons for the selected slot
 
@@ -95,8 +128,10 @@ public class PartySetupScreen extends Screen {
         for (Button b : actions) removeWidget(b);
         actions.clear();
         List<PartyCardsPacket.Card> cs = cards();
-        if (selected >= SLOTS) selected = -1;
-        int bw = 92, by = feetY() + 22;
+        if (selected >= slots()) selected = -1;
+        if (page >= pages()) page = Math.max(0, pages() - 1);
+        int bw = 92, by = selected >= 0 ? feetY(selected) + 22 : feetY() + 22;
+        if (by + 18 > height - 18) by = height - 38;                                 // (the lower row: buttons kept on screen)
         List<Object[]> list = new ArrayList<>();                                     // {label, runnable}
         if (selected >= 0 && selected < cs.size()) {
             PartyCardsPacket.Card c = cs.get(selected);
@@ -126,6 +161,24 @@ public class PartySetupScreen extends Screen {
                 x += bw + 4;
             }
         }
+        if (pages() > 1) {                                                           // more of the party on other pages
+            actions.add(addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("<"), b -> { page = (page + pages() - 1) % pages(); selected = -1; rebuild(); })
+                    .bounds(width / 2 - 70, height - 32, 20, 14).build()));
+            actions.add(addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal(">"), b -> { page = (page + 1) % pages(); selected = -1; rebuild(); })
+                    .bounds(width / 2 + 50, height - 32, 20, 14).build()));
+        }
+    }
+
+    /** (Tests) the page shown, and turning to one. */
+    public int testPage() { return page; }
+    public void testPage(int p) { page = p; selected = -1; rebuild(); }
+    /** (Tests) whether every slot on this page fits on screen (no name above the top, no feet under the bottom). */
+    public boolean testFits() {
+        for (int i = first(); i < first() + shown(); i++) {
+            int f = feetY(i), top = f - (int) (size() * 2.25) - (grid() ? 22 : 30), x = slotX(i);
+            if (top < 30 || f + 16 > height - 18 || x < 0 || x > width) return false;
+        }
+        return true;
     }
 
     private void addBot() { minecraft.player.connection.sendCommand("xeno bot"); }
@@ -154,9 +207,7 @@ public class PartySetupScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) return true;
         if (synergyOpen) return true;                                  // (the panel covers the slots)
-        if (my > height * 0.18 && my < feetY() + 14) {
-            for (int i = 0; i < SLOTS; i++) if (Math.abs(mx - slotX(i)) < width * 0.1) { selected = selected == i ? -1 : i; rebuild(); return true; }
-        }
+        for (int i = first(); i < first() + shown(); i++) if (over(i, mx, my)) { selected = selected == i ? -1 : i; rebuild(); return true; }
         return false;
     }
 
@@ -214,24 +265,39 @@ public class PartySetupScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         com.xenowarriors.client.menu.Flat.background(this, g);
         List<PartyCardsPacket.Card> cs = cards();
-        int feet = feetY(), size = (int) Math.max(24, height * 0.2);
-        for (int i = 0; i < SLOTS; i++) {
-            int x = slotX(i);
-            boolean sel = i == selected, hover = Math.abs(mx - x) < width * 0.1 && my > height * 0.18 && my < feet + 14;
+        int size = size();
+        boolean grid = grid();
+        for (int i = first(); i < first() + shown(); i++) {
+            int x = slotX(i), feet = feetY(i);
+            boolean sel = i == selected, hover = over(i, mx, my);
             // a soft pool of light where they stand (and a beam over the selected one)
             for (int k = 0; k < 6; k++) {
                 int rw = (int) (size * (0.55 - k * 0.07)), a = 0x18 + k * 6;
                 g.fill(x - rw, feet - 2 + k / 2, x + rw, feet + 3 - k / 2, (a << 24) | 0xE8DAFF);
             }
-            if (sel) g.fillGradient(x - 6, (int) (height * 0.12), x + 6, feet, 0x00FFFFFF, 0x40E8F0FF);
+            if (sel) g.fillGradient(x - 6, feet - (int) (size * 2.6), x + 6, feet, 0x00FFFFFF, 0x40E8F0FF);
             if (i < cs.size()) {
                 PartyCardsPacket.Card c = cs.get(i);
                 LivingEntity body = body(i, c);
                 if (body != null) InventoryScreen.renderEntityInInventoryFollowsMouse(g, x, feet, size, x - mx, (float) (feet - size * 1.6 - my), body);
                 CharacterType t = CharacterType.values()[Mth.clamp(c.type(), 0, CharacterType.values().length - 1)];
-                int top = feet - (int) (size * 2.25) - 30;
+                int top = feet - (int) (size * 2.25) - (grid ? 22 : 30);
                 // name (with a little diamond in their colour), level, pets
                 String name = c.bot() ? t.getDisplayName().getString() : c.name();
+                if (grid) {                                                   // (two rows: name, level and bond - small, kept to their column)
+                    int colW = (int) (width * spacing()) - 4;
+                    float k = Math.min(1F, colW / (float) Math.max(1, font.width(name) + 10));
+                    g.pose().pushPose(); g.pose().translate(x, top, 0); g.pose().scale(k, k, 1F);
+                    int nw = font.width(name) + 10;
+                    g.drawString(font, "◆", -nw / 2, 0, t.getColor() | 0xFF000000);
+                    g.drawString(font, name, -nw / 2 + 10, 0, 0xFFFFFFFF);
+                    g.pose().popPose();
+                    String lv = "Lv. " + c.level() + (c.bond() >= 0 ? "  \u2665" + c.bond() : "");
+                    small(g, lv, x - font.width(lv) * 0.7F / 2F, top + 10, 0.7F, 0xFFD8E4FF);
+                    String tag = c.bot() ? c.owner() : (c.leader() ? "★ " : "") + (c.mine() ? "You" : "");
+                    small(g, tag, x - font.width(tag) * 0.7F / 2F, feet + 5, 0.7F, c.bot() ? 0xFF9FB4E0 : 0xFFFFE070);
+                    continue;
+                }
                 int nw = font.width(name) + 12;
                 g.drawString(font, "◆", x - nw / 2, top, t.getColor() | 0xFF000000);
                 g.drawString(font, name, x - nw / 2 + 12, top, 0xFFFFFFFF);
@@ -260,28 +326,33 @@ public class PartySetupScreen extends Screen {
                 if (hover && !sel) g.drawCenteredString(font, "click for options", x, feet + 16, 0x80FFFFFF);
             } else {
                 // an empty slot: a glowing plus to add someone
-                int cy = feet - size;
+                int cy = feet - size, pl = grid ? 8 : 14;
                 int a = hover || sel ? 0xC0 : 0x70;
-                g.fill(x - 14, cy - 2, x + 14, cy + 2, (a << 24) | 0xFFFFFF);
-                g.fill(x - 2, cy - 14, x + 2, cy + 14, (a << 24) | 0xFFFFFF);
-                g.drawCenteredString(font, "Empty", x, feet + 6, 0xFF8890C0);
-                if (hover && !sel) g.drawCenteredString(font, "add a bot or invite", x, feet + 16, 0x80FFFFFF);
+                g.fill(x - pl, cy - 2, x + pl, cy + 2, (a << 24) | 0xFFFFFF);
+                g.fill(x - 2, cy - pl, x + 2, cy + pl, (a << 24) | 0xFFFFFF);
+                if (grid) small(g, "Empty", x - font.width("Empty") * 0.7F / 2F, feet + 5, 0.7F, 0xFF8890C0);
+                else g.drawCenteredString(font, "Empty", x, feet + 6, 0xFF8890C0);
+                if (hover && !sel && !grid) g.drawCenteredString(font, "add a bot or invite", x, feet + 16, 0x80FFFFFF);
             }
         }
         // top bar
         g.drawString(font, "Party Setup", 12, 10, 0xFFFFFFFF);
-        String count = "Team " + Math.min(cs.size(), SLOTS) + " / " + SLOTS;
+        int n = slots();
+        String count = "Team " + Math.min(cs.size(), n) + " / " + n;
         g.drawString(font, count, width - font.width(count) - 12, 10, 0xFFFFFFFF);
-        for (int i = 0; i < SLOTS; i++) {                                            // the little row of diamonds
-            int dx = width / 2 - 30 + i * 20;
-            g.drawString(font, i < cs.size() ? "◆" : "◇", dx, 10, i == selected ? 0xFFFFFFFF : 0xFFB8C0F0);
+        int step = Math.max(6, Math.min(20, (width - 260) / Math.max(1, n)));        // the little row of diamonds (closer together for a big party)
+        for (int i = 0; i < n; i++) {
+            int dx = width / 2 - step * n / 2 + 5 + i * step;
+            boolean here = i >= first() && i < first() + shown();
+            g.drawString(font, i < cs.size() ? "◆" : "◇", dx, 10, i == selected ? 0xFFFFFFFF : here ? 0xFFB8C0F0 : 0xFF6870A0);
         }
+        if (pages() > 1) g.drawCenteredString(font, "Page " + (Math.min(page, pages() - 1) + 1) + " / " + pages(), width / 2, height - 29, 0xFFE0E4FF);
         // the active synergies, in a line under the top bar
         if (last != null && !synergyOpen) {
             StringBuilder on = new StringBuilder();
             for (PartyCardsPacket.Syn y : last.synergies()) if (y.state() == 2) on.append(on.length() == 0 ? "" : "   ").append("\u2726 ").append(y.name()).append(" (bond ").append(y.bond()).append(")");
             String line = on.length() == 0 ? "No synergy active - press S to see which teammates would make one" : "Synergy: " + on;
-            int namesTop = feetY() - (int) (Math.max(24, height * 0.2) * 2.25) - 30;
+            int namesTop = grid() ? feetY(first()) - (int) (size() * 2.25) - 22 : feetY() - (int) (Math.max(24, height * 0.2) * 2.25) - 30;
             if (namesTop >= 70) {
                 g.drawCenteredString(font, line, width / 2, 46, on.length() == 0 ? 0xFF9AA0C8 : 0xFF8CFFB0);
                 if (last.bondHearts() > 0) g.drawCenteredString(font, "Best bond " + last.bestBond() + ": +" + last.bondHearts() + " max hearts", width / 2, 57, 0xFFFF9AD8);

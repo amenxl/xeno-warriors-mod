@@ -174,6 +174,25 @@ final class PackUltTests {
             PackTests.check("grass: ...not behind them", lv.getBlockState(f.offset(0, 0, -1)).is(net.minecraft.world.level.block.Blocks.GRASS), "behind " + lv.getBlockState(f.offset(0, 0, -1)));
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
         }), 10));
+        // the party menu with a big party: two rows, pages past that - everyone on screen
+        final int[] lim0 = new int[1];
+        l.add(new Step(null, () -> { PackTests.server(p -> { lim0[0] = com.xenowarriors.bot.OffDuty.partyLimit(); com.xenowarriors.bot.OffDuty.setPartyLimit(p.server, 12); }); }, 5));
+        l.add(new Step(null, () -> mc.setScreen(new com.xenowarriors.client.party.PartySetupScreen()), 40));
+        l.add(new Step("party_12", () -> PackTests.client("party 12", () -> {
+            boolean ok = mc.screen instanceof com.xenowarriors.client.party.PartySetupScreen s && s.testFits() && com.xenowarriors.client.party.PartySetupScreen.lastCards() != null
+                    && com.xenowarriors.client.party.PartySetupScreen.lastCards().limit() == 12;
+            PackTests.check("party menu: a party of 12 - every slot on screen", ok, "limit " + (com.xenowarriors.client.party.PartySetupScreen.lastCards() == null ? "?" : com.xenowarriors.client.party.PartySetupScreen.lastCards().limit()));
+        }), 2));
+        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.bot.OffDuty.setPartyLimit(p.server, 30)), 60));
+        l.add(new Step("party_30", () -> PackTests.client("party 30", () -> {
+            if (!(mc.screen instanceof com.xenowarriors.client.party.PartySetupScreen s)) { PackTests.check("party menu: 30", false, "no screen"); return; }
+            boolean fits = s.testFits();
+            s.testPage(1);
+            boolean fits2 = s.testFits() && s.testPage() == 1;
+            PackTests.check("party menu: a party of 30 - pages, each one fits", fits && fits2, "page 1 " + fits + " page 2 " + fits2);
+        }), 2));
+        l.add(new Step("party_30_page2", () -> {}, 5));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> com.xenowarriors.bot.OffDuty.setPartyLimit(p.server, Math.max(1, lim0[0]))); }, 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
             com.xenowarriors.recarnet.AuroraSecurity.testOff = false;
             PackTests.clear(p);
