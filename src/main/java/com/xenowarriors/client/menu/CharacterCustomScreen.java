@@ -1062,17 +1062,20 @@ public class CharacterCustomScreen extends Screen {
             g.fill(x, y, x + w, y + PROW_H, r.active() ? 0xFF000000 | dark2(r.color()) : over ? 0xFF2A2A3A : 0xFF1C1C24);
             g.fill(x, y, x + 2, y + PROW_H, locked ? 0xFF555555 : 0xFF000000 | r.color());
             String kind = r.kind() == 0 ? "TRANSFORMATION" : r.kind() == 1 ? "BUFF" : r.kind() == 3 ? "PASSIVE - WORKS BY ITSELF" : r.kind() == 4 ? "TRACKING" : "PASSIVE";
-            scaled(g, kind, x + 5, y + 2.5F, 0.55F, locked ? 0x777777 : light(r.color()));
-            scaled(g, ell(r.title(), (int) ((w - SW_W - WH_W - 54) / 0.95F)), x + 5, y + 8, 0.95F, locked ? 0x888888 : 0xFFFFFF);
+            boolean pic = com.xenowarriors.client.SkillIcons.get(r.id()) != null;       // (its picture, when it has one)
+            int ip = pic ? PROW_H - 4 : 0, tx = x + 5 + ip;
+            if (pic) { com.xenowarriors.client.SkillIcons.draw(g, r.id(), x + 4, y + 2, PROW_H - 4); if (locked) g.fill(x + 4, y + 2, x + PROW_H, y + PROW_H - 2, 0xA0101018); }
+            scaled(g, kind, tx, y + 2.5F, 0.55F, locked ? 0x777777 : light(r.color()));
+            scaled(g, ell(r.title(), (int) ((w - SW_W - WH_W - 54 - ip) / 0.95F)), tx, y + 8, 0.95F, locked ? 0x888888 : 0xFFFFFF);
             // level and mastery
             boolean aplRow = com.xenowarriors.apl.Apl.Ability.byId(r.id()) != null;
             String lv = locked ? r.locked() : aplRow ? "Ability - rank " + r.level() + " (Abilities tab)" : (r.kind() == 0 ? "Tier " + r.level() + "  •  Mastery " + Math.round(r.mastery()) + "/100"
                     : "Lv " + r.level() + "  •  " + Math.round(r.mastery()) + "% to next");
-            scaled(g, ell(lv, (int) ((w - SW_W - WH_W - 18) / 0.7F)), x + 5, y + 19, 0.7F, locked ? 0xAA5555 : 0x99AABB);
+            scaled(g, ell(lv, (int) ((w - SW_W - WH_W - 18 - ip) / 0.7F)), tx, y + 19, 0.7F, locked ? 0xAA5555 : 0x99AABB);
             if (!locked && !aplRow) {
-                int bw = w - SW_W - 14;
-                g.fill(x + 5, y + PROW_H - 3, x + 5 + bw, y + PROW_H - 2, 0xFF2A2A34);
-                g.fill(x + 5, y + PROW_H - 3, x + 5 + Math.round(bw * Math.min(1F, r.mastery() / 100F)), y + PROW_H - 2, 0xFF000000 | (r.mastery() >= 100 ? 0xFFD24A : r.color()));
+                int bw = w - SW_W - 14 - ip;
+                g.fill(tx, y + PROW_H - 3, tx + bw, y + PROW_H - 2, 0xFF2A2A34);
+                g.fill(tx, y + PROW_H - 3, tx + Math.round(bw * Math.min(1F, r.mastery() / 100F)), y + PROW_H - 2, 0xFF000000 | (r.mastery() >= 100 ? 0xFFD24A : r.color()));
             }
             // the switch
             int sx = x + w - SW_W - 5, sy = y + (PROW_H - SW_H) / 2;

@@ -1659,6 +1659,157 @@ def _(i):
     i.circle(16, 6, 2.2, fill=(255, 210, 60), outline=(140, 90, 0))
     i.ring(16, 27, 13, 3, (255, 140, 220), 1.2)
 
+
+# ---------------------------------------------------------------- passives / ability switches (toggle ids)
+@spec('auto_boost', 'you')
+def _(i):
+    i.figure(X, Y, CHEER)
+    for k in range(3): i.up(20 + k * 4, 16 - k * 3, (255, 210, 60))
+    i.burst(24, 8, 4, (255, 230, 120), 6)
+
+@spec('auto_eat', 'you')
+def _(i):
+    i.figure(X, Y, CAST)
+    i.circle(23, 14, 4, fill=(230, 60, 50), outline=(120, 20, 20))
+    i.line((23, 10), (24, 7), (90, 60, 30), 1.2)
+    i.circle(25, 8, 1.4, fill=(60, 180, 60))
+
+@spec('auto_fox_heal', 'kaeru')
+def _(i):
+    i.figure(X, Y, CAST)
+    i.swirl(23, 14, 5, HEAL, 2)
+    i.cross(23, 14, 3, HEAL)
+
+@spec('auto_karma', 'you')
+def _(i):
+    i.figure(X, Y, CAST)
+    i.poly([(21, 18), (27, 18), (26, 24), (22, 24)], (90, 160, 255), (30, 50, 120))
+    i.rect(23, 14, 25, 18, (200, 220, 255))
+    i.up(28, 10, (120, 190, 255))
+
+@spec('auto_potion', 'you')
+def _(i):
+    i.figure(X, Y, CAST)
+    i.circle(24, 19, 4, fill=(230, 60, 90), outline=(120, 20, 40))
+    i.rect(23, 12, 25, 15, (220, 220, 230))
+    i.heart(24, 7, 2, RED)
+
+@spec('auto_reload', 'you')
+def _(i):
+    h = i.figure(X, Y, SHOOT)
+    i.gun(h)
+    i.arc(24, 10, 5, 20, 320, (255, 220, 80), 1.4)
+    i.rect(23, 9, 25, 11, (255, 220, 80))
+
+@spec('bullet_infuser', 'you')
+def _(i):
+    h = i.figure(8, Y, SHOOT)
+    i.gun(h)
+    i.fireball(25, 15, 2.5)
+    i.beam((17, 15), (24, 15), 1.6, FIRE, FIRE2)
+
+@spec('demons_remnants', 'zack')
+def _(i):
+    i.flames(X + 1, Y, 18, 20, DEVIL, (200, 120, 255), n=6)
+    i.figure(X + 1, Y, HIP, col=DEVIL)
+    i.eye(24, 8, 2.5, RED)
+
+@spec('fox_king', 'mikiko')
+def _(i):
+    i.flames(X + 1, Y, 18, 20, n=6)
+    i.figure(X + 1, Y, CHEER)
+    i.poly([(18, 6), (20, 2), (22, 5), (24, 1), (26, 5), (28, 2), (29, 7), (18, 7)], (255, 210, 60), (140, 90, 0))
+
+@spec('hidden_will', 'chase')
+def _(i):
+    i.figure(X, Y, GUARD, ghost=True)
+    i.eye(24, 12, 3, RED)
+    i.ring(16, 27, 12, 3, RED, 1.2)
+
+@spec('karma_mask', 'you')
+def _(i):
+    i.figure(X, Y, STAND)
+    i.poly([(18, 8), (28, 8), (27, 15), (23, 18), (19, 15)], (240, 240, 245), (40, 40, 60))
+    i.rect(20, 10, 22, 12, INK); i.rect(24, 10, 26, 12, INK)
+
+@spec('karma_orbs', 'you')
+def _(i):
+    i.figure(X, Y, CAST)
+    for (x, y) in [(22, 10), (27, 15), (22, 20)]: i.circle(x, y, 2.6, fill=(90, 160, 255), outline=(30, 60, 140))
+
+@spec('lunar_form', 'rhalix')
+def _(i):
+    i.moon(24, 8, 5)
+    i.figure(X, Y, RAISE, col=(170, 190, 255))
+    i.swirl(12, 16, 6, (200, 210, 255), 1)
+
+@spec('mod_jump', 'you')
+def _(i):
+    i.figure(16, 20, STOMP)
+    i.up(16, 6, (120, 200, 255), 1.3)
+    i.rect(12, 26, 20, 28, (120, 130, 150))
+
+@spec('mod_plating', 'you')
+def _(i):
+    i.figure(X, Y, GUARD, col=(150, 160, 180))
+    i.poly([(20, 8), (28, 8), (28, 18), (24, 23), (20, 18)], (170, 180, 200), (60, 70, 90))
+    i.line((24, 10), (24, 20), (230, 235, 245), 1)
+
+@spec('mod_scanner', 'you')
+def _(i):
+    i.figure(X, Y, POINT)
+    i.eye(10, 8, 2.2, (60, 255, 120))
+    i.arcs(18, 10, 10, (60, 255, 120), 3, -30, 30)
+
+@spec('mod_speed', 'you')
+def _(i):
+    i.speed(8, 14, 4, (120, 200, 255), 8)
+    i.figure(18, Y, DASH, lean=25)
+    i.rect(16, 26, 22, 28, (120, 200, 255))
+
+@spec('orb_magnet', 'you')
+def _(i):
+    i.figure(9, Y, CAST)
+    i.poly([(18, 10), (24, 10), (24, 20), (18, 20), (18, 17), (21, 17), (21, 13), (18, 13)], RED, (100, 20, 20))
+    for (x, y) in [(28, 8), (29, 15), (28, 22)]: i.circle(x, y, 1.8, fill=HEAL, outline=(30, 120, 60))
+
+@spec('revive_bubble', 'you')
+def _(i):
+    i.figure(16, Y, CROUCH)
+    i.dome(16, 28, 12, (140, 210, 255))
+    i.cross(26, 6, 2.5, HEAL)
+
+@spec('second_wind', 'you')
+def _(i):
+    i.figure(16, Y, RAISE)
+    i.swirl(16, 16, 9, WIND, 2)
+    i.up(27, 9, HEAL)
+
+@spec('steady_feet', 'you')
+def _(i):
+    i.figure(16, Y, STOMP)
+    i.rect(8, 27, 24, 29, (110, 90, 60))
+    for k in range(3): i.line((3, 10 + k * 4), (9, 10 + k * 4), (255, 255, 255), 1)
+
+@spec('swap_element', 'you')
+def _(i):
+    i.figure(16, Y, CAST)
+    i.fireball(7, 10, 3)
+    i.circle(25, 10, 3, fill=ICE, outline=(60, 120, 180))
+    i.arc(16, 10, 7, 200, 340, (255, 255, 255), 1.2)
+
+@spec('mid_swap', 'you')
+def _(i):
+    i.figure(X, Y, SHOOT)
+    i.arc(24, 14, 6, 30, 330, (255, 220, 80), 1.6)
+    i.poly([(28, 9), (31, 12), (27, 13)], (255, 220, 80))
+
+@spec('ult_swap', 'you')
+def _(i):
+    i.figure(X, Y, RAISE)
+    i.burst(24, 10, 6, (255, 200, 60), 8)
+    i.arc(24, 10, 7, 30, 330, (255, 255, 255), 1.2)
+
 if __name__ == '__main__':
     only = set(sys.argv[1:])
     for sid, owner, f in SPECS:
