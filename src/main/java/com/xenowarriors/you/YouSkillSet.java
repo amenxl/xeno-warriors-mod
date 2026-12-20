@@ -123,7 +123,11 @@ public final class YouSkillSet {
         }
     }
 
-    /** Storm (ultimate): three waves of your element, each wider than the last. */
+    /**
+     * Storm (ultimate): a storm cloud of your element gathers over you and churns for two seconds; three times it
+     * strikes down - a bolt of your element from the cloud onto each enemy under it, each wave reaching wider. (It
+     * used to be three bursts round you.)
+     */
     public static final class Storm implements Skill {
         private final Element el; private final float scale;
         public Storm(Element el, float scale) { this.el = el; this.scale = scale; }
@@ -136,13 +140,40 @@ public final class YouSkillSet {
             ServerLevel l = p.serverLevel();
             p.getPersistentData().putLong(SkillEvents.ULT_UNTIL, l.getGameTime() + 50);
             l.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.6F, 1.6F);
+            double top = 7;
+            double wide = (5 + 2 * 2.5) * scale;
+            for (int t = 0; t < 44; t += 2) {                                       // the cloud: churning over you
+                int tt = t;
+                ServerScheduler.later(t, () -> {
+                    if (!p.isAlive()) return;
+                    double cr = Math.min(wide, 2 + tt * 0.4);
+                    for (int k = 0; k < 14; k++) {
+                        double a = tt * 0.15 + k * Math.PI / 7, rr = cr * (0.35 + (k % 3) * 0.3);
+                        l.sendParticles(ParticleTypes.LARGE_SMOKE, p.getX() + Math.cos(a) * rr, p.getY() + top, p.getZ() + Math.sin(a) * rr, 1, 0.3, 0.15, 0.3, 0);
+                        if (k % 2 == 0) l.sendParticles(dust(el.color, 2.4F), p.getX() + Math.cos(-a) * rr, p.getY() + top - 0.3, p.getZ() + Math.sin(-a) * rr, 1, 0.3, 0.1, 0.3, 0);
+                    }
+                    if (tt % 10 == 0) l.playSound(null, p.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 0.25F, 1.6F);
+                });
+            }
             for (int i = 0; i < 3; i++) {
-                double r = (5 + i * 2.5) * scale; int at = i * 15;
+                double r = (5 + i * 2.5) * scale; int at = 6 + i * 15;
                 ServerScheduler.later(at, () -> {
                     if (!p.isAlive()) return;
-                    l.sendParticles(dust(el.color, 2F), p.getX(), p.getY() + 1, p.getZ(), 90, r * 0.5, 0.8, r * 0.5, 0.05);
                     l.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.7F, 1.5F);
-                    for (LivingEntity t : SpUtil.around(p, p.position(), r)) { Elements.castFrom(p, t, el); t.hurt(p.damageSources().playerAttack(p), 10F * scale); }   // (2.5x, Dec 2026: it felt weak)
+                    for (LivingEntity t : SpUtil.around(p, p.position(), r)) {
+                        for (int k = 0; k <= 12; k++) {                             // a bolt from the cloud down onto them
+                            double y = p.getY() + top - (p.getY() + top - t.getY()) * k / 12.0;
+                            double jx = (k % 2 == 0 ? 0.2 : -0.2) * (12 - k) / 12.0;
+                            l.sendParticles(dust(el.color, 1.8F), t.getX() + jx, y, t.getZ() - jx, 2, 0.05, 0.1, 0.05, 0);
+                        }
+                        l.sendParticles(ParticleTypes.FLASH, t.getX(), t.getY() + 0.5, t.getZ(), 1, 0, 0, 0, 0);
+                        l.sendParticles(dust(el.color, 2.2F), t.getX(), t.getY() + 0.3, t.getZ(), 16, 0.6, 0.1, 0.6, 0.05);
+                        if (el == Element.LIGHTNING) {
+                            var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(l);
+                            if (bolt != null) { bolt.moveTo(t.position()); bolt.setVisualOnly(true); l.addFreshEntity(bolt); }
+                        }
+                        Elements.castFrom(p, t, el); t.hurt(p.damageSources().playerAttack(p), 10F * scale);   // (2.5x, Dec 2026: it felt weak)
+                    }
                 });
             }
             return true;

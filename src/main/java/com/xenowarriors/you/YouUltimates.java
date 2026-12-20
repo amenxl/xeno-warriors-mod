@@ -18,7 +18,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -26,17 +28,21 @@ import java.util.Set;
 /**
  * More ultimates for made characters - all of their element, picked for the ultimate slot in Character Customization >
  * Skills once their level is reached. The later the level, the harder they hit (on one target, before DragonMineZ and
- * race scaling; 2.5x what they were, Dec 2026 - they felt weak: Storm ~60, Meteor ~150, Prison ~225, Dragon ~350, Avatar ~450+, Cataclysm ~625):
+ * race scaling; 2.5x what they were, Dec 2026 - they felt weak: Storm ~60, Meteor ~150, Prison ~225, Dragon ~350, Avatar ~450+, Cataclysm ~625).
+ * Each does what it's called (Dec 2026 - most of them were a splash with particles):
  * <ul>
- * <li>Meteor Fall (Lv 25): four meteors of your element rain down where you aim, then a fifth, bigger one.</li>
- * <li>Element Prison (Lv 40): a dome of your element closes over where you aim - everyone inside is dragged to its
- * heart and hurt for four seconds, then it collapses on them.</li>
- * <li>Element Dragon (Lv 60): a serpent of your element weaves through the enemies around you (five passes, shared
- * between them), then coils and bursts.</li>
- * <li>Avatar (Lv 80): you become your element for 12 seconds - it pulses from you every second, your hits carry its
- * touch, you take far less damage - and it ends in a great burst.</li>
- * <li>Cataclysm (Lv 100): you rise and gather your element for three seconds, then let it out in a ring that sweeps 30
- * blocks.</li>
+ * <li>Meteor Fall (Lv 25): four meteors of your element streak down at a slant where you aim, trailing fire and smoke -
+ * each one blasts the ground (debris) and knocks them away - then a fifth, bigger one.</li>
+ * <li>Element Prison (Lv 40): a dome of your element closes over where you aim - whoever's inside can't get out (its
+ * wall throws them back), they're dragged to its heart and hurt for four seconds while it shrinks round them, then it
+ * collapses on them.</li>
+ * <li>Element Dragon (Lv 60): a serpent of your element - a long body trailing its head - weaves through the enemies
+ * around you (five passes, shared between them), knocking each aside, then coils and bursts.</li>
+ * <li>Avatar (Lv 80): you become your element for 12 seconds - it swirls round your body, you're quicker, your hits
+ * carry its touch, you take far less damage; every second it lashes out at the enemies near you, and it ends in a
+ * great burst.</li>
+ * <li>Cataclysm (Lv 100): you rise and gather your element for three seconds - it streams in to you - then let it out
+ * in a ring that sweeps 30 blocks, and a pillar of it bursts up under everyone the ring hit.</li>
  * </ul>
  */
 public final class YouUltimates {
@@ -73,27 +79,40 @@ public final class YouUltimates {
             shield(p, 60);
             com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_RAISE, 40);
             l.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.5F, 1.7F);
+            double side = p.getRandom().nextDouble() * Math.PI * 2;                  // (they all come in from one side of the sky)
             for (int m = 0; m < 5; m++) {
                 final boolean last = m == 4;
                 final Vec3 hit = last ? at : at.add((p.getRandom().nextDouble() - 0.5) * 7, 0, (p.getRandom().nextDouble() - 0.5) * 7);
+                final Vec3 from = hit.add(Math.cos(side) * 9, 16, Math.sin(side) * 9);
                 int start = 8 + m * 9;
-                for (int f = 0; f <= 8; f++) {                                      // falls from 14 blocks up
-                    final double h = 14 * (1 - f / 8.0);
+                for (int f = 0; f <= 8; f++) {                                      // it streaks down at a slant, trailing fire and smoke
+                    final double k = f / 8.0;
                     ServerScheduler.later(start + f, () -> {
-                        l.sendParticles(YouElementSkills.dust(el, last ? 3F : 2F), hit.x, hit.y + h, hit.z, last ? 18 : 10, 0.35, 0.35, 0.35, 0.01);
-                        l.sendParticles(YouElementSkills.spark(el), hit.x, hit.y + h + 0.8, hit.z, 3, 0.2, 0.6, 0.2, 0.02);
+                        Vec3 now = from.add(hit.subtract(from).scale(k));
+                        l.sendParticles(YouElementSkills.dust(el, last ? 3.4F : 2.4F), now.x, now.y, now.z, last ? 22 : 12, last ? 0.5 : 0.3, last ? 0.5 : 0.3, last ? 0.5 : 0.3, 0.01);
+                        for (int q = 1; q <= 3; q++) {
+                            Vec3 tail = from.add(hit.subtract(from).scale(Math.max(0, k - q * 0.05)));
+                            l.sendParticles(q == 1 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, tail.x, tail.y, tail.z, 3, 0.15, 0.15, 0.15, 0.01);
+                        }
+                        l.sendParticles(YouElementSkills.spark(el), now.x, now.y, now.z, 3, 0.2, 0.2, 0.2, 0.02);
                     });
                 }
                 ServerScheduler.later(start + 9, () -> {
                     double r = last ? 6 : 3;
                     ring(l, el, hit, r, 0.2, 40, 2F);
                     l.sendParticles(ParticleTypes.EXPLOSION, hit.x, hit.y + 0.5, hit.z, last ? 4 : 1, r * 0.3, 0.3, r * 0.3, 0);
+                    BlockPos g = BlockPos.containing(hit.x, hit.y - 0.5, hit.z);         // the ground it hits: debris and dust
+                    var gs = l.getBlockState(g).isAir() ? net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState() : l.getBlockState(g);
+                    l.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, gs), hit.x, hit.y + 0.4, hit.z, last ? 80 : 35, r * 0.3, 0.5, r * 0.3, 0.35);
+                    l.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, hit.x, hit.y + 0.5, hit.z, last ? 14 : 6, r * 0.3, 0.2, r * 0.3, 0.02);
                     l.playSound(null, BlockPos.containing(hit), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, last ? 1.2F : 0.7F, last ? 0.8F : 1.3F);
                     l.playSound(null, BlockPos.containing(hit), YouElementSkills.sound(el), SoundSource.PLAYERS, 1F, 0.8F);
                     for (LivingEntity t : SpUtil.around(p, hit, r)) {
                         Elements.strike(p, t, last ? LAST : HIT);
                         Elements.status(p, t, el, last ? 2F : 1F);
-                        if (last) { t.push(0, 0.6, 0); t.hurtMarked = true; }
+                        Vec3 away = t.position().subtract(hit).multiply(1, 0, 1);      // (knocked away from where it landed)
+                        away = away.lengthSqr() < 0.01 ? Vec3.ZERO : away.normalize().scale(last ? 1.1 : 0.7);
+                        t.push(away.x, last ? 0.6 : 0.35, away.z); t.hurtMarked = true;
                     }
                 });
             }
@@ -121,17 +140,36 @@ public final class YouUltimates {
             shield(p, 30);
             com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_THRUST, 20);
             l.playSound(null, BlockPos.containing(c), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2F, 0.6F);
+            Set<LivingEntity> trapped = new HashSet<>(SpUtil.around(p, c, RADIUS));
             for (int t = 0; t < 80; t += 2) {
                 final int k = t;
                 ServerScheduler.later(t, () -> {
-                    for (int i = 0; i < 4; i++) {                                    // the dome: rings from the ground to the top
-                        double y = (k / 2 % 8 + i * 2) % 8 / 8.0 * RADIUS;
-                        ring(l, el, c, Math.sqrt(Math.max(0, RADIUS * RADIUS - y * y)), y, 24, 1.4F);
+                    double R = RADIUS * (k < 50 ? 1 : 1 - (k - 50) / 30.0 * 0.6);    // (the last second and a half it closes in on them)
+                    for (int i = 0; i < 4; i++) {                                    // the dome: rings from the ground to the top...
+                        double y = (k / 2 % 8 + i * 2) % 8 / 8.0 * R;
+                        ring(l, el, c, Math.sqrt(Math.max(0, R * R - y * y)), y, 24, 1.4F);
+                    }
+                    if (k % 4 == 0) for (int m = 0; m < 8; m++) {                    // ...and ribs over it, so it reads as a cage
+                        double a = m * Math.PI / 4 + k * 0.02;
+                        for (int q = 0; q <= 8; q++) {
+                            double ph = q / 8.0 * Math.PI / 2;
+                            l.sendParticles(YouElementSkills.dust(el, 1.2F), c.x + Math.cos(a) * Math.cos(ph) * R, c.y + Math.sin(ph) * R, c.z + Math.sin(a) * Math.cos(ph) * R, 1, 0, 0, 0, 0);
+                        }
+                    }
+                    trapped.addAll(SpUtil.around(p, c, R));
+                    for (LivingEntity e : trapped) {                                 // nobody gets out: the wall throws them back in, and it drags them in
+                        if (!e.isAlive() || e.level() != l) continue;
+                        Vec3 in = c.subtract(e.position()).multiply(1, 0, 1);
+                        double d = in.length();
+                        if (d < 0.6) continue;
+                        Vec3 n = in.normalize();
+                        Vec3 v = d > R - 0.8 ? n.scale(0.55) : n.scale(0.12);
+                        e.setDeltaMovement(v.x, Math.min(0.1, e.getDeltaMovement().y), v.z);
+                        e.hurtMarked = true;
+                        if (d > R - 0.8) l.sendParticles(YouElementSkills.spark(el), e.getX(), e.getY() + 1, e.getZ(), 4, 0.2, 0.4, 0.2, 0.05);
                     }
                     if (k % 10 != 0) return;
                     for (LivingEntity e : SpUtil.around(p, c, RADIUS + 0.5)) {
-                        Vec3 in = c.subtract(e.position()).multiply(1, 0, 1);
-                        if (in.lengthSqr() > 0.5) { in = in.normalize().scale(0.3); e.push(in.x, 0.02, in.z); e.hurtMarked = true; }
                         e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 3));
                         Elements.strike(p, e, TICK);
                         if (k % 40 == 0) Elements.status(p, e, el, 1F);
@@ -176,6 +214,7 @@ public final class YouUltimates {
             com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_THRUST, 30);
             l.playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 0.8F, 1.4F);
             Vec3[] head = {p.getEyePosition()};
+            Deque<Vec3> body = new ArrayDeque<>();                                   // (where the head's been: its body)
             final List<LivingEntity> order = foes;
             int at = 0;
             for (int pass = 0; pass < PASSES; pass++) {
@@ -190,15 +229,22 @@ public final class YouUltimates {
                         Vec3 now = from.add(to.subtract(from).scale(step / 6.0));
                         Vec3 side = to.subtract(from).cross(new Vec3(0, 1, 0)).normalize().scale(Math.sin(step * 1.2) * 0.8);
                         now = now.add(side);
-                        for (int k = 0; k < 6; k++) {
-                            Vec3 q = from.add(now.subtract(from).scale(k / 6.0));
-                            l.sendParticles(YouElementSkills.dust(el, 2.2F), q.x, q.y, q.z, 2, 0.12, 0.12, 0.12, 0);
+                        body.addFirst(now);
+                        while (body.size() > 20) body.removeLast();
+                        int seg = 0;
+                        for (Vec3 q : body) {                                        // the body: thick behind the head, thinning to the tail
+                            float sz = Math.max(0.8F, 2.6F - seg * 0.09F);
+                            l.sendParticles(YouElementSkills.dust(el, sz), q.x, q.y, q.z, 2, 0.1, 0.1, 0.1, 0);
+                            seg++;
                         }
+                        l.sendParticles(YouElementSkills.dust(el, 3.2F), now.x, now.y, now.z, 6, 0.2, 0.2, 0.2, 0);   // the head
                         l.sendParticles(YouElementSkills.spark(el), now.x, now.y, now.z, 4, 0.2, 0.2, 0.2, 0.02);
                         if (step == 6) {
+                            Vec3 dir = to.subtract(head[0]).multiply(1, 0, 1);
                             head[0] = to;
                             Elements.strike(p, t, PASS);
                             Elements.status(p, t, el, 1.5F);
+                            if (dir.lengthSqr() > 0.01) { Vec3 kb = dir.normalize().scale(0.8); t.push(kb.x, 0.35, kb.z); t.hurtMarked = true; }   // (knocked aside as it goes through)
                             l.playSound(null, t.blockPosition(), YouElementSkills.sound(el), SoundSource.PLAYERS, 1F, 1.2F);
                         }
                     });
@@ -234,18 +280,38 @@ public final class YouUltimates {
             shield(p, 20);
             YouElementSkills.wrap(p, el, TICKS);                                    // (its Mantle: the gift, and hits carry its touch)
             p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, TICKS, 1));
+            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, TICKS, 1, false, false));
             l.playSound(null, p.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8F, 1.2F);
             l.sendParticles(YouElementSkills.dust(el, 2.5F), p.getX(), p.getY() + 1, p.getZ(), 80, 0.8, 1.2, 0.8, 0.05);
+            for (int t = 2; t < TICKS; t += 2) {                                    // it swirls round your body the whole time
+                final int k = t;
+                ServerScheduler.later(t, () -> {
+                    if (!p.isAlive()) return;
+                    for (int arm = 0; arm < 3; arm++) for (int q = 0; q < 4; q++) {
+                        double a = k * 0.4 + arm * Math.PI * 2 / 3 + q * 0.5, y = (q * 0.55 + k * 0.05) % 2.2;
+                        l.sendParticles(YouElementSkills.dust(el, 1.6F), p.getX() + Math.cos(a) * 0.85, p.getY() + y, p.getZ() + Math.sin(a) * 0.85, 1, 0, 0, 0, 0);
+                    }
+                    if (k % 6 == 0) l.sendParticles(YouElementSkills.spark(el), p.getX(), p.getY() + 1, p.getZ(), 3, 0.4, 0.7, 0.4, 0.02);
+                });
+            }
             for (int s = 1; s <= 12; s++) {
                 final int k = s;
                 ServerScheduler.later(s * 20, () -> {
                     if (!p.isAlive()) return;
                     Vec3 c = p.position();
-                    if (k < 12) {
-                        ring(l, el, c, 6, 0.3, 36, 1.8F);
-                        l.sendParticles(YouElementSkills.spark(el), c.x, c.y + 1, c.z, 12, 1, 1, 1, 0.05);
-                        l.playSound(null, p.blockPosition(), YouElementSkills.sound(el), SoundSource.PLAYERS, 0.6F, 1.4F);
-                        for (LivingEntity t : SpUtil.around(p, c, 6)) { Elements.strike(p, t, PULSE); Elements.status(p, t, el, 1F); }
+                    if (k < 12) {                                                     // it lashes out: a tendril of it to each enemy near you
+                        List<LivingEntity> near = SpUtil.around(p, c, 6);
+                        if (!near.isEmpty()) l.playSound(null, p.blockPosition(), YouElementSkills.sound(el), SoundSource.PLAYERS, 0.6F, 1.4F);
+                        Vec3 from = c.add(0, 1.2, 0);
+                        for (LivingEntity t : near) {
+                            Vec3 to = t.position().add(0, t.getBbHeight() * 0.5, 0);
+                            for (int q = 0; q <= 10; q++) {
+                                Vec3 at = from.add(to.subtract(from).scale(q / 10.0)).add(0, Math.sin(q / 10.0 * Math.PI) * 0.6, 0);
+                                l.sendParticles(YouElementSkills.dust(el, 1.4F), at.x, at.y, at.z, 1, 0.03, 0.03, 0.03, 0);
+                            }
+                            l.sendParticles(YouElementSkills.spark(el), to.x, to.y, to.z, 6, 0.2, 0.2, 0.2, 0.05);
+                            Elements.strike(p, t, PULSE); Elements.status(p, t, el, 1F);
+                        }
                     } else {                                                          // the end: one great burst
                         for (int i = 1; i <= 5; i++) ring(l, el, c, i * 2, 0.4, 40, 2.6F);
                         l.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
@@ -287,6 +353,10 @@ public final class YouUltimates {
                         double ang = a * Math.PI / 8 + k * 0.2;
                         l.sendParticles(YouElementSkills.dust(el, 1.6F), c.x + Math.cos(ang) * r, c.y + Math.sin(ang * 2) * 1.5, c.z + Math.sin(ang) * r, 1, 0, 0, 0, 0);
                     }
+                    for (int q = 0; q < 6; q++) {                                  // (streams of it pouring in to you from all round)
+                        double a = q * Math.PI / 3 + k * 0.05, far = 14 - (k % 12);
+                        l.sendParticles(YouElementSkills.dust(el, 1.3F), c.x + Math.cos(a) * far, c.y - 0.5 + (k % 12) * 0.1, c.z + Math.sin(a) * far, 1, 0, 0, 0, 0);
+                    }
                     if (k % 15 == 0) l.playSound(null, p.blockPosition(), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 1F, 0.6F + k / 100F);
                 });
             }
@@ -307,6 +377,15 @@ public final class YouUltimates {
                         if (!hit.add(t)) continue;
                         Elements.strike(p, t, HIT);
                         Elements.status(p, t, el, 3F);
+                        Vec3 at = t.position();                                      // a pillar of it bursts up under them
+                        for (int q = 0; q < 6; q++) {
+                            int qq = q;
+                            ServerScheduler.later(2 + q, () -> {
+                                for (int y = 0; y <= qq * 2; y++) l.sendParticles(YouElementSkills.dust(el, 2.4F), at.x, at.y + y * 0.6, at.z, 2, 0.35, 0.15, 0.35, 0);
+                                l.sendParticles(YouElementSkills.spark(el), at.x, at.y + qq * 1.2, at.z, 4, 0.3, 0.3, 0.3, 0.05);
+                            });
+                        }
+                        ServerScheduler.later(2, () -> { if (t.isAlive()) { t.push(0, 0.9, 0); t.hurtMarked = true; } });
                         if (el == Element.LIGHTNING) {                               // (lightning: real bolts come down on them - just the flash)
                             var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(l);
                             if (bolt != null) { bolt.moveTo(t.position()); bolt.setVisualOnly(true); l.addFreshEntity(bolt); }
