@@ -42,9 +42,18 @@ public final class EnderSaiyans {
 
     /**
      * Chance per player per 30-second check: at night in the Overworld (about one night in ten), and any time in the
-     * End (a bit more often). A third of what it was - it showed up too often.
+     * End (a bit more often). Half of what it was again (Dec 20 - still too often), and under Character Level
+     * {@link #LOW_LEVEL} only a fifth of that.
      */
-    public static float SPAWN_CHANCE = 1F / 180F, END_CHANCE = 1F / 90F;
+    public static float SPAWN_CHANCE = 1F / 360F, END_CHANCE = 1F / 180F;
+    public static final int LOW_LEVEL = 400;
+    public static final float LOW_LEVEL_FACTOR = 0.2F;
+
+    /** This player's chance per check (a fifth under Lv 400). */
+    public static float chance(ServerPlayer p, boolean end) {
+        float c = end ? END_CHANCE : SPAWN_CHANCE;
+        return com.xenowarriors.stats.Stats.characterLevel(p) < LOW_LEVEL ? c * LOW_LEVEL_FACTOR : c;
+    }
 
     public static void init() {}
 
@@ -73,7 +82,7 @@ public final class EnderSaiyans {
         if (!end && (level.dimension() != Level.OVERWORLD || !level.isNight())) return;
         if (com.xenowarriors.modes.ModeRules.arena(level) || !level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING)) return;
         for (ServerPlayer p : level.players()) {
-            if (p.isSpectator() || p.isCreative() || level.random.nextFloat() >= (end ? END_CHANCE : SPAWN_CHANCE)) continue;
+            if (p.isSpectator() || p.isCreative() || level.random.nextFloat() >= chance(p, end)) continue;
             if (!level.getEntitiesOfClass(EnderSaiyanEntity.class, p.getBoundingBox().inflate(160)).isEmpty()) continue;
             spawnNear(p, 20, 36, false);
         }
