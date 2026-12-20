@@ -53,6 +53,8 @@ public final class BonusQuests {
     /** One bonus mission: its number (1-200), name, arena look, Karma Level, enemies, how many Parallel characters. */
     public record Quest(int n, String name, String theme, String area, long karma, int foes, int rivals, String[] pool) {
         public long money() { return BonusQuests.money(karma); }
+        /** The Karma Level it needs to start ({@code karma} is its strength on the old curve: what its enemies' level and pay go by). */
+        public long need() { return com.xenowarriors.karma.KarmaLevel.requirement(karma); }
         /** Levels' worth of XP in each stat for a clear. */
         public float xpLevels() { return 0.4F + n * 0.01F; }
     }
@@ -185,7 +187,7 @@ public final class BonusQuests {
         if (away != null) return away;
         if (com.xenowarriors.party.Parties.inParty(p) && !com.xenowarriors.party.Parties.isLeader(p)) return "Only your party's leader can start a bonus mission";
         long kl = com.xenowarriors.karma.KarmaLevel.of(p);
-        if (kl < q.karma() && !p.isCreative()) return "Bonus " + n + " needs Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(q.karma()) + " (yours: " + com.xenowarriors.karma.KarmaLevel.fmt(kl) + ")";
+        if (kl < q.need() && !p.isCreative()) return "Bonus " + n + " needs Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(q.need()) + " (yours: " + com.xenowarriors.karma.KarmaLevel.fmt(kl) + ")";
         return null;
     }
 

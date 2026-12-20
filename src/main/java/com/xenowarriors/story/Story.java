@@ -90,7 +90,22 @@ public final class Story {
 
     /** The Karma Level a mission needs on this player's difficulty. */
     public static int karmaFor(Player p, StoryDefs.Mission m) {
-        return m == null ? 0 : (int) Math.round(m.karma() * karmaScale(difficulty(p)));
+        return m == null ? 0 : (int) Math.min(Integer.MAX_VALUE, Math.round(com.xenowarriors.karma.KarmaLevel.requirement(m.karma()) * karmaScale(difficulty(p))));   // (the mission's number is for the old curve: KarmaLevel.requirement)
+    }
+
+    /** The average level of a mission's enemies for this player on their difficulty (bosses counted too): its level recommendation. */
+    public static int avgFoeLevel(ServerPlayer p, StoryDefs.Mission m) {
+        int party = com.xenowarriors.stats.Stats.characterLevel(p), diff = difficulty(p);
+        long sum = 0, n = 0;
+        for (StoryDefs.Step st : m.steps()) {
+            if (st.waves() == null) continue;
+            for (java.util.List<StoryDefs.Spawn> w : st.waves()) for (StoryDefs.Spawn sp : w) {
+                int k = Math.max(1, sp.n());
+                sum += (long) StoryRun.foeLevel(m.karma(), diff, sp.boss(), party) * k;
+                n += k;
+            }
+        }
+        return n == 0 ? StoryRun.foeLevel(m.karma(), diff, false, party) : (int) Math.round(sum / (double) n);
     }
 
     public static int difficulty(Player p) { return Math.max(0, Math.min(DIFFS.length - 1, root(p).getInt("diff"))); }
@@ -352,6 +367,9 @@ public final class Story {
         t.putString("cur", cur == null ? "" : cur);
         t.putInt("mi", missionIndex(p));
         t.putLong("karma", com.xenowarriors.karma.KarmaLevel.of(p));
+        int[] bonusLv = new int[BonusQuests.COUNT + 1];                          // (each bonus mission's enemies' level, for you)
+        for (int n = 1; n <= BonusQuests.COUNT; n++) bonusLv[n] = BonusQuests.level(BonusQuests.quest(n), false, java.util.List.of(p));
+        t.putIntArray("bonusLv", bonusLv);
         ListTag paths = new ListTag();
         List<String> av = available(p);
         boolean s2 = season2(p);
@@ -369,6 +387,7 @@ public final class Story {
                 CompoundTag mt = new CompoundTag();
                 mt.putString("title", m.title()); mt.putString("desc", m.desc() == null ? "" : m.desc());
                 mt.putInt("karma", karmaFor(p, m)); mt.putBoolean("extra", m.extra());
+                mt.putInt("foeLv", avgFoeLevel(p, m));
                 mt.putBoolean("done", status == 3 || (status == 2 && i < missionIndex(p)));
                 ms.add(mt);
             }

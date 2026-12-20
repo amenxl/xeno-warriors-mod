@@ -395,6 +395,12 @@ public class StoryScreen extends Screen {
                     boolean ok = st.getLong("karma") >= m.getInt("karma");
                     g.drawString(font, ok ? "Ready (Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(m.getInt("karma")) + " needed)" : "Needs Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(m.getInt("karma")) + " - train up!", x + 12, y, ok ? 0xFF88DD88 : 0xFFE06060, false);
                     y += 12;
+                    if (m.contains("foeLv")) {                                    // (the enemies' average level: a level to aim for)
+                        int fl = m.getInt("foeLv");
+                        g.drawString(font, "Enemies: about Lv " + fl + " (Karma Level ~" + com.xenowarriors.karma.KarmaLevel.fmt(Math.round(com.xenowarriors.karma.KarmaLevel.curve(fl))) + ") - recommended Lv " + fl + "+",
+                                x + 12, y, 0xFFE0C070, false);
+                        y += 12;
+                    }
                     if (st.contains("who")) y = whoRow(g, st.getCompound("who"), x + 12, y, width - x - 28, mx, my);
                 }
             }

@@ -31,7 +31,9 @@ import java.util.UUID;
  * Enemies and NPCs get a level when they first appear: higher the farther from spawn (danger zones every 1,000 blocks),
  * and pulled toward the level of the nearest player - with a spread, so some are weaker (you feel strong), most are
  * close, and a few are tougher. Level makes them tankier and hit harder (tapering like player stats), raises their
- * Karma, and pays out more XP.
+ * Karma, and pays out more XP. In the overworld their level is capped by how far from spawn they are: Lv 100 within
+ * 200 blocks, then +100 for every 500 blocks farther (Lv 300 at 1,000 blocks, Lv 2,100 at 10,000) - shown with the
+ * danger message.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class EnemyScaling {
@@ -39,7 +41,10 @@ public final class EnemyScaling {
     private static final UUID HP = UUID.fromString("9d1c5e2a-3f41-4b8a-a0c2-7e5f1d3b9a01"), DMG = UUID.fromString("9d1c5e2a-3f41-4b8a-a0c2-7e5f1d3b9a02"),
             ARM = UUID.fromString("9d1c5e2a-3f41-4b8a-a0c2-7e5f1d3b9a03"), DBZ_HP = UUID.fromString("9d1c5e2a-3f41-4b8a-a0c2-7e5f1d3b9a04"),
             DBZ_DMG = UUID.fromString("9d1c5e2a-3f41-4b8a-a0c2-7e5f1d3b9a05");
-    private static final Map<UUID, Integer> ZONE = new HashMap<>();
+    private static final Map<UUID, Integer> ZONE = new HashMap<>(), CAP = new HashMap<>();
+    public static final int CAP_NEAR = 100, CAP_NEAR_BLOCKS = 200, CAP_STEP = 100, CAP_STEP_BLOCKS = 500;
+    /** (Tests) enemies whose level the area's cap held down. */
+    public static int capped;
 
     private EnemyScaling() {}
 
@@ -90,6 +95,15 @@ public final class EnemyScaling {
         if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) d = d * 2 + 3000;   // other dimensions are rougher
         double z = d / 1000.0;
         return (int) (z <= 10 ? z : 10 + Math.sqrt(z - 10) * 2);
+    }
+
+    /** The highest level an enemy can come in at here: overworld only (Integer.MAX_VALUE elsewhere). */
+    public static int cap(ServerLevel level, BlockPos pos) {
+        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return Integer.MAX_VALUE;
+        BlockPos s = level.getSharedSpawnPos();
+        double d = Math.sqrt(s.distSqr(new BlockPos(pos.getX(), s.getY(), pos.getZ())));
+        if (d <= CAP_NEAR_BLOCKS) return CAP_NEAR;
+        return (int) Math.min(Stat.MAX_LEVEL, CAP_NEAR + (long) CAP_STEP * (long) Math.ceil((d - CAP_NEAR_BLOCKS) / CAP_STEP_BLOCKS));
     }
 
     public static int level(LivingEntity e) { return e.getPersistentData().getInt(LVL); }
@@ -144,6 +158,8 @@ public final class EnemyScaling {
         int lvl = Math.max(0, Math.round(zone * 4 + pp * pull) + r.nextInt(3));
         if (m instanceof com.xenowarriors.corrupted.CSoulBossEntity) lvl += 10 + zone * 2;
         if (m instanceof com.xenowarriors.npc.SkylanderEntity s && s.guardian()) lvl += 5;
+        int cap = cap(level, m.blockPosition());
+        if (lvl > cap) { lvl = cap; capped++; }                                 // (the area's level cap: near spawn they top out at Lv 100)
         m.getPersistentData().putInt(LVL, lvl);
         float eff = Stat.effective(lvl);
         // level matters a lot (the user's call): a level-50 enemy has ~6x the health and hits ~4x as hard
@@ -200,11 +216,14 @@ public final class EnemyScaling {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || p.tickCount % 40 != 0) return;
         if (com.xenowarriors.story.SideArenas.is(p.level()) || com.xenowarriors.story.StoryRun.inRun(p) || com.xenowarriors.story.StorySides.inSide(p)
-                || com.xenowarriors.story.StoryVehicles.busy(p)) { ZONE.remove(p.getUUID()); return; }   // (on a mission: no danger zones)
-        int z = zone(p.serverLevel(), p.blockPosition());
-        Integer old = ZONE.put(p.getUUID(), z);
-        if (old != null && z != old)
-            p.displayClientMessage(Component.literal(z > old ? "The Karma here feels stronger... Danger " + z : "Things feel calmer here. Danger " + z)
-                    .withStyle(z > old ? ChatFormatting.RED : ChatFormatting.GREEN), true);
+                || com.xenowarriors.story.StoryVehicles.busy(p)) { ZONE.remove(p.getUUID()); CAP.remove(p.getUUID()); return; }   // (on a mission: no danger zones)
+        int z = zone(p.serverLevel(), p.blockPosition()), c = cap(p.serverLevel(), p.blockPosition());
+        Integer old = ZONE.put(p.getUUID(), z), oldCap = CAP.put(p.getUUID(), c);
+        if (old != null && oldCap != null && (z != old || c != oldCap)) {
+            boolean up = z != old ? z > old : c > oldCap;
+            String capText = c == Integer.MAX_VALUE ? "" : " (enemy Lv cap " + c + ")";
+            p.displayClientMessage(Component.literal((up ? "The Karma here feels stronger... Danger " : "Things feel calmer here. Danger ") + z + capText)
+                    .withStyle(up ? ChatFormatting.RED : ChatFormatting.GREEN), true);
+        }
     }
 }

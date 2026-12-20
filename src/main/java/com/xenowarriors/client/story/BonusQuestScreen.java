@@ -30,6 +30,8 @@ public class BonusQuestScreen extends Screen {
 
     private static CompoundTag st() { return StoryClient.state; }
     private static long karma() { return st().getLong("karma"); }
+    /** Bonus mission n's enemies' level, for you (0 if not known yet). */
+    private static int foeLv(int n) { int[] a = st().getIntArray("bonusLv"); return n >= 0 && n < a.length ? a[n] : 0; }
     private static boolean creative() { return net.minecraft.client.Minecraft.getInstance().player != null && net.minecraft.client.Minecraft.getInstance().player.isCreative(); }
     private int rows() { return Math.max(4, (height - LIST_Y - 40) / ROW); }
 
@@ -42,11 +44,11 @@ public class BonusQuestScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("Leave bonus mission"), b -> { StoryClient.act(StoryActionPacket.BONUS, "", -1); onClose(); }).bounds(bx - 40, by, 160, 20).build());
         } else {
             BonusQuests.Quest q = BonusQuests.quest(sel);
-            boolean can = q != null && (karma() >= q.karma() || creative());
+            boolean can = q != null && (karma() >= q.need() || creative());
             Button start = Button.builder(Component.literal("Start Bonus " + sel), b -> { StoryClient.act(StoryActionPacket.BONUS, "", sel); minecraft.setScreen(null); })
                     .bounds(bx - 40, by, 160, 20).build();
             start.active = can;
-            if (!can && q != null) start.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Needs Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(q.karma()))));
+            if (!can && q != null) start.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Needs Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(q.need()))));
             addRenderableWidget(start);
         }
         addRenderableWidget(Button.builder(Component.literal("Back"), b -> onClose()).bounds(LIST_X, by, 60, 20).build());
@@ -84,7 +86,7 @@ public class BonusQuestScreen extends Screen {
             if (n > BonusQuests.COUNT) break;
             BonusQuests.Quest q = BonusQuests.quest(n);
             int y = LIST_Y + i * ROW;
-            boolean locked = karma() < q.karma() && !creative(), dn = BonusQuests.done(done, n);
+            boolean locked = karma() < q.need() && !creative(), dn = BonusQuests.done(done, n);
             if (n == sel) g.fill(LIST_X, y, LIST_X + LIST_W, y + ROW - 1, 0xC0384870);
             else if (mx >= LIST_X && mx < LIST_X + LIST_W && my >= y && my < y + ROW) g.fill(LIST_X, y, LIST_X + LIST_W, y + ROW - 1, 0x60384870);
             String label = (dn ? "✔ " : "   ") + n + ". " + q.name();
@@ -98,13 +100,14 @@ public class BonusQuestScreen extends Screen {
         int x = LIST_X + LIST_W + 16, y = LIST_Y, w = width - x - 12;
         g.fill(x - 4, y - 2, width - 8, height - 38, 0xC0101420);
         if (q != null && w > 60) {
-            boolean dn = BonusQuests.done(done, sel), locked = karma() < q.karma() && !creative();
+            boolean dn = BonusQuests.done(done, sel), locked = karma() < q.need() && !creative();
             g.drawString(font, "Bonus " + q.n() + ": " + q.name(), x, y + 2, 0xFFE8B030, true);
             int ly = y + 18;
             for (String line : new String[]{
                     "Where: " + q.area(),
-                    "Karma Level needed: " + com.xenowarriors.karma.KarmaLevel.fmt(q.karma()) + (locked ? "  (not yet)" : ""),
+                    "Karma Level needed: " + com.xenowarriors.karma.KarmaLevel.fmt(q.need()) + (locked ? "  (not yet)" : ""),
                     "Enemies: " + q.foes() + " from all over the series, at random - then a boss",
+                    foeLv(q.n()) > 0 ? "Enemies about Lv " + foeLv(q.n()) + " - recommended Lv " + foeLv(q.n()) + "+" : null,
                     q.rivals() > 0 ? (q.rivals() == 1 ? "A Parallel character fights you too: a version of someone you've unlocked - or one of your own characters" : q.rivals() + " Parallel characters fight you too: versions of people you've unlocked - or your own characters") : null,
                     "Reward: " + com.xenowarriors.economy.Money.fmt(q.money()) + " Money and about " + String.format(java.util.Locale.ROOT, "%.1f", q.xpLevels()) + " levels of XP in every stat",
                     dn ? "Cleared - play it again as often as you like" : "First clear: double rewards",

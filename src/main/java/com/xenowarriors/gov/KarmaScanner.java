@@ -37,14 +37,15 @@ import java.util.*;
  * The Government's Karma Scanners: visors worn like a helmet. Look at anyone and it takes the Karma Level. Point one at
  * someone far too strong for its tier and it overloads and blows apart (the Omni never does). Yuri (hacking) and Ultima
  * (her sensors) take readings without one, and never break.
- * Tiers: Karma Scanner (50,000, 48 blocks), Advanced (5,000,000, 64), Elite (500,000,000, 96), Omni (no limit, 128).
+ * Tiers: Karma Scanner (5,760, 48 blocks), Advanced (1,050,000, 64), Elite (105,000,000, 96), Omni (no limit, 128) -
+ * moved with the Karma Level curve so each still breaks at about the same Character Level as before.
  * Each can be dyed (crafting grid, like leather): the lens and lights take the colour, the frame shows the tier.
  * Gov guards wear them too (GovScanning).
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class KarmaScanner {
     /** The basic visor overloads above this. */
-    public static final long CAPACITY = 50_000;
+    public static final long CAPACITY = 5_760;
     /** A tier with this capacity never overloads. */
     public static final long UNLIMITED = Long.MAX_VALUE;
     public static final int VISOR = 0, YURI = 1, ULTIMA = 2, TECHNICA = 3;
@@ -63,8 +64,8 @@ public final class KarmaScanner {
 
     public enum Tier {
         BASIC("karma_scanner", "Karma Scanner", "GOV SCANNER", CAPACITY, 48, GREEN, 165, 1, 0F, 9),
-        ADVANCED("advanced_karma_scanner", "Advanced Karma Scanner", "ADVANCED SCANNER", 5_000_000L, 64, BLUE, 330, 2, 0F, 10),
-        ELITE("elite_karma_scanner", "Elite Karma Scanner", "ELITE SCANNER", 500_000_000L, 96, RED, 495, 3, 1F, 12),
+        ADVANCED("advanced_karma_scanner", "Advanced Karma Scanner", "ADVANCED SCANNER", 1_050_000L, 64, BLUE, 330, 2, 0F, 10),
+        ELITE("elite_karma_scanner", "Elite Karma Scanner", "ELITE SCANNER", 105_000_000L, 96, RED, 495, 3, 1F, 12),
         OMNI("omni_karma_scanner", "Omni Karma Scanner", "OMNI SCANNER", UNLIMITED, 128, PURPLE, 0, 3, 2F, 15);
 
         public final String id, title, hud;
