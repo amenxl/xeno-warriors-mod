@@ -343,10 +343,22 @@ public class PartyBotEntity extends PathfinderMob {
     /** Its character flies by itself (Skylanders, Ultima, Mikiko). */
     public boolean naturalFlier() {
         CharacterType t = character();
-        if (t == CharacterType.YOU) { var s = you(); return s != null && (s.wingsNow() || com.xenowarriors.mikiko.WindFlight.windYou(s) && botLevel() >= com.xenowarriors.mikiko.WindFlight.YOU_LEVEL); }    // (one of your own: its wings, or the wind once it's mastered it)
-        if (t == CharacterType.MIKIKO) return botLevel() >= com.xenowarriors.mikiko.WindFlight.LEVEL;   // (Mikiko: only once he's mastered his wind, like a player of him)
+        if (t == CharacterType.YOU) { var s = you(); return s != null && (s.wingsNow() || windFlier() && !windTired); }    // (one of your own: its wings, or the wind once it's mastered it)
+        if (t == CharacterType.MIKIKO) return windFlier() && !windTired;   // (Mikiko: only once he's mastered his wind, like a player of him)
         return t.skylander() || t == CharacterType.ULTIMA;
     }
+
+    /** It flies on the wind (Mikiko from Lv 150, one of your own of the wind from Lv 100 - not on wings): that costs Karma. */
+    public boolean windFlier() {
+        CharacterType t = character();
+        if (t == CharacterType.YOU) { var s = you(); return s != null && !s.wingsNow() && com.xenowarriors.mikiko.WindFlight.windYou(s) && botLevel() >= com.xenowarriors.mikiko.WindFlight.YOU_LEVEL; }
+        return t == CharacterType.MIKIKO && botLevel() >= com.xenowarriors.mikiko.WindFlight.LEVEL;
+    }
+
+    /** Ran out of Karma riding the wind: on foot till it's back to 30. */
+    public boolean windTired;
+    /** (Tests) */
+    public static int windDrainTicks;
 
     /** With DragonMineZ: it has learned Fly (and has the ki for it) - it flies like the fliers do (DmzBotSkills keeps this up to date). */
     public boolean dmzFly() { return entityData.get(DMZ_FLY); }
@@ -1172,7 +1184,12 @@ public class PartyBotEntity extends PathfinderMob {
         if (!level().isClientSide) com.xenowarriors.compat.HealingStone.botTick(this);   // (Healingstones in its bag: on you, when you're hurt - fights too)                    // (Building 10+: a path of blocks across water, picked back up behind it)
         super.aiStep();
         if (level().isClientSide) return;
-        karma = Math.min(100F, karma + 0.08F);
+        if (windFlier() && isNoGravity() && !onGround() && !isVehicle()) {    // riding the wind: no Karma back, 1 a second gone (as a player's)
+            windDrainTicks++;
+            karma = Math.max(0F, karma - 0.05F);
+            if (karma <= 0F) windTired = true;
+        } else karma = Math.min(100F, karma + 0.08F);
+        if (windTired && karma >= 30F) windTired = false;
         if (tickCount % 40 == 7) PartyBots.dress(this, owner());               // (its outfit: yours for that character)
         if (ownCharacter() && tickCount % 20 == 11) { refreshYou(); com.xenowarriors.you.YouBots.tick(this); }   // (one of your own: its look, its race's ways)
         if (tickCount % 20 == 3) PartyBots.keepChaseLoaded(this);

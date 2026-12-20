@@ -638,6 +638,8 @@ public final class ModNetwork {
                 .encoder(RaidGlowPacket::encode).decoder(RaidGlowPacket::decode).consumerMainThread(RaidGlowPacket::handle).add();
         CHANNEL.messageBuilder(TitleCardSkipPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(TitleCardSkipPacket::encode).decoder(TitleCardSkipPacket::decode).consumerMainThread(TitleCardSkipPacket::handle).add();
+        CHANNEL.messageBuilder(AirChasePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(AirChasePacket::encode).decoder(AirChasePacket::decode).consumerMainThread(AirChasePacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

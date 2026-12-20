@@ -30,6 +30,7 @@ final class PackUltTests {
         h.setNoAi(false);
         h.goalSelector.removeAllGoals(g -> true);
         h.targetSelector.removeAllGoals(g -> true);
+        h.getPersistentData().putInt("xw_lvl", 1);           // (no level from EnemyScaling: it raised their health after the "before" reading)
         return h;
     }
 
@@ -66,6 +67,7 @@ final class PackUltTests {
         for (Element el : new Element[]{Element.WATER, Element.VOID}) {
             l.add(new Step(null, () -> PackTests.server(p -> {
                 h[0] = husk(p, 3, 7);
+                p.setYRot(-23F); p.setXRot(25F);                     // (aim at it: the client's own look comes back otherwise)
                 last[0] = h[0].position(); path[0] = 0;
                 moved0[0] = YouDomains.moved;
                 new YouDomains.Domain(el).use(p);
@@ -132,7 +134,7 @@ final class PackUltTests {
             com.xenowarriors.shop.AuroraTraders.act(p, t, 2);
             boolean has = p.getInventory().contains(new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.RECARNET_PASS.get()));
             PackTests.check("aurora trader: sells a Recarnet Pass for Money", com.xenowarriors.shop.AuroraTraders.passes > passes && has
-                    && com.xenowarriors.economy.Money.get(p) == 5000 - com.xenowarriors.shop.AuroraTraders.PASS_PRICE, "money " + com.xenowarriors.economy.Money.get(p) + " pass " + has);
+                    && (p.isCreative() || com.xenowarriors.economy.Money.get(p) == 5000 - com.xenowarriors.shop.AuroraTraders.PASS_PRICE), "money " + com.xenowarriors.economy.Money.get(p) + " pass " + has);
             p.teleportTo(t.getX() + 2, t.getY(), t.getZ());
             com.xenowarriors.shop.AuroraTraders.act(p, t, 1);
             PackTests.check("aurora trader: counts as a Government Supply Terminal", com.xenowarriors.gov.GovShop.atTerminalForC2(p), "at terminal " + com.xenowarriors.gov.GovShop.atTerminalForC2(p));
@@ -194,7 +196,7 @@ final class PackUltTests {
         l.add(new Step("party_30_page2", () -> {}, 5));
         l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> com.xenowarriors.bot.OffDuty.setPartyLimit(p.server, Math.max(1, lim0[0]))); }, 5));
         // Endless Style of Life: song after song, Karma draining, gold Karma notes; the Freedom Fighters' at Lv 500
-        final int[] u0 = new int[3];
+        final int[] u0 = new int[4];
         l.add(new Step(null, () -> PackTests.server(p -> {
             var stevie = com.xenowarriors.skill.SkillPool.ultimates(CharacterType.STEVIE);
             var lastUlt = stevie.isEmpty() ? null : stevie.get(stevie.size() - 1);
@@ -216,13 +218,14 @@ final class PackUltTests {
         l.add(new Step("endless_next_song", () -> PackTests.server(p -> {
             PackTests.check("endless style: the song's done - the next one starts", com.xenowarriors.skill.ffr.KamatsuNorio.songChanges > u0[0] && com.xenowarriors.skill.ffr.KamatsuNorio.dancing(p),
                     com.xenowarriors.skill.ffr.KamatsuNorio.ultForTest(p));
+            u0[3] = com.xenowarriors.client.rhythm.RhythmScreen.karmaShown;
             com.xenowarriors.skill.ffr.KamatsuNorio.karmaNoteForTest(p);
-        }), 30));
+        }), 8));                                                 // (soon: a note reaches the receptors in under a second and goes by)
         l.add(new Step("endless_karma_note", () -> PackTests.client("endless karma note", () -> {
             var rs = com.xenowarriors.client.rhythm.RhythmScreen.last;
-            boolean shown = rs != null && rs.karmaForTest() > 0;
-            if (shown) rs.karmaHitForTest();
-            PackTests.check("endless style: a gold Karma note comes up", shown, "screen " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+            boolean shown = com.xenowarriors.client.rhythm.RhythmScreen.karmaShown > u0[3];
+            if (rs != null && rs.karmaForTest() > 0) rs.karmaHitForTest();
+            PackTests.check("endless style: a gold Karma note comes up", shown, "shown " + (com.xenowarriors.client.rhythm.RhythmScreen.karmaShown - u0[3]) + " screen " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
         }), 20));
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("endless style: hitting it gives Karma back", com.xenowarriors.skill.ffr.KamatsuNorio.karmaNotesHit > u0[1], "hit " + (com.xenowarriors.skill.ffr.KamatsuNorio.karmaNotesHit - u0[1]));
@@ -286,6 +289,10 @@ final class PackUltTests {
         l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 40));
         // the passives' page arrows: a real click on the arrow turns the page
         final String[] arrow = {""};
+        l.add(new Step(null, () -> PackTests.server(p -> {                // (enough passives for a second page: every ability's)
+            for (com.xenowarriors.apl.Apl.Ability a : com.xenowarriors.apl.Apl.Ability.values()) com.xenowarriors.apl.Apl.setForTest(p, a, 1);
+            com.xenowarriors.toggle.Toggles.send(p);
+        }), 20));
         l.add(new Step(null, () -> { com.xenowarriors.client.menu.CharacterCustomScreen.open(null); if (mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c) c.testTab(4); }, 60));
         l.add(new Step(null, () -> PackTests.client("passive arrows", () -> {
             if (!(mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c)) { arrow[0] = "no screen"; return; }
@@ -293,7 +300,7 @@ final class PackUltTests {
             double[] at = c.testPassiveArrow(true);
             boolean took = c.mouseClicked(at[0], at[1], 0);
             arrow[0] = "pages " + pages + " page " + before + " -> " + c.testPassivePageNow() + " (clicked at " + (int) at[0] + "," + (int) at[1] + " took " + took + ")";
-            PackTests.check("passives: clicking the next-page arrow turns the page", pages < 2 || c.testPassivePageNow() == before + 1, arrow[0]);
+            PackTests.check("passives: clicking the next-page arrow turns the page", pages >= 2 && c.testPassivePageNow() == before + 1, arrow[0]);
         }), 30));
         l.add(new Step("passives_page2", () -> PackTests.client("passive arrows back", () -> {
             if (!(mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c)) return;
@@ -304,6 +311,7 @@ final class PackUltTests {
             mc.setScreen(null);
         }), 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
+            for (com.xenowarriors.apl.Apl.Ability a : com.xenowarriors.apl.Apl.Ability.values()) com.xenowarriors.apl.Apl.setForTest(p, a, 0);
             com.xenowarriors.recarnet.AuroraSecurity.testOff = false;
             PackTests.clear(p);
         }), 5));

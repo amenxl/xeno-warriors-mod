@@ -6,6 +6,7 @@ import com.xenowarriors.client.UiTest.Step;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -106,5 +107,85 @@ final class PackWorldTests {
             PackTests.check("go fish: their hand face up on screen", mc.screen instanceof com.xenowarriors.client.party.PartyGameScreens.GoFish g && g.seesForTest(), "screen " + mc.screen);
         }, 20));
         l.add(new Step(null, () -> mc.setScreen(null), 10));
+        l.add(new Step(null, () -> UiTest.character(CharacterType.STEVIE), 40));
+        // Ammo Scavenger
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.clear(p);
+            p.getInventory().clearContent();
+            var gun = com.xenowarriors.compat.TaczGuns.gun("tacz:m1911", 0);
+            if (!gun.isEmpty()) p.getInventory().add(gun);
+            n[4] = com.xenowarriors.pickup.AmmoScavenger.given;
+            com.xenowarriors.apl.Apl.setForTest(p, com.xenowarriors.apl.Apl.Ability.AMMO_SCAVENGER, 5);
+            com.xenowarriors.pickup.AmmoScavenger.testChance = 1F;
+            var h = PackTests.husk(p, 0, 3);
+            h.hurt(p.damageSources().playerAttack(p), 100000F);
+        }), 10));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.pickup.AmmoScavenger.testChance = -1;
+            com.xenowarriors.apl.Apl.setForTest(p, com.xenowarriors.apl.Apl.Ability.AMMO_SCAVENGER, 0);
+            int ammo = 0;
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) { var st = p.getInventory().getItem(i); if (!st.isEmpty() && !com.xenowarriors.compat.TaczGuns.isGun(st)) ammo += st.getCount(); }
+            PackTests.check("ammo scavenger: a kill gives ammo for your gun", com.xenowarriors.pickup.AmmoScavenger.given > n[4] && ammo > 0, "given " + (com.xenowarriors.pickup.AmmoScavenger.given - n[4]) + " rounds " + ammo);
+            PackTests.check("ammo scavenger: 60% at the top rank", Math.abs(com.xenowarriors.apl.Apl.Ability.AMMO_CHANCE[5] - 0.6F) < 0.001F && com.xenowarriors.apl.Apl.Ability.AMMO_SCAVENGER.max() == 5, "");
+            p.getInventory().clearContent();
+            PackTests.clear(p);
+        }), 5));
+        // abilities start off the wheel
+        l.add(new Step(null, () -> PackTests.check("wheel: abilities start off it, a character's own passives on it",
+                !com.xenowarriors.client.WheelPicks.shown("auto_eat") && !com.xenowarriors.client.WheelPicks.shown("second_wind") && com.xenowarriors.client.WheelPicks.shown("netsu"), ""), 5));
+        // the universal bond
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.party.Bonds.setUniversalForTest(p, "kaeru", 30);
+            int lv = com.xenowarriors.party.Bonds.level(p, "kaeru");
+            PackTests.check("universal bond: the lowest your character's bond can be", lv >= 30, "bond " + lv);
+            float before = com.xenowarriors.party.Bonds.universalProgress(p, "kaeru");
+            com.xenowarriors.party.Bonds.addXp(p, "kaeru", 20F);
+            PackTests.check("universal bond: grows from bond XP (slower)", com.xenowarriors.party.Bonds.universalProgress(p, "kaeru") > before, before + " -> " + com.xenowarriors.party.Bonds.universalProgress(p, "kaeru"));
+            com.xenowarriors.party.Bonds.setUniversalForTest(p, "kaeru", 0);
+        }), 5));
+        // Vessels past Lv 100 fly after someone flying
+        final net.minecraft.world.entity.Mob[] vs = new net.minecraft.world.entity.Mob[1];
+        final double[] vy = new double[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            var lv = p.serverLevel();
+            var flyer = PackTests.husk(p, 0, 6);
+            flyer.setNoGravity(true);
+            flyer.teleportTo(flyer.getX(), flyer.getY() + 8, flyer.getZ());
+            var v = com.xenowarriors.foes.Foes.VESSEL.get().create(lv);
+            if (v == null) return;
+            v.moveTo(p.getX() + 4, p.getY(), p.getZ() + 2, 0, 0);
+            v.getPersistentData().putInt("xw_lvl", 150);
+            v.addTag("xw_pack");
+            lv.addFreshEntity(v);
+            v.setTarget(flyer);
+            vs[0] = v; vy[0] = v.getY();
+            n[5] = com.xenowarriors.foes.FoeFlight.flyTicks;
+        }), 50));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var v = vs[0];
+            PackTests.check("distortion foes: past Lv 100 they fly after a flyer", v != null && com.xenowarriors.foes.FoeFlight.flyTicks > n[5] && v.getY() > vy[0] + 2,
+                    v == null ? "no vessel" : "rose " + PackTests.f(v.getY() - vy[0]) + " ticks " + (com.xenowarriors.foes.FoeFlight.flyTicks - n[5]));
+            PackTests.clear(p);
+        }), 5));
+        // locked on to something in the air: off after it
+        final LivingEntity[] air = new LivingEntity[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var f = PackTests.husk(p, 0, 7);
+            f.setNoGravity(true);
+            f.teleportTo(f.getX(), f.getY() + 7, f.getZ());
+            n[6] = f.getId();
+        }), 20));
+        l.add(new Step(null, () -> {
+            var e = mc.level.getEntity(n[6]);
+            int before = com.xenowarriors.client.AirChase.leaps + com.xenowarriors.client.AirChase.takeoffs;
+            boolean went = e instanceof net.minecraft.world.entity.LivingEntity le && com.xenowarriors.client.AirChase.chase(mc.player, le);
+            PackTests.check("air chase: locked on to a flyer, you go up after it", went && com.xenowarriors.client.AirChase.leaps + com.xenowarriors.client.AirChase.takeoffs > before,
+                    "entity " + e + " leaps " + com.xenowarriors.client.AirChase.leaps + " takeoffs " + com.xenowarriors.client.AirChase.takeoffs);
+        }, 30));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (p.getAbilities().flying && p.isCreative()) { p.getAbilities().flying = false; p.onUpdateAbilities(); }
+            PackTests.clear(p);
+        }), 10));
     }
 }

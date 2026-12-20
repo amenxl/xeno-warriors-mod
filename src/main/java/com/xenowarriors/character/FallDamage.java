@@ -32,6 +32,9 @@ public final class FallDamage {
 
     @SubscribeEvent
     public static void onFall(LivingFallEvent event) {
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp && event.getDistance() > 3F && com.xenowarriors.network.AirChasePacket.noFall(sp)) {
+            event.setDamageMultiplier(0F); event.setDistance(0F); sp.fallDistance = 0F; return;   // (the landing after jumping at a flying enemy you're locked on to)
+        }
         float m;
         if (event.getEntity() instanceof Player p) m = multiplier(p);
         else if (event.getEntity() instanceof com.xenowarriors.bot.PartyBotEntity b) m = multiplier(b.character());

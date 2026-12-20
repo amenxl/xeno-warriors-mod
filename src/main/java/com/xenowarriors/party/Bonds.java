@@ -79,13 +79,43 @@ public final class Bonds {
     /** Your current character's bond with this teammate character (0-100). */
     public static int level(Player p, String partnerChar) {
         if (partnerChar == null || partnerChar.equals("none")) return 0;
-        return Math.max(floor(me(p), partnerChar), Math.max(0, Math.min(MAX, root(p).getCompound(me(p)).getCompound(partnerChar).getInt("lv"))));
+        return Math.max(floorFor(p, me(p), partnerChar), Math.max(0, Math.min(MAX, root(p).getCompound(me(p)).getCompound(partnerChar).getInt("lv"))));
     }
 
     /** A given character's (by its save key, e.g. "you3") bond with this teammate character (0-100). */
     public static int levelAs(Player p, String meKey, String partnerChar) {
         if (partnerChar == null || partnerChar.equals("none") || meKey == null) return 0;
-        return Math.max(floor(meKey, partnerChar), Math.max(0, Math.min(MAX, root(p).getCompound(meKey).getCompound(partnerChar).getInt("lv"))));
+        return Math.max(floorFor(p, meKey, partnerChar), Math.max(0, Math.min(MAX, root(p).getCompound(meKey).getCompound(partnerChar).getInt("lv"))));
+    }
+
+    // ---------------------------------------------------------------- the universal bond
+
+    /**
+     * Universal bond: one per teammate character, shared by every character you play. It grows from all their bond XP
+     * with that character at a quarter of the rate, and it's the lowest bond any of your characters can have with them -
+     * so a new character of yours doesn't start that bond from 0.
+     */
+    public static final float UNIVERSAL_RATE = 0.25F;
+    private static final String UNI = "_universal";
+
+    public static int universal(Player p, String partnerChar) {
+        if (partnerChar == null || partnerChar.equals("none")) return 0;
+        return Math.max(0, Math.min(MAX, root(p).getCompound(UNI).getCompound(partnerChar).getInt("lv")));
+    }
+
+    public static float universalProgress(Player p, String partnerChar) {
+        int lv = universal(p, partnerChar);
+        return lv >= MAX ? 1F : Math.min(1F, root(p).getCompound(UNI).getCompound(partnerChar).getFloat("xp") / needed(lv));
+    }
+
+    /** The lowest a character of yours (by save key) can have with this one: a set pairing's, or your universal bond. */
+    private static int floorFor(Player p, String meKey, String partnerChar) { return Math.max(floor(meKey, partnerChar), universal(p, partnerChar)); }
+
+    /** (Tests) */
+    public static void setUniversalForTest(ServerPlayer p, String partnerChar, int lv) {
+        CompoundTag r = root(p), u = r.getCompound(UNI), t = new CompoundTag();
+        t.putInt("lv", Math.max(0, Math.min(MAX, lv))); t.putFloat("xp", 0F);
+        u.put(partnerChar, t); r.put(UNI, u);
     }
 
     /** Bonds that start high: Stevie and Garry (Komatsu Norio's students, in the gang together) begin at 75 with each other. */
@@ -122,7 +152,11 @@ public final class Bonds {
     public static void addXp(ServerPlayer p, String partnerChar, float amount) {
         if (amount <= 0 || partnerChar == null || partnerChar.equals("none") || p instanceof net.minecraftforge.common.util.FakePlayer) return;
         if (partnerChar.equals(com.xenowarriors.story.StoryNamesakes.namesakeOf(p))) amount *= com.xenowarriors.story.StoryNamesakes.BOND_MULT;   // (same name as you: you get on)
-        int before = level(p, partnerChar);
+        int before = level(p, partnerChar), uniBefore = universal(p, partnerChar);
+        int uni = growRaw(p, UNI, partnerChar, amount * UNIVERSAL_RATE, 0);     // (the universal bond: every character's, slower)
+        if (uni > uniBefore)
+            p.displayClientMessage(Component.literal("Universal bond with " + com.xenowarriors.character.CharacterType.byId(partnerChar).getDisplayName().getString() + ": " + uni
+                    + " (the lowest any of your characters has with them)").withStyle(ChatFormatting.LIGHT_PURPLE), true);
         int lv = grow(p, me(p), partnerChar, amount);
         if (lv > before) {
             String who = com.xenowarriors.character.CharacterType.byId(partnerChar).getDisplayName().getString();
@@ -141,10 +175,14 @@ public final class Bonds {
 
     /** Adds bond XP to one record ({@code charKey}'s bond with {@code partnerChar}) in this player's save. The new level. */
     private static int grow(ServerPlayer p, String charKey, String partnerChar, float amount) {
+        return growRaw(p, charKey, partnerChar, amount, floorFor(p, charKey, partnerChar));
+    }
+
+    private static int growRaw(ServerPlayer p, String charKey, String partnerChar, float amount, int floorLv) {
         CompoundTag r = root(p);
         CompoundTag mine = r.getCompound(charKey);
         CompoundTag old = mine.getCompound(partnerChar);
-        int lv = Math.max(floor(charKey, partnerChar), Math.max(0, Math.min(MAX, old.getInt("lv"))));
+        int lv = Math.max(floorLv, Math.max(0, Math.min(MAX, old.getInt("lv"))));
         if (lv >= MAX) return lv;
         float xp = old.getFloat("xp") + amount;
         while (lv < MAX && xp >= needed(lv)) { xp -= needed(lv); lv++; }
@@ -215,7 +253,7 @@ public final class Bonds {
         ServerPlayer o = b.owner();
         if (o == null || amount <= 0 || partnerChar == null || partnerChar.equals("none") || b.journey()) return;
         int before = botOwn(b, partnerChar);
-        int lv = grow(o, botKey(b, o), partnerChar, amount);
+        int lv = growRaw(o, botKey(b, o), partnerChar, amount, floor(botKey(b, o), partnerChar));   // (a bot's own bonds: no universal floor - that's yours)
         if (lv / 10 > before / 10) {
             o.displayClientMessage(Component.literal("").append(b.label()).append(Component.literal("'s bond with "
                     + com.xenowarriors.character.CharacterType.byId(partnerChar).getDisplayName().getString() + ": " + lv + "  - more max hearts")).withStyle(ChatFormatting.LIGHT_PURPLE), true);

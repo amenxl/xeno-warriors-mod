@@ -12,9 +12,10 @@ import java.util.*;
 
 /**
  * Which of a character's transformations and passives show up on the quick wheel (hold N): Character Customization >
- * Passives has a WHEEL switch on each row. Everything shows until you hide it. Kept per character on this computer
- * (config/xenowarriors-wheel.json); hiding one only takes it off the wheel - it still works and still switches on/off
- * from the Passives tab.
+ * Passives has a WHEEL switch on each row. A character's own transformations and passives show until you hide them;
+ * the APL abilities' switches (Auto Eat, Second Wind, Orb Magnet...) start off the wheel until you put them on. Kept
+ * per character on this computer (config/xenowarriors-wheel.json: hidden ones, and "<character>#shown" for abilities
+ * put on); off the wheel it still works and still switches on/off from the Passives tab.
  */
 public final class WheelPicks {
     private WheelPicks() {}
@@ -57,10 +58,25 @@ public final class WheelPicks {
         return "you_" + (y == null ? "" : y.name);
     }
 
-    public static boolean shown(String id) { Set<String> s = data().get(who()); return s == null || !s.contains(id); }
+    private static Set<String> abilities;
+
+    /** The APL abilities' switches: off the wheel until put on. */
+    static boolean offByDefault(String id) {
+        if (abilities == null) {
+            Set<String> a = new HashSet<>();
+            for (com.xenowarriors.apl.Apl.Ability ab : com.xenowarriors.apl.Apl.Ability.values()) if (ab.toggle != null) a.add(ab.toggle);
+            abilities = a;
+        }
+        return abilities.contains(id);
+    }
+
+    public static boolean shown(String id) {
+        if (offByDefault(id)) { Set<String> on = data().get(who() + "#shown"); return on != null && on.contains(id); }
+        Set<String> s = data().get(who()); return s == null || !s.contains(id);
+    }
 
     public static void toggle(String id) {
-        Set<String> s = data().computeIfAbsent(who(), k -> new HashSet<>());
+        Set<String> s = data().computeIfAbsent(offByDefault(id) ? who() + "#shown" : who(), k -> new HashSet<>());
         if (!s.remove(id)) s.add(id);
         save();
     }

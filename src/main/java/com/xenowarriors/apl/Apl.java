@@ -80,8 +80,13 @@ public final class Apl {
                 new String[]{"on"}),
         ULT_SWAP("ult_swap", "Ultimate Cooldown Change", new int[]{200}, "ult_swap",
                 "Used, your ultimate keeps its cooldown and the ultimate slot switches to the strongest other ultimate you have that's ready. Only characters with two or more ultimates",
-                new String[]{"on"});
+                new String[]{"on"}),
+        AMMO_SCAVENGER("ammo_scavenger", "Ammo Scavenger", new int[]{5, 10, 15, 25, 40}, null,
+                "Enemies you (or your bots) beat now and then drop ammo for a gun you carry - straight into your inventory, a magazine's worth. TACZ guns",
+                new String[]{"5% of them", "12% of them", "22% of them", "38% of them", "60% of them"});
 
+        /** Ammo Scavenger: the chance at each rank (none: never). */
+        public static final float[] AMMO_CHANCE = {0F, 0.05F, 0.12F, 0.22F, 0.38F, 0.60F};
         /** Orb Luck: the drop chance at each rank (none: the usual 5%). */
         public static final float[] ORB_CHANCE = {0.05F, 0.08F, 0.12F, 0.16F};
         /** Orb Magnet: how far an orb comes to you from, by rank. */

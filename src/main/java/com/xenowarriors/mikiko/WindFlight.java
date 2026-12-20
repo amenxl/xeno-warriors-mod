@@ -17,7 +17,8 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * Mikiko masters his wind at Character Level 150: from then on he can fly in survival (double-tap jump), riding
- * the wind. (His double jump turns into flight.)
+ * the wind. (His double jump turns into flight.) Riding the wind costs Karma: while flying on it, Karma doesn't come
+ * back and 1% of your max Karma drains each second - run out and the wind lets you down. (Wings cost nothing.)
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class WindFlight {
@@ -25,6 +26,11 @@ public final class WindFlight {
     private static final String GRANTED = "xenowarriors_wind_flight";
 
     private WindFlight() {}
+
+    /** Share of max Karma a second of wind flight costs. */
+    public static final float DRAIN = 0.01F;
+    /** (Tests) wind-flight drains, and times it ran out. */
+    public static int drains, ranOut;
 
     /** Your own characters with the wind (their element or a second one): they learn to ride it too, at this level. */
     public static final int YOU_LEVEL = 100;
@@ -98,6 +104,16 @@ public final class WindFlight {
             if (Math.abs(abilities.getFlyingSpeed() - speed) > 0.002F) {
                 abilities.setFlyingSpeed(speed);
                 p.onUpdateAbilities();
+            }
+            if (abilities.flying && !com.xenowarriors.character.RhalixFlight.winged(p)) {   // (riding the wind: it costs Karma)
+                com.xenowarriors.karma.Karma.lockRegen(p, 10);
+                drains++;
+                if (!com.xenowarriors.karma.Karma.trySpend(p, com.xenowarriors.karma.Karma.max(p) * DRAIN / 4F)) {   // (every 5 ticks: a quarter of a second's)
+                    ranOut++;
+                    abilities.flying = false;
+                    p.onUpdateAbilities();
+                    p.displayClientMessage(Component.literal("Out of Karma - the wind lets you down").withStyle(ChatFormatting.RED), true);
+                }
             }
             if (!granted) {
                 p.getPersistentData().putBoolean(GRANTED, true);

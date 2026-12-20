@@ -8,8 +8,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Corrupted souls (and the C-Soul) stay low: no more than {@link #MAX} blocks over the ground under them - unless the
- * player they're after is flying, then they follow them up. Corrupted souls mostly drift along just over the ground
+ * Corrupted souls (and the C-Soul) stay low: no more than {@link #MAX} blocks over the ground under them - unless
+ * they're past level 100 and whoever they're after (or a player near them) is flying: then they follow them up. Corrupted souls mostly drift along just over the ground
  * ({@link #LOW}); only now and then (about once every half minute, for a few seconds) do they take to the air.
  */
 public final class SoulAltitude {
@@ -34,6 +34,24 @@ public final class SoulAltitude {
         return t instanceof Player && !t.onGround() && !t.isInWater() && !t.isPassenger() && t.fallDistance < 1F && above(t) > 3.5;
     }
 
+    /** Past this level, corrupted souls and the Distortions' foes fly after someone flying. */
+    public static final int FLY_LEVEL = 100;
+
+    /**
+     * Past level 100 and whoever it's fighting is flying - or, after a player (or no one), a player within 24 blocks is:
+     * it takes to the air after them. The one it goes after, or null.
+     */
+    public static LivingEntity flyTarget(Mob m) {
+        if (com.xenowarriors.scaling.EnemyScaling.level(m) <= FLY_LEVEL) return null;
+        LivingEntity t = m.getTarget();
+        if (t != null && t.isAlive() && flying(t)) return t;
+        if (t != null && !(t instanceof Player)) return null;
+        Player near = m.level().getNearestPlayer(m, 24);
+        return near != null && !near.isSpectator() && !near.isCreative() && flying(near) ? near : null;
+    }
+
+    static boolean chasesUp(Mob m) { return flyTarget(m) != null; }
+
     /** Blocks between it and the ground under it ({@link #PROBE} if nothing's that close). */
     public static double above(net.minecraft.world.entity.Entity e) {
         Vec3 a = e.position();
@@ -44,7 +62,7 @@ public final class SoulAltitude {
     /** Call every server tick: over the limit (and its target isn't flying), it's pulled back down. Returns how high it is. */
     public static double tick(Mob m) {
         double h = above(m);
-        if (flying(m.getTarget())) return h;
+        if (chasesUp(m)) return h;
         double cap = MAX;
         if (m instanceof CorruptedSoulEntity) {                                  // (a corrupted soul: low, but for a flight now and then)
             int fly = m.getPersistentData().getInt(FLY);
