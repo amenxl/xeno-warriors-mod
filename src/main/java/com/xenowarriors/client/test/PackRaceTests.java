@@ -153,6 +153,11 @@ final class PackRaceTests {
             com.xenowarriors.you.YouLearn.check(p);
             boolean got = s.knows(com.xenowarriors.you.YouLearn.STYLE_OF_LIFE);
             PackTests.check("race: Mikiko teaches Style of Life at bond 75 with Season 3 (not before)", !early && !low && got, "season 2 " + early + ", bond 60 " + low + ", bond 80 " + got);
+            for (String c : new String[]{"mikiko", "stevie", "garry"}) com.xenowarriors.party.Bonds.set(p, c, 100, 0);
+            com.xenowarriors.you.YouLearn.check(p);
+            boolean endless = s.knows(com.xenowarriors.you.YouLearn.ENDLESS_STYLE) && com.xenowarriors.you.YouSkills.ultimates(s).stream()
+                    .anyMatch(e -> e.skill().getId().equals(com.xenowarriors.skill.ffr.KamatsuNorio.Ultimate.ID));
+            PackTests.check("race: max bond with Mikiko, Stevie and Garry - Endless Style of Life (an ultimate)", endless, "learned " + s.learned);
             com.xenowarriors.character.Seasons.set(p.server, Math.max(1, season));
         }), 10));
         // a made character never has the same skill twice (a Rebringer had two Focuses), and a loadout with both is fixed

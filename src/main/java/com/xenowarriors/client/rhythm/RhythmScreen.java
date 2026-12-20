@@ -61,6 +61,8 @@ public class RhythmScreen extends Screen {
         boolean hit, missed, played;
         /** a skull note (Kamatsu Norio: you were attacked) - hit it and the attack lands; let it pass to dodge */
         boolean skull;
+        /** a gold Karma note (Endless Style of Life) - hit it for Karma back; letting it by costs nothing */
+        boolean karma;
         Note(long t, int lane, boolean you) { this.t = t; this.lane = lane; this.you = you; }
     }
 
@@ -83,13 +85,21 @@ public class RhythmScreen extends Screen {
     }
 
     /** The server: you were attacked mid-fight - a skull note comes up (none can: it counts as dodged). */
-    public static void skull(int id) {
-        if (Minecraft.getInstance().screen instanceof RhythmScreen s && s.m.id() == id && s.addSkull()) return;
-        ModNetwork.sendToServer(new com.xenowarriors.network.RhythmNotePacket(id, 5));
+    public static void skull(int id) { special(id, 0); }
+
+    /** The server: a skull note (kind 0), or a gold Karma note (kind 1) - one that can't come up counts as let by. */
+    public static void special(int id, int kind) {
+        if (Minecraft.getInstance().screen instanceof RhythmScreen s && s.m.id() == id && s.addSpecial(kind == 1)) return;
+        ModNetwork.sendToServer(new com.xenowarriors.network.RhythmNotePacket(id, kind == 1 ? 11 : 5));
     }
 
+    /** (Tests) Karma notes shown, hit. */
+    public static int karmaShown, karmaHit;
+
     /** A skull note coming up from the bottom, in a lane clear of your notes about then. False if there's no time left for one. */
-    boolean addSkull() {
+    boolean addSkull() { return addSpecial(false); }
+
+    boolean addSpecial(boolean karma) {
         if (!fight() || (phase != PLAY && phase != COUNT) || bpm <= 0) return false;
         double speed = 0.32 + 0.04 * m.level();
         long at = Math.max(0, now()) + Math.max(900, (long) ((height - 36) / speed));   // (it scrolls in from the bottom, like the rest)
@@ -103,11 +113,25 @@ public class RhythmScreen extends Screen {
         }
         if (lane < 0) { lane = first; at += 260; }
         Note sk = new Note(at, lane, true);
-        sk.skull = true;
+        if (karma) { sk.karma = true; karmaShown++; } else sk.skull = true;
         int i = 0;
         while (i < notes.size() && notes.get(i).t <= at) i++;
         notes.add(i, sk);                                       // (kept in time order)
         return true;
+    }
+
+    /** A Karma note judged: hit (Karma back, a little health) or let by (nothing lost). */
+    void judgeKarma(Note n, boolean hit) {
+        if (n.hit || n.missed) return;
+        if (hit) {
+            n.hit = true; judge = "+KARMA!"; judgeAt = now(); karmaHit++;
+            health = Math.min(100, health + 3F);
+            ours(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.3F, 0.9F));
+            tellNote(10);
+        } else {
+            n.missed = true;
+            tellNote(11);
+        }
     }
 
     /** A skull note judged: hit (the attack lands, it hurts your health and combo) or dodged. */
@@ -224,7 +248,7 @@ public class RhythmScreen extends Screen {
 
     /** From this time on, the notes are split into turns. */
     void splitTurns(long from) {
-        for (Note n : notes) if (!n.skull && !n.hit && !n.missed && n.t >= from) n.you = teamIdx < 0 || mine(n.t);   // (nobody left with you: they're all yours again)
+        for (Note n : notes) if (!n.skull && !n.karma && !n.hit && !n.missed && n.t >= from) n.you = teamIdx < 0 || mine(n.t);   // (nobody left with you: they're all yours again)
     }
 
     String oppName() { return partner != null ? partner : m.opponent(); }
@@ -431,6 +455,7 @@ public class RhythmScreen extends Screen {
         }
         if (best == null) return;                               // (ghost tapping: no penalty)
         if (best.skull) { judgeSkull(best, true); return; }    // (a skull: you took the hit)
+        if (best.karma) { judgeKarma(best, true); return; }    // (a Karma note: Karma back)
         best.hit = true;
         long dt = Math.abs(best.t - t);
         if (dt <= SICK) { sick++; score += 350; health = Math.min(100, health + 2.5F); judge = "SICK!!"; tellNote(3); }
@@ -492,6 +517,7 @@ public class RhythmScreen extends Screen {
                 continue;
             }
             if (n.skull) { if (!n.hit && !n.missed && t > n.t + BAD) judgeSkull(n, false); if (phase != PLAY) return; continue; }   // (let it pass: dodged)
+            if (n.karma) { if (!n.hit && !n.missed && t > n.t + BAD) judgeKarma(n, false); continue; }                              // (let by: nothing lost)
             if (!n.hit && !n.missed && t > n.t + BAD) {
                 n.missed = true; miss++; combo = 0; hitsJudged++; tellNote(0);
                 health -= 4F + m.level() * 0.8F; judge = "Miss"; judgeAt = t;
@@ -572,6 +598,16 @@ public class RhythmScreen extends Screen {
         }
     }
 
+    /** A Karma note: a gold diamond with a white heart of light - hit it. */
+    static void karmaIcon(GuiGraphics g, int cx, int cy, int s) {
+        int r = s * 3;
+        for (int dy = -r; dy <= r; dy++) {
+            int w = r - Math.abs(dy);
+            g.fill(cx - w - 1, cy + dy, cx + w + 1, cy + dy + 1, 0xFF8A5A00);
+            if (w > 0) g.fill(cx - w, cy + dy, cx + w, cy + dy + 1, Math.abs(dy) < r / 3 && w > r / 2 ? 0xFFFFF6C8 : 0xFFFFC830);
+        }
+    }
+
     static final String[] SKULL = {".kkkkk.", "kkkkkkk", "k..k..k", "k..k..k", "kkk.kkk", ".kkkkk.", ".k.k.k."};
 
     /** A skull note: a white skull with a red edge, centred on x, y - don't hit it. */
@@ -616,6 +652,7 @@ public class RhythmScreen extends Screen {
             int side = n.you ? 1 : 0;
             int x = cx[side] - gap * 3 / 2 + n.lane * gap;
             if (n.skull) { if (!n.missed) skullIcon(g, x, y, s); continue; }
+            if (n.karma) { if (!n.missed) karmaIcon(g, x, y, s); continue; }
             arrow(g, n.lane, x, y, s, n.missed ? 0xFF404048 : LANE_COLOR[n.lane], 0xFF000000);
         }
         // names, health, score
@@ -654,7 +691,7 @@ public class RhythmScreen extends Screen {
         if (phase == SETUP) begin();
         start = Util.getMillis() - 1;
         phase = PLAY;
-        for (Note n : notes) if (n.you && !n.skull) { n.hit = true; sick++; score += 350; hitsJudged++; combo++; }
+        for (Note n : notes) if (n.you && !n.skull && !n.karma) { n.hit = true; sick++; score += 350; hitsJudged++; combo++; }
         maxCombo = combo;
         end = 0;
     }
@@ -664,6 +701,8 @@ public class RhythmScreen extends Screen {
     public int teamSizeForTest() { return teamIdx < 0 ? 0 : teamSize; }
     public int partnerNotesForTest() { int k = 0; for (Note n : notes) if (!n.you) k++; return k; }
     /** (Tests) skull notes waiting; hit the next one / let it pass. */
+    public int karmaForTest() { int k = 0; for (Note n : notes) if (n.karma && !n.hit && !n.missed) k++; return k; }
+    public boolean karmaHitForTest() { for (Note n : notes) if (n.karma && !n.hit && !n.missed) { judgeKarma(n, true); return true; } return false; }
     public int skullsForTest() { int k = 0; for (Note n : notes) if (n.skull && !n.hit && !n.missed) k++; return k; }
     public boolean skullForTest(boolean hit) { for (Note n : notes) if (n.skull && !n.hit && !n.missed) { judgeSkull(n, hit); return true; } return false; }
 }

@@ -50,6 +50,7 @@ public final class YouSkills {
                     e(new YouUltimates.Cataclysm(el), YouUltimates.CATACLYSM)));
             if (!(ultimate(s) instanceof YouSkillSet.Storm)) l.add(e(new YouSkillSet.Storm(el, 1F), 0));   // (the old default, still there to pick)
             if (s.knows(YouLearn.BLAZING_WIND)) l.add(e(new com.xenowarriors.skill.mikiko.BlazingWindSkill(), 0));   // (taught by Mikiko - YouLearn)
+            if (s.knows(YouLearn.ENDLESS_STYLE)) l.add(new SkillPool.Entry(new com.xenowarriors.skill.ffr.KamatsuNorio.Ultimate(), 0, 3));   // (taught by Mikiko, Stevie and Garry - YouLearn)
             return List.copyOf(l);
         });
     }

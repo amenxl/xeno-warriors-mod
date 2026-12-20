@@ -85,6 +85,8 @@ public class KamatsuNorio implements Skill {
         Vec3 lastAt; net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> lastDim;
         /** the attacks waiting on skull notes (oldest first): hit the note and that one lands */
         final ArrayDeque<Object[]> skulls = new ArrayDeque<>();
+        /** the ultimate (Endless Style of Life): song after song till the Karma's gone, it's stopped or no one's left; songs danced; when the next Karma note comes */
+        boolean ult; int songs = 1; long nextKarma = -1;
         Dance(UUID player) { this.player = player; }
     }
     private static final Map<UUID, Dance> DANCING = new HashMap<>();
@@ -150,10 +152,14 @@ public class KamatsuNorio implements Skill {
     }
 
     @Override
-    public boolean use(ServerPlayer p) {
+    public boolean use(ServerPlayer p) { return start(p, false); }
+
+    /** Starts the dance - the plain one, or the ultimate (song after song, a wider reach, Karma draining). */
+    static boolean start(ServerPlayer p, boolean ult) {
         if (DANCING.containsKey(p.getUUID()) || com.xenowarriors.game.Rhythm.busy(p)) return false;
         LivingEntity t = target(p);
         Dance d = new Dance(p.getUUID());
+        d.ult = ult && !(p instanceof net.minecraftforge.common.util.FakePlayer);
         d.target = t == null ? null : t.getId();
         d.started = p.level().getGameTime();
         int lv = level(t);                                                        // (the stronger they are, the harder and faster the notes)
@@ -172,7 +178,7 @@ public class KamatsuNorio implements Skill {
         } else {
             String song = SONGS.isEmpty() ? null : SONGS.get(p.getRandom().nextInt(SONGS.size()));   // (always one of its songs - no longer waiting for Season 7)
             d.song = song; d.lv = lv;
-            d.loops = loopsFor(p);
+            d.loops = d.ult ? 1 : loopsFor(p);                                    // (the ultimate: one time through, then the next song)
             ok = com.xenowarriors.game.Rhythm.startFight(p, lv, p.getRandom().nextLong(), song, d.loops, k -> note(p, d, k), r -> end(p, d, r));
         }
         if (!ok) return false;
@@ -180,7 +186,8 @@ public class KamatsuNorio implements Skill {
         com.xenowarriors.anim.Poses.play(p, d.dance, DANCE_TICKS);              // (one of the dances, all the way through)
         DANCING.put(p.getUUID(), d);
         dances++;
-        say(p, "Kamatsu Norio... Style of Life!");
+        if (d.ult) { ultStarts++; d.nextKarma = p.level().getGameTime() + karmaGap(p); }
+        say(p, d.ult ? "Kamatsu Norio... Style of Life - it never stops!" : "Kamatsu Norio... Style of Life!");
         p.level().playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.PLAYERS, 1F, 1F);
         if (!(p instanceof net.minecraftforge.common.util.FakePlayer)) invite(p, d);   // (someone else with it can join in)
         return true;
@@ -326,7 +333,9 @@ public class KamatsuNorio implements Skill {
         Vec3 look = Vec3.directionFromRotation(0, who.getYRot());
         LivingEntity front = null, any = null;
         double fd = Double.MAX_VALUE, ad = Double.MAX_VALUE;
-        for (LivingEntity e : com.xenowarriors.skill.SkillTargeting.around(owner, who.position(), TEAM_AROUND, 4, 16)) {
+        Dance od = DANCING.get(owner.getUUID());
+        double around = TEAM_AROUND * (od != null && od.ult ? 1.5 : 1);           // (the ultimate reaches further)
+        for (LivingEntity e : com.xenowarriors.skill.SkillTargeting.around(owner, who.position(), around, 4, 16)) {
             if (e == owner || e == who || e instanceof com.xenowarriors.bot.PartyBotEntity pb && owner.getUUID().equals(pb.ownerId()) || !com.xenowarriors.skill.SkillTargeting.canTarget(owner, e)) continue;
             if (!(e instanceof net.minecraft.world.entity.monster.Enemy || e instanceof Mob m && (m.getTarget() == owner || m.getTarget() == who) || e instanceof Player)) continue;
             if (e instanceof Player tp && dancing(tp)) continue;
@@ -384,10 +393,15 @@ public class KamatsuNorio implements Skill {
         return d.target != null && p.level().getEntity(d.target) instanceof LivingEntity t && t.isAlive() && t.distanceTo(p) < 24 ? t : null;
     }
 
-    /** Enemies all round you: two or more within reach. */
+    /** Enemies all round you: two or more within reach (twice as far in the ultimate). */
     static List<LivingEntity> surrounding(ServerPlayer p) {
+        Dance d = DANCING.get(p.getUUID());
+        return surrounding(p, d != null && d.ult ? SURROUND * ULT_AOE : SURROUND);
+    }
+
+    static List<LivingEntity> surrounding(ServerPlayer p, double reach) {
         List<LivingEntity> l = new ArrayList<>();
-        for (LivingEntity e : com.xenowarriors.skill.SkillTargeting.around(p, p.position(), SURROUND, 3, 12))
+        for (LivingEntity e : com.xenowarriors.skill.SkillTargeting.around(p, p.position(), reach, 3, 12))
             if (e != p && com.xenowarriors.skill.SkillTargeting.canTarget(p, e) && (e instanceof net.minecraft.world.entity.monster.Enemy || e instanceof Mob m && m.getTarget() == p || e instanceof Player)) l.add(e);
         return l;
     }
@@ -396,6 +410,7 @@ public class KamatsuNorio implements Skill {
     static void note(ServerPlayer p, Dance d, int kind) {
         if (d.over || !p.isAlive()) return;
         if (kind == 6) { partnerBeat(p, d); return; }
+        if (kind == 10 || kind == 11) { karmaNote(p, d, kind == 10); return; }
         if (kind >= 4) { skull(p, d, kind == 4); return; }
         ServerLevel l = p.serverLevel();
         d.notes++;
@@ -537,6 +552,7 @@ public class KamatsuNorio implements Skill {
 
     /** The song's over: the finisher, as strong as your accuracy. */
     static void end(ServerPlayer p, Dance d, com.xenowarriors.game.Rhythm.Result r) {
+        if (!r.quit() && p.isAlive() && (d.ult ? nextSong(p, d, r) : rejoinNext(p, d))) return;   // (the ultimate: on to the next song)
         d.over = true;
         DANCING.remove(p.getUUID());
         com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.CHEER, 1);   // (the dance stops)
@@ -544,7 +560,7 @@ public class KamatsuNorio implements Skill {
         leftTeam(p, d);
         if (!p.isAlive() || r.quit() && d.notes == 0) return;
         int score = Math.max(r.score(), d.score);
-        float acc = r.accuracy() / 1000F;
+        float acc = d.ult && r.quit() ? (d.notes == 0 ? 0F : d.hits / (float) d.notes) : r.accuracy() / 1000F;   // (the ultimate stopped: how it went all through)
         LivingEntity t = targetOf(p, d);
         // facing another player who answered with their own: the higher score lands it
         if (t instanceof ServerPlayer tp) {
@@ -559,9 +575,111 @@ public class KamatsuNorio implements Skill {
         }
         float pow = (float) Math.pow(Math.max(0F, acc), 1.2);
         if (pow <= 0.05F) { p.displayClientMessage(Component.literal("Off the beat - the finisher misses").withStyle(ChatFormatting.GRAY), true); return; }
-        List<LivingEntity> round = surrounding(p);
-        if (round.size() >= 2) { spin(p, round, FINISHER * pow * damageMult(p)); finishers++; return; }
-        if (t != null) finisher(p, t, score, pow);
+        List<LivingEntity> round = surrounding(p, d.ult ? SURROUND * ULT_AOE : SURROUND);
+        float big = d.ult ? ULT_FINISHER : 1F;
+        if (round.size() >= 2) { spin(p, round, FINISHER * big * pow * damageMult(p)); finishers++; return; }
+        if (t != null) finisher(p, t, score, pow * big);
+    }
+
+    // ---------------------------------------------------------------- the ultimate: Endless Style of Life
+
+    /** Twice the reach round you; its last finisher this much harder; Karma drained a second, a Karma note's refund. */
+    public static final double ULT_AOE = 2.0;
+    public static final float ULT_FINISHER = 2.5F, ULT_DRAIN = 2.5F, KARMA_NOTE = 9F;
+    /** (Tests) ultimates started, songs changed to, Karma notes sent / hit, ended for want of Karma. */
+    public static int ultStarts, songChanges, karmaNotesSent, karmaNotesHit, karmaOuts;
+
+    /** How often a Karma note comes up (ticks): every 7 seconds, a quarter second sooner for each tier of the skill - down to 2.5 seconds. */
+    static int karmaGap(ServerPlayer p) {
+        return Math.max(50, 140 - com.xenowarriors.skill.SkillLevels.tier(p, Ultimate.ID) * 5);
+    }
+
+    /** A song's done in the ultimate: its finisher on them, then (Karma left, someone to fight) straight into another song. */
+    static boolean nextSong(ServerPlayer p, Dance d, com.xenowarriors.game.Rhythm.Result r) {
+        float pow = (float) Math.pow(Math.max(0F, r.accuracy() / 1000F), 1.2);
+        if (pow > 0.05F) {                                                      // (each song's end: a spin round them, or a finisher on who it's on)
+            List<LivingEntity> round = surrounding(p, SURROUND * ULT_AOE);
+            if (round.size() >= 2) spin(p, round, FINISHER * pow * damageMult(p));
+            else { LivingEntity on = targetOf(p, d); if (on != null) finisher(p, on, r.score(), pow); }
+        }
+        if (com.xenowarriors.karma.Karma.get(p) < ULT_DRAIN || !foesNear(p, d)) return false;   // (out of Karma / nobody left: it ends)
+        String next = SONGS.isEmpty() ? null : SONGS.get(p.getRandom().nextInt(SONGS.size()));
+        for (int i = 0; i < 4 && next != null && next.equals(d.song) && SONGS.size() > 1; i++) next = SONGS.get(p.getRandom().nextInt(SONGS.size()));
+        d.song = next; d.songs++;
+        LivingEntity t = targetOf(p, d);
+        if (t != null) d.lv = level(t);
+        if (!com.xenowarriors.game.Rhythm.startFight(p, d.lv, p.getRandom().nextLong(), next, 1, k -> note(p, d, k), r2 -> end(p, d, r2))) return false;
+        songChanges++;
+        d.skulls.clear();
+        d.dance = com.xenowarriors.anim.Poses.DANCES[p.getRandom().nextInt(com.xenowarriors.anim.Poses.DANCES.length)];
+        com.xenowarriors.anim.Poses.play(p, d.dance, DANCE_TICKS);
+        p.displayClientMessage(Component.literal("Next song: " + songName(next) + "!").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), true);
+        invite(p, d);                                                           // (anyone near who knows Style of Life can join this one too)
+        if (!d.team.isEmpty()) tellTeam(p, d);
+        return true;
+    }
+
+    /** One who joined an ultimate: their song's done, the leader's still going - in again to the leader's song. */
+    static boolean rejoinNext(ServerPlayer m, Dance md) {
+        if (md.leader == null) return false;
+        ServerPlayer lp = m.server.getPlayerList().getPlayer(md.leader);
+        Dance ld = lp == null ? null : DANCING.get(lp.getUUID());
+        if (ld == null || !ld.ult || ld.over || m.level() != lp.level() || m.distanceTo(lp) > TEAM_RANGE * 2) return false;
+        String leadChar = com.xenowarriors.character.ModCapabilities.getType(lp).getId();
+        md.song = ld.song; md.lv = ld.lv;
+        return com.xenowarriors.game.Rhythm.startTeamFight(m, ld.lv, m.getRandom().nextLong(), ld.song, 1, md.idx, ld.team.size() + 1, lp.getName().getString(), leadChar,
+                k -> note(m, md, k), r2 -> end(m, md, r2));
+    }
+
+    /** A Karma note: hit, and it gives Karma back - the longer you keep hitting them, the longer it lasts. */
+    static void karmaNote(ServerPlayer p, Dance d, boolean hit) {
+        if (!hit) return;
+        karmaNotesHit++;
+        com.xenowarriors.karma.Karma.add(p, KARMA_NOTE);
+        p.serverLevel().sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1F, 0.85F, 0.25F), 1.4F), p.getX(), p.getY() + 1.2, p.getZ(), 12, 0.4, 0.6, 0.4, 0.02);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 1.3F);
+    }
+
+    /** Every second of the ultimate: Karma drains (no regen meanwhile), and now and then a Karma note comes up. False: it's out of Karma. */
+    static boolean ultTick(ServerPlayer p, Dance d, long now) {
+        if (now % 20 == 0) {
+            com.xenowarriors.karma.Karma.lockRegen(p, 30);
+            if (!com.xenowarriors.karma.Karma.trySpend(p, ULT_DRAIN)) return false;
+        }
+        if (d.nextKarma >= 0 && now >= d.nextKarma) {
+            d.nextKarma = now + karmaGap(p);
+            int id = com.xenowarriors.game.Rhythm.fightId(p);
+            if (id >= 0) { karmaNotesSent++; com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.RhythmSkullPacket(id, 1), p); }
+        }
+        return true;
+    }
+
+    /** (Tests) a Karma note now, as the timer would. */
+    public static boolean karmaNoteForTest(ServerPlayer p) {
+        Dance d = DANCING.get(p.getUUID());
+        if (d == null || !d.ult) return false;
+        d.nextKarma = p.level().getGameTime();
+        return true;
+    }
+
+    /** (Tests) whether this one's dance is the ultimate, and how many songs it's had. */
+    public static String ultForTest(ServerPlayer p) { Dance d = DANCING.get(p.getUUID()); return d == null ? "not dancing" : "ult " + d.ult + " songs " + d.songs + " song " + d.song; }
+
+    /**
+     * Endless Style of Life (an ultimate): Kamatsu Norio's Style of Life that doesn't stop - when a song's done another
+     * starts, till your Karma runs out, you stop it (Esc) or there's no one left to fight. Twice the reach round you.
+     * Karma drains all the while; gold Karma notes come up now and then - hit them for Karma back (more often the
+     * higher the skill's level). Anyone near who knows the plain Style of Life can join in back to back, as with that.
+     * A character you made learns it at max bond with Mikiko, Stevie and Garry; the Freedom Fighters at Lv 500.
+     */
+    public static class Ultimate implements Skill {
+        public static final String ID = "kamatsu_norio_ult";
+        public static final int FF_LEVEL = 500;
+        @Override public String getId() { return ID; }
+        @Override public Component getName() { return Component.literal("Endless Style of Life"); }
+        @Override public int getCooldownTicks() { return 120 * 20; }
+        @Override public int getKarmaCost() { return 40; }
+        @Override public boolean use(ServerPlayer p) { return start(p, true); }
     }
 
     /** One who joined stops (quit, or their song's done) while the leader's still dancing: out of the turns - the rest move up one. */
@@ -696,6 +814,12 @@ public class KamatsuNorio implements Skill {
             }
         }
         long now0 = p.level().getGameTime();
+        if (d.ult && !d.over && !ultTick(p, d, now0)) {                           // (out of Karma: the ultimate's done)
+            karmaOuts++;
+            p.displayClientMessage(Component.literal("Out of Karma - the Endless Style of Life ends").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+            com.xenowarriors.game.Rhythm.cancel(p);
+            return;
+        }
         if (now0 % 20 == 0 && now0 - d.started > 60 && !(p instanceof net.minecraftforge.common.util.FakePlayer)) {   // (nobody left about to fight: it stops)
             d.noFoes = foesNear(p, d) ? 0 : d.noFoes + 1;
             if (d.noFoes >= ALONE_SECONDS) {

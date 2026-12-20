@@ -273,6 +273,15 @@ public final class SkillPool {
                 new Entry(new com.xenowarriors.skill.nc.NcSkills.ShadowVoice(), 0), new Entry(new com.xenowarriors.skill.nc.NcSkills.ProtectAva(), 0), new Entry(new com.xenowarriors.skill.nc.NcSkills.DarkBind(), 0), new Entry(new com.xenowarriors.skill.nc.NcSkills.ShadowStep(), 0),
                 new Entry(new com.xenowarriors.skill.nc.NcSkills.Click(new com.xenowarriors.skill.nc.NcSkills.ShadowVoice()), 0)));
         ULTIMATE.put(CharacterType.PERSEPHONE, new com.xenowarriors.skill.nc.NcSkills.SistersVengeance());
+        // the Freedom Fighters (everyone with Kamatsu Norio Style of Life): Endless Style of Life to pick at Lv 500 (Season 3) - after the rest, so a picked ultimate keeps its number
+        for (CharacterType t : CharacterType.values()) {
+            List<Entry> pool = POOL.get(t);
+            if (pool == null || pool.stream().noneMatch(e -> e.skill().getId().equals(com.xenowarriors.skill.ffr.KamatsuNorio.ID))) continue;
+            List<Entry> ults = new java.util.ArrayList<>(ULTIMATES.containsKey(t) ? ULTIMATES.get(t) : ULTIMATE.containsKey(t) ? List.of(new Entry(ULTIMATE.get(t), 0)) : List.of());
+            if (ults.isEmpty()) continue;
+            ults.add(new Entry(new com.xenowarriors.skill.ffr.KamatsuNorio.Ultimate(), com.xenowarriors.skill.ffr.KamatsuNorio.Ultimate.FF_LEVEL, 3));
+            ULTIMATES.put(t, List.copyOf(ults));
+        }
     }
 
     private SkillPool() {}

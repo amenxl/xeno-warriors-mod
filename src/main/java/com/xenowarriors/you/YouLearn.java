@@ -21,6 +21,8 @@ import net.minecraftforge.fml.common.Mod;
  * he teaches it.</li>
  * <li><b>Blazing Wind</b> (an ultimate) - with Wind and Fire (its element and second element, either way round) and a
  * close bond with Mikiko: he teaches it.</li>
+ * <li><b>Endless Style of Life</b> (an ultimate) - max bond with Mikiko, Stevie and Garry, Season 3 unlocked: the three of
+ * them teach it.</li>
  * <li><b>Moon Fall</b> - a Skylander on the Lunar path with Gravity and Moon: the moon itself answers.</li>
  * </ul>
  */
@@ -28,7 +30,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class YouLearn {
     private YouLearn() {}
 
-    public static final String STYLE_OF_LIFE = "kamatsu_norio", BLAZING_WIND = "blazing_wind", MOONFALL = "moon_fall";
+    public static final String STYLE_OF_LIFE = "kamatsu_norio", BLAZING_WIND = "blazing_wind", MOONFALL = "moon_fall", ENDLESS_STYLE = "endless_style";
     /** The bond with Mikiko it takes for him to teach Blazing Wind. */
     public static final int MIKIKO_BOND = 50;
     /** The bond with Mikiko it takes for him to teach Kamatsu Norio Style of Life (Season 3 must be unlocked). */
@@ -64,6 +66,13 @@ public final class YouLearn {
         return com.xenowarriors.character.Seasons.unlocked(p.server, 3) && com.xenowarriors.party.Bonds.level(p, "mikiko") >= STYLE_BOND;
     }
 
+    /** Ready for Endless Style of Life: Season 3, and max bond with Mikiko, Stevie and Garry. */
+    public static boolean endlessReady(ServerPlayer p) {
+        if (!com.xenowarriors.character.Seasons.unlocked(p.server, 3)) return false;
+        for (String c : new String[]{"mikiko", "stevie", "garry"}) if (com.xenowarriors.party.Bonds.level(p, c) < com.xenowarriors.party.Bonds.MAX) return false;
+        return true;
+    }
+
     /** Ready for Moon Fall: a Skylander on the Lunar path, with Gravity and Moon. */
     public static boolean moonReady(YouSlot s) {
         return s.skylander() && s.form == YouSlot.FORM_LUNAR && hasBoth(s, Element.GRAVITY, Element.MOON);
@@ -82,5 +91,6 @@ public final class YouLearn {
         if (!s.knows(BLAZING_WIND) && blazingReady(p, s)) teach(p, BLAZING_WIND, "Blazing Wind (an ultimate)", "Mikiko");
         if (!s.knows(MOONFALL) && moonReady(s)) teach(p, MOONFALL, "Moon Fall", "the moon");
         if (!s.knows(STYLE_OF_LIFE) && styleReady(p)) teach(p, STYLE_OF_LIFE, "Kamatsu Norio Style of Life", "Mikiko");
+        if (!s.knows(ENDLESS_STYLE) && endlessReady(p)) teach(p, ENDLESS_STYLE, "Endless Style of Life (an ultimate)", "Mikiko, Stevie and Garry");
     }
 }

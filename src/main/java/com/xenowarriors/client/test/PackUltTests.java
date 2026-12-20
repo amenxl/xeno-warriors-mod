@@ -193,6 +193,47 @@ final class PackUltTests {
         }), 2));
         l.add(new Step("party_30_page2", () -> {}, 5));
         l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> com.xenowarriors.bot.OffDuty.setPartyLimit(p.server, Math.max(1, lim0[0]))); }, 5));
+        // Endless Style of Life: song after song, Karma draining, gold Karma notes; the Freedom Fighters' at Lv 500
+        final int[] u0 = new int[3];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var stevie = com.xenowarriors.skill.SkillPool.ultimates(CharacterType.STEVIE);
+            var last = stevie.isEmpty() ? null : stevie.get(stevie.size() - 1);
+            PackTests.check("endless style: a Freedom Fighter's ultimate at Lv 500", last != null && last.skill().getId().equals(com.xenowarriors.skill.ffr.KamatsuNorio.Ultimate.ID) && last.unlockLevel() == 500,
+                    last == null ? "none" : last.skill().getId() + " at " + last.unlockLevel());
+            var rhalix = com.xenowarriors.skill.SkillPool.ultimates(CharacterType.RHALIX);
+            PackTests.check("endless style: ...not for others (Rhalix)", rhalix.stream().noneMatch(e -> e.skill().getId().equals(com.xenowarriors.skill.ffr.KamatsuNorio.Ultimate.ID)), "");
+            PackTests.arena(p); PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            com.xenowarriors.recarnet.AuroraSecurity.testOff = true;
+            com.xenowarriors.skill.ffr.KamatsuNorio.testAnySeason = true;
+            for (int i = 0; i < 3; i++) PackTests.husk(p, -3 + i * 3, 4);
+            com.xenowarriors.karma.Karma.add(p, 500F);
+            u0[0] = com.xenowarriors.skill.ffr.KamatsuNorio.songChanges; u0[1] = com.xenowarriors.skill.ffr.KamatsuNorio.karmaNotesHit; u0[2] = com.xenowarriors.skill.ffr.KamatsuNorio.karmaOuts;
+            boolean on = new com.xenowarriors.skill.ffr.KamatsuNorio.Ultimate().use(p);
+            PackTests.check("endless style: it starts", on && com.xenowarriors.skill.ffr.KamatsuNorio.ultForTest(p).startsWith("ult true"), com.xenowarriors.skill.ffr.KamatsuNorio.ultForTest(p));
+        }), 40));
+        l.add(new Step(null, () -> { if (com.xenowarriors.client.rhythm.RhythmScreen.last != null) com.xenowarriors.client.rhythm.RhythmScreen.last.autoplayForTest(); }, 60));
+        l.add(new Step("endless_next_song", () -> PackTests.server(p -> {
+            PackTests.check("endless style: the song's done - the next one starts", com.xenowarriors.skill.ffr.KamatsuNorio.songChanges > u0[0] && com.xenowarriors.skill.ffr.KamatsuNorio.dancing(p),
+                    com.xenowarriors.skill.ffr.KamatsuNorio.ultForTest(p));
+            com.xenowarriors.skill.ffr.KamatsuNorio.karmaNoteForTest(p);
+        }), 30));
+        l.add(new Step("endless_karma_note", () -> PackTests.client("endless karma note", () -> {
+            var rs = com.xenowarriors.client.rhythm.RhythmScreen.last;
+            boolean shown = rs != null && rs.karmaForTest() > 0;
+            if (shown) rs.karmaHitForTest();
+            PackTests.check("endless style: a gold Karma note comes up", shown, "screen " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+        }), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("endless style: hitting it gives Karma back", com.xenowarriors.skill.ffr.KamatsuNorio.karmaNotesHit > u0[1], "hit " + (com.xenowarriors.skill.ffr.KamatsuNorio.karmaNotesHit - u0[1]));
+            com.xenowarriors.karma.Karma.add(p, -com.xenowarriors.karma.Karma.get(p) + 3F);      // (nearly out)
+        }), 60));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("endless style: out of Karma - it ends", com.xenowarriors.skill.ffr.KamatsuNorio.karmaOuts > u0[2] && !com.xenowarriors.skill.ffr.KamatsuNorio.dancing(p),
+                    "outs " + (com.xenowarriors.skill.ffr.KamatsuNorio.karmaOuts - u0[2]) + " " + com.xenowarriors.skill.ffr.KamatsuNorio.ultForTest(p));
+            com.xenowarriors.skill.ffr.KamatsuNorio.testAnySeason = false;
+            PackTests.clear(p);
+        }), 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
             com.xenowarriors.recarnet.AuroraSecurity.testOff = false;
             PackTests.clear(p);
