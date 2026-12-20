@@ -234,6 +234,56 @@ final class PackUltTests {
             com.xenowarriors.skill.ffr.KamatsuNorio.testAnySeason = false;
             PackTests.clear(p);
         }), 5));
+        // Karma Blast's tiers (as Stevie): tier 2 Barrage overheats after a tenth of the Karma; tier 3 keeps firing held down
+        final int[] kb = new int[4];
+        final LivingEntity[] dummy = new LivingEntity[1];
+        l.add(new Step(null, () -> UiTest.character(CharacterType.STEVIE), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            com.xenowarriors.recarnet.AuroraSecurity.testOff = true;
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.setYRot(0F); p.setXRot(0F); p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0F, 0F);
+            dummy[0] = PackTests.husk(p, 0, 6);
+            com.xenowarriors.karma.Karma.add(p, 500F);
+            com.xenowarriors.skill.SkillLevels.setForTest(p, "karma_blast", 2, 1);
+            com.xenowarriors.skill.SkillManager.resetCooldowns(p);
+            kb[0] = com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.shots; kb[1] = com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.overheats;
+            var blast = new com.xenowarriors.skill.sp.DojoSkills.KarmaBlast(0x6A4AE0);
+            for (int i = 0; i < 16; i++) com.xenowarriors.skill.ServerScheduler.later(i * 6, () -> com.xenowarriors.skill.SkillManager.useFree(p, blast, com.xenowarriors.toggle.Toggles.RL_COOLDOWN));
+        }), 110));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            int shots = com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.shots - kb[0], heats = com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.overheats - kb[1];
+            long left = com.xenowarriors.skill.SkillManager.freeCooldownLeft(p, new com.xenowarriors.skill.sp.DojoSkills.KarmaBlast(0x6A4AE0));
+            PackTests.check("karma blast barrage (tier 2): shot after shot, then it overheats", shots >= 8 && heats >= 1, "shots " + shots + " overheats " + heats + " cooldown left " + left);
+            PackTests.check("karma blast: reaches further each tier", com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.range(10) > com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.range(1) + 20, "");
+            PackTests.check("karma blast: the overheat shortens from tier 4", com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.overheat(10) < com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.overheat(3) / 3, "t3 " + com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.overheat(3) + " t10 " + com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.overheat(10));
+            com.xenowarriors.skill.SkillLevels.setForTest(p, "karma_blast", 3, 1);
+            com.xenowarriors.skill.SkillManager.resetCooldowns(p);
+            com.xenowarriors.karma.Karma.add(p, 500F);
+            com.xenowarriors.toggle.Toggles.setRl(p, "karma_blast");
+            kb[2] = com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.shots; kb[3] = com.xenowarriors.client.TransformKeyClient.heldSent;
+        }), 10));
+        l.add(new Step(null, () -> com.xenowarriors.client.TransformKeyClient.testHold = true, 40));
+        l.add(new Step(null, () -> {
+            com.xenowarriors.client.TransformKeyClient.testHold = false;
+            PackTests.server(p -> PackTests.check("karma blast (tier 3): holding the middle click keeps it firing",
+                    com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.shots - kb[2] >= 3, "held sends " + (com.xenowarriors.client.TransformKeyClient.heldSent - kb[3]) + " shots " + (com.xenowarriors.skill.sp.DojoSkills.KarmaBlast.shots - kb[2])));
+        }, 10));
+        // Karma Strike: tier 2's Barrage at who you're locked on to
+        final int[] ks = new int[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.skill.SkillLevels.setForTest(p, "you_strike", 4, 1);
+            if (dummy[0] != null) com.xenowarriors.toggle.Passives.lockedOn(p, dummy[0].getId());
+            ks[0] = com.xenowarriors.you.YouSkillSet.KarmaStrike.barrageDashes;
+            new com.xenowarriors.you.YouSkillSet.KarmaStrike().use(p);
+        }), 40));
+        l.add(new Step("strike_barrage", () -> PackTests.server(p -> {
+            int n = com.xenowarriors.you.YouSkillSet.KarmaStrike.barrageDashes - ks[0];
+            PackTests.check("karma strike barrage (tier 4): dash after dash at the locked-on target", n >= com.xenowarriors.you.YouSkillSet.KarmaStrike.barrageHits(4) - 1, "dashes " + n);
+            PackTests.check("karma strike: the dash grows each tier", com.xenowarriors.you.YouSkillSet.KarmaStrike.dashTicks(10) > com.xenowarriors.you.YouSkillSet.KarmaStrike.dashTicks(1) * 2, "");
+            PackTests.clear(p);
+        }), 5));
+        l.add(new Step(null, () -> UiTest.character(CharacterType.RHALIX), 40));
         // the passives' page arrows: a real click on the arrow turns the page
         final String[] arrow = {""};
         l.add(new Step(null, () -> { com.xenowarriors.client.menu.CharacterCustomScreen.open(null); if (mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c) c.testTab(4); }, 60));
