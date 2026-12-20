@@ -73,7 +73,7 @@ public final class BotPicnic {
         if (o.tickCount % 200 != 71) return;
         long now = o.level().getGameTime(), last = o.getPersistentData().getLong(LAST);
         if (last > 0 && now >= last && now - last < GAP) return;
-        if (o.getRandom().nextInt(14) != 0 || !BotSpar.quiet(o) || o.isSpectator() || o.getVehicle() != null || !o.onGround()) return;
+        if (o.getRandom().nextInt(14) != 0 || !BotSpar.quiet(o) || o.isSpectator() || o.getVehicle() != null || !o.onGround() || BotRequests.inMenu(o)) return;
         if (BotPartyTime.active(o) || BotRequests.waiting(o)) return;
         List<PartyBotEntity> bots = new ArrayList<>();
         for (PartyBotEntity b : PartyBots.bots(o)) if (!b.downed() && !b.journey() && !b.sparring() && b.getTarget() == null && b.distanceToSqr(o) < 16 * 16) bots.add(b);
@@ -84,7 +84,7 @@ public final class BotPicnic {
 
     public static void ask(PartyBotEntity b, ServerPlayer o) {
         asked++;
-        BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(b.character().getDisplayName().getString() + " wants a picnic!",
+        BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(b.shownName() + " wants a picnic!",
                 "A table, a basket of food and a break - picnic food heals, and everyone gets closer.", "/xenopicnic yes " + b.getId(), "/xenopicnic no " + b.getId(), ASK_TICKS, 0xFF7CD860));
         o.displayClientMessage(Component.empty().append(b.label()).append(": \"How about a picnic? I'm starving!\"").withStyle(ChatFormatting.GREEN), false);
     }

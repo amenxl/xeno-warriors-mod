@@ -85,7 +85,7 @@ public final class BotRepairStones {
         long now = b.level().getGameTime();
         if (now < NEXT_OFFER.getOrDefault(b.getUUID(), 0L) || b.distanceToSqr(o) > 10 * 10) return;
         EquipmentSlot best = mostWorn(o);
-        if (best == null) return;
+        if (best == null || BotRequests.inMenu(o)) return;                       // (its own gear still: only the offer to you waits till you're out of a menu)
         offer(b, o, best);
     }
 
@@ -102,7 +102,7 @@ public final class BotRepairStones {
         ItemStack s = o.getItemBySlot(sl);
         offers++;
         String yes = "/xenorepair yes " + b.getId() + " " + sl.ordinal(), no = "/xenorepair no " + b.getId() + " " + sl.ordinal();
-        BotRequests.send(o, new RequestPopupPacket(b.character().getDisplayName().getString() + " can fix your " + s.getHoverName().getString() + "!",
+        BotRequests.send(o, new RequestPopupPacket(b.shownName() + " can fix your " + s.getHoverName().getString() + "!",
                 "It's " + Math.round(worn(s) * 100) + "% worn - they'll use " + COST + " of their Repairstones to make it like new.", yes, no, 20 * 20, 0xFF9AD0FF));
     }
 

@@ -89,7 +89,7 @@ public final class PartyBots {
     public static List<com.xenowarriors.network.PartySyncPacket.Member> syncMembers(ServerPlayer owner) {
         List<com.xenowarriors.network.PartySyncPacket.Member> out = new ArrayList<>();
         for (PartyBotEntity b : bots(owner))
-            out.add(new com.xenowarriors.network.PartySyncPacket.Member(b.getUUID(), (b.ownCharacter() && b.you() != null ? b.you().name : b.character().getDisplayName().getString()) + " (" + owner.getName().getString() + ")",
+            out.add(new com.xenowarriors.network.PartySyncPacket.Member(b.getUUID(), (b.ownCharacter() && b.you() != null ? b.you().name : b.shownName()) + " (" + owner.getName().getString() + ")",
                     b.getHealth(), b.getMaxHealth(), b.karma, 100F, b.character().ordinal(), b.downed(), false,
                     b.getX(), b.getY(), b.getZ(), b.level().dimension().location().toString(), true, b.botLevel(), 0F));
         return out;

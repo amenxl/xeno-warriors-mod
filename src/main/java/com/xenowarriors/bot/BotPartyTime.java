@@ -124,7 +124,7 @@ public final class BotPartyTime {
         if (o.tickCount % 200 != 157) return;
         long now = o.level().getGameTime(), last = o.getPersistentData().getLong(LAST);
         if (last > 0 && now >= last && now - last < GAP) return;
-        if (o.getRandom().nextInt(12) != 0 || !BotSpar.quiet(o) || o.isSpectator() || o.getVehicle() != null) return;
+        if (o.getRandom().nextInt(12) != 0 || !BotSpar.quiet(o) || o.isSpectator() || o.getVehicle() != null || BotRequests.inMenu(o)) return;
         List<PartyBotEntity> bots = new ArrayList<>();
         for (PartyBotEntity b : PartyBots.bots(o)) if (!b.downed() && !b.journey() && b.getTarget() == null && b.distanceToSqr(o) < 16 * 16) bots.add(b);
         if (bots.isEmpty()) return;
@@ -134,7 +134,7 @@ public final class BotPartyTime {
 
     public static void ask(PartyBotEntity b, ServerPlayer o) {
         asked++;
-        BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(b.character().getDisplayName().getString() + " wants to throw a party!",
+        BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(b.shownName() + " wants to throw a party!",
                 "Party hats, cake, confetti and fireworks - and everyone gets closer.", "/xenoparty yes " + b.getId(), "/xenoparty no " + b.getId(), ASK_TICKS, 0xFFFF6FD8));
         o.displayClientMessage(Component.empty().append(b.label()).append(": \"Hey - how about a party?\"").withStyle(ChatFormatting.LIGHT_PURPLE), false);
     }
@@ -309,7 +309,7 @@ public final class BotPartyTime {
         }
     }
 
-    private static String name(LivingEntity e) { return e instanceof PartyBotEntity b ? b.character().getDisplayName().getString() : e.getName().getString(); }
+    private static String name(LivingEntity e) { return e instanceof PartyBotEntity b ? b.shownName() : e.getName().getString(); }
 
     private static void say(ServerLevel l, ServerPlayer o, String s, ChatFormatting col) {
         for (ServerPlayer p : l.players()) if (p.distanceToSqr(o) < 48 * 48) p.sendSystemMessage(Component.literal(s).withStyle(col));

@@ -619,7 +619,7 @@ public final class OffDuty {
 
     /** A bot on your team with a Saiyan Space Pod blasts off to another planet to train (it leaves the team until it's back). */
     public static String sendToSpace(ServerPlayer p, PartyBotEntity b) {
-        String name = b.character().getDisplayName().getString();
+        String name = b.shownName();
         if (!hasPod(b)) return name + " has no Saiyan Space Pod.";
         if (b.journey() || b.downed() || b.getTarget() != null) return name + " can't go right now.";
         CharacterType t = b.character();
@@ -656,8 +656,8 @@ public final class OffDuty {
         for (int i = 0; i < b.inventory.getContainerSize() && radar == null; i++) radar = com.xenowarriors.compat.DmzBotRadar.radarId(b.inventory.getItem(i));
         if (radar == null) radar = com.xenowarriors.compat.DmzBotRadar.radarId(b.getMainHandItem());
         if (radar == null) radar = com.xenowarriors.compat.DmzBotRadar.radarId(b.getOffhandItem());
-        if (radar == null) return b.character().getDisplayName().getString() + " has no Dragon Radar.";
-        if (b.journey() || b.downed() || b.getTarget() != null) return b.character().getDisplayName().getString() + " can't go right now.";
+        if (radar == null) return b.shownName() + " has no Dragon Radar.";
+        if (b.journey() || b.downed() || b.getTarget() != null) return b.shownName() + " can't go right now.";
         CharacterType t = b.character();
         if (b.canFly() && b.level() instanceof net.minecraft.server.level.ServerLevel l)
             l.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, b.getX(), b.getY() + 0.5, b.getZ(), 20, 0.4, 0.2, 0.4, 0.05);

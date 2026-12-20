@@ -363,6 +363,15 @@ public class PartyBotEntity extends PathfinderMob {
         if (getHealth() > getMaxHealth() || tickCount < 5) setHealth(getMaxHealth());
     }
 
+    /** The name to show for it: a character you made goes by the name you gave it (not "You"), the rest by their character's. */
+    public String shownName() {
+        if (ownCharacter()) {
+            var s = you();
+            return s == null || s.name == null || s.name.isBlank() ? "Your warrior" : s.name;
+        }
+        return character().getDisplayName().getString();
+    }
+
     /** "Mikiko (bot)" */
     public net.minecraft.network.chat.Component label() {
         if (ownCharacter()) {

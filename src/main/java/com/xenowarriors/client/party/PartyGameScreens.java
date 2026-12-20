@@ -358,6 +358,8 @@ public final class PartyGameScreens {
         final Set<Integer> knownYouHave = new HashSet<>();
         final Random rnd;
         boolean botTurn, done;
+        /** You see their hand face up (you're Ultima, or a Government-modified Human). */
+        final boolean see;
         int wait, closeIn = -1;
         String log = "Your turn - click one of your characters to ask for it", log2 = "";
         public static int seen;
@@ -371,6 +373,7 @@ public final class PartyGameScreens {
             String[] deck = parts[0].split(",");
             for (int i = 0; i < RANKS; i++) faces[i] = i < deck.length ? deck[i] : "mikiko";
             rnd = new Random(parts.length > 1 ? Long.parseLong(parts[1]) : 1L);
+            see = parts.length > 2 && "1".equals(parts[2]);
             for (int r = 0; r < RANKS; r++) for (int k = 0; k < 4; k++) pond.add(r);
             Collections.shuffle(pond, rnd);
             for (int i = 0; i < DEAL; i++) { mineHand.add(pond.remove(pond.size() - 1)); theirHand.add(pond.remove(pond.size() - 1)); }
@@ -520,9 +523,11 @@ public final class PartyGameScreens {
                 g.pose().translate(cx + 9, cy + 40, 0);
                 g.pose().mulPose(com.mojang.math.Axis.ZP.rotation(a));
                 g.pose().translate(-9, -40, 0);
-                cardBack(g, font, 0, 0, 18, 26);
+                if (see) cardFace(g, font, faces[theirHand.get(i)], 0, 0, 18, 26, 0xFF60C0FF);   // (you can see what they hold)
+                else cardBack(g, font, 0, 0, 18, 26);
                 g.pose().popPose();
             }
+            if (see) { String sl = "You can see their cards"; int sw = font.width(sl) + 10; pill(g, x0 + 6, top + 20, sw, 13, 0xA0103050); g.drawString(font, sl, x0 + 11, top + 23, 0xFF9AD8FF, false); }
             pill(g, x0 + w - 98, top + 20, 92, 13, botTurn && !done ? 0xFF8A3A3A : 0xA0000000);
             g.drawString(font, font.plainSubstrByWidth(name, 56) + ": " + theirBooks.size() + " bk", x0 + w - 94, top + 23, 0xFFFFFFFF, false);
             for (int i = 0; i < theirBooks.size(); i++) cardFace(g, font, faces[theirBooks.get(i)], x0 + w - 8 - (i + 1) * 15, top + 36, 13, 18, 0xFFE06060);
@@ -568,6 +573,7 @@ public final class PartyGameScreens {
 
         /** (Tests) */
         public boolean botTurnForTest() { return botTurn; }
+        public boolean seesForTest() { return see; }
         public boolean busyForTest() { return wait != 0; }
         public boolean doneForTest() { return done; }
         public List<Integer> myRanksForTest() { return myRanks(); }

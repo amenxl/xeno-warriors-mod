@@ -471,7 +471,7 @@ public final class BotErrands extends Goal {
         b.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         b.level().playSound(null, m.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 0.6F, 1.2F);
         BotShield.pickBest(m);                                                   // (a shield goes straight on its arm)
-        tell(o, "gave " + m.character().getDisplayName().getString() + " " + (n > 1 ? n + " " : "") + e.what.getHoverName().getString()
+        tell(o, "gave " + m.shownName() + " " + (n > 1 ? n + " " : "") + e.what.getHoverName().getString()
                 + switch (e.kind) { case "give" -> " to fight with"; case "feed" -> " to eat"; case "ingredient" -> " (they were one short)"; default -> ""; });
         PartyBots.testLog(b, "handed " + e.kind + " " + n + "x" + id(e.what) + " to " + m.charKey());
     }
@@ -617,7 +617,7 @@ public final class BotErrands extends Goal {
         if (what == null) return null;
         Vec3 d = where.subtract(o.position());
         String msg = "I found " + what + " to the " + compass(d.x, d.z) + ", " + Math.round(Math.sqrt(d.x * d.x + d.z * d.z)) + " blocks - for hamburgers!";
-        o.sendSystemMessage(Component.literal(b.character().getDisplayName().getString() + ": ").withStyle(ChatFormatting.GREEN).append(Component.literal(msg).withStyle(ChatFormatting.WHITE)));
+        o.sendSystemMessage(Component.literal(b.shownName() + ": ").withStyle(ChatFormatting.GREEN).append(Component.literal(msg).withStyle(ChatFormatting.WHITE)));
         PartyBots.testLog(b, "yuri told: " + msg);
         return null;
     }

@@ -31,6 +31,19 @@ public final class BotRequests {
     /** (Tests) requests turned down by an attack. */
     public static int autoDeclined;
 
+    /** (Tests) bot asks held back because the player was in a menu. */
+    public static int menuHeld;
+
+    /**
+     * The player has a menu open (any screen but chat - their client tells us): bots don't start an event or ask them
+     * anything until they're out of it. Counts the ask that was held back.
+     */
+    public static boolean inMenu(ServerPlayer o) {
+        if (!com.xenowarriors.mikiko.InMenu.open(o)) return false;
+        menuHeld++;
+        return true;
+    }
+
     /** Shows a bot's request card to its player and remembers it until it's answered or runs out. */
     public static void send(ServerPlayer o, RequestPopupPacket card) {
         ModNetwork.sendToPlayer(card, o);

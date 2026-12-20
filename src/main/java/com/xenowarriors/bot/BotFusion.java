@@ -124,7 +124,7 @@ public final class BotFusion {
         // with you: a bot that can, asks
         if (!DmzFusion.fused(o) && now >= NEXT_ASK.getOrDefault(o.getUUID(), 0L)) {
             for (PartyBotEntity b : bots) {
-                if (DmzFusion.whyNot(o, b) != null) continue;
+                if (DmzFusion.whyNot(o, b) != null || BotRequests.inMenu(o)) continue;
                 ask(o, b);
                 NEXT_ASK.put(o.getUUID(), now + ASK_GAP);
                 return;
@@ -149,7 +149,7 @@ public final class BotFusion {
 
     static void ask(ServerPlayer o, PartyBotEntity b) {
         asked++;
-        String name = b.character().getDisplayName().getString();
+        String name = b.shownName();
         String yes = "/xenobotfuse yes " + b.getId(), no = "/xenobotfuse no " + b.getId();
         ModNetwork.sendToPlayer(new RequestPopupPacket(name + " wants to fuse with you!", "This fight's tough - " + (DmzFusion.POTARA.equals(DmzFusion.kind(b)) ? "they've got Potara earrings" : "they know the Fusion Dance") + ". Fuse?",
                 yes, no, 20 * 12, 0xFFFFD23A), o);                                // (straight to you: a fight doesn't call this one off)
@@ -189,7 +189,7 @@ public final class BotFusion {
         if (!left.isEmpty()) { from.inventory.addItem(left); return false; }  // (no room: it keeps it)
         given++;
         from.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-        o.displayClientMessage(Component.literal(from.character().getDisplayName().getString() + " gave " + to.character().getDisplayName().getString() + " a Potara earring - now they can fuse.").withStyle(ChatFormatting.YELLOW), false);
+        o.displayClientMessage(Component.literal(from.shownName() + " gave " + to.shownName() + " a Potara earring - now they can fuse.").withStyle(ChatFormatting.YELLOW), false);
         return true;
     }
 
@@ -198,7 +198,7 @@ public final class BotFusion {
     static String fusionName(PartyBotEntity a, PartyBotEntity b) {
         String look = com.xenowarriors.compat.FusionLooks.lookFor(a.character().getId(), b.character().getId());
         if (look != null && com.xenowarriors.compat.FusionLooks.NAMES.containsKey(look)) return com.xenowarriors.compat.FusionLooks.NAMES.get(look);
-        String x = a.character().getDisplayName().getString(), y = b.character().getDisplayName().getString();
+        String x = a.shownName(), y = b.shownName();
         String head = x.substring(0, Math.max(1, (x.length() + 1) / 2)), tail = y.substring(y.length() / 2);
         return head + tail.toLowerCase(Locale.ROOT);
     }
@@ -232,7 +232,7 @@ public final class BotFusion {
         long until = o.level().getGameTime() + DmzFusion.durationTicks();
         FUSED.put(a.getUUID(), new Fused(o.getUUID(), partner, type, name, until));
         fusions++;
-        o.sendSystemMessage(Component.literal(a.character().getDisplayName().getString() + " and " + com.xenowarriors.character.PlayerCharacter.typeOfKey(partner).getDisplayName().getString()
+        o.sendSystemMessage(Component.literal(a.shownName() + " and " + com.xenowarriors.character.PlayerCharacter.typeOfKey(partner).getDisplayName().getString()
                 + (potara ? " put on the Potara earrings" : " do the Fusion Dance") + " - they're " + name + " (" + DmzFusion.durationTicks() / 20 + " s)!").withStyle(ChatFormatting.GOLD));
     }
 

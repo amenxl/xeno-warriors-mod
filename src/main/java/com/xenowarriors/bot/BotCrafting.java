@@ -106,6 +106,7 @@ public final class BotCrafting {
         log(b, "periodic look at tick " + b.tickCount);
         if (missionCraft(b, o) != null) return;                                 // (something a Dragon Ball mission needs, from what's in its bag)
         if (radarCraft(b, o) != null) return;                                   // (a Dragon Radar of its own, if it has the parts)
+        if (BotRequests.inMenu(o)) return;                                      // (no asking you while you're in a menu)
         suggest(b, o, false);
     }
 
@@ -755,7 +756,7 @@ public final class BotCrafting {
         requests++;
         msg.append(button("[Give 1 & " + verb(i) + "]", "/xenobot give " + b.getId() + " " + i.token, ChatFormatting.GREEN)).append(Component.literal(" "))
                 .append(button("[No thanks]", "/xenobot nocraft " + b.getId() + " " + i.token, ChatFormatting.RED));
-        BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(b.character().getDisplayName().getString() + " is one short",
+        BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(b.shownName() + " is one short",
                 "Give 1 " + i.missingWhat.getString() + " so they can " + verb(i) + " " + what.getString() + "?", "/xenobot give " + b.getId() + " " + i.token,
                 "/xenobot nocraft " + b.getId() + " " + i.token, OFFER_TICKS, 0xFFFFD24A));
         o.sendSystemMessage(msg);

@@ -77,7 +77,7 @@ public final class BotRps {
         if (bots.isEmpty()) { g.next = now + 20 * 10; return; }
         Collections.shuffle(bots, new Random(o.getRandom().nextLong()));
         boolean you = forcePlayer != null ? forcePlayer : bots.size() < 2 || o.getRandom().nextFloat() < PLAYER_CHANCE;
-        if (you && (BotPartyGames.busyWithYou(o) || com.xenowarriors.game.PvpGames.inGame(o))) {                               // (you're mid arm wrestle / Memory: it used to close that game's screen)
+        if (you && (BotPartyGames.busyWithYou(o) || com.xenowarriors.game.PvpGames.inGame(o) || forcePlayer == null && BotRequests.inMenu(o))) {                               // (you're mid arm wrestle / Memory: it used to close that game's screen)
             if (bots.size() < 2) { g.next = now + 20 * 10; return; }
             you = false;
         }
@@ -99,7 +99,7 @@ public final class BotRps {
 
     static void botGame(ServerPlayer o, PartyBotEntity a, PartyBotEntity b) {
         botGames++;
-        say(o, a, "Hey " + b.character().getDisplayName().getString() + " - rock, paper, scissors!");
+        say(o, a, "Hey " + b.shownName() + " - rock, paper, scissors!");
         a.getLookControl().setLookAt(b); b.getLookControl().setLookAt(a);
         round(o, a, b, 1);
     }
@@ -151,7 +151,7 @@ public final class BotRps {
         g.vsYou = b.getUUID(); g.round = 1; g.expires = now + PICK_TICKS;
         b.getLookControl().setLookAt(o);
         say(o, b, "Rock, paper, scissors - you and me!");
-        ModNetwork.sendToPlayer(new RpsPacket(b.getId(), b.character().getDisplayName().getString(), 1, -1, -1, -1), o);
+        ModNetwork.sendToPlayer(new RpsPacket(b.getId(), b.shownName(), 1, -1, -1, -1), o);
     }
 
     /** Your pick (from the screen). */
@@ -160,7 +160,7 @@ public final class BotRps {
         if (g == null || g.vsYou == null || pick < 0 || pick > 2 || !(o.level().getEntity(botId) instanceof PartyBotEntity b) || !b.getUUID().equals(g.vsYou)) return;
         int bp = o.getRandom().nextInt(3);
         int r = beats(pick, bp);
-        String name = b.character().getDisplayName().getString();
+        String name = b.shownName();
         if (r == 0 && g.round < MAX_ROUNDS) {
             g.round++;
             g.expires = o.level().getGameTime() + PICK_TICKS;

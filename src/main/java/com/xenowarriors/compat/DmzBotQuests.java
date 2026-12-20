@@ -938,7 +938,7 @@ public final class DmzBotQuests {
                 return;
             }
             boolean quiet = foes <= QUIET && p.level().isDay() && (p.getLastHurtByMob() == null || p.tickCount - p.getLastHurtByMobTimestamp() > 20 * 60)
-                    && !com.xenowarriors.bot.BotRequests.waiting(p);
+                    && !com.xenowarriors.bot.BotRequests.waiting(p) && !com.xenowarriors.bot.BotRequests.inMenu(p);
             if (!quiet || now < NEXT_ASK.getOrDefault(p.getUUID(), 0L)) return;
             for (PartyBotEntity b : bots) {
                 if (b.getTarget() != null) return;                                     // (someone's fighting: not now)

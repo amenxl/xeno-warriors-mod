@@ -26,7 +26,7 @@ import java.util.List;
  * up to 1000 each (one kill counts for your Tower Level's kill multiplier: x2 at Tower Lv 10, x4 at 20 ...). Every 100 defeats: a random stat boost (a level in Speed, Attack or Defense - and with DragonMineZ,
  * +2 to a random DragonMineZ stat too). Your pets' and bots' kills count for you.
  * Opening the book once adds the Collection (and Tower mode) to your menu. Kills made in the Tower only count once a
- * Tower checkpoint (every 10 floors) saves them.
+ * Tower checkpoint (every 10 floors) saves them. Achievements (Minecraft's and every mod's) go in it too: see {@link Achievements}.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class Collection {
@@ -91,6 +91,13 @@ public final class Collection {
     }
 
     private static void reward(ServerPlayer p, int total) {
+        p.sendSystemMessage(Component.literal(total + " enemies defeated! Collection bonus: " + statBonus(p))
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8F, 1.3F);
+    }
+
+    /** A Collection stat bonus (a level in a random stat, and +2 to a random DragonMineZ stat with DragonMineZ): what it gave, e.g. "+1 Speed level and +2 STR". */
+    static String statBonus(ServerPlayer p) {
         var r = p.getRandom();
         Stat stat = Stat.values()[r.nextInt(Stat.values().length)];
         int lv = Stats.level(p, stat);
@@ -98,9 +105,7 @@ public final class Collection {
         String extra = "";
         String dmz = com.xenowarriors.compat.DmzKiTraining.DMZ_STATS[r.nextInt(com.xenowarriors.compat.DmzKiTraining.DMZ_STATS.length)];
         if (com.xenowarriors.compat.DmzKiTraining.bonus(p, dmz, 2, "Collection bonus: +2 " + dmz)) extra = " and +2 " + dmz;
-        p.sendSystemMessage(Component.literal(total + " enemies defeated! Collection bonus: +1 " + stat.name().charAt(0) + stat.name().substring(1).toLowerCase() + " level" + extra)
-                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8F, 1.3F);
+        return "+1 " + stat.name().charAt(0) + stat.name().substring(1).toLowerCase() + " level" + extra;
     }
 
     /** From the book on its stand: the first time unlocks the Collection + Tower in your menu. */
@@ -125,7 +130,7 @@ public final class Collection {
         int[] counts = new int[ids.size()];
         for (int i = 0; i < ids.size(); i++) counts[i] = k.getInt(ids.get(i));
         ModNetwork.sendToPlayer(new com.xenowarriors.network.CollectionPacket(ids.toArray(new String[0]), counts, total(p), show, unlocked(p),
-                com.xenowarriors.tower.Tower.floorOf(p), root(p).getInt(BEST)), p);
+                com.xenowarriors.tower.Tower.floorOf(p), root(p).getInt(BEST), show ? Achievements.list(p) : List.of(), Achievements.points(p)), p);
     }
 
     @SubscribeEvent

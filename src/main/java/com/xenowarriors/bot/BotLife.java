@@ -276,7 +276,7 @@ public final class BotLife {
 
     /** Two teammates who don't get on yet: one asks you to help them hang out. */
     private static void askHelp(ServerPlayer o) {
-        if (now(o) < o.getPersistentData().getLong(ASKED) || HANGS.containsKey(o.getUUID()) || !BotSpar.quiet(o) || BotRequests.waiting(o) || o.isSleeping()) return;
+        if (now(o) < o.getPersistentData().getLong(ASKED) || HANGS.containsKey(o.getUUID()) || !BotSpar.quiet(o) || BotRequests.waiting(o) || o.isSleeping() || BotRequests.inMenu(o)) return;
         List<PartyBotEntity> bots = new ArrayList<>();
         for (PartyBotEntity b : PartyBots.bots(o)) if (calm(b, o) && b.distanceToSqr(o) < 24 * 24) bots.add(b);
         Collections.shuffle(bots, new Random(o.getRandom().nextLong()));
@@ -291,7 +291,7 @@ public final class BotLife {
     public static void ask(ServerPlayer o, PartyBotEntity a, PartyBotEntity c) {
         o.getPersistentData().putLong(ASKED, now(o) + 20 * 60 * 30);
         helpAsks++;
-        String an = a.character().getDisplayName().getString(), cn = c.character().getDisplayName().getString();
+        String an = a.shownName(), cn = c.shownName();
         BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(an + " asks for your help",
                 an + " and " + cn + " don't really get on yet. Help them hang out for a bit? (their bond goes up)",
                 "/xenohelp yes " + a.getId() + " " + c.getId(), "/xenohelp no " + a.getId() + " " + c.getId(), 20 * 20, 0xFFE070C0));
@@ -306,7 +306,7 @@ public final class BotLife {
         if (!BotSpar.quiet(o)) { o.displayClientMessage(Component.literal("Not now - there's trouble about.").withStyle(ChatFormatting.RED), true); return 0; }
         HANGS.put(o.getUUID(), new Hang(a.getUUID(), c.getUUID(), now(o) + HANG_TICKS));
         hangouts++;
-        say(o, a, "Thanks! Come on, " + c.character().getDisplayName().getString() + " - let's talk a bit.");
+        say(o, a, "Thanks! Come on, " + c.shownName() + " - let's talk a bit.");
         return 1;
     }
 

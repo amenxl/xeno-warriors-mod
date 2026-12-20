@@ -172,13 +172,18 @@ public final class BotPartyGames {
         if (bots.isEmpty()) { g.next = now + 20 * 10; return; }
         Collections.shuffle(bots, new Random(o.getRandom().nextLong()));
         int kind = forceKind != null ? forceKind : bots.size() >= 2 && o.getRandom().nextFloat() > PLAYER_CHANCE ? 0 : 1 + o.getRandom().nextInt(5);   // (1 arm wrestling, 2 Memory, 3 Go Fish, 4 rap battle, 5 dance-off)
+        boolean forced = forceKind != null;
         forceKind = null;
         g.next = now + 20 * (g.rare ? 600 : 50 + o.getRandom().nextInt(40));    // (a picnic's one game: that's it)
         if (kind == 0 && bots.size() >= 2) { botArm(o, bots.get(0), bots.get(1)); return; }
         if (kind == 0) kind = 1;
+        if (!forced && BotRequests.inMenu(o)) {                                             // (you're in a menu: no challenging you - two bots play, or ask later)
+            if (bots.size() >= 2) botArm(o, bots.get(0), bots.get(1)); else g.next = now + 20 * 10;
+            return;
+        }
         PartyBotEntity b = bots.get(0);
         g.kind = kind; g.bot = b.getUUID(); g.asked = now; g.playing = false;
-        String n = b.character().getDisplayName().getString();
+        String n = b.shownName();
         if (kind == 1) {
             armAsks++;
             say(o, b, "Arm wrestle me! Bet you can't beat me.");
@@ -207,7 +212,7 @@ public final class BotPartyGames {
 
     static void botArm(ServerPlayer o, PartyBotEntity a, PartyBotEntity b) {
         botArms++;
-        say(o, a, "Hey " + b.character().getDisplayName().getString() + " - arm wrestle!");
+        say(o, a, "Hey " + b.shownName() + " - arm wrestle!");
         ServerLevel l = o.serverLevel();
         Vec3 mid = a.position().add(b.position()).scale(0.5);
         for (int i = 0; i < 8; i++) {
@@ -251,7 +256,7 @@ public final class BotPartyGames {
         g.playing = true; g.started = o.level().getGameTime();
         b.getNavigation().stop();
         b.getLookControl().setLookAt(o);
-        String n = b.character().getDisplayName().getString();
+        String n = b.shownName();
         if (g.kind == 4 || g.kind == 5) {
             rhythmPlayed++;
             int lv = Mth.clamp(1 + b.botLevel() / 60, 1, 5);
@@ -266,7 +271,7 @@ public final class BotPartyGames {
             List<String> faces = new ArrayList<>(Arrays.asList(FACES));
             Collections.shuffle(faces, new Random(o.getRandom().nextLong()));
             float skill = Mth.clamp(0.35F + b.botLevel() * 0.003F, 0.35F, 0.65F);   // (how well it remembers what you asked for)
-            ModNetwork.sendToPlayer(new com.xenowarriors.network.PartyGamePacket(3, b.getId(), n, skill, String.join(",", faces.subList(0, FISH_RANKS)) + ";" + o.getRandom().nextLong()), o);
+            ModNetwork.sendToPlayer(new com.xenowarriors.network.PartyGamePacket(3, b.getId(), n, skill, String.join(",", faces.subList(0, FISH_RANKS)) + ";" + o.getRandom().nextLong() + ";" + (seesCards(o) ? 1 : 0)), o);
         } else if (g.kind == 1) {
             armPlayed++;
             ModNetwork.sendToPlayer(new com.xenowarriors.network.PartyGamePacket(1, b.getId(), n, armPush(o, b), b.character().getId()), o);
@@ -278,6 +283,11 @@ public final class BotPartyGames {
             float skill = Mth.clamp(0.3F + b.botLevel() * 0.003F, 0.3F, 0.6F);   // (how well it remembers - a party game: kept easy-going)
             ModNetwork.sendToPlayer(new com.xenowarriors.network.PartyGamePacket(2, b.getId(), n, skill, deck + ";" + o.getRandom().nextLong()), o);
         }
+    }
+
+    /** Go Fish: Ultima, or a Human the Government modified (their Scanner Eye), sees the other side's cards face up. */
+    public static boolean seesCards(ServerPlayer o) {
+        return com.xenowarriors.ultima.UltimaRules.isUltima(o) || com.xenowarriors.race.RacePassives.has(o, com.xenowarriors.character.Race.MODIFIED_HUMAN);
     }
 
     /** How hard the bot pushes your arm back, each tick (the screen): stronger next to you, harder. */
@@ -294,7 +304,7 @@ public final class BotPartyGames {
         int kind = g.kind;
         g.bot = null; g.playing = false; g.next = o.level().getGameTime() + 20 * 45;
         if (took < 20) return;                                                   // (too quick to be real)
-        String n = b.character().getDisplayName().getString();
+        String n = b.shownName();
         com.xenowarriors.party.Bonds.addXp(o, b.charKey(), kind == 1 ? ARM_BOND : kind == 3 ? FISH_BOND : kind >= 4 ? FISH_BOND : MEM_BOND);
         b.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         boolean won = mine > theirs;

@@ -68,7 +68,7 @@ public final class BotRainTent {
         long now = o.level().getGameTime(), last = o.getPersistentData().getLong(LAST);
         if (last > 0 && now >= last && now - last < GAP) return;
         if (!rainedOn(o) || o.getRandom().nextInt(6) != 0) return;
-        if (!BotSpar.quiet(o) || o.isSpectator() || o.getVehicle() != null || BotPartyTime.active(o) || !com.xenowarriors.modes.ModeRules.canGrief(o.serverLevel())) return;
+        if (!BotSpar.quiet(o) || o.isSpectator() || o.getVehicle() != null || BotPartyTime.active(o) || !com.xenowarriors.modes.ModeRules.canGrief(o.serverLevel()) || BotRequests.inMenu(o)) return;
         PartyBotEntity b = askingBot(o);
         if (b == null || site(o) == null) return;                              // (no room for a tent here: nobody asks)
         ask(b, o);
@@ -83,7 +83,7 @@ public final class BotRainTent {
 
     public static void ask(PartyBotEntity b, ServerPlayer o) {
         asked++;
-        BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(b.character().getDisplayName().getString() + " wants to put up a tent!",
+        BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(b.shownName() + " wants to put up a tent!",
                 "It's pouring - a tent to keep everyone dry, right here.", "/xenotent yes " + b.getId(), "/xenotent no " + b.getId(), ASK_TICKS, 0xFF6FB8FF));
         o.displayClientMessage(Component.empty().append(b.label()).append(": \"Ugh, I'm soaked! Can we put up a tent?\"").withStyle(ChatFormatting.AQUA), false);
     }
@@ -180,12 +180,12 @@ public final class BotRainTent {
             pack(o, far ? "You left the tent behind - your bots packed it up." : t.dryFor >= DRY_TICKS ? "The rain's stopped - your bots pack the tent up." : "Your bots packed the tent up.");
             return;
         }
-        if (!t.partyAsked && raining && !party && now - t.built >= PARTY_ASK_AFTER && BotSpar.quiet(o) && o.blockPosition().distSqr(t.center) < 12 * 12) {
+        if (!t.partyAsked && raining && !party && now - t.built >= PARTY_ASK_AFTER && BotSpar.quiet(o) && o.blockPosition().distSqr(t.center) < 12 * 12 && !BotRequests.inMenu(o)) {
             PartyBotEntity b = askingBot(o);
             if (b != null) {
                 t.partyAsked = true;
                 partiesAsked++;
-                BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(b.character().getDisplayName().getString() + " wants a tent party!",
+                BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(b.shownName() + " wants a tent party!",
                         "Stuck in here anyway - hats, cake and music in the tent!", "/xenotent party " + b.getId(), "/xenotent noparty " + b.getId(), ASK_TICKS, 0xFFFF6FD8));
                 o.displayClientMessage(Component.empty().append(b.label()).append(": \"Since we're stuck in here... tent party?\"").withStyle(ChatFormatting.LIGHT_PURPLE), false);
             }

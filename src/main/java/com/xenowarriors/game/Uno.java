@@ -148,7 +148,7 @@ public final class Uno {
         for (PartyBotEntity b : bots) {
             if (want <= 0) break;
             Seat st = new Seat();
-            st.botId = b.getId(); st.name = b.character().getDisplayName().getString(); st.charId = b.character().getId();
+            st.botId = b.getId(); st.name = b.shownName(); st.charId = b.character().getId();
             t.seats.add(st);
             b.getNavigation().stop();
             want--;

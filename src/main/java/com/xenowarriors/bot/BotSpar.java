@@ -103,7 +103,7 @@ public final class BotSpar {
         if (o.tickCount % 200 != 113) return;
         long now = o.level().getGameTime(), last = o.getPersistentData().getLong(LAST);
         if (last > 0 && now >= last && now - last < GAP) return;
-        if (o.isSpectator() || o.getAbilities().flying || o.getVehicle() != null || !quiet(o) || MATCHES.containsKey(o.getUUID()) || event(o) != null || com.xenowarriors.game.PvpGames.inGame(o)) return;
+        if (o.isSpectator() || o.getAbilities().flying || o.getVehicle() != null || !quiet(o) || MATCHES.containsKey(o.getUUID()) || event(o) != null || com.xenowarriors.game.PvpGames.inGame(o) || BotRequests.inMenu(o)) return;
         if (o.getRandom().nextInt(3) != 0) return;
         List<PartyBotEntity> free = new ArrayList<>();
         for (PartyBotEntity b : PartyBots.bots(o)) if (free(b, o)) free.add(b);
@@ -119,7 +119,7 @@ public final class BotSpar {
     public static void ask(PartyBotEntity b, ServerPlayer o) {
         asked++;
         String yes = "/xenospar yes " + b.getId(), no = "/xenospar no " + b.getId();
-        BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(b.character().getDisplayName().getString() + " wants to spar",
+        BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(b.shownName() + " wants to spar",
                 "A friendly fight for some training? (nobody goes down)" + (PartyBots.sparBoostReady(o) ? " - spar XP boost ready!" : ""), yes, no, ASK_TICKS, 0xFFFFB040));
         o.displayClientMessage(Component.empty().append(b.label()).append(": \"Hey - want to spar?\"").withStyle(ChatFormatting.GOLD), false);
     }
@@ -195,7 +195,7 @@ public final class BotSpar {
     public static void askTeams(PartyBotEntity asker, PartyBotEntity mate, PartyBotEntity yours, ServerPlayer o) {
         teamAsked++;
         String ids = asker.getId() + " " + mate.getId() + " " + yours.getId();
-        String a = asker.character().getDisplayName().getString(), m = mate.character().getDisplayName().getString(), y = yours.character().getDisplayName().getString();
+        String a = asker.shownName(), m = mate.shownName(), y = yours.shownName();
         BotRequests.send(o, new com.xenowarriors.network.RequestPopupPacket(a + " wants a 2v2 spar",
                 a + " & " + m + " vs you & " + y + " - everyone gets spar XP" + (PartyBots.sparBoostReady(o) ? " (XP boost ready!)" : ""),
                 "/xenospar team yes " + ids, "/xenospar team no " + ids, ASK_TICKS, 0xFFFFB040));
@@ -279,7 +279,7 @@ public final class BotSpar {
 
     private static String names(List<UUID> l, ServerPlayer o) {
         List<String> n = new ArrayList<>();
-        for (UUID u : l) if (living(o, u) instanceof PartyBotEntity b) n.add(b.character().getDisplayName().getString());
+        for (UUID u : l) if (living(o, u) instanceof PartyBotEntity b) n.add(b.shownName());
         return String.join(" & ", n);
     }
 

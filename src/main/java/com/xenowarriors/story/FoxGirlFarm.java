@@ -267,7 +267,7 @@ public final class FoxGirlFarm {
         }
         if (r.contains("offer") && now - r.getCompound("offer").getLong("at") > 20 * 60) { decline(p); return; }   // (the call went unanswered)
         if (r.contains("job") || r.contains("offer") || StoryRun.inRun(p) || now - r.getLong("callAt") < CALL_GAP) return;
-        if (!hasPhone(p) || p.getRandom().nextFloat() >= CALL_CHANCE) return;
+        if (!hasPhone(p) || p.getRandom().nextFloat() >= CALL_CHANCE || com.xenowarriors.bot.BotRequests.inMenu(p)) return;
         r.putLong("callAt", now);
         offer(p, true);
     }
