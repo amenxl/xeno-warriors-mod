@@ -110,6 +110,41 @@ final class PackUltTests {
                 PackTests.check("ultimates: " + names[k] + " lands", now < hp[0], "health " + PackTests.f(hp[0]) + " -> " + PackTests.f(now));
             }), 5));
         }
+        // the Aurora Trader: one of a village's townsfolk; vehicles, Government supplies (counts as a terminal), a Recarnet Pass
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.clear(p);
+            var lv = p.serverLevel();
+            com.xenowarriors.npc.HumanNpcEntity shop = null;
+            for (int i = 0; i < 4; i++) {
+                var hn = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(lv);
+                if (hn == null) continue;
+                hn.moveTo(p.getX() + 3 + i, p.getY(), p.getZ() + 3, 0, 0);
+                hn.setNoAi(true);
+                lv.addFreshEntity(hn);
+                if (i == 0) { com.xenowarriors.shop.Shopkeepers.make(hn); shop = hn; }
+            }
+            var t = shop == null ? null : com.xenowarriors.shop.AuroraTraders.settle(lv, shop);
+            PackTests.check("aurora trader: a village's townsperson becomes one", t != null && com.xenowarriors.shop.AuroraTraders.is(t) && !com.xenowarriors.shop.Shopkeepers.is(t),
+                    t == null ? "none" : t.getCustomName().getString());
+            if (t == null) return;
+            com.xenowarriors.economy.Money.set(p, 5000);
+            int passes = com.xenowarriors.shop.AuroraTraders.passes;
+            com.xenowarriors.shop.AuroraTraders.act(p, t, 2);
+            boolean has = p.getInventory().contains(new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.RECARNET_PASS.get()));
+            PackTests.check("aurora trader: sells a Recarnet Pass for Money", com.xenowarriors.shop.AuroraTraders.passes > passes && has
+                    && com.xenowarriors.economy.Money.get(p) == 5000 - com.xenowarriors.shop.AuroraTraders.PASS_PRICE, "money " + com.xenowarriors.economy.Money.get(p) + " pass " + has);
+            p.teleportTo(t.getX() + 2, t.getY(), t.getZ());
+            com.xenowarriors.shop.AuroraTraders.act(p, t, 1);
+            PackTests.check("aurora trader: counts as a Government Supply Terminal", com.xenowarriors.gov.GovShop.atTerminalForC2(p), "at terminal " + com.xenowarriors.gov.GovShop.atTerminalForC2(p));
+        }), 20));
+        l.add(new Step("aurora_trader_menu", () -> PackTests.server(p -> {
+            var t = p.serverLevel().getEntitiesOfClass(com.xenowarriors.npc.HumanNpcEntity.class, p.getBoundingBox().inflate(16), com.xenowarriors.shop.AuroraTraders::is);
+            if (!t.isEmpty()) com.xenowarriors.shop.AuroraTraders.open(p, t.get(0));
+        }), 30));
+        l.add(new Step("aurora_trader_screen", () -> PackTests.client("aurora trader screen", () -> {
+            PackTests.check("aurora trader: their menu opens (the shop screen, three rows)", mc.screen instanceof com.xenowarriors.client.ShopScreen, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
+            mc.setScreen(null);
+        }), 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
             com.xenowarriors.recarnet.AuroraSecurity.testOff = false;
             PackTests.clear(p);

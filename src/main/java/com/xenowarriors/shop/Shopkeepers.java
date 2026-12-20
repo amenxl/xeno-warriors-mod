@@ -60,7 +60,7 @@ public final class Shopkeepers {
     /** A plain townsperson (not a fighter, raider, Sky Hater, possessed, a guide or already a shopkeeper). */
     static boolean townsfolk(HumanNpcEntity h) {
         return h.isAlive() && !h.fighter() && !h.raider() && !h.skyHater() && !h.carriesSoul() && !h.isBaby()
-                && !com.xenowarriors.journey.JourneyGuide.is(h) && !is(h) && !h.getTags().contains("xw_story_npc");
+                && !com.xenowarriors.journey.JourneyGuide.is(h) && !is(h) && !AuroraTraders.is(h) && !h.getTags().contains("xw_story_npc");
     }
 
     /** Every 10 seconds near a village: no shopkeeper there yet - one of the townsfolk opens a shop. */
@@ -197,6 +197,7 @@ public final class Shopkeepers {
 
     /** From the shop screen: 0 = buy offer i, 1 = hand in task i. */
     public static void act(ServerPlayer p, int entityId, int action, int i) {
+        if (p.level().getEntity(entityId) instanceof HumanNpcEntity t && AuroraTraders.is(t) && t.distanceToSqr(p) <= 10 * 10) { if (action == 0) AuroraTraders.act(p, t, i); return; }   // (the Aurora Trader's menu)
         if (!(p.level().getEntity(entityId) instanceof HumanNpcEntity shop) || !is(shop) || shop.distanceToSqr(p) > 10 * 10) return;
         if (action == 0) {
             List<Offer> os = offers();

@@ -120,7 +120,7 @@ public final class HumanPets {
     static void tick(HumanNpcEntity h) {
         if (h.tickCount % 20 != 5 || !(h.level() instanceof ServerLevel)) return;
         if (PetDealers.is(h)) { PetDealers.tick(h); return; }
-        if (com.xenowarriors.shop.Shopkeepers.is(h)) {                         // (a glint over the Shopkeeper now and then: easy to spot)
+        if (com.xenowarriors.shop.Shopkeepers.is(h) || com.xenowarriors.shop.AuroraTraders.is(h)) {   // (a glint over the Shopkeeper / Aurora Trader now and then: easy to spot)
             if (h.tickCount % 60 == 5 && h.level() instanceof ServerLevel s) s.sendParticles(ParticleTypes.HAPPY_VILLAGER, h.getX(), h.getY() + h.getBbHeight() + 0.5, h.getZ(), 3, 0.25, 0.15, 0.25, 0);
             return;
         }
@@ -140,7 +140,7 @@ public final class HumanPets {
 
     /** Over their head: they've a pet for sale (shown, or taken away once it's gone). */
     static void label(HumanNpcEntity h, boolean on) {
-        if (com.xenowarriors.shop.Shopkeepers.is(h) || h.raider() || h.skyHater()) return;
+        if (com.xenowarriors.shop.Shopkeepers.is(h) || com.xenowarriors.shop.AuroraTraders.is(h) || h.raider() || h.skyHater()) return;
         boolean had = h.getPersistentData().getBoolean("xw_pet_label");
         if (on == had) return;
         if (on) {

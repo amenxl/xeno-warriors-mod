@@ -106,11 +106,23 @@ public final class GovShop {
 
     /** Opened from a terminal at `pos` (buying only works near it). */
     public static void open(ServerPlayer p, net.minecraft.core.BlockPos pos) {
+        p.getPersistentData().remove(AT_TRADER);
         p.getPersistentData().putLong(AT, pos.asLong());
         open(p);
     }
 
+    private static final String AT_TRADER = "xw_gov_trader";
+
+    /** Opened from an Aurora Trader out in a village (they count as a terminal while you're beside them). */
+    public static void openAtTrader(ServerPlayer p, com.xenowarriors.npc.HumanNpcEntity t) {
+        p.getPersistentData().remove(AT);
+        p.getPersistentData().putInt(AT_TRADER, t.getId());
+        open(p);
+    }
+
     private static boolean atTerminal(ServerPlayer p) {
+        if (p.getPersistentData().contains(AT_TRADER) && p.level().getEntity(p.getPersistentData().getInt(AT_TRADER)) instanceof com.xenowarriors.npc.HumanNpcEntity t
+                && com.xenowarriors.shop.AuroraTraders.is(t) && t.isAlive() && t.distanceToSqr(p) < 7 * 7) return true;
         if (!p.getPersistentData().contains(AT)) return false;
         net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.of(p.getPersistentData().getLong(AT));
         return p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) < 7 * 7 && p.level().getBlockState(pos).is(GovItems.TERMINAL.get());

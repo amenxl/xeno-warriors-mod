@@ -135,6 +135,26 @@ final class PackRaceTests {
                     "screen " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()) + ", blood button " + blood);
             mc.setScreen(null);
         }), 10));
+        // Mikiko teaches Kamatsu Norio Style of Life: at bond 75, with Season 3 unlocked
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            YouSlot s = com.xenowarriors.you.You.slot(p);
+            if (s == null) { PackTests.check("race: style of life from Mikiko", false, "no slot"); return; }
+            int season = com.xenowarriors.character.Seasons.highest(p.server);
+            s.learned = "";
+            com.xenowarriors.character.Seasons.set(p.server, 2);
+            com.xenowarriors.party.Bonds.set(p, "mikiko", 80, 0);
+            com.xenowarriors.you.YouLearn.check(p);
+            boolean early = s.knows(com.xenowarriors.you.YouLearn.STYLE_OF_LIFE);
+            com.xenowarriors.character.Seasons.set(p.server, 3);
+            com.xenowarriors.party.Bonds.set(p, "mikiko", 60, 0);
+            com.xenowarriors.you.YouLearn.check(p);
+            boolean low = s.knows(com.xenowarriors.you.YouLearn.STYLE_OF_LIFE);
+            com.xenowarriors.party.Bonds.set(p, "mikiko", 80, 0);
+            com.xenowarriors.you.YouLearn.check(p);
+            boolean got = s.knows(com.xenowarriors.you.YouLearn.STYLE_OF_LIFE);
+            PackTests.check("race: Mikiko teaches Style of Life at bond 75 with Season 3 (not before)", !early && !low && got, "season 2 " + early + ", bond 60 " + low + ", bond 80 " + got);
+            com.xenowarriors.character.Seasons.set(p.server, Math.max(1, season));
+        }), 10));
         // a made character never has the same skill twice (a Rebringer had two Focuses), and a loadout with both is fixed
         l.add(new Step(null, () -> PackTests.server(p -> {
             var pool = com.xenowarriors.skill.SkillPool.of(p);

@@ -112,7 +112,7 @@ public final class PetDealers {
     /** A plain townsperson, without a pet of their own (that one keeps it). */
     static boolean dealerMaterial(HumanNpcEntity h) {
         return h.isAlive() && !h.fighter() && !h.raider() && !h.skyHater() && !h.carriesSoul() && !h.isBaby() && !h.defender()
-                && !com.xenowarriors.journey.JourneyGuide.is(h) && !com.xenowarriors.shop.Shopkeepers.is(h) && !is(h)
+                && !com.xenowarriors.journey.JourneyGuide.is(h) && !com.xenowarriors.shop.Shopkeepers.is(h) && !com.xenowarriors.shop.AuroraTraders.is(h) && !is(h)
                 && !h.getTags().contains("xw_story_npc") && !h.getPersistentData().hasUUID(HumanPets.PET);
     }
 }

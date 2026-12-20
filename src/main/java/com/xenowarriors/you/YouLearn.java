@@ -17,7 +17,8 @@ import net.minecraftforge.fml.common.Mod;
  * Skills your own character can be taught (kept on its slot - YouSlot.learned - and added to its skills, YouSkills):
  * <ul>
  * <li><b>Kamatsu Norio Style of Life</b> - finish both Garry's and Stevie's rap practice (side missions), or talk to
- * Komatsu Norio himself at his Disco Dojo (Pine Cone City).</li>
+ * Komatsu Norio himself at his Disco Dojo (Pine Cone City) - or a close bond with Mikiko (75), with Season 3 unlocked:
+ * he teaches it.</li>
  * <li><b>Blazing Wind</b> (an ultimate) - with Wind and Fire (its element and second element, either way round) and a
  * close bond with Mikiko: he teaches it.</li>
  * <li><b>Moon Fall</b> - a Skylander on the Lunar path with Gravity and Moon: the moon itself answers.</li>
@@ -30,6 +31,8 @@ public final class YouLearn {
     public static final String STYLE_OF_LIFE = "kamatsu_norio", BLAZING_WIND = "blazing_wind", MOONFALL = "moon_fall";
     /** The bond with Mikiko it takes for him to teach Blazing Wind. */
     public static final int MIKIKO_BOND = 50;
+    /** The bond with Mikiko it takes for him to teach Kamatsu Norio Style of Life (Season 3 must be unlocked). */
+    public static final int STYLE_BOND = 75;
     /** (Tests) skills taught. */
     public static int taught;
 
@@ -56,6 +59,11 @@ public final class YouLearn {
         return hasBoth(s, Element.WIND, Element.FIRE) && com.xenowarriors.party.Bonds.level(p, "mikiko") >= MIKIKO_BOND;
     }
 
+    /** Ready for Style of Life from Mikiko: Season 3 unlocked (it's the Freedom Fighters'), and a close bond with him. */
+    public static boolean styleReady(ServerPlayer p) {
+        return com.xenowarriors.character.Seasons.unlocked(p.server, 3) && com.xenowarriors.party.Bonds.level(p, "mikiko") >= STYLE_BOND;
+    }
+
     /** Ready for Moon Fall: a Skylander on the Lunar path, with Gravity and Moon. */
     public static boolean moonReady(YouSlot s) {
         return s.skylander() && s.form == YouSlot.FORM_LUNAR && hasBoth(s, Element.GRAVITY, Element.MOON);
@@ -73,5 +81,6 @@ public final class YouLearn {
         if (s == null) return;
         if (!s.knows(BLAZING_WIND) && blazingReady(p, s)) teach(p, BLAZING_WIND, "Blazing Wind (an ultimate)", "Mikiko");
         if (!s.knows(MOONFALL) && moonReady(s)) teach(p, MOONFALL, "Moon Fall", "the moon");
+        if (!s.knows(STYLE_OF_LIFE) && styleReady(p)) teach(p, STYLE_OF_LIFE, "Kamatsu Norio Style of Life", "Mikiko");
     }
 }

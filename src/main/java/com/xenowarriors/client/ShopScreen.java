@@ -38,7 +38,7 @@ public class ShopScreen extends Screen {
         clearWidgets();
         int x = left(), y = top();
         addRenderableWidget(Button.builder(Component.literal("Buy"), b -> { tasksTab = false; page = 0; init(); }).bounds(x + 8, y + 22, 60, 16).build()).active = tasksTab;
-        addRenderableWidget(Button.builder(Component.literal("Tasks"), b -> { tasksTab = true; page = 0; init(); })
+        if (!shop.tasks().isEmpty()) addRenderableWidget(Button.builder(Component.literal("Tasks"), b -> { tasksTab = true; page = 0; init(); })   // (an Aurora Trader has none)
                 .tooltip(Tooltip.create(Component.literal("Three jobs a day - each pays with something you can't craft"))).bounds(x + 70, y + 22, 60, 16).build()).active = !tasksTab;
         var list = tasksTab ? shop.tasks() : shop.buy();
         int start = page * ROWS;
@@ -50,7 +50,7 @@ public class ShopScreen extends Screen {
                         .bounds(x + W - 58, yy + 5, 50, 16).build());
                 b.active = !l.done() && l.have() >= l.need();
             } else {
-                Button b = addRenderableWidget(Button.builder(Component.literal("Buy"), btn -> ModNetwork.sendToServer(new ShopActionPacket(shop.shop(), 0, idx)))
+                Button b = addRenderableWidget(Button.builder(Component.literal(l.price() == 0 ? "Open" : "Buy"), btn -> ModNetwork.sendToServer(new ShopActionPacket(shop.shop(), 0, idx)))
                         .tooltip(Tooltip.create(Component.literal(l.price() + " Money"))).bounds(x + W - 50, yy + 5, 42, 16).build());
                 b.active = ClientMoney.get() >= l.price() || (minecraft != null && minecraft.player != null && minecraft.player.isCreative());
             }
@@ -65,7 +65,9 @@ public class ShopScreen extends Screen {
         int x = left(), y = top();
         g.fill(x - 2, y - 2, x + W + 2, y + H + 2, 0xFF6A4A22);
         g.fill(x, y, x + W, y + H, 0xF0221A12);
-        g.drawCenteredString(font, "Shopkeeper", x + W / 2, y + 6, 0xFFFFD040);
+        var who = minecraft != null && minecraft.level != null ? minecraft.level.getEntity(shop.shop()) : null;   // (a Shopkeeper, or an Aurora Trader)
+        boolean aurora = who != null && who.hasCustomName() && who.getCustomName().getString().equals("Aurora Trader");
+        g.drawCenteredString(font, aurora ? "Aurora Trader" : "Shopkeeper", x + W / 2, y + 6, aurora ? 0xFFFF80FF : 0xFFFFD040);
         String money = "Money: " + com.xenowarriors.economy.Money.fmt(ClientMoney.get());
         g.drawString(font, money, x + W - 8 - font.width(money), y + 26, 0xFF80E080);
         var list = tasksTab ? shop.tasks() : shop.buy();
@@ -82,7 +84,7 @@ public class ShopScreen extends Screen {
                 small(g, pr, x + 30, yy + 15, l.done() ? 0xFF70E070 : l.have() >= l.need() ? 0xFF70E070 : 0xFFB0B8C8, W - 30 - 64);
             } else {
                 small(g, l.item().getCount() + "x " + l.item().getHoverName().getString(), x + 30, yy + 5, 0xFFFFFFFF, W - 30 - 56);
-                small(g, l.price() + " Money", x + 30, yy + 15, ClientMoney.get() >= l.price() ? 0xFFFFD040 : 0xFFE07070, W - 30 - 56);
+                small(g, l.price() == 0 ? "Browse" : l.price() + " Money", x + 30, yy + 15, ClientMoney.get() >= l.price() ? 0xFFFFD040 : 0xFFE07070, W - 30 - 56);
             }
             if (mx >= x + 10 && mx < x + 26 && my >= yy + 5 && my < yy + 21) g.renderTooltip(font, l.item(), mx, my);
         }
