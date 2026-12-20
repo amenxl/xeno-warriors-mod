@@ -104,7 +104,7 @@ public final class YouSkills {
         // what it's been taught (YouLearn) - last of all, so saved loadouts keep their skills
         if (s.knows(YouLearn.STYLE_OF_LIFE)) l.add(new SkillPool.Entry(new com.xenowarriors.skill.ffr.KamatsuNorio(), 0, 3));
         if (s.knows(YouLearn.MOONFALL)) l.add(e(new com.xenowarriors.lunar.MoonFallSkill(), 0));
-        return List.copyOf(l);
+        return List.copyOf(SkillPool.withoutDuplicates(l));                  // (each skill once: a Rebringer had two Focuses)
     }
 
     private static SkillPool.Entry e(Skill s, int lv) { return new SkillPool.Entry(s, lv, 1); }

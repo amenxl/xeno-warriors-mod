@@ -135,6 +135,21 @@ final class PackRaceTests {
                     "screen " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()) + ", blood button " + blood);
             mc.setScreen(null);
         }), 10));
+        // a made character never has the same skill twice (a Rebringer had two Focuses), and a loadout with both is fixed
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var pool = com.xenowarriors.skill.SkillPool.of(p);
+            List<Integer> raw = new java.util.ArrayList<>(), shown = new java.util.ArrayList<>();
+            for (int i = 0; i < pool.size(); i++) if (pool.get(i).skill().getId().equals("you_focus")) raw.add(i);
+            for (int i : com.xenowarriors.skill.SkillPool.menuIndices(CharacterType.YOU, pool, 50, false)) if (pool.get(i).skill().getId().equals("you_focus")) shown.add(i);
+            PackTests.check("race rebringer: Focus is listed once", shown.size() == 1, "in the pool " + raw.size() + ", listed " + shown.size());
+            if (raw.size() < 2) return;
+            p.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.setLoadout(CharacterType.YOU, new int[]{raw.get(0), raw.get(1), 0, 1}));
+            com.xenowarriors.skill.SkillManager.upgradeTiers(p, CharacterType.YOU);
+            int[] lo = p.getCapability(ModCapabilities.PLAYER_CHARACTER).map(d -> d.loadout(CharacterType.YOU)).orElse(new int[0]);
+            int focuses = 0; java.util.Set<String> ids = new java.util.HashSet<>();
+            for (int i : lo) if (i >= 0 && i < pool.size()) { ids.add(pool.get(i).skill().getId()); if (pool.get(i).skill().getId().equals("you_focus")) focuses++; }
+            PackTests.check("race rebringer: a loadout with both Focuses keeps one (and four different skills)", focuses == 1 && ids.size() == 4, java.util.Arrays.toString(lo) + " ids " + ids);
+        }), 10));
 
         // Fox Kin you make: Kitsune I -> II -> III replace each other; Kitsune IV holds the target 3 s
         net.minecraft.world.entity.monster.Zombie[] dummy = {null};

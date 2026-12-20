@@ -69,8 +69,12 @@ public final class SkillManager {
     /** A skill whose next tier is reached (Fox Kin's Kitsune I -> II -> III): its slot moves up to the new one. */
     public static void upgradeTiers(ServerPlayer player, CharacterType type) {
         player.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> {
-            int[] up = SkillPool.upgradeLoadout(SkillPool.of(player), d.loadout(type), com.xenowarriors.stats.Stats.characterLevel(player), player.isCreative());
+            java.util.List<SkillPool.Entry> pool = SkillPool.of(player);
+            int lv = com.xenowarriors.stats.Stats.characterLevel(player);
+            int[] up = SkillPool.upgradeLoadout(pool, d.loadout(type), lv, player.isCreative());
             if (up != null) d.setLoadout(type, up);
+            int[] once = SkillPool.withoutRepeats(type, pool, d.loadout(type), lv, player.isCreative(), com.xenowarriors.character.Seasons.highest(player.server));   // (the same skill in two slots)
+            if (once != null) d.setLoadout(type, once);
         });
     }
 

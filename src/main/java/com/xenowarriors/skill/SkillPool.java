@@ -41,10 +41,68 @@ public final class SkillPool {
             int next = -1;
             for (int j = 0; j < pool.size(); j++)
                 if (j != index && pool.get(j).skill().getId().equals(e.skill().getId()) && pool.get(j).unlockLevel() == e.hideAt()) { next = j; break; }
+            if (next < 0)                                                       // (a duplicate hidden for good: to the copy that's kept)
+                for (int j = 0; j < pool.size(); j++)
+                    if (j != index && same(pool.get(j), e) && !hidden(pool.get(j), level, creative)) { next = j; break; }
             if (next < 0) return index;
             index = next;
         }
         return index;
+    }
+
+    /** The same skill (id and name - Kitsune's tiers share an id, but not a name). */
+    static boolean same(Entry a, Entry b) {
+        return a.skill().getId().equals(b.skill().getId()) && a.skill().getName().getString().equals(b.skill().getName().getString());
+    }
+
+    /**
+     * A made character's list with each skill only once: where two entries are the same skill (a Rebringer's Focus was
+     * both its fourth starter and a Lv 5 skill; a path or an awakening could add one its race already had), the one that
+     * unlocks first stays and the other is hidden for good (hideAt 1) - kept in the list, so saved loadouts don't shift.
+     */
+    public static List<Entry> withoutDuplicates(List<Entry> pool) {
+        List<Entry> out = new java.util.ArrayList<>(pool);
+        for (int i = 0; i < out.size(); i++) {
+            Entry e = out.get(i);
+            if (e.hideAt() > 0) continue;                                       // (tiers: they hide themselves)
+            int keep = i;
+            for (int j = 0; j < out.size(); j++)
+                if (j != i && out.get(j).hideAt() == 0 && same(out.get(j), e) && out.get(j).unlockLevel() < out.get(keep).unlockLevel()) keep = j;
+            if (keep != i) { out.set(i, new Entry(e.skill(), e.unlockLevel(), e.season(), 1)); dupesHidden++; continue; }
+            for (int j = i + 1; j < out.size(); j++)                             // (same level: the first one stays)
+                if (out.get(j).hideAt() == 0 && same(out.get(j), e) && out.get(j).unlockLevel() == e.unlockLevel()) {
+                    out.set(j, new Entry(out.get(j).skill(), out.get(j).unlockLevel(), out.get(j).season(), 1)); dupesHidden++;
+                }
+        }
+        return out;
+    }
+
+    /** (Tests) duplicate entries hidden. */
+    public static int dupesHidden;
+
+    /**
+     * A loadout holding the same skill twice (it had both copies equipped): the second slot gets another skill that's
+     * theirs and not equipped yet (null: nothing to change).
+     */
+    public static int[] withoutRepeats(CharacterType t, List<Entry> pool, int[] loadout, int level, boolean creative, int season) {
+        if (loadout == null) return null;
+        int[] out = loadout.clone();
+        boolean changed = false;
+        for (int i = 0; i < out.length; i++) {
+            if (out[i] < 0 || out[i] >= pool.size()) continue;
+            boolean repeat = false;
+            for (int k = 0; k < i; k++) if (out[k] >= 0 && out[k] < pool.size() && same(pool.get(out[k]), pool.get(out[i]))) { repeat = true; break; }
+            if (!repeat) continue;
+            for (int c : menuIndices(t, pool, level, creative)) {
+                Entry e = pool.get(c);
+                if (!available(e, level, creative, season) || transformOnly(e)) continue;
+                boolean taken = false;
+                for (int k = 0; k < out.length; k++) if (out[k] >= 0 && out[k] < pool.size() && same(pool.get(out[k]), e)) { taken = true; break; }
+                if (taken) continue;
+                out[i] = c; changed = true; break;
+            }
+        }
+        return changed ? out : null;
     }
 
     /** A loadout with each replaced tier moved up to its new one (null: nothing changed). */
