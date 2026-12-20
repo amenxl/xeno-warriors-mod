@@ -23,6 +23,10 @@ import java.util.Map;
  * Powering up (DragonMineZ's Ki charge) for Mikiko and Rhalix: feet planted wide, fists clenched down at their
  * sides, shaking with effort and head thrown back to yell - with an aura of their own color (Mikiko orange-red
  * fire, Rhalix violet) rising around them and their hair lifting.
+ * With a weapon in hand, standing still, the arms carry it (Dec 20): a greatsword or katana held upright before them in
+ * both hands, a spear planted beside them, anything else gripped low at the side - and in Epic Fight's battle mode
+ * that's drawn on our model instead of Epic Fight's plain standing stance (EpicFightCompat.decideRender, standing()).
+ * On the move Epic Fight's own animations carry on.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class ChargePose {
@@ -33,6 +37,16 @@ public final class ChargePose {
     public static boolean charging(Player p) {
         return p instanceof AbstractClientPlayer cp && ClientCharacterData.get(cp) != CharacterType.NONE && (DmzCompat.charging(p) || UiTest.forceCharge);
     }
+
+    /** Charging standing still (the pose that replaces Epic Fight's standing stance with a weapon in hand). */
+    public static boolean standing(Player p) {
+        if (weight(p) <= 0.05F || !charging(p) || !p.onGround()) return false;
+        double speed = Math.sqrt(Math.pow(p.getX() - p.xo, 2) + Math.pow(p.getZ() - p.zo, 2));
+        return speed <= 0.08;
+    }
+
+    /** (Tests) standing charge poses drawn with a weapon. */
+    public static int weaponPoses;
 
     /** How far into the pose (0..1), eased in and out. */
     public static float weight(Player p) {
@@ -137,6 +151,34 @@ public final class ChargePose {
         m.body.xRot = Mth.lerp(e, m.body.xRot, 0.12F + shake * 0.5F);
         m.head.xRot = Mth.lerp(e, m.head.xRot, -0.15F - 0.35F * yell);
         m.hat.copyFrom(m.head);
+        weaponArms(m, p, e, shake);
+    }
+
+    /** A weapon in hand: the arms carry it while they power up (the held item follows the forearm). */
+    private static void weaponArms(HumanoidModel<?> m, Player p, float e, float shake) {
+        int kind = com.xenowarriors.client.menu.MenuWeapons.kind(p.getMainHandItem());
+        if (kind == com.xenowarriors.client.menu.MenuWeapons.NONE) return;
+        weaponPoses++;
+        switch (kind) {
+            case com.xenowarriors.client.menu.MenuWeapons.GREAT, com.xenowarriors.client.menu.MenuWeapons.KATANA -> {   // held upright before them in both hands, shaking with it
+                m.rightArm.xRot = Mth.lerp(e, m.rightArm.xRot, -0.9F + shake);
+                m.rightArm.yRot = Mth.lerp(e, m.rightArm.yRot, -0.45F);
+                m.rightArm.zRot = Mth.lerp(e, m.rightArm.zRot, 0F);
+                m.leftArm.xRot = Mth.lerp(e, m.leftArm.xRot, -0.9F + shake);
+                m.leftArm.yRot = Mth.lerp(e, m.leftArm.yRot, 0.55F);
+                m.leftArm.zRot = Mth.lerp(e, m.leftArm.zRot, 0F);
+                LimbBend.extraElbows(p, 0.45F * e, 0.45F * e);              // (a little less bend than the arm would take: the blade stands up)
+            }
+            case com.xenowarriors.client.menu.MenuWeapons.SPEAR -> {          // planted upright beside them, the other fist clenched
+                m.rightArm.xRot = Mth.lerp(e, m.rightArm.xRot, -0.3F + shake);
+                m.rightArm.yRot = Mth.lerp(e, m.rightArm.yRot, 0F);
+                m.rightArm.zRot = Mth.lerp(e, m.rightArm.zRot, 0.35F);
+                LimbBend.extraElbows(p, -1.0F * e, 0F);
+            }
+            default -> {                                                       // gripped low at the side, as the fists are
+                m.rightArm.zRot = Mth.lerp(e, m.rightArm.zRot, 0.35F + shake);
+            }
+        }
     }
 
     /** A burst of aura where a charged strike lands, and a trail while charging on the run. */

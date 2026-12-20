@@ -70,6 +70,25 @@ final class PackMenuWeaponTests {
                 mc.setScreen(null);
             }), 5));
         }
+        // powering up standing still with a weapon, in battle mode: our charge pose carrying it (not Epic Fight's standing stance)
+        for (String[] w : new String[][]{{"epicfight:iron_greatsword", "greatsword"}, {"epicfight:iron_spear", "spear"}, {"minecraft:iron_sword", "sword"}}) {
+            final int[] n0 = new int[2];
+            l.add(new Step(null, () -> {
+                PackTests.server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, stack(w[0])));
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                battle(true);
+            }, 20));
+            l.add(new Step(null, () -> {
+                n0[0] = com.xenowarriors.client.compat.epicfight.EpicFightCompat.chargeSkips; n0[1] = com.xenowarriors.client.ChargePose.weaponPoses;
+                UiTest.forceCharge = true;
+            }, 40));
+            l.add(new Step("charge_" + w[1], () -> PackTests.client("charge " + w[1], () -> {
+                PackTests.check("charging with a " + w[1] + " (battle mode, standing): our charge pose, carrying it",
+                        com.xenowarriors.client.compat.epicfight.EpicFightCompat.chargeSkips > n0[0] && com.xenowarriors.client.ChargePose.weaponPoses > n0[1],
+                        "kept " + (com.xenowarriors.client.compat.epicfight.EpicFightCompat.chargeSkips - n0[0]) + " posed " + (com.xenowarriors.client.ChargePose.weaponPoses - n0[1]));
+            }), 2));
+            l.add(new Step(null, () -> { UiTest.forceCharge = false; mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); }, 20));
+        }
         l.add(new Step(null, () -> { PackTests.server(p -> p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY)); battle(false); }, 5));
     }
 }

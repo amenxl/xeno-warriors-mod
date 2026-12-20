@@ -478,6 +478,8 @@ public final class EpicFightCompat {
 
     /** (Tests) times a posed GUI picture was kept on our model. */
     public static int menuSkips;
+    /** (Tests) frames a standing charge with a weapon was kept on our model. */
+    public static int chargeSkips;
 
     private static void onRenderPlayer(RenderEpicFightPlayerEvent event) {
         decideRender(event);
@@ -516,6 +518,11 @@ public final class EpicFightCompat {
         }
         if (!event.getPlayerPatch().isEpicFightMode()) {
             event.setShouldRender(false);
+            return;
+        }
+        if (com.xenowarriors.client.ChargePose.standing(p) && com.xenowarriors.client.menu.MenuWeapons.kind(p.getMainHandItem()) != com.xenowarriors.client.menu.MenuWeapons.NONE) {
+            event.setShouldRender(false);                                     // powering up standing still with a weapon: our charge pose carrying it, not Epic Fight's standing stance
+            chargeSkips++;
             return;
         }
         var skillNow = ClientSkillState.currentAnim(p);
