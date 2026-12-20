@@ -202,8 +202,11 @@ public final class Stats {
         float amount = event.getAmount();
 
         if (source instanceof ServerPlayer attacker && attacker != target) {
-            amount *= (1F + Stat.ATTACK.bonus(level(attacker, Stat.ATTACK))) * com.xenowarriors.you.YouRaces.damageMult(attacker);
-            addXp(attacker, Stat.ATTACK, Math.min(amount, target.getHealth()));
+            String sk = com.xenowarriors.combat.SkillContext.caster() == attacker ? com.xenowarriors.combat.SkillContext.skill() : null;
+            boolean karma = sk != null && !com.xenowarriors.skill.SkillTypes.strike(sk);   // (a Karma skill - blasts, elements, magic - grows with Karma Damage; strikes and plain hits with Attack)
+            amount *= (karma ? KarmaPower.mult(attacker) : 1F + Stat.ATTACK.bonus(level(attacker, Stat.ATTACK))) * com.xenowarriors.you.YouRaces.damageMult(attacker);
+            if (!karma) addXp(attacker, Stat.ATTACK, Math.min(amount, target.getHealth()));
+            else if (!com.xenowarriors.skill.SkillTypes.FINISHER.equals(sk)) KarmaPower.addXp(attacker, Math.min(amount, target.getHealth()));   // (a strike's Karma finisher doesn't level it)
         }
         if (target instanceof ServerPlayer defender && source instanceof LivingEntity && source != defender) {
             amount *= 1F - Stat.DEFENSE.bonus(level(defender, Stat.DEFENSE));

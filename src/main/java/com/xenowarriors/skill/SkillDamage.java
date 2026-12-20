@@ -78,16 +78,17 @@ public final class SkillDamage {
         float avg = s.getFloat("avg"); int n = s.getInt("n");
         avg = n == 0 ? o.dmg : avg * 0.7F + o.dmg * 0.3F;
         s.putFloat("avg", avg); s.putFloat("last", o.dmg); s.putFloat("best", Math.max(s.getFloat("best"), o.dmg)); s.putInt("n", n + 1);
+        s.putFloat("total", s.getFloat("total") + o.dmg);                      // (everything it's ever done, for the menu's Total)
         d.put(id, s);
         folded++;
         sync(p);
     }
 
-    /** What the client shows: skill id -> {last, average, best, uses}. */
+    /** What the client shows: skill id -> {last, average, best, uses, total ever}. */
     public static void sync(ServerPlayer p) {
         CompoundTag d = data(p, false);
         Map<String, float[]> out = new HashMap<>();
-        for (String id : d.getAllKeys()) { CompoundTag s = d.getCompound(id); out.put(id, new float[]{s.getFloat("last"), s.getFloat("avg"), s.getFloat("best"), s.getInt("n")}); }
+        for (String id : d.getAllKeys()) { CompoundTag s = d.getCompound(id); out.put(id, new float[]{s.getFloat("last"), s.getFloat("avg"), s.getFloat("best"), s.getInt("n"), s.getFloat("total")}); }
         com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.SkillDamagePacket(out), p);
     }
 

@@ -800,6 +800,11 @@ public class CharacterCustomScreen extends Screen {
         rows.add(new Object[]{"Attack", lvStr(self.attack()), me.attackXp(), 0xFF7744});
         rows.add(new Object[]{"Defense", lvStr(self.defense()), me.defenseXp(), 0x88DD66});
         rows.add(new Object[]{"Speed", lvStr(self.speed()), me.speedXp(), 0x55DDFF});
+        rows.add(new Object[]{"Karma Dmg", lvStr(me.karmaPower()), me.karmaPowerXp(), 0xC080FF});   // (Karma skills' damage - hover)
+        if (!me.elementDamage().isEmpty()) for (String el : me.elementDamage().split("\\|")) {        // (Element Damage: from Element Crystals)
+            int sp = el.indexOf(' ');
+            rows.add(new Object[]{(sp > 0 ? el.substring(0, sp) : el) + " Dmg", sp > 0 ? el.substring(sp + 1) : "", -1F, 0});
+        }
         rows.add(new Object[]{"Mining", lvStr(me.mining()), me.miningXp(), 0xE0C070});        // (hover: what your bare hands mine like)
         rows.add(new Object[]{"Crafting", lvStr(me.craft()), me.craftXp(), 0xC08A50});
         rows.add(new Object[]{"Smelting", lvStr(me.smelt()), me.smeltXp(), 0xFF8A3A});
@@ -848,6 +853,12 @@ public class CharacterCustomScreen extends Screen {
                         : ys != null && ys.race == com.xenowarriors.character.Race.REBRINGER ? ys.bloodRace() : null;
                 tip = com.xenowarriors.race.RacePassiveText.tooltip(race, blood);
             }
+            if ("Karma Dmg".equals(o[0]) && inBox(mx, my, x, yi, colW, hh))
+                tip = List.of("Karma Damage: " + lvStr(me.karmaPower()), "How hard your Karma skills hit - blasts, beams, elements, magic, ultimates.",
+                        "Levels up from the damage they do (not from strikes: punches, kicks, dashes - those level Attack).",
+                        "Every strike ends with a Karma finisher: 10% of what it did, as Karma Damage.");
+            if (o[0] instanceof String lb && lb.endsWith(" Dmg") && !"Karma Dmg".equals(lb) && inBox(mx, my, x, yi, colW, hh))
+                tip = List.of(lb.replace(" Dmg", "") + " Damage: " + o[1], "From Element Crystals of an element you already have: +" + com.xenowarriors.you.YouAttune.PER + "% that element's damage each, up to " + com.xenowarriors.you.YouAttune.MAX + ".");
             if ("Building".equals(o[0]) && (testBuildingTip || inBox(mx, my, x, yi, colW, hh)))
                 tip = com.xenowarriors.client.PlayerStatsScreen.buildingTip(me.building()).stream().map(Component::getString).toList();
             if ("Mining".equals(o[0]) && !testBuildingTip && (com.xenowarriors.client.PlayerStatsScreen.testMiningTip || inBox(mx, my, x, yi, colW, hh)))

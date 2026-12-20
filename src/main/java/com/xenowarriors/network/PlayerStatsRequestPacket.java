@@ -55,8 +55,23 @@ public record PlayerStatsRequestPacket() {
                 com.xenowarriors.stats.Crafting.craftLevel(sender), com.xenowarriors.stats.Crafting.craftProgress(sender),
                 com.xenowarriors.stats.Crafting.smeltLevel(sender), com.xenowarriors.stats.Crafting.smeltProgress(sender),
                 com.xenowarriors.stats.Appetite.level(sender), com.xenowarriors.stats.Appetite.progress(sender),
-                com.xenowarriors.stats.Building.level(sender), com.xenowarriors.stats.Building.progress(sender), idleBonds(sender, d));
+                com.xenowarriors.stats.Building.level(sender), com.xenowarriors.stats.Building.progress(sender), idleBonds(sender, d),
+                com.xenowarriors.stats.KarmaPower.level(sender), com.xenowarriors.stats.KarmaPower.progress(sender), elementDamage(sender));
         ModNetwork.sendToPlayer(new PlayerStatsPacket(list, me), sender);
+    }
+
+    /** Element Damage from Element Crystals (attuned): its element and its second, each "+X% (N crystals)"; empty for a show character. */
+    static String elementDamage(net.minecraft.server.level.ServerPlayer p) {
+        var s = com.xenowarriors.you.You.slot(p);
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (var el : new com.xenowarriors.ka.Element[]{s.element, s.element2}) {
+            if (el == null) continue;
+            int n = com.xenowarriors.you.YouAttune.level(p, el);
+            if (b.length() > 0) b.append("|");
+            b.append(el.title()).append(" +").append(n * com.xenowarriors.you.YouAttune.PER).append("% (").append(n).append("/").append(com.xenowarriors.you.YouAttune.MAX).append(" crystals)");
+        }
+        return b.toString();
     }
 
     /** Your made character's bonds with the characters whose idles it can borrow (zeros for a show character). */

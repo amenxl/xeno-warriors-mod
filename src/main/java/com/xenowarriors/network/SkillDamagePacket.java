@@ -11,13 +11,13 @@ import java.util.function.Supplier;
 public record SkillDamagePacket(Map<String, float[]> data) {
     public static void encode(SkillDamagePacket m, FriendlyByteBuf buf) {
         buf.writeVarInt(m.data.size());
-        m.data.forEach((k, v) -> { buf.writeUtf(k, 128); for (int i = 0; i < 4; i++) buf.writeFloat(v[i]); });
+        m.data.forEach((k, v) -> { buf.writeUtf(k, 128); for (int i = 0; i < 5; i++) buf.writeFloat(i < v.length ? v[i] : 0F); });
     }
 
     public static SkillDamagePacket decode(FriendlyByteBuf buf) {
         int n = Math.min(4096, buf.readVarInt());
         Map<String, float[]> m = new HashMap<>();
-        for (int i = 0; i < n; i++) { String k = buf.readUtf(128); m.put(k, new float[]{buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat()}); }
+        for (int i = 0; i < n; i++) { String k = buf.readUtf(128); m.put(k, new float[]{buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat()}); }
         return new SkillDamagePacket(m);
     }
 

@@ -20,7 +20,9 @@ public record PlayerStatsPacket(List<Entry> players, Me me) {
                      int craft, float craftXp, int smelt, float smeltXp, int appetite, float appetiteXp,
                      int building, float buildingXp,
                      /** A made character's bonds with the characters whose idles it can borrow (YouIdles.OWNERS order). */
-                     int[] idleBonds) {}
+                     int[] idleBonds,
+                     /** Karma Damage (stats/KarmaPower) and its progress; Element Damage from Element Crystals: "Fire +20% (10 crystals)" lines, empty for a show character */
+                     int karmaPower, float karmaPowerXp, String elementDamage) {}
 
     public static void encode(PlayerStatsPacket m, FriendlyByteBuf buf) {
         buf.writeCollection(m.players, (b, e) -> {
@@ -65,6 +67,9 @@ public record PlayerStatsPacket(List<Entry> players, Me me) {
         buf.writeVarInt(me.building());
         buf.writeFloat(me.buildingXp());
         buf.writeVarIntArray(me.idleBonds());
+        buf.writeVarInt(me.karmaPower());
+        buf.writeFloat(me.karmaPowerXp());
+        buf.writeUtf(me.elementDamage(), 256);
     }
 
     public static PlayerStatsPacket decode(FriendlyByteBuf buf) {
@@ -74,7 +79,7 @@ public record PlayerStatsPacket(List<Entry> players, Me me) {
                 buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readFloat(),
                 buf.readVarInt(), buf.readFloat(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                 buf.readVarInt(), buf.readFloat(), buf.readVarInt(), buf.readFloat(), buf.readVarInt(), buf.readFloat(),
-                buf.readVarInt(), buf.readFloat(), buf.readVarIntArray(64));
+                buf.readVarInt(), buf.readFloat(), buf.readVarIntArray(64), buf.readVarInt(), buf.readFloat(), buf.readUtf(256));
         return new PlayerStatsPacket(list, me);
     }
 
