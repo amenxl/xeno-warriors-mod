@@ -476,6 +476,9 @@ public final class EpicFightCompat {
     public static Boolean efDrewForTest(int id) { return EF_DREW.get(id); }
     private static final java.util.Map<Integer, Boolean> EF_DREW = com.xenowarriors.client.ClientReset.track(new java.util.HashMap<>());
 
+    /** (Tests) times a posed GUI picture was kept on our model. */
+    public static int menuSkips;
+
     private static void onRenderPlayer(RenderEpicFightPlayerEvent event) {
         decideRender(event);
         var p = event.getPlayerPatch().getOriginal();
@@ -487,6 +490,11 @@ public final class EpicFightCompat {
 
     private static void decideRender(RenderEpicFightPlayerEvent event) {
         if (!(event.getPlayerPatch().getOriginal() instanceof AbstractClientPlayer p)) return;
+        if (com.xenowarriors.client.FirstPersonHead.inGui && com.xenowarriors.client.portrait.PortraitPoses.active != null) {   // a posed picture (Character Customization, portraits): our pose, whatever's in hand - not Epic Fight's live stance
+            event.setShouldRender(false);
+            menuSkips++;
+            return;
+        }
         if (ClientCharacterData.get(p) == CharacterType.NONE) return;
         if ((ClientCharacterData.isPreviewing() || com.xenowarriors.client.YouPortrait.shooting) && com.xenowarriors.client.FirstPersonHead.inGui) {   // character previews / a portrait picture: never the player's live animation
             event.setShouldRender(false);

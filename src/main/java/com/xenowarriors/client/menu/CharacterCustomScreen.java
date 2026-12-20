@@ -192,6 +192,9 @@ public class CharacterCustomScreen extends Screen {
     }
 
     /** (UI test) the reaction playing: 0 none, 1 excited, 2 bored. */
+    /** (Tests) the weapon kind the last frame's pose carried (MenuWeapons). */
+    public static int lastWeapon;
+
     public int testReaction() { return reactAt < 0 || (net.minecraft.Util.getMillis() - reactAt) / 1000F > MenuPoses.REACT_S ? 0 : reactBored ? 2 : 1; }
 
     private static float ease(float x) { x = Mth.clamp(x, 0F, 1F); return 1F - (1F - x) * (1F - x) * (1F - x); }
@@ -527,8 +530,11 @@ public class CharacterCustomScreen extends Screen {
             int pid = cur();
             float pk = (now - poseAt) / 1000F, blend = ease(pk / 0.45F);
             float bump = pk < 0.75F ? Mth.sin(pk / 0.75F * Mth.PI) : 0F;
-            float[] pose = new float[MenuPoses.N], acc = MenuPoses.accent(pid);
-            MenuPoses.lerp(pose, poseFrom, MenuPoses.base(pid, t), blend);
+            float[] pose = new float[MenuPoses.N], acc = MenuPoses.accent(pid), target = MenuPoses.base(pid, t);
+            int wk = MenuWeapons.kind(mc.player.getMainHandItem());                // a weapon in hand: the tab's pose, carrying it its own way
+            if (wk != MenuWeapons.NONE) MenuWeapons.apply(target, wk, pid, t);
+            lastWeapon = wk;
+            MenuPoses.lerp(pose, poseFrom, target, blend);
             for (int k = 0; k < MenuPoses.N; k++) pose[k] += acc[k] * bump;
             float sk = Mth.clamp(pk / 0.75F, 0F, 1F);
             float spin = pk < 0.75F && poseAt > opened ? MenuPoses.SPIN * tabDir * sk * sk * (3F - 2F * sk) : 0F;   // (every tab change: a spin, the way you're going)
