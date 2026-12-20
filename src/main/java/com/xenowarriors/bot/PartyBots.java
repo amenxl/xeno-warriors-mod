@@ -1276,12 +1276,12 @@ public final class PartyBots {
             return;
         }
         if (!p.getUUID().equals(b.ownerId())) return;
-        if (p.isShiftKeyDown() && com.xenowarriors.race.RebringerBlood.tryTake(p, b)) return;      // (a Rebringer of yours takes their blood)
         List<String> names = new ArrayList<>(); List<Integer> ids = new ArrayList<>();
         for (LivingEntity pet : petsFor(p, b.character())) { names.add(pet.getDisplayName().getString()); ids.add(pet.getId()); }
         b.holdFor(p);                                                           // (it stands still while you talk to it)
         ModNetwork.sendToPlayer(new com.xenowarriors.network.OpenBotMenuPacket(b.getId(), b.charKey(), b.mode(), b.botLevel(), b.canFly(),
-                names.toArray(new String[0]), ids.stream().mapToInt(Integer::intValue).toArray(), hasRadar(b), OffDuty.hasPod(b)), p);
+                names.toArray(new String[0]), ids.stream().mapToInt(Integer::intValue).toArray(), hasRadar(b), OffDuty.hasPod(b),
+                com.xenowarriors.race.RebringerBlood.isRebringer(p)), p);          // (a Rebringer of yours: a "Take their blood" button)
     }
 
     /** The owner's pets that belong to this character (Mikiko's foxes, Rhalix's winged companions). */
@@ -1308,7 +1308,9 @@ public final class PartyBots {
             /** ask it for its weapon (bond 100; not Rhalix or Mikiko - BondWeapons) */
             ACT_WEAPON = 15,
             /** off to another planet in its Saiyan Space Pod (OffDuty.sendToSpace) */
-            ACT_POD = 16;
+            ACT_POD = 16,
+            /** a Rebringer you made takes their blood (RebringerBlood.take - the menu asked "sure?" first) */
+            ACT_BLOOD = 17;
 
     /** Carries a Dragon Radar (DragonMineZ): its menu can send it off to find the Dragon Balls. */
     public static boolean hasRadar(PartyBotEntity b) {
@@ -1367,6 +1369,7 @@ public final class PartyBots {
             }
             case ACT_OUTFIT -> setOutfit(p, b, arg);
             case ACT_RADAR -> p.displayClientMessage(Component.literal(OffDuty.sendSearching(p, b)).withStyle(ChatFormatting.GOLD), false);
+            case ACT_BLOOD -> com.xenowarriors.race.RebringerBlood.take(p, b, true);
             case ACT_POD -> p.displayClientMessage(Component.literal(OffDuty.sendToSpace(p, b)).withStyle(ChatFormatting.GOLD), false);   // (you tell them to: they never ask any more)
             case ACT_MODE -> {
                 b.setMode(arg);

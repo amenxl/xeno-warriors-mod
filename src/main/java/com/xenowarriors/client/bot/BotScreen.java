@@ -92,6 +92,16 @@ public class BotScreen extends Screen {
                     .bounds(x, oy, bw, bh).build());
             oy += st;
         }
+        if (m.blood()) {                                                         // you're a Rebringer you made: take their blood (click twice, to be sure)
+            bloodSure = false;
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Take their blood"), b -> {
+                if (!bloodSure) { bloodSure = true; b.setMessage(Component.literal("Sure? Click again to take it")); return; }
+                send(PartyBots.ACT_BLOOD, 0); onClose();
+            }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Your Rebringer takes their blood and their race's passives (bond "
+                    + com.xenowarriors.race.RebringerBlood.BOND + "; it replaces any blood you have, after a Minecraft day)")))
+                    .bounds(x, oy, bw, bh).build());
+            oy += st;
+        }
         Button dress = addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(outfitLabel(), b -> {      // cycles their outfits (yours for that character too)
             String[] names = type.outfitNames();
             if (names.length < 2) return;
@@ -104,7 +114,12 @@ public class BotScreen extends Screen {
         addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Leave party"), b -> { send(PartyBots.ACT_DISMISS, 0); onClose(); }).bounds(x, oy + st + 8, bw, bh).build());
     }
 
+    /** (Tests) it offers a Rebringer's "Take their blood" button. */
+    public boolean offersBlood() { return m.blood(); }
+
     private int missing;
+    /** The blood button's been clicked once ("sure?"). */
+    private boolean bloodSure;
 
     /** The bot is gone (dismissed, killed, sent home elsewhere): close, so the buttons don't act on nothing. */
     @Override

@@ -19,9 +19,10 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * A Rebringer you made takes the blood of a character of another race they're bonded with (75): sneak and right-click
- * their bot (twice, to be sure) - they gain that race's passives (as Kaeru did with Fox Girl's). One race at a time; a
- * different blood can be taken after a Minecraft day.
+ * A Rebringer you made takes the blood of a character of another race they're bonded with (75): the "Take their blood"
+ * button in their bot's menu (click it twice, to be sure) - they gain that race's passives (as Kaeru did with Fox Girl's).
+ * One race at a time; a different blood can be taken after a Minecraft day. (Sneak + right-click always opens the menu:
+ * it used to try for blood first, so a Rebringer could never open a bot's menu.)
  */
 public final class RebringerBlood {
     private RebringerBlood() {}
@@ -39,11 +40,20 @@ public final class RebringerBlood {
         return r == Race.REBRINGER ? null : r;
     }
 
-    /** True when this sneak-click was about blood (the menu doesn't open). */
-    public static boolean tryTake(ServerPlayer p, PartyBotEntity b) {
+    /** Playing a Rebringer you made (their bot menus get a "Take their blood" button). */
+    public static boolean isRebringer(ServerPlayer p) {
         if (ModCapabilities.getType(p) != CharacterType.YOU) return false;
         YouSlot s = You.slot(p);
-        if (s == null || s.race != Race.REBRINGER) return false;
+        return s != null && s.race == Race.REBRINGER;
+    }
+
+    /** (Tests) asks first, the second call takes - as two clicks did. True when it was about blood. */
+    public static boolean tryTake(ServerPlayer p, PartyBotEntity b) { return take(p, b, false); }
+
+    /** Take this bot's blood (confirmed: the menu already asked "sure?"). False when they're not a Rebringer. */
+    public static boolean take(ServerPlayer p, PartyBotEntity b, boolean confirmed) {
+        if (!isRebringer(p)) return false;
+        YouSlot s = You.slot(p);
         Race r = bloodOf(b.character());
         String who = b.label().getString();
         if (r == null) { say(p, who + " is a Rebringer too - no other race's blood to give", ChatFormatting.GRAY); return true; }
@@ -56,9 +66,9 @@ public final class RebringerBlood {
             return true;
         }
         Long asked = ASKED.get(p.getUUID());
-        if (asked == null || now - asked > 100 || ASKED_BOT.getOrDefault(p.getUUID(), -1) != b.getId()) {
+        if (!confirmed && (asked == null || now - asked > 100 || ASKED_BOT.getOrDefault(p.getUUID(), -1) != b.getId())) {
             ASKED.put(p.getUUID(), now); ASKED_BOT.put(p.getUUID(), b.getId());
-            say(p, "Take " + who + "'s " + r.title + " blood? Sneak and right-click them again" + (s.blood.isEmpty() ? "" : " (it replaces " + s.bloodRace().title + ")"), ChatFormatting.GOLD);
+            say(p, "Take " + who + "'s " + r.title + " blood? Ask again" + (s.blood.isEmpty() ? "" : " (it replaces " + s.bloodRace().title + ")"), ChatFormatting.GOLD);
             return true;
         }
         ASKED.remove(p.getUUID());

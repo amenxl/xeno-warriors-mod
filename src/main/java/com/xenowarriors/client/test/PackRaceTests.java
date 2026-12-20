@@ -121,6 +121,20 @@ final class PackRaceTests {
             PackTests.check("race rebringer: takes Garry's Human blood (sneak-click twice)", "HUMAN".equals(s.blood) && RacePassives.has(p, Race.HUMAN) && RacePassives.has(p, Race.REBRINGER),
                     "blood '" + s.blood + "' races " + RacePassives.races(p));
         }), 20));
+        // a Rebringer's sneak + right-click opens the bot's menu (it only said they couldn't take the blood) - with a blood button
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (garry[0] == null) return;
+            p.setShiftKeyDown(true);
+            PartyBots.interact(garry[0], p);
+            p.setShiftKeyDown(false);
+        }), 20));
+        l.add(new Step(null, () -> PackTests.client("race rebringer menu", () -> {
+            boolean open = mc.screen instanceof com.xenowarriors.client.bot.BotScreen;
+            boolean blood = open && ((com.xenowarriors.client.bot.BotScreen) mc.screen).offersBlood();
+            PackTests.check("race rebringer: sneak + right-click opens the bot menu, with Take their blood", open && blood,
+                    "screen " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()) + ", blood button " + blood);
+            mc.setScreen(null);
+        }), 10));
 
         // Fox Kin you make: Kitsune I -> II -> III replace each other; Kitsune IV holds the target 3 s
         net.minecraft.world.entity.monster.Zombie[] dummy = {null};
