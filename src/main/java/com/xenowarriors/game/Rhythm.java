@@ -132,7 +132,7 @@ public final class Rhythm {
         Session s = SESSIONS.get(p.getUUID());
         if (s != null && s.id == id && kind >= 7 && kind <= 9 && s.onNote == null) { turn(p, s, kind); return; }
         if (s == null || s.id != id || s.onNote == null) return;
-        try { s.onNote.accept(Math.max(0, Math.min(11, kind))); }   // (10/11: a Karma note hit / let by - Endless Style of Life) catch (Throwable x) { XenoWarriors.LOGGER.error("Rhythm note", x); }
+        try { s.onNote.accept(Math.max(0, Math.min(11, kind))); } catch (Throwable x) { XenoWarriors.LOGGER.error("Rhythm note", x); }   // (10/11: a Karma note hit / let by - Endless Style of Life)
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
