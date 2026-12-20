@@ -6,7 +6,8 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Karma Damage: a stat of its own (like Mining or Building - it doesn't change the Character Level), per character.
- * It levels from the damage your Karma skills do - blasts, beams, elements, magic, ultimates - never from strikes
+ * It levels from the damage your Karma skills do - blasts, beams, elements, magic, ultimates, and DragonMineZ's ki
+ * attacks - never from strikes
  * (punches, kicks, dashes, slashes: those level Attack - skill/SkillTypes). Each level makes Karma skills hit harder
  * the way Attack does for strikes (+6% a level, tapering like the other stats). It also powers every strike's Karma
  * finisher (StrikeFinish).

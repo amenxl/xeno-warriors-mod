@@ -203,7 +203,8 @@ public final class Stats {
 
         if (source instanceof ServerPlayer attacker && attacker != target) {
             String sk = com.xenowarriors.combat.SkillContext.caster() == attacker ? com.xenowarriors.combat.SkillContext.skill() : null;
-            boolean karma = sk != null && !com.xenowarriors.skill.SkillTypes.strike(sk);   // (a Karma skill - blasts, elements, magic - grows with Karma Damage; strikes and plain hits with Attack)
+            boolean karma = sk != null && !com.xenowarriors.skill.SkillTypes.strike(sk)   // (a Karma skill - blasts, elements, magic - grows with Karma Damage; strikes and plain hits with Attack)
+                    || com.xenowarriors.ka.DmzKi.isKi(event.getSource().getDirectEntity());   // (and DragonMineZ's ki attacks)
             amount *= (karma ? KarmaPower.mult(attacker) : 1F + Stat.ATTACK.bonus(level(attacker, Stat.ATTACK))) * com.xenowarriors.you.YouRaces.damageMult(attacker);
             if (!karma) addXp(attacker, Stat.ATTACK, Math.min(amount, target.getHealth()));
             else if (!com.xenowarriors.skill.SkillTypes.FINISHER.equals(sk)) KarmaPower.addXp(attacker, Math.min(amount, target.getHealth()));   // (a strike's Karma finisher doesn't level it)
