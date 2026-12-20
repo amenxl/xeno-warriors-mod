@@ -120,7 +120,7 @@ public final class Shopkeepers {
 
     /** Uncraftable rewards: Stat Boosts, gems, a music disc, Name Tags... */
     static ItemStack reward(RandomSource r) {
-        int k = r.nextInt(9);
+        int k = r.nextInt(10);
         var stats = com.xenowarriors.statboost.BoostStat.values();
         return switch (k) {
             case 0, 1 -> com.xenowarriors.statboost.StatBoosts.stack(stats[r.nextInt(stats.length)], com.xenowarriors.statboost.BoostTier.TWO);
@@ -132,6 +132,7 @@ public final class Shopkeepers {
             case 7 -> { var discs = new ArrayList<Item>();
                 for (var en : com.xenowarriors.item.ModItems.ITEMS.getEntries()) if (en.get() instanceof net.minecraft.world.item.RecordItem && !com.xenowarriors.item.ModItems.discLocked(en.get())) discs.add(en.get());
                 yield discs.isEmpty() ? new ItemStack(Items.MUSIC_DISC_CAT) : new ItemStack(discs.get(r.nextInt(discs.size()))); }
+            case 8 -> com.xenowarriors.bot.EventItems.random(r);                 // (a Party Popper or a Picnic Basket: an event with your bots, right now)
             default -> new ItemStack(Items.EXPERIENCE_BOTTLE, 8);
         };
     }

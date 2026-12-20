@@ -114,7 +114,7 @@ public final class SkillManager {
             if (d.ultChoice(type) == index) return;
             d.setUltChoice(type, index);
             // swapping doesn't skip the cooldown: the ultimate waits at least 5 seconds
-            long until = Math.max(d.cooldownEnd[ULTIMATE_SLOT], now(player) + 100);
+            long until = Math.max(Math.max(d.cooldownEnd[ULTIMATE_SLOT], now(player) + 100), now(player) + Fatigue.ultLeft(player, e.skill().getId()));   // (one put away by Ultimate Cooldown Change keeps its own)
             d.cooldownEnd[ULTIMATE_SLOT] = until;
             ModNetwork.sendToPlayer(new SkillCooldownPacket(ULTIMATE_SLOT, (int) (until - now(player)), 100), player);
         });
@@ -272,6 +272,7 @@ public final class SkillManager {
                 data.cooldownEnd[slot] = now(player) + cooldown;
                 ModNetwork.sendToPlayer(new SkillCooldownPacket(slot, cooldown, cooldown), player);
                 SkillLevels.used(player, skill);                                // (one use toward its next ability level - after this use's cost and cooldown)
+                if (slot == ULTIMATE_SLOT && !clash) Fatigue.afterUltimate(player, skill, cooldown);   // (Ultimate Cooldown Change: the next ready one takes its place)
             }
         });
     }

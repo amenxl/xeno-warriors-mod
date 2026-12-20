@@ -92,6 +92,8 @@ public final class Toggles {
         AUTO_RELOAD("auto_reload", "Auto Reload", Kind.PASSIVE, 0xD0B070, true),
         AUTO_FOX_HEAL("auto_fox_heal", "Auto Fox Heal", Kind.PASSIVE, 0xFF9A3A, true),
         BULLET_INFUSER("bullet_infuser", "Bullet Element Infuser", Kind.PASSIVE, 0xFF5AD2, true),
+        MID_SWAP("mid_swap", "Middle Click Cooldown Change", Kind.PASSIVE, 0x5AD2FF, true),
+        ULT_SWAP("ult_swap", "Ultimate Cooldown Change", Kind.PASSIVE, 0xD25AFF, true),
         // passive forms (Stances): the skills that only boosted you - switched on, a lighter boost stays up for a Karma upkeep
         MANIFEST_GREATNESS("manifest_greatness", "Manifest Greatness", Kind.PASSIVE, 0xE03A2A),
         BOXING_STANCE("boxing_stance", "Boxing Stance", Kind.PASSIVE, 0xC890FF),
@@ -465,7 +467,10 @@ public final class Toggles {
         if (s == null) return;
         if (held && (!s.holdFire(p) || SkillManager.freeCooldownLeft(p, s) > 0)) return;   // (held: only one that keeps firing - and no "cooldown" message every few ticks)
         if (p.isUsingItem()) p.stopUsingItem();                                  // (no more blocking)
-        SkillManager.useFree(p, s, RL_COOLDOWN);
+        if (SkillManager.useFree(p, s, RL_COOLDOWN)) {
+            boolean tired = com.xenowarriors.skill.Fatigue.used(p, s);           // (spammed: it tires out - any tier)
+            com.xenowarriors.skill.Fatigue.afterMiddle(p, s, tired);              // (Middle Click Cooldown Change: on to the next one)
+        }
     }
 
     // ------------------------------------------------------------------ what the screens get

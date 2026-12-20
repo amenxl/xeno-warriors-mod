@@ -92,6 +92,9 @@ public final class SkillDamage {
         com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.SkillDamagePacket(out), p);
     }
 
+    /** The average damage a use of this skill (0: not measured yet). */
+    public static float avgFor(ServerPlayer p, String id) { return data(p, false).getCompound(id).getFloat("avg"); }
+
     /** (Client) the local player's, from the last sync. */
     public static final Map<String, float[]> CLIENT = new HashMap<>();
 

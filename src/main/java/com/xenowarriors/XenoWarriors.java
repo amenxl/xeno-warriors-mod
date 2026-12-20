@@ -32,6 +32,7 @@ public class XenoWarriors {
         com.xenowarriors.corrupted.ModCorrupted.init();
         com.xenowarriors.boss.ZombieSaiyans.init();
         com.xenowarriors.boss.EnderSaiyans.init();
+        com.xenowarriors.bot.EventItems.init();
         com.xenowarriors.boss.XenoDragons.init();
         com.xenowarriors.npc.ModNpcs.init();
         com.xenowarriors.gov.GovEntities.init();

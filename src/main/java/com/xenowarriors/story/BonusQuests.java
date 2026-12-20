@@ -253,6 +253,11 @@ public final class BonusQuests {
         for (com.xenowarriors.stats.Stat st : com.xenowarriors.stats.Stat.values())
             com.xenowarriors.stats.Stats.addXp(m, st, st.needed(com.xenowarriors.stats.Stats.level(m, st)) * lv);
         markDone(m, q.n());
+        if (m.getRandom().nextFloat() < com.xenowarriors.bot.EventItems.BONUS_CHANCE) {   // (now and then a Party Popper or a Picnic Basket)
+            net.minecraft.world.item.ItemStack ev = com.xenowarriors.bot.EventItems.random(m.getRandom());
+            if (!m.getInventory().add(ev)) m.drop(ev, false);
+            com.xenowarriors.bot.EventItems.dropped++;
+        }
         m.sendSystemMessage(Component.literal("Bonus Mission " + q.n() + " cleared" + (first ? " for the first time (double rewards)" : "") + "! +" + com.xenowarriors.economy.Money.fmt(money)
                 + " Money, about " + String.format(Locale.ROOT, "%.1f", lv) + " levels of XP in every stat.").withStyle(ChatFormatting.GOLD));
         StoryRun.title(m, "BONUS MISSION CLEARED", q.name());

@@ -74,7 +74,13 @@ public final class Apl {
                 new String[]{"under half health, or someone down within 8 blocks"}),
         BULLET_INFUSER("bullet_infuser", "Bullet Element Infuser", new int[]{100}, "bullet_infuser",
                 "Your element rides on your bullets: whoever your gun hits gets its effect (fire burns, ice freezes, lightning stuns...). TACZ guns and summoned guns. Costs 6 Karma every infused hit. Only characters with an element",
-                new String[]{"on - 6 Karma a hit"});
+                new String[]{"on - 6 Karma a hit"}),
+        MID_SWAP("mid_swap", "Middle Click Cooldown Change", new int[]{150}, "mid_swap",
+                "When your middle click skill goes on a cooldown of 10 seconds or more - or tires out from being spammed - the middle click switches to the strongest other one you have that's ready (it doesn't switch back by itself). Only characters with two or more middle click skills",
+                new String[]{"on"}),
+        ULT_SWAP("ult_swap", "Ultimate Cooldown Change", new int[]{200}, "ult_swap",
+                "Used, your ultimate keeps its cooldown and the ultimate slot switches to the strongest other ultimate you have that's ready. Only characters with two or more ultimates",
+                new String[]{"on"});
 
         /** Orb Luck: the drop chance at each rank (none: the usual 5%). */
         public static final float[] ORB_CHANCE = {0.05F, 0.08F, 0.12F, 0.16F};
@@ -122,6 +128,8 @@ public final class Apl {
     /** Can this character learn it (Auto Fox Heal: only characters who have Fox Heal)? */
     public static boolean availableTo(Player p, Ability a) {
         if (a == Ability.BULLET_INFUSER) return com.xenowarriors.compat.BulletInfuser.hasElement(p);
+        if (a == Ability.MID_SWAP) return com.xenowarriors.toggle.Toggles.rlChoices(com.xenowarriors.character.ModCapabilities.getType(p)).size() >= 2;
+        if (a == Ability.ULT_SWAP) return com.xenowarriors.skill.SkillPool.ultimates(p).size() >= 2;
         return a != Ability.AUTO_FOX_HEAL || foxHeal(p) != null;
     }
 
