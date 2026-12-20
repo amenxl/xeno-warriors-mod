@@ -316,6 +316,7 @@ public final class BotPartyTime {
     }
 
     /** (Tests) */
+    public static void endForTest(ServerPlayer o) { Party pt = PARTIES.get(o.getUUID()); if (pt != null) end(o, pt, true); }
     public static boolean djForTest(ServerPlayer o) { Party pt = PARTIES.get(o.getUUID()); return pt != null && pt.dj != null; }
     /** Where parties are beatboxing right now (Garry / Stevie, or the beat under a rap battle - no song on), in this level. */
     public static List<BlockPos> beatboxing(net.minecraft.server.level.ServerLevel l) {
