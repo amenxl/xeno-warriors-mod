@@ -23,7 +23,7 @@ public record ToggleActionPacket(int action, String id) {
             case USE -> { if (e != null) Toggles.use(p, e); }
             case ENABLE, DISABLE -> { if (e != null && Toggles.of(p).contains(e)) { Toggles.setEnabled(p, e, m.action == ENABLE); Toggles.send(p); } }
             case SET_RL -> Toggles.setRl(p, m.id);
-            case FIRE_RL -> Toggles.useRl(p);
+            case FIRE_RL -> Toggles.useRl(p, "held".equals(m.id()));
             case LOCKED_ON -> { try { com.xenowarriors.toggle.Passives.lockedOn(p, Integer.parseInt(m.id)); } catch (NumberFormatException ignored) {} }
             case SCENT_PICK -> { try { com.xenowarriors.toggle.Passives.pickScent(p, Integer.parseInt(m.id)); } catch (NumberFormatException ignored) {} }
             default -> Toggles.send(p);

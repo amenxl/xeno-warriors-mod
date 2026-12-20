@@ -81,6 +81,25 @@ public final class TransformKeyClient {
 
     /** A Dragon Ball technique fired from the middle click: a ki attack charges while it's held and fires when it's let go. */
     private static boolean dbHeld;
+    /** Ticks the middle click has been held since it fired (a skill that keeps firing while held: Karma Blast at tier 3+ - the server decides). */
+    private static int heldTicks;
+    /** (Tests) "still held" sends. */
+    public static int heldSent;
+
+    @SubscribeEvent
+    public static void onHeld(net.minecraftforge.event.TickEvent.ClientTickEvent e) {
+        if (e.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        boolean down = mc.player != null && mc.screen == null && (mc.options.keyPickItem.isDown() || testHold) && hasRl() && !holdingGun(mc) && !dbHeld && !UltimateCutscene.active();
+        if (!down) { heldTicks = 0; return; }
+        if (++heldTicks >= 6 && heldTicks % 4 == 2) {                            // (held past a third of a second: again every 4 ticks)
+            ModNetwork.sendToServer(new ToggleActionPacket(ToggleActionPacket.FIRE_RL, "held"));
+            heldSent++;
+        }
+    }
+
+    /** (Tests) as if the middle click were held down. */
+    public static boolean testHold;
 
     @SubscribeEvent
     public static void onTickEnd(net.minecraftforge.event.TickEvent.ClientTickEvent e) {

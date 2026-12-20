@@ -443,9 +443,13 @@ public final class Toggles {
     }
 
     /** Hold right click, tap left click: the right+left click skill (stops a block). */
-    public static void useRl(ServerPlayer p) {
+    public static void useRl(ServerPlayer p) { useRl(p, false); }
+
+    /** {@code held}: the middle click still held down (sent again every few ticks) - only a skill that fires while held (holdFire) goes again. */
+    public static void useRl(ServerPlayer p, boolean held) {
         String id = rlSkill(p);
         if (id.isEmpty()) return;
+        if (held && id.startsWith(DB)) return;
         if (com.xenowarriors.item.Guns.isGun(p.getMainHandItem()) || com.xenowarriors.item.Guns.isGun(p.getOffhandItem())) return;   // (a gun: right click aims, left click shoots)
         if (id.startsWith(DB)) {                                                 // (a Dragon Ball technique: DragonMineZ casts it - its own ki cost and cooldown)
             if (p.isUsingItem()) p.stopUsingItem();
@@ -459,6 +463,7 @@ public final class Toggles {
             s = en.skill();
         }
         if (s == null) return;
+        if (held && (!s.holdFire(p) || SkillManager.freeCooldownLeft(p, s) > 0)) return;   // (held: only one that keeps firing - and no "cooldown" message every few ticks)
         if (p.isUsingItem()) p.stopUsingItem();                                  // (no more blocking)
         SkillManager.useFree(p, s, RL_COOLDOWN);
     }

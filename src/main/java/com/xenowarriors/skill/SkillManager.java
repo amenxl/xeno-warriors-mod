@@ -244,7 +244,8 @@ public final class SkillManager {
                         skill.getName(), (remaining + 19) / 20), true);
                 return;
             }
-            int cost = SkillLevels.costFor(player, skill.getId(), skill.getKarmaCost(player));   // (ability level / tier)
+            boolean raw = skill.unscaled(player);
+            int cost = raw ? skill.getKarmaCost(player) : SkillLevels.costFor(player, skill.getId(), skill.getKarmaCost(player));   // (ability level / tier)
             if (com.xenowarriors.party.Synergy.has(player, com.xenowarriors.party.Synergy.OLD_FRIENDS)) cost = Math.round(cost * (1F - Math.min(0.5F, 0.25F * com.xenowarriors.party.Synergy.strength(player, com.xenowarriors.party.Synergy.OLD_FRIENDS))));   // Old Friends: Zane + Mikiko (stronger with the bond)
             if (!Karma.has(player, cost)) {
                 Karma.notEnough(player, cost);
@@ -267,7 +268,7 @@ public final class SkillManager {
                 if (slot != ULTIMATE_SLOT && !(skill instanceof com.xenowarriors.skill.mikiko.TrueEmpathySkill))
                     for (ServerPlayer o : player.serverLevel().players())
                         if (o != player && o.distanceToSqr(player) < 24 * 24) WITNESSED.put(o.getUUID(), new Object[]{skill, now(player)});
-                int cooldown = SkillLevels.cooldownFor(player, skill.getId(), skill.getCooldownTicks());
+                int cooldown = raw ? skill.getCooldownTicks(player) : SkillLevels.cooldownFor(player, skill.getId(), skill.getCooldownTicks(player));
                 data.cooldownEnd[slot] = now(player) + cooldown;
                 ModNetwork.sendToPlayer(new SkillCooldownPacket(slot, cooldown, cooldown), player);
                 SkillLevels.used(player, skill);                                // (one use toward its next ability level - after this use's cost and cooldown)
@@ -314,7 +315,8 @@ public final class SkillManager {
         if (skill.tryRecast(player)) return true;
         long left = freeCooldownLeft(player, skill);
         if (left > 0) { player.displayClientMessage(Component.translatable("message.xenowarriors.cooldown", skill.getName(), (left + 19) / 20), true); return false; }
-        int cost = SkillLevels.costFor(player, skill.getId(), skill.getKarmaCost(player));
+        boolean raw = skill.unscaled(player);
+        int cost = raw ? skill.getKarmaCost(player) : SkillLevels.costFor(player, skill.getId(), skill.getKarmaCost(player));
         if (!Karma.has(player, cost)) { Karma.notEnough(player, cost); return false; }
         SkillDamage.cast(player, skill.getId());
         if (!com.xenowarriors.combat.SkillContext.callSkill(player, skill.getId(), () -> skill.use(player))) return false;
@@ -328,7 +330,7 @@ public final class SkillManager {
         if (!(skill instanceof com.xenowarriors.skill.mikiko.TrueEmpathySkill))
             for (ServerPlayer o : player.serverLevel().players())
                 if (o != player && o.distanceToSqr(player) < 24 * 24) WITNESSED.put(o.getUUID(), new Object[]{skill, now(player)});
-        int cooldown = Math.round(SkillLevels.cooldownFor(player, skill.getId(), skill.getCooldownTicks()) * cooldownMult);
+        int cooldown = raw ? skill.getCooldownTicks(player) : Math.round(SkillLevels.cooldownFor(player, skill.getId(), skill.getCooldownTicks(player)) * cooldownMult);
         FREE_CD.computeIfAbsent(player.getUUID(), k -> new HashMap<>()).put(skill.getId(), now(player) + cooldown);
         int slot = slotOf(player, skill);
         if (slot >= 0) player.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> {   // (equipped too: its slot waits as well)

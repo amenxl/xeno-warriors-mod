@@ -340,7 +340,7 @@ public final class KhHud implements IGuiOverlay {
             int nx = x + 16;
             if (a > 200 && (xb || sk != null)) {
                 if (xb) SkillIcons.draw(g, SkillIcons.xenoBlast(type), nx, y + 1, rowH - 2);
-                else if (!SkillIcons.draw(g, sk.getId(), nx, y + 1, rowH - 2)) nx -= rowH;
+                else if (!SkillIcons.draw(g, com.xenowarriors.client.SkillIcons.idFor(sk), nx, y + 1, rowH - 2)) nx -= rowH;
                 nx += rowH;
             }
             small(g, font, name, nx, y + 3.5F, alpha(sup ? 0xC896FF : ult ? 0xFFF0C8 : 0xFFFFFF, a), 0.65F);

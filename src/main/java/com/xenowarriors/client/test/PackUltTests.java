@@ -234,6 +234,25 @@ final class PackUltTests {
             com.xenowarriors.skill.ffr.KamatsuNorio.testAnySeason = false;
             PackTests.clear(p);
         }), 5));
+        // the passives' page arrows: a real click on the arrow turns the page
+        final String[] arrow = {""};
+        l.add(new Step(null, () -> { com.xenowarriors.client.menu.CharacterCustomScreen.open(null); if (mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c) c.testTab(4); }, 60));
+        l.add(new Step(null, () -> PackTests.client("passive arrows", () -> {
+            if (!(mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c)) { arrow[0] = "no screen"; return; }
+            int pages = c.testPassivePages(), before = c.testPassivePageNow();
+            double[] at = c.testPassiveArrow(true);
+            boolean took = c.mouseClicked(at[0], at[1], 0);
+            arrow[0] = "pages " + pages + " page " + before + " -> " + c.testPassivePageNow() + " (clicked at " + (int) at[0] + "," + (int) at[1] + " took " + took + ")";
+            PackTests.check("passives: clicking the next-page arrow turns the page", pages < 2 || c.testPassivePageNow() == before + 1, arrow[0]);
+        }), 30));
+        l.add(new Step("passives_page2", () -> PackTests.client("passive arrows back", () -> {
+            if (!(mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c)) return;
+            int before = c.testPassivePageNow();
+            double[] at = c.testPassiveArrow(false);
+            c.mouseClicked(at[0], at[1], 0);
+            PackTests.check("passives: ...and the back arrow turns it back", c.testPassivePages() < 2 || before == 0 || c.testPassivePageNow() == before - 1, "page " + before + " -> " + c.testPassivePageNow());
+            mc.setScreen(null);
+        }), 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
             com.xenowarriors.recarnet.AuroraSecurity.testOff = false;
             PackTests.clear(p);

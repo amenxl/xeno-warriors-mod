@@ -38,6 +38,27 @@ public interface Skill {
         return true;
     }
 
+    /** Its cooldown for this player right now (asked after it's used - Karma Blast Barrage overheats). */
+    default int getCooldownTicks(ServerPlayer player) {
+        return getCooldownTicks();
+    }
+    /** Cost and cooldown used exactly as given - no ability-tier scaling, no middle-click discount (Karma Blast Barrage's shots). */
+    default boolean unscaled(ServerPlayer player) {
+        return false;
+    }
+    /** Held down on the middle click, it keeps firing (Karma Blast at tier 3+). */
+    default boolean holdFire(ServerPlayer player) {
+        return false;
+    }
+    /** Its name at this ability tier (some change at a tier: Karma Blast Barrage). */
+    default Component getName(int tier) {
+        return getName();
+    }
+    /** Its picture at this ability tier (textures/gui/skill/&lt;this&gt;.png; default its id). */
+    default String iconId(int tier) {
+        return getId();
+    }
+
     /** Use the skill. Return true if it was used, which starts the cooldown. */
     boolean use(ServerPlayer player);
 

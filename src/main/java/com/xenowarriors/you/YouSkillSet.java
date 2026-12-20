@@ -34,18 +34,69 @@ public final class YouSkillSet {
 
     // ------------------------------------------------------------------ starter kit
 
-    /** Karma Strike: a short dash that cuts through whoever's in the way. */
+    /**
+     * Karma Strike: a dash that cuts through whoever's in the way - further each ability tier. From tier 2 it's Karma
+     * Strike Barrage: locked on to someone, you dash at them again and again from every side (more dashes the higher
+     * the tier); with no one locked on, the plain dash.
+     */
     public static final class KarmaStrike implements Skill {
+        public static final int BARRAGE_TIER = 2;
+        /** (Tests) barrage dashes. */
+        public static int barrageDashes;
         @Override public String getId() { return "you_strike"; }
         @Override public int getCooldownTicks() { return 7 * 20; }
         @Override public int getKarmaCost() { return 15; }
+        static int tier(ServerPlayer p) { return com.xenowarriors.skill.SkillLevels.of(p, "you_strike")[0]; }
+        /** How long the dash is (ticks at 1.3 blocks a tick): 6, and one more every tier - about 8 blocks at tier 1, 20 at tier 10. */
+        public static int dashTicks(int tier) { return 6 + Math.max(0, tier - 1); }
+        public static int barrageHits(int tier) { return 3 + tier / 2; }
+        @Override public Component getName(int tier) { return tier >= BARRAGE_TIER ? Component.literal("Karma Strike Barrage") : getName(); }
+        @Override public String iconId(int tier) { return tier >= BARRAGE_TIER ? "you_strike_barrage" : getId(); }
         @Override public boolean use(ServerPlayer p) {
-            int rgb = You.color(p) & 0xFFFFFF;
+            int rgb = You.color(p) & 0xFFFFFF, tier = tier(p);
+            LivingEntity t = tier >= BARRAGE_TIER ? com.xenowarriors.toggle.Passives.locked(p, 12 + tier * 1.5) : null;
+            if (t != null && t.isAlive()) return barrage(p, t, tier, rgb);
             p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1F, 1.1F);
-            SpUtil.dash(p, 1.3, 6, dust(rgb, 1.2F), e -> {
+            SpUtil.dash(p, 1.3, dashTicks(tier), dust(rgb, 1.2F), e -> {
                 e.hurt(p.damageSources().playerAttack(p), 7F);
                 e.setDeltaMovement(p.getLookAngle().scale(0.8).add(0, 0.3, 0)); e.hurtMarked = true;
             });
+            return true;
+        }
+
+        /** Dash after dash at who you're locked on to: from where you are, then from all round them, cutting through each time. */
+        static boolean barrage(ServerPlayer p, LivingEntity t, int tier, int rgb) {
+            int n = barrageHits(tier);
+            ServerLevel l = p.serverLevel();
+            double side = p.getRandom().nextDouble() * Math.PI * 2;
+            for (int i = 0; i < n; i++) {
+                final int k = i;
+                ServerScheduler.later(i * 4, () -> {
+                    if (!p.isAlive() || !t.isAlive() || t.level() != p.level() || t.distanceTo(p) > 30) return;
+                    Vec3 c = t.position();
+                    if (k > 0) {                                                      // (round to another side of them - if there's room there)
+                        double a = side + k * 2.4;
+                        Vec3 from = c.add(Math.cos(a) * 3.2, 0, Math.sin(a) * 3.2);
+                        var box = p.getBoundingBox().move(from.subtract(p.position()));
+                        if (l.noCollision(p, box) && !l.noCollision(p, box.move(0, -1, 0)) && p.hasLineOfSight(t)) {
+                            float yaw = (float) Math.toDegrees(Math.atan2(-(c.x - from.x), c.z - from.z));
+                            p.connection.teleport(from.x, from.y, from.z, yaw, p.getXRot());
+                        }
+                    }
+                    Vec3 dir = c.add(0, t.getBbHeight() * 0.5, 0).subtract(p.getEyePosition()).normalize();
+                    Vec3 start = p.position();
+                    for (int q = 0; q <= 8; q++) { Vec3 at = start.add(dir.scale(q * 0.6)); l.sendParticles(dust(rgb, 1.3F), at.x, at.y + 1, at.z, 2, 0.1, 0.1, 0.1, 0); }
+                    p.setDeltaMovement(dir.scale(1.4)); p.hurtMarked = true; p.fallDistance = 0;
+                    t.invulnerableTime = 0;
+                    t.hurt(p.damageSources().playerAttack(p), 5F);
+                    t.setDeltaMovement(dir.scale(0.3).add(0, 0.15, 0)); t.hurtMarked = true;
+                    l.sendParticles(ParticleTypes.SWEEP_ATTACK, t.getX(), t.getY() + 1, t.getZ(), 1, 0, 0, 0, 0);
+                    l.playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 1.2F + k * 0.05F);
+                    barrageDashes++;
+                });
+            }
+            ServerScheduler.later(n * 4 + 2, () -> { if (p.isAlive()) { p.setDeltaMovement(p.getDeltaMovement().scale(0.2)); p.hurtMarked = true; } });
+            p.getPersistentData().putLong(SkillEvents.ULT_UNTIL, l.getGameTime() + n * 4L);   // (untouchable while it's going)
             return true;
         }
     }

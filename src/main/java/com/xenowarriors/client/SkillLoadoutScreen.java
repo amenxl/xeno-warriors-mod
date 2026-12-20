@@ -91,9 +91,9 @@ public class SkillLoadoutScreen extends Screen {
             int border = ult ? 0xFFFFD24A : s == selected ? 0xFFFFFFFF : com.xenowarriors.client.ClientCharacterData.screenColor(type);
             g.fill(x - 2, y - 2, x + BOX + 2, y + BOX + 2, border);
             g.fill(x, y, x + BOX, y + BOX, 0xEE101018);
-            if (sk != null && !SkillIcons.draw(g, sk.getId(), x + 3, y + 1, BOX - 12)) g.drawCenteredString(font, shortName(sk), x + BOX / 2, y + 9, 0xFFFFFF);
+            if (sk != null && !SkillIcons.draw(g, com.xenowarriors.client.SkillIcons.idFor(sk), x + 3, y + 1, BOX - 12)) g.drawCenteredString(font, shortName(sk), x + BOX / 2, y + 9, 0xFFFFFF);
             g.drawCenteredString(font, ult ? "ULT" : String.valueOf(s + 1), x + BOX / 2, y + BOX - 10, ult ? 0xFFD24A : 0xBBBBBB);
-            if (sk != null && mx >= x && mx < x + BOX && my >= y && my < y + BOX) hover = sk.getName().getString() + (ult ? (SkillPool.ultimates(minecraft.player).size() > 1 ? " (ultimate - click to switch)" : " (ultimate - always equipped)") : "") + "\n" + desc(sk);
+            if (sk != null && mx >= x && mx < x + BOX && my >= y && my < y + BOX) hover = sk.getName(com.xenowarriors.client.ClientSkillLevels.tier(sk.getId())).getString() + (ult ? (SkillPool.ultimates(minecraft.player).size() > 1 ? " (ultimate - click to switch)" : " (ultimate - always equipped)") : "") + "\n" + desc(sk);
         }
         {   // super ultimate: KAs and really big attacks
             int x = slotsLeft() + 5 * (BOX + 8) + 6, y = 40;
@@ -122,13 +122,13 @@ public class SkillLoadoutScreen extends Screen {
             boolean over = mx >= x && mx < x + CARD_W && my >= y && my < y + CARD_H;
             g.fill(x, y, x + CARD_W, y + CARD_H, at >= 0 ? 0xCC23402A : over && open ? 0xCC30304A : 0xCC1A1A24);
             g.fill(x, y, x + 3, y + CARD_H, open ? com.xenowarriors.client.ClientCharacterData.screenColor(type) : 0xFF555555);
-            boolean pic = seasonOk && SkillIcons.get(e.skill().getId()) != null;
-            if (pic) { SkillIcons.draw(g, e.skill().getId(), x + 5, y + 4, 32); if (!open) g.fill(x + 5, y + 4, x + 37, y + 36, 0xA0101018); }
+            boolean pic = seasonOk && SkillIcons.get(com.xenowarriors.client.SkillIcons.idFor(e.skill())) != null;
+            if (pic) { SkillIcons.draw(g, com.xenowarriors.client.SkillIcons.idFor(e.skill()), x + 5, y + 4, 32); if (!open) g.fill(x + 5, y + 4, x + 37, y + 36, 0xA0101018); }
             int tx = pic ? x + 41 : x + 8;
-            fitText(g, seasonOk ? e.skill().getName().getString() : "???", tx, y + 6, x + CARD_W - 4 - tx, open ? 0xFFFFFF : 0x777777);
+            fitText(g, seasonOk ? e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString() : "???", tx, y + 6, x + CARD_W - 4 - tx, open ? 0xFFFFFF : 0x777777);
             String line = !seasonOk ? "Season " + e.season() + " content" : !open ? "Unlocks at Lv " + e.unlockLevel() : at >= 0 ? "Equipped in slot " + (at + 1) : UltimaAnim.resource() + " " + com.xenowarriors.client.ClientSkillLevels.cost(e.skill().getId(), e.skill().getKarmaCost()) + "  CD " + com.xenowarriors.client.ClientSkillLevels.cooldown(e.skill().getId(), e.skill().getCooldownTicks()) / 20 + "s  T" + com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId()) + " Lv" + com.xenowarriors.client.ClientSkillLevels.level(e.skill().getId());
             fitText(g, line, tx, y + 20, x + CARD_W - 4 - tx, !open ? 0xAA5555 : at >= 0 ? 0x77DD88 : 0x99AABB);
-            if (over && my >= 100 && my < height - 28) hover = !seasonOk ? "??? - Season " + e.season() + " content\nLocked so nothing gets spoiled. An operator can unlock it with /xeno season unlock " + e.season() : e.skill().getName().getString() + "\n" + desc(e.skill()) + (!seasonOk ? "\nSeason " + e.season() + " content - locked (no spoilers). An operator can unlock it with /xeno season unlock " + e.season() : open ? "" : "\nUnlocks at Character Level " + e.unlockLevel());
+            if (over && my >= 100 && my < height - 28) hover = !seasonOk ? "??? - Season " + e.season() + " content\nLocked so nothing gets spoiled. An operator can unlock it with /xeno season unlock " + e.season() : e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString() + "\n" + desc(e.skill()) + (!seasonOk ? "\nSeason " + e.season() + " content - locked (no spoilers). An operator can unlock it with /xeno season unlock " + e.season() : open ? "" : "\nUnlocks at Character Level " + e.unlockLevel());
         }
         g.disableScissor();
         if (maxListScroll() > 0) g.drawString(font, listScroll < maxListScroll() ? "\u25bc scroll for more skills" : "\u25b2 scroll up", 8, height - 20, 0x8899AA, false);

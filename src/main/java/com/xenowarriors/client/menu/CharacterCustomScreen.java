@@ -890,10 +890,10 @@ public class CharacterCustomScreen extends Screen {
                 continue;
             }
             Skill sk = SkillPool.inSlot(minecraft.player, ClientSkillState.fullLoadout(), s);
-            if (sk != null && !com.xenowarriors.client.SkillIcons.draw(g, sk.getId(), x + 3, y + 1, SLOT - 8)) g.drawCenteredString(font, SkillLoadoutScreen.shortName(sk), x + SLOT / 2, y + 5, 0xFFFFFF);
+            if (sk != null && !com.xenowarriors.client.SkillIcons.draw(g, com.xenowarriors.client.SkillIcons.idFor(sk), x + 3, y + 1, SLOT - 8)) g.drawCenteredString(font, SkillLoadoutScreen.shortName(sk), x + SLOT / 2, y + 5, 0xFFFFFF);
             String lab = ult ? "ULT" : String.valueOf(s + 1);
             scaled(g, lab, x + SLOT / 2F - font.width(lab) * 0.375F, y + SLOT - 8, 0.75F, ult ? 0xFFD24A : 0xA0A0B0);
-            if (sk != null && inBox(mx, my, x, y, SLOT, SLOT)) tip = lines(sk.getName().getString() + (ult ? " (ultimate)" : ""), SkillLoadoutScreen.desc(sk));
+            if (sk != null && inBox(mx, my, x, y, SLOT, SLOT)) tip = lines(sk.getName(com.xenowarriors.client.ClientSkillLevels.tier(sk.getId())).getString() + (ult ? " (ultimate)" : ""), SkillLoadoutScreen.desc(sk));
         }
         List<SkillPool.Entry> pool = SkillPool.of(minecraft.player);
         List<Integer> shown = menu();
@@ -911,9 +911,9 @@ public class CharacterCustomScreen extends Screen {
             boolean over = my >= LIST_Y && inBox(mx, my, x, y, CARD_W, CARD_H);
             g.fill(x, y, x + CARD_W, y + CARD_H, at >= 0 ? 0xFF203828 : over && open ? 0xFF2A2A3A : 0xFF1C1C24);
             g.fill(x, y, x + 2, y + CARD_H, open ? 0xFF000000 | col : 0xFF555555);
-            String nm = seasonOk ? e.skill().getName().getString() : "???";
-            boolean pic = seasonOk && com.xenowarriors.client.SkillIcons.get(e.skill().getId()) != null;
-            if (pic) { com.xenowarriors.client.SkillIcons.draw(g, e.skill().getId(), x + 3, y + 1, CARD_H - 2); if (!open) g.fill(x + 3, y + 1, x + CARD_H + 1, y + CARD_H - 1, 0xA0101018); }
+            String nm = seasonOk ? e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString() : "???";
+            boolean pic = seasonOk && com.xenowarriors.client.SkillIcons.get(com.xenowarriors.client.SkillIcons.idFor(e.skill())) != null;
+            if (pic) { com.xenowarriors.client.SkillIcons.draw(g, com.xenowarriors.client.SkillIcons.idFor(e.skill()), x + 3, y + 1, CARD_H - 2); if (!open) g.fill(x + 3, y + 1, x + CARD_H + 1, y + CARD_H - 1, 0xA0101018); }
             int tx = pic ? x + CARD_H + 3 : x + 5;
             scaled(g, ell(nm, (int) ((x + CARD_W - 25 - tx) / 0.9F)), tx, y + 3, 0.9F, open ? 0xFFFFFF : 0x777777);
             String sid = e.skill().getId();
@@ -923,7 +923,7 @@ public class CharacterCustomScreen extends Screen {
             boolean up = open && levelBadge(g, sid, x, y, mx, my);
             scaled(g, ell(line, (int) ((x + CARD_W - 3 - tx - (up ? UP_W : 0)) / 0.75F)), tx, y + 12.5F, 0.75F, !open ? 0xAA5555 : at >= 0 ? 0x77DD88 : 0x99AABB);
             if (over) tip = !seasonOk ? List.of("???", "Season " + e.season() + " content (locked, no spoilers)")
-                    : lines(e.skill().getName().getString(), SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel()));
+                    : lines(e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString(), SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel()));
         }
         // a choice of ultimates: one card each (gold edge), click to put it in the ULT slot
         List<SkillPool.Entry> ults = ultChoices();
@@ -939,16 +939,16 @@ public class CharacterCustomScreen extends Screen {
             g.fill(x, y, x + CARD_W, y + CARD_H, on ? 0xFF3A3018 : over && open ? 0xFF2A2A3A : 0xFF1C1C24);
             g.fill(x, y, x + 2, y + CARD_H, open ? 0xFFFFD24A : 0xFF555555);
             if (on) outline(g, x, y, x + CARD_W, y + CARD_H, 0xFFFFD24A);
-            boolean pic = seasonOk && com.xenowarriors.client.SkillIcons.get(e.skill().getId()) != null;
-            if (pic) { com.xenowarriors.client.SkillIcons.draw(g, e.skill().getId(), x + 3, y + 1, CARD_H - 2); if (!open) g.fill(x + 3, y + 1, x + CARD_H + 1, y + CARD_H - 1, 0xA0101018); }
+            boolean pic = seasonOk && com.xenowarriors.client.SkillIcons.get(com.xenowarriors.client.SkillIcons.idFor(e.skill())) != null;
+            if (pic) { com.xenowarriors.client.SkillIcons.draw(g, com.xenowarriors.client.SkillIcons.idFor(e.skill()), x + 3, y + 1, CARD_H - 2); if (!open) g.fill(x + 3, y + 1, x + CARD_H + 1, y + CARD_H - 1, 0xA0101018); }
             int tx = pic ? x + CARD_H + 3 : x + 5;
-            String nm = seasonOk ? e.skill().getName().getString() : "???";
+            String nm = seasonOk ? e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString() : "???";
             scaled(g, ell(nm, (int) ((x + CARD_W - 25 - tx) / 0.9F)), tx, y + 3, 0.9F, open ? 0xFFE8A0 : 0x777777);
             String line = !seasonOk ? "Season " + e.season() : !open ? "🔒 Unlocks at Lv " + e.unlockLevel() : on ? "Ultimate - equipped" : "Ultimate - click to equip";
             boolean up = open && levelBadge(g, e.skill().getId(), x, y, mx, my);
             scaled(g, ell(line, (int) ((x + CARD_W - 3 - tx - (up ? UP_W : 0)) / 0.75F)), tx, y + 12.5F, 0.75F, !open ? 0xAA5555 : on ? 0xFFD24A : 0x99AABB);
             if (over) tip = !seasonOk ? List.of("???", "Season " + e.season() + " content (locked, no spoilers)")
-                    : lines(e.skill().getName().getString() + " (ultimate)", SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel()));
+                    : lines(e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString() + " (ultimate)", SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel()));
         }
         List<com.xenowarriors.compat.DbSkills.Tech> dbs = dbTechs();
         if (!dbs.isEmpty()) {
@@ -1021,6 +1021,16 @@ public class CharacterCustomScreen extends Screen {
     private int passivePages() { return Math.max(1, (com.xenowarriors.network.TogglesPacket.CLIENT.rows().size() + PER_PAGE - 1) / PER_PAGE); }
     /** UI test: the passives' page. */
     public void testPassivePage(int p) { passivePage = p; }
+    public int testPassivePageNow() { return passivePage; }
+    /** (Tests) where on screen the passives' page arrow is drawn (its middle): the next one, or the one back. */
+    public double[] testPassiveArrow(boolean next) {
+        var rows = com.xenowarriors.network.TogglesPacket.CLIENT.rows();
+        String lbl = "PAGE " + (passivePage + 1) + " / " + passivePages() + "   (" + rows.size() + " in all)";
+        float lw = font.width(lbl) * 0.65F;
+        int ax = next ? VW / 2 + (int) (lw / 2) + 6 : VW / 2 - (int) (lw / 2) - 22;
+        float[] c = card();
+        return new double[]{c[0] + (ax + 8) * c[2], c[1] + (PAGE_Y + 5) * c[2]};
+    }
     public int testPassivePages() { return passivePages(); }
 
     /** Transformations, buffs and passive skills: on / off for good, their level and mastery. */

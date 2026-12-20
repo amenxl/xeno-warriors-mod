@@ -42,7 +42,7 @@ public class SkillHudOverlay implements IGuiOverlay {
                 String shortName = net.minecraft.client.resources.language.I18n.exists(shortKey)
                         ? net.minecraft.client.resources.language.I18n.get(shortKey)
                         : name.length() <= 2 ? name : name.substring(0, 2);
-                if (!SkillIcons.draw(g, skill.getId(), x, top, SIZE)) g.drawCenteredString(font, shortName, x + SIZE / 2, top + 4, 0xFFFFFF);
+                if (!SkillIcons.draw(g, SkillIcons.idFor(skill), x, top, SIZE)) g.drawCenteredString(font, shortName, x + SIZE / 2, top + 4, 0xFFFFFF);
 
                 if (skill instanceof com.xenowarriors.skill.DbSkill db) {       // a Dragon Ball technique: ki, and DragonMineZ's own cooldown
                     g.fill(x, top + SIZE - 2, x + SIZE, top + SIZE, 0xFFFF9A20);

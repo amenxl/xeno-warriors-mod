@@ -39,18 +39,59 @@ public final class DojoSkills {
         l.playSound(null, p.blockPosition(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1F, 0.8F);
     }
 
-    /** Karma Blast: a blast of raw karma at what they're looking at. */
+    /**
+     * Karma Blast: a blast of raw karma at what they're looking at - reaching 3 blocks further each ability tier. From
+     * tier 2 it's Karma Blast Barrage: press it again and again, each shot cheap (1% of your Karma), till you've spent a
+     * tenth of your Karma in the burst - then 10 seconds' cooldown. From tier 3, holding the middle click keeps it
+     * firing. From tier 4 that cooldown shrinks with every tier (down to about 2 seconds at tier 10).
+     */
     public static class KarmaBlast implements Skill {
+        public static final int BARRAGE_TIER = 2, HOLD_TIER = 3, SHOT_GAP = 5, OVERHEAT = 10 * 20;
+        public static final double RANGE = 22, RANGE_PER_TIER = 3;
+        public static final float SHOT_DAMAGE = 4F, BURST_SHARE = 0.10F;
+        /** player -> {Karma spent in this burst, last shot (game time)} */
+        private static final java.util.Map<java.util.UUID, double[]> BURST = new java.util.HashMap<>();
+        /** (Tests) barrage shots, overheats. */
+        public static int shots, overheats;
         private final int rgb;
         public KarmaBlast(int rgb) { this.rgb = rgb; }
         @Override public String getId() { return "karma_blast"; }
         @Override public int clashColor() { return rgb; }
         @Override public int getCooldownTicks() { return 6 * 20; }
         @Override public int getKarmaCost() { return 15; }
+        static int tier(ServerPlayer p) { return com.xenowarriors.skill.SkillLevels.of(p, "karma_blast")[0]; }
+        public static boolean barrage(ServerPlayer p) { return tier(p) >= BARRAGE_TIER; }
+        public static double range(int tier) { return RANGE + RANGE_PER_TIER * (Math.max(1, tier) - 1); }
+        /** The barrage's cooldown once a tenth of your Karma is spent: 10 s, then from tier 4 less with every tier. */
+        public static int overheat(int tier) { return tier <= 3 ? OVERHEAT : Math.max(40, Math.round(OVERHEAT * (1F - 0.11F * (tier - 3)))); }
+        static int shotCost(ServerPlayer p) { return Math.max(1, Math.round(com.xenowarriors.karma.Karma.max(p) * 0.01F)); }
+        @Override public boolean unscaled(ServerPlayer p) { return barrage(p); }
+        @Override public boolean holdFire(ServerPlayer p) { return tier(p) >= HOLD_TIER; }
+        @Override public int getKarmaCost(ServerPlayer p) { return barrage(p) ? shotCost(p) : getKarmaCost(); }
+        @Override public int getCooldownTicks(ServerPlayer p) {
+            if (!barrage(p)) return getCooldownTicks();
+            double[] b = BURST.get(p.getUUID());
+            if (b != null && b[0] >= com.xenowarriors.karma.Karma.max(p) * BURST_SHARE) {   // (a tenth of their Karma gone in this burst: it overheats)
+                BURST.remove(p.getUUID());
+                overheats++;
+                return overheat(tier(p));
+            }
+            return SHOT_GAP;
+        }
+        @Override public Component getName(int tier) { return tier >= BARRAGE_TIER ? Component.literal("Karma Blast Barrage") : getName(); }
+        @Override public String iconId(int tier) { return tier >= BARRAGE_TIER ? "karma_blast_barrage" : getId(); }
         @Override public boolean use(ServerPlayer p) {
-            LivingEntity t = SpUtil.front(p, 22);
+            int tier = tier(p);
+            LivingEntity t = SpUtil.front(p, range(tier));
             if (t == null) { p.displayClientMessage(Component.translatable("message.xenowarriors.no_target"), true); return false; }
-            blast(p, t, 8F, rgb);
+            if (tier < BARRAGE_TIER) { blast(p, t, 8F, rgb); return true; }
+            long now = p.level().getGameTime();
+            if (BURST.size() > 200) BURST.clear();
+            double[] b = BURST.computeIfAbsent(p.getUUID(), k -> new double[2]);
+            if (now - (long) b[1] > 60) b[0] = 0;                                   // (a pause of 3 seconds: a new burst)
+            b[0] += p.isCreative() ? 0 : shotCost(p); b[1] = now;
+            shots++;
+            blast(p, t, SHOT_DAMAGE, rgb);
             return true;
         }
     }

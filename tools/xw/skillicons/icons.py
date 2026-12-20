@@ -15,6 +15,7 @@ CH = {  # owner colours (CharacterType)
     'zane': (150, 70, 200), 'logan': (230, 190, 40), 'kill': (130, 40, 160), 'keita': (60, 70, 200), 'dojo': (110, 70, 200),
     'kyle': (138, 90, 224), 'zack': (122, 30, 46), 'kaitlyn': (216, 176, 64), 'chase': (200, 40, 46), 'senju': (184, 154, 80),
     'ava': (224, 64, 42), 'persephone': (138, 58, 200), 'fox_girl': (216, 36, 126), 'athrea': (138, 26, 20), 'ranrea': (42, 74, 208), 'sainea': (122, 20, 16), 'koixea': (46, 74, 216), 'demon_barry': (42, 138, 58),
+    'you': (70, 170, 200), 'lexy_ult': (58, 74, 208), 'norio': (220, 70, 200),
 }
 FIRE, FIRE2 = (255, 140, 30), (255, 220, 80)
 GRAV, GRAV2 = (170, 70, 240), (230, 170, 255)
@@ -1433,6 +1434,230 @@ def _(i):
     i.figure(16, Y, BOTH_UP)
     i.ring(16, 16, 13, 10, BLOODC, 1.4)
     i.ring(16, 16, 10, 7, DGREEN, 1.0)
+
+# ---------------------------------------------------------------- made characters (You), and a few that never had one (Dec 20)
+KARMA = (150, 110, 255)
+
+@spec('you_strike', 'you')
+def _(i):
+    i.speed(9, 16, 3, KARMA, 7)
+    i.figure(19, Y, DASH, lean=25)
+    i.dummy(28, Y)
+
+@spec('you_strike_barrage', 'you')
+def _(i):
+    for k, x in enumerate([7, 13]): i.figure(x, Y, DASH, lean=25, ghost=True)
+    i.figure(20, Y, DASH, lean=25)
+    i.dummy(28, Y)
+    for k in range(3): i.line((4 + k * 2, 10 + k * 4), (12 + k * 2, 10 + k * 4), KARMA, 1.0)
+
+@spec('karma_blast_barrage', 'dojo')
+def _(i):
+    i.figure(7, Y, SHOOT)
+    for k, (x, y, r) in enumerate([(16, 15, 2.2), (21, 11, 2.6), (26, 16, 3.0), (22, 21, 2.0)]):
+        i.circle(x, y, r, fill=(150, 110, 255), outline=(230, 220, 255))
+    i.speed(13, 13, 3, (220, 210, 255), 4)
+
+@spec('you_focus', 'you')
+def _(i):
+    i.figure(16, Y, CROSS)
+    i.ring(16, 18, 10, 4, HEAL, 1.2)
+    for k in range(3): i.cross(7 + k * 9, 7 + (k % 2) * 3, 2, HEAL)
+
+@spec('you_step', 'you')
+def _(i):
+    i.figure(10, Y, DASH, ghost=True)
+    i.figure(21, Y, DASH, lean=-10)
+    i.speed(14, 20, 3, WIND, 6)
+
+@spec('you_bolt', 'you')
+def _(i):
+    i.figure(8, Y, POINT)
+    i.beam((14, 15), (29, 13), 2.4, KARMA)
+    i.burst(28, 13, 3.5, (230, 220, 255))
+
+@spec('you_bolt2', 'you')
+def _(i):
+    i.figure(8, Y, POINT)
+    i.beam((14, 15), (29, 13), 2.4, FIRE)
+    i.beam((14, 18), (27, 20), 1.6, ICE)
+
+@spec('you_wave', 'you')
+def _(i):
+    i.figure(8, Y, STOMP)
+    i.arcs(16, 20, 8, KARMA, 3, -60, 60)
+
+@spec('you_wave2', 'you')
+def _(i):
+    i.figure(8, Y, STOMP)
+    i.arcs(16, 20, 8, FIRE, 2, -60, 60)
+    i.arcs(18, 20, 11, ICE, 1, -60, 60)
+
+@spec('you_storm', 'you')
+def _(i):
+    i.figure(16, Y, BOTH_UP)
+    for x in (8, 16, 24): i.circle(x, 6, 4, fill=(90, 90, 110))
+    i.bolt(9, 9, 20, LIGHT); i.bolt(23, 9, 22, LIGHT)
+
+@spec('you_nova', 'you')
+def _(i):
+    i.figure(16, Y, CHEER)
+    i.burst(16, 16, 13, KARMA, 12, 0.5)
+
+@spec('you_eruption', 'you')
+def _(i):
+    i.figure(8, Y, STOMP)
+    i.flames(22, 28, 10, 20, KARMA, (230, 220, 255))
+    i.blocks(16, 28, 4, EARTH)
+
+@spec('you_mantle', 'you')
+def _(i):
+    i.figure(16, Y, CROSS)
+    i.dome(16, 28, 12, KARMA)
+
+@spec('you_domain', 'you')
+def _(i):
+    i.figure(16, Y, BOTH_UP)
+    i.ring(16, 25, 14, 5, KARMA, 1.6)
+    i.ring(16, 25, 10, 3, (230, 220, 255), 1.0)
+    i.swirl(16, 12, 6, KARMA, 2)
+
+@spec('you_ult_meteor', 'you')
+def _(i):
+    i.figure(8, Y, RAISE)
+    for k, (x, y) in enumerate([(26, 4), (20, 10), (27, 15)]):
+        i.line((x + 4, y - 4), (x, y), FIRE2, 1.6)
+        i.fireball(x, y, 2.6 - k * 0.4)
+
+@spec('you_ult_prison', 'you')
+def _(i):
+    i.dummy(16, Y)
+    i.dome(16, 28, 13, KARMA)
+    for x in (9, 16, 23): i.line((x, 16), (x, 28), (230, 220, 255), 0.8)
+
+@spec('you_ult_dragon', 'you')
+def _(i):
+    i.figure(6, Y, CAST, scale=0.8)
+    pts = [(10, 22), (14, 14), (19, 20), (23, 11), (28, 8)]
+    for a, b in zip(pts, pts[1:]): i.line(a, b, KARMA, 3.0)
+    i.circle(28, 8, 2.8, fill=(230, 220, 255)); i.eye(28.5, 7.5, 0.8, RED)
+
+@spec('you_ult_avatar', 'you')
+def _(i):
+    i.figure(16, Y, CHEER, col=KARMA)
+    i.swirl(16, 16, 10, (230, 220, 255), 2, 1.4)
+
+@spec('you_ult_cataclysm', 'you')
+def _(i):
+    i.figure(16, 20, BOTH_UP, scale=0.8)
+    i.ring(16, 26, 15, 5, KARMA, 2.0)
+    i.burst(16, 26, 6, FIRE2, 10)
+
+@spec('you_angel_eye', 'you')
+def _(i):
+    i.eye(16, 15, 9, LIGHT)
+    i.ring(16, 15, 13, 9, LIGHT2, 1.0)
+
+@spec('you_bloom', 'you')
+def _(i):
+    i.figure(16, Y, BOTH_UP)
+    for x in (6, 26): i.flames(x, 28, 4, 8, GREEN, (200, 255, 200), 3)
+    i.heart(16, 8, 3, HEAL)
+
+@spec('you_capture', 'you')
+def _(i):
+    i.figure(8, Y, POINT)
+    i.ring(24, 18, 6, 6, (255, 220, 80), 1.6)
+    i.dummy(24, 26, 0.5, False)
+
+@spec('you_light', 'you')
+def _(i):
+    i.figure(16, Y, RAISE)
+    i.beam((16, 2), (16, 28), 4, LIGHT, LIGHT2)
+
+@spec('you_overclock', 'you')
+def _(i):
+    i.figure(14, Y, CROSS)
+    i.code(20, 6, 30, 24)
+    i.up(6, 10, CODE)
+
+@spec('you_roots', 'you')
+def _(i):
+    i.dummy(20, Y)
+    for x in (16, 20, 24): i.line((x, 28), (x + 1, 18), (110, 80, 40), 1.6)
+    i.figure(6, Y, POINT, scale=0.8)
+
+@spec('you_scan', 'you')
+def _(i):
+    i.figure(8, Y, POINT)
+    i.arc(14, 14, 14, -35, 35, (120, 255, 200), 1.2)
+    i.arc(14, 14, 10, -35, 35, (120, 255, 200), 1.0)
+    i.dummy(26, 26, 0.5, False)
+
+@spec('you_second_wind', 'you')
+def _(i):
+    i.figure(16, Y, CHEER)
+    i.swirl(16, 12, 7, WIND, 2)
+    i.heart(26, 6, 2.5, HEAL)
+
+@spec('you_suppress', 'you')
+def _(i):
+    i.figure(8, Y, POINT)
+    i.down(24, 12, RED, 1.2)
+    i.dummy(24, Y, 0.7)
+
+@spec('you_lunar', 'you')
+def _(i):
+    i.figure(16, Y, CHEER, col=(150, 180, 255))
+    i.moon(24, 7, 5, SILVER)
+
+@spec('you_solar', 'you')
+def _(i):
+    i.figure(16, Y, CHEER, col=(255, 200, 90))
+    i.burst(24, 7, 5, LIGHT, 8)
+
+@spec('kitsune4', 'mikiko')
+def _(i):
+    i.speed(8, 14, 4, FIRE, 8)
+    i.figure(18, Y, DASH, lean=25)
+    i.dummy(27, Y)
+    i.ring(27, 20, 5, 7, FIRE2, 1.4)
+    for k in range(4): i.fireball(4 + k * 3, 25 - k * 3, 1.5)
+
+@spec('devil_self_split', 'kill')
+def _(i):
+    i.figure(11, Y, GUARD)
+    i.figure(21, Y, GUARD, col=DEVIL, ghost=True)
+    i.line((16, 4), (16, 28), (200, 120, 255), 0.8)
+
+@spec('hellclaw_rend', 'kill')
+def _(i):
+    i.figure(9, Y, SLASH, col=DEVIL)
+    for k in range(3): i.line((17 + k * 3, 6), (23 + k * 3, 26), RED, 1.4)
+
+@spec('maynaya_crash', 'lexy')
+def _(i):
+    i.figure(16, 14, STOMP)
+    i.speed(16, 4, 3, WIND, 6)
+    i.burst(16, 27, 8, (120, 160, 255), 10)
+
+@spec('persephone_fusion', 'persephone')
+def _(i):
+    i.figure(10, Y, CROSS)
+    i.figure(22, Y, CROSS, col=(138, 58, 200), flip=True)
+    i.swirl(16, 14, 5, (200, 150, 255), 2)
+
+@spec('dmz_', 'dojo')
+def _(i):
+    i.figure(8, Y, SHOOT)
+    i.beam((15, 16), (30, 16), 3.2, (120, 200, 255))
+
+@spec('kamatsu_norio_ult', 'norio')
+def _(i):
+    i.figure(16, Y, DANCE)
+    for k, (x, y) in enumerate([(5, 8), (26, 6), (27, 18), (4, 19)]): i.note(x, y, (255, 220, 120) if k % 2 else (255, 140, 220))
+    i.circle(16, 6, 2.2, fill=(255, 210, 60), outline=(140, 90, 0))
+    i.ring(16, 27, 13, 3, (255, 140, 220), 1.2)
 
 if __name__ == '__main__':
     only = set(sys.argv[1:])

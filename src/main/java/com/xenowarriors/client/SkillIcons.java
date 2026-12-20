@@ -29,6 +29,13 @@ public final class SkillIcons {
         return r;
     }
 
+    /** The picture id for this skill at the tier you have it (Karma Blast Barrage has its own), falling back to its own. */
+    public static String idFor(com.xenowarriors.skill.Skill sk) {
+        if (sk == null) return "";
+        String t = sk.iconId(ClientSkillLevels.tier(sk.getId()));
+        return get(t) != null ? t : sk.getId();
+    }
+
     /** The Xeno Blast picture for this character (Mikiko's is orange, Rhalix's purple). */
     public static ResourceLocation xenoBlast(CharacterType t) {
         return get(t == CharacterType.MIKIKO ? "xeno_blast_mikiko" : "xeno_blast");

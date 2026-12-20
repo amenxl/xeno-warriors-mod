@@ -37,6 +37,11 @@ public final class Karma {
         return player.getCapability(ModCapabilities.PLAYER_CHARACTER).map(PlayerCharacter::getKarma).orElse(0F);
     }
 
+    /** Their Karma cap right now. */
+    public static float max(ServerPlayer player) {
+        return player.getCapability(ModCapabilities.PLAYER_CHARACTER).map(d -> d.karmaMax).orElse(MAX);
+    }
+
     public static boolean has(ServerPlayer player, float amount) {
         return player.isCreative() || get(player) >= amount;
     }
