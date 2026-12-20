@@ -197,9 +197,9 @@ final class PackUltTests {
         final int[] u0 = new int[3];
         l.add(new Step(null, () -> PackTests.server(p -> {
             var stevie = com.xenowarriors.skill.SkillPool.ultimates(CharacterType.STEVIE);
-            var last = stevie.isEmpty() ? null : stevie.get(stevie.size() - 1);
-            PackTests.check("endless style: a Freedom Fighter's ultimate at Lv 500", last != null && last.skill().getId().equals(com.xenowarriors.skill.ffr.KamatsuNorio.Ultimate.ID) && last.unlockLevel() == 500,
-                    last == null ? "none" : last.skill().getId() + " at " + last.unlockLevel());
+            var lastUlt = stevie.isEmpty() ? null : stevie.get(stevie.size() - 1);
+            PackTests.check("endless style: a Freedom Fighter's ultimate at Lv 500", lastUlt != null && lastUlt.skill().getId().equals(com.xenowarriors.skill.ffr.KamatsuNorio.Ultimate.ID) && lastUlt.unlockLevel() == 500,
+                    lastUlt == null ? "none" : lastUlt.skill().getId() + " at " + lastUlt.unlockLevel());
             var rhalix = com.xenowarriors.skill.SkillPool.ultimates(CharacterType.RHALIX);
             PackTests.check("endless style: ...not for others (Rhalix)", rhalix.stream().noneMatch(e -> e.skill().getId().equals(com.xenowarriors.skill.ffr.KamatsuNorio.Ultimate.ID)), "");
             PackTests.arena(p); PackTests.clear(p);
