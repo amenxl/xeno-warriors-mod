@@ -145,6 +145,35 @@ final class PackUltTests {
             PackTests.check("aurora trader: their menu opens (the shop screen, three rows)", mc.screen instanceof com.xenowarriors.client.ShopScreen, mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
             mc.setScreen(null);
         }), 5));
+        // a sword swing cuts the grass in front (an orb and a Money note out of it, at a test chance of 1)
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var lv = p.serverLevel();
+            p.setYRot(0F); p.setXRot(0F);
+            p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0F, 0F);
+            net.minecraft.core.BlockPos f = p.blockPosition();
+            for (int dx = -1; dx <= 1; dx++) for (int dz = 1; dz <= 2; dz++) {
+                lv.setBlock(f.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                lv.setBlock(f.offset(dx, 0, dz), net.minecraft.world.level.block.Blocks.GRASS.defaultBlockState(), 2);
+            }
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            int c0 = com.xenowarriors.world.GrassCutting.cut, o0 = com.xenowarriors.world.GrassCutting.orbs, n0 = com.xenowarriors.world.GrassCutting.notes;
+            com.xenowarriors.world.GrassCutting.testChance = 1F;
+            com.xenowarriors.world.GrassCutting.swing(p);
+            com.xenowarriors.world.GrassCutting.testChance = -1F;
+            boolean gone = lv.getBlockState(f.offset(0, 0, 1)).isAir();
+            PackTests.check("grass: a sword swing cuts the grass in front", com.xenowarriors.world.GrassCutting.cut - c0 >= 4 && gone, "cut " + (com.xenowarriors.world.GrassCutting.cut - c0) + " gone " + gone);
+            PackTests.check("grass: health orbs and Money can come out of it", com.xenowarriors.world.GrassCutting.orbs > o0 && com.xenowarriors.world.GrassCutting.notes > n0,
+                    "orbs " + (com.xenowarriors.world.GrassCutting.orbs - o0) + " notes " + (com.xenowarriors.world.GrassCutting.notes - n0));
+            lv.setBlock(f.offset(0, -1, -1), net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            lv.setBlock(f.offset(0, 0, -1), net.minecraft.world.level.block.Blocks.GRASS.defaultBlockState(), 2);
+        }), 10));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var lv = p.serverLevel();
+            net.minecraft.core.BlockPos f = p.blockPosition();
+            com.xenowarriors.world.GrassCutting.swing(p);
+            PackTests.check("grass: ...not behind them", lv.getBlockState(f.offset(0, 0, -1)).is(net.minecraft.world.level.block.Blocks.GRASS), "behind " + lv.getBlockState(f.offset(0, 0, -1)));
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        }), 10));
         l.add(new Step(null, () -> PackTests.server(p -> {
             com.xenowarriors.recarnet.AuroraSecurity.testOff = false;
             PackTests.clear(p);
