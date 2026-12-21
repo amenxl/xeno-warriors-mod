@@ -9,7 +9,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -78,7 +77,7 @@ public final class DmzLookoutLights {
                 if (!l.getBlockState(at).isAir()) continue;
                 BlockPos below = at.below();
                 if (!l.getBlockState(below).isFaceSturdy(l, below, net.minecraft.core.Direction.UP)) continue;   // (a floor something could spawn on)
-                if (l.getBrightness(LightLayer.SKY, at) >= 12 && l.canSeeSky(at)) continue;                  // (open sky: spawning there is the daylight's business)
+                if (y >= l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z)) continue;   // (open sky above: the daylight's business. The heightmap, not the light - that lags behind new blocks)
                 l.setBlock(at, light, 2);
                 n++;
                 y += 2;                                                                                   // (not the floor right above it)
