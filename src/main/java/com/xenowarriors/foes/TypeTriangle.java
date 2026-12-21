@@ -102,7 +102,8 @@ public final class TypeTriangle {
         misses++;
         e.setCanceled(true);
         if (v.level() instanceof ServerLevel l) l.sendParticles(ParticleTypes.LARGE_SMOKE, v.getX(), v.getY() + 1, v.getZ(), 6, 0.3, 0.4, 0.3, 0.02);
-        if (a instanceof Player p) p.displayClientMessage(Component.literal("Missed - C-souls are hard for a demon to hit!").withStyle(ChatFormatting.DARK_GRAY), true);
+        if (a instanceof Player p) p.displayClientMessage(Component.literal(com.xenowarriors.distortion.Distortion.kind(p) == com.xenowarriors.distortion.Distortion.Kind.VESSEL
+                ? "Missed - Corrupted Souls are hard for a Vessel to hit!" : "Missed - C-souls are hard for a demon to hit!").withStyle(ChatFormatting.DARK_GRAY), true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)

@@ -62,7 +62,7 @@ public final class DistortionEffects {
         if (e.isCanceled() || v.level().isClientSide || e.getAmount() <= 0) return;
         Entity a = attacker(e.getSource().getEntity());
         if (a == null || a == v) return;
-        if (a instanceof LivingEntity la && has(la, CRAZY)) e.setAmount(e.getAmount() * CRAZY_DAMAGE);   // (mad: it hits harder)
+        if (a instanceof LivingEntity la && !(la instanceof Player) && has(la, CRAZY)) e.setAmount(e.getAmount() * CRAZY_DAMAGE);   // (mad: it hits harder - a player gets Strength instead)
         Distortion.Kind k = Distortion.anyKind(a);
         if (k == null) return;
         boolean made = Distortion.kind(a) != null;
