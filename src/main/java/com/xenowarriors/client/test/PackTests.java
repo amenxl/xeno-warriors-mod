@@ -155,6 +155,7 @@ public final class PackTests {
         if (focus.startsWith("packmenuweapon")) { PackMenuWeaponTests.build(mc, l); return; }      // (Character Customization with a weapon in hand: its own pose, on our model with Epic Fight)
         if (focus.startsWith("packskills")) { PackSkillTests.build(mc, l); return; }
         if (focus.startsWith("packdist")) { PackDistortionTests.build(mc, l); return; }
+        if (focus.startsWith("packdec21")) { PackDec21Tests.build(mc, l); return; }      // (Vein Miner on our ores, Distortion faces and eyes)
         if (focus.startsWith("packdefense")) { PackDefenseTests.build(mc, l); return; }      // (Defense mode: maps, arrows, statues, traps, a wave, crystal looks, a level won)
         if (focus.startsWith("packkk")) { PackKkTests.build(mc, l); return; }      // (Kingdom Keys: Munny / MP / Focus / HUD / Glide / mob levels / Keyblade damage)      // (made Distortions: creator, kinds, effects, forms, possession)
         if (focus.startsWith("packworld")) { PackWorldTests.build(mc, l); return; }      // (level caps, the Karma Level curve, achievements, no asks in menus, Go Fish sight)      // (fatigue, the Cooldown Change abilities, event items, Karma Damage)
