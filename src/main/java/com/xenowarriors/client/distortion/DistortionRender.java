@@ -136,30 +136,43 @@ public final class DistortionRender {
     private static final ResourceLocation[] MARK = {XenoWarriors.id("textures/gui/distortion/vessel.png"),
             XenoWarriors.id("textures/gui/distortion/caster.png"), XenoWarriors.id("textures/gui/distortion/soul.png")};
 
-    /** A mark over every Distortion near you (not your own body): which kind it is. */
+    /**
+     * A mark over every Distortion near you (not your own body): which kind it is. Drawn after the world's entities
+     * (not from their own render event: Epic Fight draws most mobs itself, and that event never fired for them).
+     */
     @SubscribeEvent
-    public static void onRenderPost(RenderLivingEvent.Post<?, ?> e) {
-        LivingEntity le = e.getEntity();
+    public static void onLevelStage(net.minecraftforge.client.event.RenderLevelStageEvent e) {
+        if (e.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
-        if (le == mc.player || le.isInvisible() || !le.isAlive() || le.distanceToSqr(mc.gameRenderer.getMainCamera().getPosition()) > 32 * 32) return;
-        if (le instanceof com.xenowarriors.client.bot.BotAvatar) return;                                        // (a bot: drawn on its own entity)
-        Distortion.Kind k = le instanceof AbstractClientPlayer ap ? Distortion.kind(slot(ap)) : Distortion.anyKind(le);
-        if (k == null && le instanceof com.xenowarriors.bot.PartyBotEntity b && b.ownCharacter()) k = Distortion.kind(b.you());
-        if (k == null) return;
-        marks++;
-        PoseStack pose = e.getPoseStack();
-        pose.pushPose();
-        pose.translate(0, le.getBbHeight() + (le.hasCustomName() || le instanceof AbstractClientPlayer ? 0.85 : 0.55), 0);
-        pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
-        float sz = 0.28F;
-        pose.scale(-sz, -sz, sz);
-        var m = pose.last().pose();
-        var vc = e.getMultiBufferSource().getBuffer(RenderType.text(MARK[k.ordinal()]));
-        int light = 0xF000F0;
-        vc.vertex(m, -0.5F, -0.5F, 0).color(255, 255, 255, 255).uv(0, 0).uv2(light).endVertex();
-        vc.vertex(m, -0.5F, 0.5F, 0).color(255, 255, 255, 255).uv(0, 1).uv2(light).endVertex();
-        vc.vertex(m, 0.5F, 0.5F, 0).color(255, 255, 255, 255).uv(1, 1).uv2(light).endVertex();
-        vc.vertex(m, 0.5F, -0.5F, 0).color(255, 255, 255, 255).uv(1, 0).uv2(light).endVertex();
-        pose.popPose();
+        if (mc.level == null || mc.player == null) return;
+        var cam = e.getCamera().getPosition();
+        float pt = e.getPartialTick();
+        var buffers = mc.renderBuffers().bufferSource();
+        boolean[] used = new boolean[MARK.length];
+        for (var ent : mc.level.entitiesForRendering()) {
+            if (!(ent instanceof LivingEntity le) || le == mc.player || le.isInvisible() || !le.isAlive() || le.distanceToSqr(cam) > 32 * 32) continue;
+            if (le instanceof com.xenowarriors.client.bot.BotAvatar) continue;                                     // (a bot: drawn on its own entity)
+            Distortion.Kind k = le instanceof AbstractClientPlayer ap ? Distortion.kind(slot(ap)) : Distortion.anyKind(le);
+            if (k == null && le instanceof com.xenowarriors.bot.PartyBotEntity b && b.ownCharacter()) k = Distortion.kind(b.you());
+            if (k == null) continue;
+            marks++;
+            used[k.ordinal()] = true;
+            PoseStack pose = e.getPoseStack();
+            pose.pushPose();
+            double x = net.minecraft.util.Mth.lerp(pt, le.xo, le.getX()) - cam.x, y = net.minecraft.util.Mth.lerp(pt, le.yo, le.getY()) - cam.y, z = net.minecraft.util.Mth.lerp(pt, le.zo, le.getZ()) - cam.z;
+            pose.translate(x, y + le.getBbHeight() + (le.hasCustomName() || le instanceof AbstractClientPlayer ? 0.85 : 0.55), z);
+            pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+            float sz = 0.28F;
+            pose.scale(-sz, -sz, sz);
+            var m = pose.last().pose();
+            var vc = buffers.getBuffer(RenderType.text(MARK[k.ordinal()]));
+            int light = 0xF000F0;
+            vc.vertex(m, -0.5F, -0.5F, 0).color(255, 255, 255, 255).uv(0, 0).uv2(light).endVertex();
+            vc.vertex(m, -0.5F, 0.5F, 0).color(255, 255, 255, 255).uv(0, 1).uv2(light).endVertex();
+            vc.vertex(m, 0.5F, 0.5F, 0).color(255, 255, 255, 255).uv(1, 1).uv2(light).endVertex();
+            vc.vertex(m, 0.5F, -0.5F, 0).color(255, 255, 255, 255).uv(1, 0).uv2(light).endVertex();
+            pose.popPose();
+        }
+        for (int i = 0; i < MARK.length; i++) if (used[i]) buffers.endBatch(RenderType.text(MARK[i]));   // (only ours: the rest of the batch is the world's)
     }
 }

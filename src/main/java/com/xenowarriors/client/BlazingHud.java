@@ -76,6 +76,12 @@ public final class BlazingHud {
                 Math.round(hp) + " / " + Math.round(max));
         row(g, font, kp, ex - 4, y0 + 15, bw, 5, karma / kmax, 0, sealed > 0 ? 0xFF6A5A70 : kc, 0xFF000000 | darker(kc),
                 sealed > 0 ? "DRAINED " + sealed + "s" : Math.round(karma) + " / " + Math.round(kmax));
+        if (com.xenowarriors.client.compat.kk.KkClient.drive()) {    // Kingdom Keys: the Drive gauge over the HP bar (its Form gauge while in a Drive Form)
+            boolean form = com.xenowarriors.client.compat.kk.KkClient.inForm();
+            float dp = com.xenowarriors.client.compat.kk.KkClient.dp(), dmax = com.xenowarriors.client.compat.kk.KkClient.maxDp();
+            row(g, font, "dp", ex + 8, y0 - 13, bw, 4, form ? Math.min(1F, com.xenowarriors.client.compat.kk.KkClient.fp() / dmax) : dp / dmax, 0,
+                    form ? 0xFFFF8A2A : 0xFFFFD23C, 0xFFA07A10, form ? "FORM " + Math.round(com.xenowarriors.client.compat.kk.KkClient.fp()) : "DRIVE " + (int) (dp / 100) + "/" + (int) (dmax / 100));
+        }
         int y = y0 + 30;
         if (dbz) {                                                     // (the form line above; KI and ST take the EXP bar's place below)
             String fl = DmzHud.form + "  " + DmzHud.powerRelease + "%";
