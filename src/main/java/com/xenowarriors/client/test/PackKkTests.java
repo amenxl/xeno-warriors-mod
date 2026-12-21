@@ -98,6 +98,12 @@ final class PackKkTests {
             PackTests.check("kk: Drive Forms on the transform wheel", forms.contains("kingdomkeys:form_valor"), String.valueOf(forms));
             if (forms.contains("kingdomkeys:form_valor")) com.xenowarriors.compat.kk.KkDrive.use(p, "kingdomkeys:form_valor");
         }), 10));
+        // the Passives tab with a Drive Form row (its id has ':' - looking for its picture crashed the game on Windows)
+        l.add(new Step(null, () -> PackTests.client("kk passives", () -> { mc.setScreen(null); com.xenowarriors.client.menu.CharacterCustomScreen.open(null);
+            if (mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen c) c.testTab(4); }), 15));
+        l.add(new Step("kk_passives_drive", () -> PackTests.check("kk: Passives tab draws with Drive Form rows", mc.screen instanceof com.xenowarriors.client.menu.CharacterCustomScreen
+                && com.xenowarriors.client.SkillIcons.get("kd:kingdomkeys:form_valor") == null, "screen " + mc.screen), 2));
+        l.add(new Step(null, () -> mc.setScreen(null), 3));
         l.add(new Step("kk_valor", () -> PackTests.server(p -> {
             PackTests.check("kk: into Valor Form from the wheel", "kingdomkeys:form_valor".equals(Kk.drive(p)), "drive '" + Kk.drive(p) + "' dp " + Kk.dp(p));
             com.xenowarriors.compat.kk.KkDrive.use(p, "kingdomkeys:form_valor");
