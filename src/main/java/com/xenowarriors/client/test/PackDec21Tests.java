@@ -176,6 +176,13 @@ final class PackDec21Tests {
                 if (b != null) kb.add(b.getId());
             }
         }), 60));
+        l.add(new Step(null, () -> PackTests.server(p -> {                        // (a bot's kill: Kingdom Hearts EXP for its character)
+            if (kb.isEmpty() || !(p.serverLevel().getEntity(kb.get(0)) instanceof com.xenowarriors.bot.PartyBotEntity b)) return;
+            int before = com.xenowarriors.compat.kk.KkBotLevels.level(p, b.charKey());
+            com.xenowarriors.compat.kk.KkBotLevels.give(b, 5000);
+            int after = com.xenowarriors.compat.kk.KkBotLevels.level(p, b.charKey());
+            PackTests.check("dec21: bots get Kingdom Hearts EXP and level up", after > before, b.charKey() + " " + before + " -> " + after);
+        }), 25));
         l.add(new Step(null, () -> com.xenowarriors.client.compat.kk.KkMenus.screen("menu.MenuScreen"), 30));
         l.add(new Step("dec21_kk_menu_party", () -> PackTests.check("dec21: Kingdom Keys' menu shows your party beside you", com.xenowarriors.client.compat.kk.KkMenuParty.drawn >= 2,
                 "drawn " + com.xenowarriors.client.compat.kk.KkMenuParty.drawn + " with models " + com.xenowarriors.client.compat.kk.KkMenuParty.modelled + " members " + com.xenowarriors.client.party.PartyClient.members().size() + " screen " + mc.screen), 2));

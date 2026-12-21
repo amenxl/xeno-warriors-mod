@@ -268,7 +268,7 @@ public final class Parties {
             list.add(new PartySyncPacket.Member(id, m.getName().getString(), m.getHealth(), m.getMaxHealth(),
                     Karma.get(m), m.getCapability(ModCapabilities.PLAYER_CHARACTER).map(d -> d.karmaMax).orElse(Karma.MAX), ModCapabilities.getType(m).ordinal(), Duels.isKnockedOut(m),
                     id.equals(party.leader), m.getX(), m.getY(), m.getZ(), m.level().dimension().location().toString(), false,
-                    com.xenowarriors.stats.Stats.characterLevel(m), com.xenowarriors.stats.Stats.progress(m)));
+                    com.xenowarriors.stats.Stats.characterLevel(m), com.xenowarriors.stats.Stats.progress(m), com.xenowarriors.compat.kk.Kk.loaded() ? com.xenowarriors.compat.kk.Kk.level(m) : 0));
         }
         for (UUID id : party.members) {
             ServerPlayer m = server.getPlayerList().getPlayer(id);

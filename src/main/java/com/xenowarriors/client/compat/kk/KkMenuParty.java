@@ -19,7 +19,7 @@ import java.util.UUID;
  * Kingdom Keys' main menu shows your Xeno Warriors party beside you, as Kingdom Hearts' pause menu does (the user:
  * "when you enter the Kingdom Hearts menu, it shows the people in your party as it would in the regular KH menu"):
  * up to three teammates - players in your party and the bots out with you - standing to your right, each with a
- * card under them: name, level, HP and Karma (its MP). One too far away to see shows just the card.
+ * card under them: name, Kingdom Hearts level, HP and Karma (its MP). One too far away to see shows just the card.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class KkMenuParty {
@@ -81,7 +81,7 @@ public final class KkMenuParty {
             g.fill(x, y, x + cw, y + 1, 0xFF6EA8FF); g.fill(x, y + 39, x + cw, y + 40, 0xFF6EA8FF);
             String name = m.name().length() > 22 ? m.name().substring(0, 21) + "…" : m.name();
             g.drawString(font, name, x + 4, y + 3, m.knockedOut() ? 0xFF7070 : 0xFFFFFF);
-            g.drawString(font, "Lv " + m.level(), x + 4, y + 13, 0xFFD700);
+            g.drawString(font, m.khLevel() > 0 ? "KH Lv " + m.khLevel() : "Lv " + m.level(), x + 4, y + 13, 0xFFD700);
             g.drawString(font, "HP " + Math.round(m.health()) + "/" + Math.round(m.maxHealth()), x + 4, y + 22, 0x00FF00);
             g.drawString(font, "MP " + Math.round(m.karma()) + "/" + Math.round(m.maxKarma()), x + 4, y + 31, 0x7A9CFF);
             if (le == null) g.drawString(font, "(far away)", x + cw - 4 - font.width("(far away)"), y + 13, 0x8890A0);

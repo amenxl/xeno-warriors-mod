@@ -91,7 +91,7 @@ public final class PartyBots {
         for (PartyBotEntity b : bots(owner))
             out.add(new com.xenowarriors.network.PartySyncPacket.Member(b.getUUID(), (b.ownCharacter() && b.you() != null ? b.you().name : b.shownName()) + " (" + owner.getName().getString() + ")",
                     b.getHealth(), b.getMaxHealth(), b.karma, 100F, b.character().ordinal(), b.downed(), false,
-                    b.getX(), b.getY(), b.getZ(), b.level().dimension().location().toString(), true, b.botLevel(), 0F));
+                    b.getX(), b.getY(), b.getZ(), b.level().dimension().location().toString(), true, b.botLevel(), 0F, com.xenowarriors.compat.kk.KkBotLevels.level(owner, b.charKey())));
         return out;
     }
 
@@ -216,7 +216,7 @@ public final class PartyBots {
             list.add(0, new com.xenowarriors.network.PartySyncPacket.Member(p.getUUID(), p.getName().getString(), p.getHealth(), p.getMaxHealth(),
                     com.xenowarriors.karma.Karma.get(p), p.getCapability(ModCapabilities.PLAYER_CHARACTER).map(d -> d.karmaMax).orElse(com.xenowarriors.karma.Karma.MAX), ModCapabilities.getType(p).ordinal(), false, true,
                     p.getX(), p.getY(), p.getZ(), p.level().dimension().location().toString(), false,
-                    com.xenowarriors.stats.Stats.characterLevel(p), com.xenowarriors.stats.Stats.progress(p)));
+                    com.xenowarriors.stats.Stats.characterLevel(p), com.xenowarriors.stats.Stats.progress(p), com.xenowarriors.compat.kk.Kk.loaded() ? com.xenowarriors.compat.kk.Kk.level(p) : 0));
             ModNetwork.sendToPlayer(new com.xenowarriors.network.PartySyncPacket(list), p);
             SOLO_SYNCED.add(p.getUUID());
         }

@@ -16,7 +16,13 @@ public record PartySyncPacket(List<Member> members, int limit) {
     public PartySyncPacket(List<Member> members) { this(members, com.xenowarriors.bot.OffDuty.partyLimit()); }
 
     public record Member(UUID id, String name, float health, float maxHealth, float karma, float maxKarma, int type,
-                         boolean knockedOut, boolean leader, double x, double y, double z, String dim, boolean bot, int level, float xp) {}
+                         boolean knockedOut, boolean leader, double x, double y, double z, String dim, boolean bot, int level, float xp, int khLevel) {
+        /** (No Kingdom Hearts level: 0.) */
+        public Member(UUID id, String name, float health, float maxHealth, float karma, float maxKarma, int type,
+                      boolean knockedOut, boolean leader, double x, double y, double z, String dim, boolean bot, int level, float xp) {
+            this(id, name, health, maxHealth, karma, maxKarma, type, knockedOut, leader, x, y, z, dim, bot, level, xp, 0);
+        }
+    }
 
     public static void encode(PartySyncPacket m, FriendlyByteBuf buf) {
         buf.writeVarInt(m.members.size());
@@ -37,6 +43,7 @@ public record PartySyncPacket(List<Member> members, int limit) {
             buf.writeBoolean(x.bot);
             buf.writeVarInt(x.level);
             buf.writeFloat(x.xp);
+            buf.writeVarInt(x.khLevel);
         }
         buf.writeVarInt(m.limit);
     }
@@ -46,7 +53,7 @@ public record PartySyncPacket(List<Member> members, int limit) {
         java.util.ArrayList<Member> list = new java.util.ArrayList<>(n);
         for (int i = 0; i < n; i++) {
             list.add(new Member(buf.readUUID(), buf.readUtf(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
-                    buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readUtf(), buf.readBoolean(), buf.readVarInt(), buf.readFloat()));
+                    buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readUtf(), buf.readBoolean(), buf.readVarInt(), buf.readFloat(), buf.readVarInt()));
         }
         return new PartySyncPacket(list, buf.readVarInt());
     }

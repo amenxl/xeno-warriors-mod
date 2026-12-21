@@ -25,6 +25,12 @@ public final class KkPerCharacter {
         return pd.getCompound(Player.PERSISTED_NBT_TAG);
     }
 
+    /** The stored characters' levels (not the live one's). */
+    static CompoundTag root(Player p) { return persisted(p).getCompound(ROOT); }
+    static void saveRoot(Player p, CompoundTag all) { persisted(p).put(ROOT, all); }
+    /** Whose level is live on the player now ("" not known yet). */
+    static String live(Player p) { return persisted(p).getString(LIVE); }
+
     static CompoundTag read(Object c) {
         CompoundTag t = new CompoundTag();
         t.putInt("level", Kk.i(Kk.call(c, "getLevel", new Class<?>[0])));
