@@ -62,16 +62,16 @@ public final class ShowIdles {
                 new float[][]{REST, P(0.45F, 0, -0.25F, 0.45F, 0, 0.25F, 0.06F, -0.05F, 0, 0.12F, 0, 0, 0, 0),
                         P(0.45F, 0, -0.25F, 0.45F, 0, 0.25F, -0.06F, -0.15F, 0, -0.12F, 0, 0, 0, 0), REST},
                 ParticleTypes.NOTE, 30, 90, -1);
-        // Lexy: a hand on her hip, twirling her hair - then Persephone stirs (a twitch, a clawed hand, head snapping round) and she shakes her off
-        add(CharacterType.LEXY, "Twirls her hair, hand on hip - until Persephone stirs and she shakes her off",
-                new int[]{0, 20, 35, 50, 65, 80, 92, 100, 112, 130, 150, 175},
-                new float[][]{REST, P(-2.5F, -0.6F, 0.2F, -0.2F, 0, -0.6F, 0, 0.05F, 0.2F, 0.15F, 0, 0, 0, 0), P(-2.6F, -0.45F, 0.35F, -0.2F, 0, -0.6F, 0, 0.05F, 0.2F, 0.2F, 0, 0, 0, 0),
-                        P(-2.5F, -0.6F, 0.2F, -0.2F, 0, -0.6F, 0, 0.05F, 0.2F, 0.15F, 0, 0, 0, 0), P(-2.6F, -0.45F, 0.35F, -0.2F, 0, -0.6F, 0, 0.05F, 0.2F, 0.2F, 0, 0, 0, 0),
-                        P(0, 0, 0.1F, -0.2F, 0, -0.6F, 0, 0, 0, 0, 0, 0, 0, 0),
-                        P(-1.3F, 0.5F, 0.4F, -0.2F, 0, -0.6F, 0.12F, 0.25F, -0.7F, -0.25F, 0, 0, 0, 0), P(-1.4F, 0.6F, 0.5F, -0.2F, 0, -0.6F, 0.15F, 0.3F, -0.75F, -0.3F, 0, 0, 0, 0),
-                        P(-1.0F, -0.4F, 0, -1.0F, 0.4F, 0, 0.05F, 0.1F, 0.4F, 0.2F, 0, 0, 0, 0), P(-1.0F, -0.4F, 0, -1.0F, 0.4F, 0, 0.05F, 0.1F, -0.4F, -0.2F, 0, 0, 0, 0),
-                        P(0, 0, 0.15F, 0, 0, -0.15F, -0.03F, -0.1F, 0, 0, 0, 0, 0, 0), REST},
-                ParticleTypes.CRIMSON_SPORE, 80, 112, 0);
+        // Lexy: settles her mask with both hands, then cracks her knuckles and pounds a fist into her palm - "freakishly strong" - and shakes the arm out
+        add(CharacterType.LEXY, "Settles her mask, cracks her knuckles and pounds a fist into her palm",
+                new int[]{0, 20, 40, 55, 75, 90, 105, 115, 125, 135, 150, 165, 185},
+                new float[][]{REST, P(-2.0F, -0.45F, 0, -2.0F, 0.45F, 0, 0, 0.1F, 0, 0, 0, 0, 0, 0), P(-2.1F, -0.4F, 0, -2.1F, 0.4F, 0, 0, 0.05F, 0, 0, 0, 0, 0, 0),
+                        P(-2.0F, -0.45F, 0, -2.0F, 0.45F, 0, 0, 0.1F, 0, 0, 0, 0, 0, 0),
+                        P(-1.2F, -0.5F, 0, -1.2F, 0.5F, 0, 0.05F, 0.25F, 0, 0, 0, 0, 0, 0), P(-1.3F, -0.55F, 0, -1.3F, 0.55F, 0, 0.05F, 0.25F, 0, 0, 0, 0, 0, 0),
+                        P(-1.6F, 0.2F, 0, -1.1F, 0.55F, 0, 0.05F, 0.2F, 0, 0, 0, 0.05F, 0, -0.05F), P(-1.0F, -0.45F, 0, -1.1F, 0.55F, 0, 0.1F, 0.25F, 0, 0, 0, 0.05F, 0, -0.05F),
+                        P(-1.6F, 0.2F, 0, -1.1F, 0.55F, 0, 0.05F, 0.2F, 0, 0, 0, 0.05F, 0, -0.05F), P(-1.0F, -0.45F, 0, -1.1F, 0.55F, 0, 0.1F, 0.25F, 0, 0, 0, 0.05F, 0, -0.05F),
+                        P(-0.2F, 0, 0.35F, 0, 0, -0.1F, 0, 0, 0.2F, 0, 0, 0, 0, 0), P(0.1F, 0, 0.2F, 0, 0, -0.1F, 0, 0, 0.2F, 0, 0, 0, 0, 0), REST},
+                ParticleTypes.CRIT, 115, 135, 2);
         // Max: a smoke - hand to his mouth, a long drag, the hand down, smoke out; the other hand in his pocket
         add(CharacterType.MAX, "Has a smoke: a drag, the hand down, a slow breath of smoke",
                 new int[]{0, 20, 50, 70, 110, 130, 160, 180, 220},
@@ -115,14 +115,14 @@ public final class ShowIdles {
                         P(-0.45F, -0.25F, -0.1F, -2.45F, 0.55F, 0.1F, 0.04F, 0.15F, 0, 0, 0, 0.04F, 0, -0.04F), P(-0.45F, -0.25F, -0.1F, -2.45F, 0.55F, 0.1F, 0.04F, 0.15F, 0, 0, 0, 0.04F, 0, -0.04F),
                         P(-0.45F, -0.25F, -0.1F, -1.1F, 0.2F, 0, 0.04F, 0.3F, -0.25F, 0, 0, 0.04F, 0, -0.04F), P(-0.45F, -0.25F, -0.1F, -1.1F, 0.2F, 0, 0.04F, 0.3F, -0.25F, 0, 0, 0.04F, 0, -0.04F), REST},
                 ParticleTypes.WITCH, 100, 130, 1);
-        // Logan: the old knight's vigil - sword point down, both hands on the pommel, head bowed; looks up and about, a spark of his Thunder Flash in his grip
-        add(CharacterType.LOGAN, "Stands vigil like the knight he was: hands on his sword's pommel, head bowed, a crackle of thunder",
-                new int[]{0, 20, 60, 80, 100, 120, 140, 160, 190},
-                new float[][]{REST, P(-0.6F, -0.4F, 0, -0.6F, 0.4F, 0, 0, 0.4F, 0, 0, 0, 0.06F, 0, -0.06F), P(-0.6F, -0.4F, 0, -0.6F, 0.4F, 0, 0, 0.45F, 0, 0, 0, 0.06F, 0, -0.06F),
-                        P(-0.6F, -0.4F, 0, -0.6F, 0.4F, 0, 0, -0.05F, 0.45F, 0, 0, 0.06F, 0, -0.06F), P(-0.6F, -0.4F, 0, -0.6F, 0.4F, 0, 0, -0.05F, -0.45F, 0, 0, 0.06F, 0, -0.06F),
-                        P(-0.6F, -0.4F, 0, -1.2F, 0.6F, 0, 0, 0.3F, -0.2F, 0, 0, 0.06F, 0, -0.06F), P(-0.6F, -0.4F, 0, -1.25F, 0.7F, 0.1F, 0, 0.35F, -0.25F, 0, 0, 0.06F, 0, -0.06F),
-                        P(-0.6F, -0.4F, 0, -0.6F, 0.4F, 0, 0, 0.4F, 0, 0, 0, 0.06F, 0, -0.06F), REST},
-                ParticleTypes.ELECTRIC_SPARK, 20, 60, 2);
+        // Logan: lifts a fist and lets his Thunder Flash crackle over it, studying it - clenches it out, then rests a hand on his sword's hilt and keeps watch
+        add(CharacterType.LOGAN, "Lets thunder crackle over a raised fist, clenches it out, then rests a hand on his sword's hilt and keeps watch",
+                new int[]{0, 20, 45, 60, 75, 95, 115, 140, 165, 195},
+                new float[][]{REST, P(-1.9F, -0.3F, 0, 0, 0, 0, 0, 0.1F, -0.2F, 0, 0, 0.05F, 0, -0.05F), P(-1.95F, -0.25F, 0.1F, 0, 0, 0, 0, 0.15F, -0.25F, 0.1F, 0, 0.05F, 0, -0.05F),
+                        P(-2.1F, -0.3F, 0, 0, 0, 0, 0.03F, 0.05F, -0.2F, 0, 0, 0.05F, 0, -0.05F), P(-1.4F, -0.2F, 0, 0, 0, 0, 0.05F, 0.2F, -0.1F, 0, 0, 0.05F, 0, -0.05F),
+                        P(-0.55F, 0.6F, 0, 0, 0, -0.1F, 0, 0, 0.45F, 0, 0, 0.06F, 0, -0.06F), P(-0.55F, 0.6F, 0, 0, 0, -0.1F, 0, 0, -0.45F, 0, 0, 0.06F, 0, -0.06F),
+                        P(-0.55F, 0.6F, 0, 0, 0, -0.1F, 0, -0.1F, 0, 0, 0, 0.06F, 0, -0.06F), P(-0.55F, 0.6F, 0, 0, 0, -0.1F, 0, -0.1F, 0, 0, 0, 0.06F, 0, -0.06F), REST},
+                ParticleTypes.ELECTRIC_SPARK, 20, 75, 0);
         // Kill: cracks his neck, then shadow-boxes
         add(CharacterType.KILL, "Cracks his neck, then shadow-boxes",
                 new int[]{0, 10, 18, 28, 36, 50, 56, 62, 68, 74, 80, 86, 100, 120},
