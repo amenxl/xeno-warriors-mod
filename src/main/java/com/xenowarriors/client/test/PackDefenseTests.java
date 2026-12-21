@@ -71,6 +71,9 @@ final class PackDefenseTests {
 
         // the menu
         l.add(new Step(null, () -> PackTests.client("defense menu", () -> { mc.setScreen(null); com.xenowarriors.client.defense.DefenseScreen.open(null); }), 30));
+        l.add(new Step(null, () -> PackTests.client("defense menu again", () -> {        // (a DragonMineZ race picker for the test's fresh character can pop up over it first)
+            if (!(mc.screen instanceof com.xenowarriors.client.defense.DefenseScreen)) com.xenowarriors.client.defense.DefenseScreen.open(null);
+        }), 20));
         l.add(new Step("pack_defense_menu", () -> PackTests.check("defense: the menu opens and gets its state",
                 mc.screen instanceof com.xenowarriors.client.defense.DefenseScreen && com.xenowarriors.client.defense.DefenseScreen.last != null,
                 "screen " + mc.screen + " state " + com.xenowarriors.client.defense.DefenseScreen.last), 2));
