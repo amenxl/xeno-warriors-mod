@@ -748,6 +748,37 @@
    "search": "uchicraftana",
    "curseforge": "uchicraftana",
    "side": "both"
+  },
+  {
+   "name": "Kingdom Keys",
+   "file": "Kingdom Keys-1.20.1-2.6.6c.jar",
+   "match": "2.6.6c",
+   "modrinth": [
+    "kingdom-keys"
+   ],
+   "search": "kingdom keys",
+   "curseforge": "kingdom keys",
+   "cfslug": [
+    "kingdom-keys"
+   ],
+   "side": "both"
+  },
+  {
+   "name": "Kingdom Keys Re:Mind",
+   "file": "KK-ReMind-1.20.1-12.25.1a.jar",
+   "match": "12.25.1a",
+   "modrinth": [
+    "kk-remind",
+    "kingdom-keys-remind"
+   ],
+   "search": "kingdom keys remind",
+   "curseforge": "kingdom keys re:mind",
+   "cfslug": [
+    "kingdom-keys-re-mind",
+    "kk-remind",
+    "kingdom-keys-remind"
+   ],
+   "side": "both"
   }
  ]
 }
