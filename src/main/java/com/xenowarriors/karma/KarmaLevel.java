@@ -30,9 +30,9 @@ public final class KarmaLevel {
         if (com.xenowarriors.you.YouDevil.masked(e)) return 1;                  // (a Devil's Karma Mask: nothing to read)
         double v;
         if (e instanceof ServerPlayer p && !(p instanceof net.minecraftforge.common.util.FakePlayer)) {
-            v = curve(com.xenowarriors.stats.Stats.characterLevel(p));
+            v = curve(com.xenowarriors.stats.Stats.characterLevel(p) + com.xenowarriors.compat.kk.KkStats.karmaLevels(p));   // (Kingdom Keys' level counts too)
             if (ModCapabilities.getType(p) == CharacterType.NONE) v *= 0.5;
-            v *= Math.max(com.xenowarriors.compat.DmzScaling.multiplier(p, true), com.xenowarriors.compat.DmzScaling.multiplier(p, false));
+            v *= dmz(p);
         } else if (e instanceof com.xenowarriors.bot.PartyBotEntity b) {
             v = curve(b.botLevel());
         } else if (com.xenowarriors.scaling.EnemyScaling.dmz(e)) {             // (DragonMineZ's own bring their power, no level: read from it)
@@ -41,6 +41,20 @@ public final class KarmaLevel {
             v = curve(com.xenowarriors.scaling.EnemyScaling.level(e)) * Math.max(0.25, Math.min(25, toughness(baseHealth(e), attack(e, true))));
         }
         return Math.max(1, Math.round(v));
+    }
+
+    /** DragonMineZ's share: its stats multiply the Karma Level (1 without it). */
+    public static double dmz(ServerPlayer p) {
+        return Math.max(com.xenowarriors.compat.DmzScaling.multiplier(p, true), com.xenowarriors.compat.DmzScaling.multiplier(p, false));
+    }
+
+    /** (The stats menu) how much of a player's Karma Level comes from Kingdom Keys' level and from DragonMineZ: {kk, dmz}. */
+    public static long[] shares(ServerPlayer p) {
+        long all = of(p);
+        double half = ModCapabilities.getType(p) == CharacterType.NONE ? 0.5 : 1;
+        double noKk = curve(com.xenowarriors.stats.Stats.characterLevel(p)) * half * dmz(p);
+        double noDmz = curve(com.xenowarriors.stats.Stats.characterLevel(p) + com.xenowarriors.compat.kk.KkStats.karmaLevels(p)) * half;
+        return new long[]{Math.max(0, all - Math.max(1, Math.round(noKk))), Math.max(0, all - Math.max(1, Math.round(noDmz)))};
     }
 
     /** How tough a kind is next to a Zombie (20 health, 3 attack): 1 for a Zombie. */

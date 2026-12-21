@@ -206,7 +206,9 @@ public final class Stats {
             boolean karma = sk != null && !com.xenowarriors.skill.SkillTypes.strike(sk)   // (a Karma skill - blasts, elements, magic - grows with Karma Damage; strikes and plain hits with Attack)
                     || com.xenowarriors.ka.DmzKi.isKi(event.getSource().getDirectEntity())   // (and DragonMineZ's ki attacks)
                     || event.getSource().getDirectEntity() != null && event.getSource().getDirectEntity().getTags().contains(com.xenowarriors.item.recarnet.MagicalOrbItem.ORB_TAG);   // (and the Magical Orb's fireballs)
-            amount *= (karma ? KarmaPower.mult(attacker) : 1F + Stat.ATTACK.bonus(level(attacker, Stat.ATTACK) + com.xenowarriors.distortion.Possession.bonus(attacker, Stat.ATTACK))) * com.xenowarriors.you.YouRaces.damageMult(attacker);
+            amount *= (karma ? KarmaPower.mult(KarmaPower.level(attacker) + com.xenowarriors.compat.kk.KkStats.magic(attacker))
+                    : 1F + Stat.ATTACK.bonus(level(attacker, Stat.ATTACK) + com.xenowarriors.distortion.Possession.bonus(attacker, Stat.ATTACK) + com.xenowarriors.compat.kk.KkStats.strength(attacker)))
+                    * com.xenowarriors.you.YouRaces.damageMult(attacker);   // (Kingdom Keys: its Strength / Magic add to Attack / Karma Damage - compat/kk/KkStats)
             if (!karma) addXp(attacker, Stat.ATTACK, Math.min(amount, target.getHealth()));
             else if (!com.xenowarriors.skill.SkillTypes.FINISHER.equals(sk)) KarmaPower.addXp(attacker, Math.min(amount, target.getHealth()));   // (a strike's Karma finisher doesn't level it)
         }

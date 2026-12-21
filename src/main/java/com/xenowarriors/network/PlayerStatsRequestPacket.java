@@ -56,8 +56,26 @@ public record PlayerStatsRequestPacket() {
                 com.xenowarriors.stats.Crafting.smeltLevel(sender), com.xenowarriors.stats.Crafting.smeltProgress(sender),
                 com.xenowarriors.stats.Appetite.level(sender), com.xenowarriors.stats.Appetite.progress(sender),
                 com.xenowarriors.stats.Building.level(sender), com.xenowarriors.stats.Building.progress(sender), idleBonds(sender, d),
-                com.xenowarriors.stats.KarmaPower.level(sender), com.xenowarriors.stats.KarmaPower.progress(sender), elementDamage(sender));
+                com.xenowarriors.stats.KarmaPower.level(sender), com.xenowarriors.stats.KarmaPower.progress(sender), elementDamage(sender), modLevels(sender));
         ModNetwork.sendToPlayer(new PlayerStatsPacket(list, me), sender);
+    }
+
+    /** Kingdom Keys' level (and the Karma Level it adds) and stats, DragonMineZ's share of the Karma Level: label|value pairs. */
+    static String modLevels(net.minecraft.server.level.ServerPlayer p) {
+        StringBuilder b = new StringBuilder();
+        long[] sh = com.xenowarriors.karma.KarmaLevel.shares(p);
+        if (com.xenowarriors.compat.kk.Kk.loaded() && com.xenowarriors.compat.kk.Kk.cap(p) != null) {
+            b.append("KH Level|Lv ").append(com.xenowarriors.compat.kk.Kk.level(p)).append(" (+").append(com.xenowarriors.karma.KarmaLevel.fmt(sh[0])).append(" Karma Lv)");
+            b.append("|KH Str / Mag / Def|").append(com.xenowarriors.compat.kk.Kk.strength(p, true)).append(" / ").append(com.xenowarriors.compat.kk.Kk.magic(p, true))
+                    .append(" / ").append(com.xenowarriors.compat.kk.Kk.defense(p, true));
+            b.append("|KH AP|").append(com.xenowarriors.compat.kk.Kk.maxAp(p));
+        }
+        if (net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")) {
+            if (b.length() > 0) b.append('|');
+            b.append("Dragon Ball|x").append(String.format(java.util.Locale.ROOT, "%.2f", com.xenowarriors.karma.KarmaLevel.dmz(p)))
+                    .append(" (+").append(com.xenowarriors.karma.KarmaLevel.fmt(sh[1])).append(" Karma Lv)");
+        }
+        return b.length() > 500 ? b.substring(0, 500) : b.toString();
     }
 
     /** Element Damage from Element Crystals (attuned): its element and its second, each "+X% (N crystals)"; empty for a show character. */

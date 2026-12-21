@@ -22,7 +22,9 @@ public record PlayerStatsPacket(List<Entry> players, Me me) {
                      /** A made character's bonds with the characters whose idles it can borrow (YouIdles.OWNERS order). */
                      int[] idleBonds,
                      /** Karma Damage (stats/KarmaPower) and its progress; Element Damage from Element Crystals: "Fire +20% (10 crystals)" lines, empty for a show character */
-                     int karmaPower, float karmaPowerXp, String elementDamage) {}
+                     int karmaPower, float karmaPowerXp, String elementDamage,
+                     /** Other mods' levels: "label|value|label|value..." (Kingdom Keys' level and stats, DragonMineZ's share of the Karma Level); empty: none */
+                     String modLevels) {}
 
     public static void encode(PlayerStatsPacket m, FriendlyByteBuf buf) {
         buf.writeCollection(m.players, (b, e) -> {
@@ -70,6 +72,7 @@ public record PlayerStatsPacket(List<Entry> players, Me me) {
         buf.writeVarInt(me.karmaPower());
         buf.writeFloat(me.karmaPowerXp());
         buf.writeUtf(me.elementDamage(), 256);
+        buf.writeUtf(me.modLevels(), 512);
     }
 
     public static PlayerStatsPacket decode(FriendlyByteBuf buf) {
@@ -79,7 +82,7 @@ public record PlayerStatsPacket(List<Entry> players, Me me) {
                 buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readFloat(),
                 buf.readVarInt(), buf.readFloat(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                 buf.readVarInt(), buf.readFloat(), buf.readVarInt(), buf.readFloat(), buf.readVarInt(), buf.readFloat(),
-                buf.readVarInt(), buf.readFloat(), buf.readVarIntArray(64), buf.readVarInt(), buf.readFloat(), buf.readUtf(256));
+                buf.readVarInt(), buf.readFloat(), buf.readVarIntArray(64), buf.readVarInt(), buf.readFloat(), buf.readUtf(256), buf.readUtf(512));
         return new PlayerStatsPacket(list, me);
     }
 

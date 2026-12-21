@@ -202,6 +202,15 @@ public final class KhHud implements IGuiOverlay {
             } else bar(g, bx + 16, y, bw - 16, 3, p.getFoodData().getFoodLevel() / 20F, 0xFFF0AA50, 0);
             small(g, font, "FOOD", bx - 6, y - 1, 0xF5D2A0, 0.45F);
         }
+        if (com.xenowarriors.client.compat.kk.KkClient.drive()) {                 // Kingdom Keys: the Drive gauge (its Form Points while in a Drive Form)
+            y += 6;
+            boolean form = com.xenowarriors.client.compat.kk.KkClient.inForm();
+            float dp = com.xenowarriors.client.compat.kk.KkClient.dp(), dmax = com.xenowarriors.client.compat.kk.KkClient.maxDp();
+            bar(g, bx + 16, y, bw - 16, 3, form ? Math.min(1F, com.xenowarriors.client.compat.kk.KkClient.fp() / dmax) : dp / dmax, form ? 0xFFFF8A2A : 0xFFFFD23C, 0);
+            small(g, font, form ? "FORM" : "DRIVE", bx - (form ? 6 : 8), y - 1, 0xFFE8A0, 0.45F);
+            String dt = form ? Math.round(com.xenowarriors.client.compat.kk.KkClient.fp()) + "" : (int) (dp / 100) + "/" + (int) (dmax / 100);   // (Drive: in whole gauges, as Kingdom Hearts counts them)
+            small(g, font, dt, bx + bw - 2 - font.width(dt) * 0.45F, y - 4.5F, 0xFFFFFF, 0.45F);
+        }
         // XP toward the next level: a thin cyan line under the bars
         g.fill(bx + 20, y + 6, bx + bw, y + 7, 0xFF203040);
         g.fill(bx + 20, y + 6, bx + 20 + Math.round((bw - 20) * LevelHud.progress()), y + 7, 0xFF78E6FF);

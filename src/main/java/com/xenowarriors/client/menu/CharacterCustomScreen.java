@@ -797,6 +797,10 @@ public class CharacterCustomScreen extends Screen {
         rows.add(new Object[]{"HP", Math.round(self.health()) + " / " + Math.round(self.maxHealth()), -1F, 0});
         rows.add(new Object[]{"Karma", String.valueOf(Math.round(self.karma())), -1F, 0});
         rows.add(new Object[]{"Karma Level", com.xenowarriors.karma.KarmaLevel.fmt(self.karmaLevel()), -1F, 0});
+        if (!me.modLevels().isEmpty()) {                                                             // (Kingdom Keys' level, DragonMineZ: and the Karma Level each adds)
+            String[] ml = me.modLevels().split("\\|");
+            for (int mi = 0; mi + 1 < ml.length; mi += 2) rows.add(new Object[]{ml[mi], ml[mi + 1], -1F, 0});
+        }
         rows.add(new Object[]{"Attack", lvStr(self.attack()), me.attackXp(), 0xFF7744});
         rows.add(new Object[]{"Defense", lvStr(self.defense()), me.defenseXp(), 0x88DD66});
         rows.add(new Object[]{"Speed", lvStr(self.speed()), me.speedXp(), 0x55DDFF});

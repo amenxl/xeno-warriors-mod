@@ -1,0 +1,120 @@
+package com.xenowarriors.client.test;
+
+import com.xenowarriors.character.CharacterType;
+import com.xenowarriors.client.UiTest.Step;
+import com.xenowarriors.compat.kk.Kk;
+import com.xenowarriors.compat.kk.KkMerge;
+import com.xenowarriors.economy.Money;
+import com.xenowarriors.karma.Karma;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Kingdom Keys with Xeno Warriors (focus "packkk"): its data read; Munny is Money; MP and Focus are Karma; Kingdom
+ * Keys' HP / MP / lock-on overlays hidden under the Xeno Warriors HUD and the Drive gauge drawn; no Glide while
+ * flying; KK mob levels off; and every Keyblade's hit on a dummy (the user: only the wooden one did damage).
+ */
+final class PackKkTests {
+    private PackKkTests() {}
+
+    static void build(Minecraft mc, List<Step> l) {
+        final long[] n = new long[8];
+        final float[] f = new float[6];
+        final List<String> blades = new ArrayList<>();
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("kk: Kingdom Keys installed and its data read", Kk.loaded() && Kk.cap(p) != null, "loaded " + Kk.loaded() + " cap " + Kk.cap(p));
+            com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.MIKIKO);
+            PackTests.arena(p); PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            PackTests.log("kk: level " + Kk.level(p) + " str " + Kk.strength(p, true) + " mag " + Kk.magic(p, true) + " def " + Kk.defense(p, true)
+                    + " maxHP " + Kk.maxHp(p) + " mp " + Kk.mp(p) + "/" + Kk.maxMp(p) + " focus " + Kk.focus(p) + "/" + Kk.maxFocus(p)
+                    + " dp " + Kk.dp(p) + "/" + Kk.maxDp(p) + " munny " + Kk.munny(p) + " drive '" + Kk.drive(p) + "'");
+        }), 40));
+        // Munny is Money
+        l.add(new Step(null, () -> PackTests.server(p -> { n[0] = Money.get(p); Kk.setMunny(p, Kk.munny(p) + 500); }), 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("kk: Munny picked up goes into Money", Money.get(p) == n[0] + 500 && Kk.munny(p) == (int) Math.min(Integer.MAX_VALUE, Money.get(p)),
+                    "money " + n[0] + " -> " + Money.get(p) + " munny " + Kk.munny(p));
+            n[1] = Money.get(p);
+            Kk.setMunny(p, Kk.munny(p) - 200);                                          // (spent at a Moogle)
+        }), 5));
+        l.add(new Step(null, () -> PackTests.server(p -> PackTests.check("kk: Munny spent comes off Money", Money.get(p) == n[1] - 200, "money " + n[1] + " -> " + Money.get(p))), 3));
+        // MP is Karma
+        l.add(new Step(null, () -> PackTests.server(p -> Karma.add(p, 500)), 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("kk: its MP bar reads Karma", Math.abs(Kk.mp(p) - Karma.get(p)) < 2 && Math.abs(Kk.maxMp(p) - Karma.max(p)) < 0.5,
+                    "mp " + Kk.mp(p) + "/" + Kk.maxMp(p) + " karma " + Karma.get(p) + "/" + Karma.max(p));
+            f[0] = Karma.get(p);
+            Kk.setMp(p, Kk.mp(p) - 10);                                                 // (a spell: 10 MP)
+        }), 3));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("kk: a spell's MP comes off Karma", Karma.get(p) <= f[0] - 9.5F, "karma " + f[0] + " -> " + Karma.get(p) + " (mult " + KkMerge.spamMult(Kk.magicCooldown(p)) + ")");
+            f[1] = Karma.get(p);
+            if (Kk.maxFocus(p) > 0) Kk.setFocus(p, Kk.focus(p) - Kk.maxFocus(p) * 0.2);    // (a Shotlock: a fifth of the Focus bar)
+        }), 3));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            float want = Karma.max(p) * 0.2F;
+            PackTests.check("kk: Shotlock Focus comes off Karma", Kk.maxFocus(p) <= 0 || Karma.get(p) <= f[1] - want * 0.9F, "karma " + f[1] + " -> " + Karma.get(p) + " (a fifth of " + Karma.max(p) + ")");
+        }), 3));
+        // no Glide while flying
+        l.add(new Step(null, () -> PackTests.server(p -> { p.getAbilities().mayfly = true; p.onUpdateAbilities(); Kk.setGliding(p, true); }), 4));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("kk: no Glide while you can fly", !Kk.gliding(p), "gliding " + Kk.gliding(p));
+            p.getAbilities().mayfly = false; p.onUpdateAbilities();
+        }), 3));
+        // KK mob levels off
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            try {
+                Class<?> c = Class.forName("online.kingdomkeys.kingdomkeys.config.ModConfigs");
+                PackTests.check("kk: its own mob levels off", !c.getField("hostileMobsLevel").getBoolean(null) && !c.getField("mobLevelName").getBoolean(null) && c.getField("mobLevelStats").getInt(null) == 0, "");
+            } catch (Throwable t) { PackTests.check("kk: its own mob levels off", false, t.toString()); }
+        }), 3));
+        // the HUD: its overlays hidden, the Drive gauge drawn
+        l.add(new Step("kk_hud", () -> mc.setScreen(null), 40));
+        l.add(new Step(null, () -> PackTests.check("kk: its HP / MP / lock-on bars hidden under the XW HUD", com.xenowarriors.client.compat.kk.KkClient.hidden > 0,
+                "hidden " + com.xenowarriors.client.compat.kk.KkClient.hidden + " xw hud " + com.xenowarriors.client.KhHud.active()), 2));
+        // Keyblades: every one's hit on a dummy (survival, full strength swing)
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            for (var it : net.minecraftforge.registries.ForgeRegistries.ITEMS.getValues())
+                if (Kk.isKeyblade(new ItemStack(it))) blades.add(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(it).toString());
+            java.util.Collections.sort(blades);
+            PackTests.log("kk: " + blades.size() + " keyblades / org weapons");
+        }), 3));
+        final int[] at = {0};
+        final int max = 12;
+        for (int k = 0; k < max; k++) {
+            final int idx = k;
+            l.add(new Step(null, () -> PackTests.server(p -> {                       // (in hand first: its attack damage / speed apply on the next tick)
+                int i = blades.isEmpty() ? -1 : idx * Math.max(1, blades.size() / max);
+                at[0] = i < blades.size() ? i : -1;
+                if (at[0] < 0) return;
+                PackTests.clear(p);
+                var it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(blades.get(i)));
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(it));
+            }), 4));
+            l.add(new Step(null, () -> PackTests.server(p -> {
+                if (at[0] < 0) return;
+                LivingEntity h = PackTests.husk(p, 0, 2);
+                ((com.xenowarriors.mixin.LivingEntityComboAccessor) p).xenowarriors$setAttackStrengthTicker(200);   // (a full-strength swing)
+                f[2] = h.getHealth();
+                p.attack(h);
+                float dealt = f[2] - h.getHealth();
+                var spd = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
+                var dmg = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                PackTests.log("kk blade " + blades.get(at[0]) + ": dealt " + PackTests.f(dealt) + " attr dmg " + (dmg == null ? "-" : PackTests.f(dmg.getValue()))
+                        + " speed " + (spd == null ? "-" : PackTests.f(spd.getValue())) + " kk str " + Kk.strength(p, true));
+                if (dealt > 0.5F) n[2]++; else n[3]++;
+            }), 4));
+        }
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("kk: every Keyblade tried does damage", n[3] == 0 && n[2] > 0, n[2] + " hit, " + n[3] + " did nothing");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            PackTests.clear(p);
+        }), 3));
+    }
+}
