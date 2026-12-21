@@ -61,6 +61,31 @@ final class PackKkTests {
             float want = Karma.max(p) * 0.2F;
             PackTests.check("kk: Shotlock Focus comes off Karma", Kk.maxFocus(p) <= 0 || Karma.get(p) <= f[1] - want * 0.9F, "karma " + f[1] + " -> " + Karma.get(p) + " (a fifth of " + Karma.max(p) + ")");
         }), 3));
+        // Kingdom Keys spells as skills: learn Fire, it's on the skill list; cast from a slot, its Karma comes off once
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            Kk.call(Kk.cap(p), "setMagicLevel", new Class<?>[]{net.minecraft.resources.ResourceLocation.class, int.class, boolean.class},
+                    new net.minecraft.resources.ResourceLocation("kingdomkeys:magic_fire"), 0, false);
+            Kk.sync(p);
+            Karma.add(p, 500);
+            PackTests.log("kk: spells known " + com.xenowarriors.compat.kk.KkSpells.known(p));
+        }), 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var pool = com.xenowarriors.skill.SkillPool.of(p);
+            var fire = pool.stream().filter(en -> en.skill().getId().equals("kk_magic_fire")).findFirst().orElse(null);
+            PackTests.check("kk: a learned spell is on the skill list", fire != null, pool.size() + " skills, known " + com.xenowarriors.compat.kk.KkSpells.known(p));
+            if (fire == null) return;
+            f[3] = Karma.get(p);
+            int cost = fire.skill().getKarmaCost(p);
+            f[4] = cost;
+            Karma.add(p, -cost);                                                          // (what the slot takes)
+            boolean ok = fire.skill().use(p);
+            PackTests.log("kk: fire cast " + ok + " cost " + cost + " name " + fire.skill().getName().getString());
+        }), 6));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            float spent = f[3] - Karma.get(p);
+            PackTests.check("kk: a spell from a slot costs its Karma once", f[4] > 0 && spent <= f[4] + 1.5F && spent >= f[4] - 0.5F && com.xenowarriors.compat.kk.KkSpells.cast > 0,
+                    "cost " + f[4] + " spent " + spent + " cast " + com.xenowarriors.compat.kk.KkSpells.cast);
+        }), 3));
         // no Glide while flying
         l.add(new Step(null, () -> PackTests.server(p -> { p.getAbilities().mayfly = true; p.onUpdateAbilities(); Kk.setGliding(p, true); }), 4));
         l.add(new Step(null, () -> PackTests.server(p -> {

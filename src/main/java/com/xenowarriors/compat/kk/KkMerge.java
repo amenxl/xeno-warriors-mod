@@ -156,6 +156,16 @@ public final class KkMerge {
         return n;
     }
 
+    /** A spell cast through a Xeno Warriors skill slot: its Karma cost was paid there, so the MP it took isn't taken from Karma again. */
+    public static void paid(ServerPlayer p) {
+        float k = Karma.get(p);
+        Kk.setMp(p, k);
+        keep(p).putDouble(MP, k);
+        Kk.setRecharge(p, false);
+        Kk.sync(p);
+        SYNCED_MP.put(p.getUUID(), (double) k);
+    }
+
     /** Transforming: their Drive Form ends first (one at a time). */
     public static void beforeTransform(ServerPlayer p) {
         if (ending || !Kk.loaded() || !Kk.inDrive(p)) return;
