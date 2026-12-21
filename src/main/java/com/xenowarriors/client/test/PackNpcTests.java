@@ -69,6 +69,7 @@ final class PackNpcTests {
             m.addTag("xw_pack"); m.setPersistenceRequired();
             if (c.held() != null) m.setItemInHand(InteractionHand.MAIN_HAND, c.held().copy());
             lvl.addFreshEntity(m);
+            if (c.held() != null) m.setItemInHand(InteractionHand.MAIN_HAND, c.held().copy());   // (again: spawning can hand them a random weapon - a gun, a Keyblade)
             m.setTarget(z);
             npc = m.getId(); dummy = z.getId(); hp0 = z.getHealth(); ANIMS.clear();
             p.setYRot(0); p.setYHeadRot(0); p.setXRot(15);
