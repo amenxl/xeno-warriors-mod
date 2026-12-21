@@ -32,6 +32,11 @@ import java.util.List;
 public final class Collection {
     public static final String KEY = "xw_collection", TOTAL = "xw_collection_total", SEEN = "xw_collection_seen", BEST = "xw_tower_best";
     public static final int EVERY = 100, MAX = 1000;
+    /** A big boss is done at this many defeats - each one counts as {@link #MAX} / this toward the bonuses (the user: "10 times instead of 1,000"). */
+    public static final int BOSS_MAX = 10;
+
+    /** How many defeats complete this enemy (bosses: {@link #BOSS_MAX}). */
+    public static int max(String id) { return Catalog.bossType(id) ? BOSS_MAX : MAX; }
 
     private Collection() {}
 
@@ -71,21 +76,22 @@ public final class Collection {
         add(p, id.toString(), com.xenowarriors.tower.TowerLevel.killValue(p, 1));   // (the Tower Level's kill multiplier counts out here too)
     }
 
-    /** Adds kills (capped at 1000 per enemy); returns how many counted. */
+    /** Adds kills (capped at 1000 per enemy, 10 per big boss); returns how many counted. */
     public static int add(ServerPlayer p, String id, int n) {
         CompoundTag root = root(p);
         CompoundTag k = root.getCompound(KEY);
-        int had = k.getInt(id), now = (int) Math.min(MAX, (long) had + n), added = now - had;   // (long: a huge n can't overflow)
+        int max = max(id);
+        int had = k.getInt(id), now = (int) Math.min(max, (long) had + n), added = now - had;   // (long: a huge n can't overflow)
         if (added <= 0) return 0;
         k.putInt(id, now);
         root.put(KEY, k);
-        int before = root.getInt(TOTAL), total = before + added;
+        int before = root.getInt(TOTAL), total = before + added * (MAX / max);       // (a boss defeat counts as 100)
         root.putInt(TOTAL, total);
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, root);
         for (int t = (before / EVERY + 1) * EVERY; t <= total; t += EVERY) reward(p, t);
-        if (now == MAX) {
+        if (now == max) {
             String name = net.minecraft.world.entity.EntityType.byString(id).map(t -> t.getDescription().getString()).orElse(id);
-            p.sendSystemMessage(Component.literal("Collection complete: " + name + " (1000/1000)!").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+            p.sendSystemMessage(Component.literal("Collection complete: " + name + " (" + max + "/" + max + ")!").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
         }
         return added;
     }

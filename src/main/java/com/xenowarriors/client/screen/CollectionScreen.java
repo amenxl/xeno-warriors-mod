@@ -19,7 +19,7 @@ import java.util.List;
  * how hard it is, whether you have it, and your points toward the next stat bonus.
  */
 public class CollectionScreen extends Screen {
-    private record Row(String name, int count, String ns) {}
+    private record Row(String name, int count, String ns, int max) {}
     private final List<Row> all = new ArrayList<>();
     private final List<Row> rows = new ArrayList<>();
     private final CollectionPacket m;
@@ -40,7 +40,7 @@ public class CollectionScreen extends Screen {
         for (int i = 0; i < m.ids().length; i++) {
             String id = m.ids()[i];
             Component name = EntityType.byString(id).map(EntityType::getDescription).orElse(Component.literal(id));
-            all.add(new Row(name.getString(), m.counts()[i], new ResourceLocation(id).getNamespace()));
+            all.add(new Row(name.getString(), m.counts()[i], new ResourceLocation(id).getNamespace(), com.xenowarriors.collection.Collection.max(id)));
         }
         ach = lastAch;
         applyFilter();
@@ -55,9 +55,9 @@ public class CollectionScreen extends Screen {
         rows.clear();
         for (Row r : all) {
             boolean ok = switch (filter) {
-                case 1 -> r.count < MAX;
+                case 1 -> r.count < r.max;
                 case 2 -> r.count > 0;
-                case 3 -> r.count >= MAX;
+                case 3 -> r.count >= r.max;
                 default -> true;
             };
             if (ok) rows.add(r);
@@ -183,10 +183,10 @@ public class CollectionScreen extends Screen {
         g.fill(x + 10, y + 48, x + 118, y + 55, 0xFFD8CCB0);
         g.fill(x + 10, y + 48, x + 10 + (int) (108 * ((total % 100) / 100F)), y + 55, 0xFFC88A2A);
         int found = 0, done = 0;
-        for (Row r : all) { if (r.count > 0) found++; if (r.count >= MAX) done++; }
+        for (Row r : all) { if (r.count > 0) found++; if (r.count >= r.max) done++; }
         g.drawString(font, "Found " + found + "/" + all.size(), x + 10, y + 64, 0xFF3A2A1A, false);
         g.drawString(font, "Complete " + done + "/" + all.size(), x + 10, y + 76, 0xFF3A2A1A, false);
-        g.drawString(font, "Max 1000 per enemy", x + 10, y + 90, 0xFF8A7A5A, false);
+        g.drawString(font, "Max 1000 per enemy (bosses 10)", x + 10, y + 90, 0xFF8A7A5A, false);
         g.drawString(font, "Tower best: floor " + m.best(), x + 10, y + 108, 0xFF2A5A8A, false);
         if (m.floor() > 0) g.drawString(font, "In the Tower: floor " + m.floor(), x + 10, y + 120, 0xFFAA3A2A, false);
         else g.drawString(font, "Saves every 10 floors", x + 10, y + 120, 0xFF8A7A5A, false);
@@ -194,17 +194,17 @@ public class CollectionScreen extends Screen {
         for (int i = 0; i < PER_PAGE && start + i < rows.size(); i++) {
             Row r = rows.get(start + i);
             int ry = y + 8 + i * 14;
-            boolean seen = r.count > 0, complete = r.count >= MAX;
+            boolean seen = r.count > 0, complete = r.count >= r.max;
             String n = r.name.length() > 14 ? r.name.substring(0, 13) + "." : r.name;
             int col = complete ? 0xFFB8860B : !seen ? 0xFF9A9080 : r.ns.equals("xenowarriors") ? 0xFF6A2A9A : r.ns.equals("dragonminez") ? 0xFFC85A12 : 0xFF2A2A2A;
             g.drawString(font, (complete ? "★" : "") + n, x + 138, ry, col, false);
-            String c = r.count + "/" + MAX;
+            String c = r.count + "/" + r.max;
             g.pose().pushPose();
             g.pose().translate(x + 254 - font.width(c) * 0.75F, ry + 1, 0);
             g.pose().scale(0.75F, 0.75F, 1);
             g.drawString(font, c, 0, 0, complete ? 0xFFB8860B : 0xFF7A3A12, false);
             g.pose().popPose();
-            g.fill(x + 138, ry + 10, x + 138 + (int) (116 * Math.min(1F, r.count / (float) MAX)), ry + 11, complete ? 0xFFE0B040 : 0xFFC88A2A);
+            g.fill(x + 138, ry + 10, x + 138 + (int) (116 * Math.min(1F, r.count / (float) r.max)), ry + 11, complete ? 0xFFE0B040 : 0xFFC88A2A);
         }
         if (rows.isEmpty()) g.drawCenteredString(font, "Nothing here", x + 196, y + 90, 0xFF8A7A5A);
         g.drawCenteredString(font, (page + 1) + "/" + Math.max(1, (rows.size() + PER_PAGE - 1) / PER_PAGE), x + 196, y + 190, 0xFF6A4A2A);

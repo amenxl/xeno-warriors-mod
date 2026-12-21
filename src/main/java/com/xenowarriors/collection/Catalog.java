@@ -83,4 +83,19 @@ public final class Catalog {
         if (sagaCharacter(id)) return false;          // (Broly, Vegetto... on floor 1 was impossible: they only come in Journey's Dragon Ball battles)
         return ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(id)) != null;
     }
+
+    /**
+     * A big boss kind (its Collection is done at 10 defeats, each worth 100): tagged forge:bosses (every mod's bosses), the
+     * game's own (the Wither, the Ender Dragon, the Warden, the Elder Guardian), and ours (the Corrupted Soul boss, Zombie
+     * and Ender Saiyans, the Xeno Dragon). Works on both sides.
+     */
+    public static boolean bossType(String id) {
+        var t = net.minecraft.world.entity.EntityType.byString(id).orElse(null);
+        if (t == null) return false;
+        if (t.is(net.minecraftforge.common.Tags.EntityTypes.BOSSES)) return true;
+        if (t == net.minecraft.world.entity.EntityType.WITHER || t == net.minecraft.world.entity.EntityType.ENDER_DRAGON
+                || t == net.minecraft.world.entity.EntityType.WARDEN || t == net.minecraft.world.entity.EntityType.ELDER_GUARDIAN) return true;
+        return t == com.xenowarriors.corrupted.ModCorrupted.C_SOUL.get() || t == com.xenowarriors.boss.ZombieSaiyans.ZOMBIE_SAIYAN.get()
+                || t == com.xenowarriors.boss.EnderSaiyans.ENDER_SAIYAN.get() || t == com.xenowarriors.boss.XenoDragons.XENO_DRAGON.get();
+    }
 }

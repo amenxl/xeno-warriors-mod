@@ -291,7 +291,7 @@ public final class Tower {
         for (String id : all) {
             if (!Catalog.inTower(id)) continue;
             boolean unfinished = false;
-            for (UUID u : r.players) { ServerPlayer m = server.getPlayerList().getPlayer(u); if (m != null && Collection.count(m, id) < Collection.MAX) unfinished = true; }
+            for (UUID u : r.players) { ServerPlayer m = server.getPlayerList().getPlayer(u); if (m != null && Collection.count(m, id) < Collection.max(id)) unfinished = true; }
             if (unfinished) out.add(id);
         }
         if (out.isEmpty()) for (String id : all) if (Catalog.inTower(id)) out.add(id);   // everything finished: anything goes
