@@ -212,6 +212,26 @@ final class PackDec21Tests {
             PackTests.check("dec21: a maxed spell's item adds damage", took && com.xenowarriors.compat.kk.KkSpellBonus.taken > before, "took " + took + " extra " + com.xenowarriors.compat.kk.KkSpellBonus.extra(p, "kingdomkeys:fire"));
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         }), 5));
+        // a Keyblade Soul: a corrupted soul with a Keyblade, tougher, and its Drive
+        final int[] ks = new int[1];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            com.xenowarriors.compat.kk.KkWielders.testRoll = true;
+            var s0 = com.xenowarriors.corrupted.ModCorrupted.CORRUPTED_SOUL.get().create(p.serverLevel());
+            if (s0 == null) return;
+            s0.moveTo(p.getX() + 3, p.getY() + 1, p.getZ() + 2, 180, 0);
+            s0.getPersistentData().putBoolean(com.xenowarriors.corrupted.CorruptedSoulEntity.MISSION, true);
+            s0.setNoAi(true);
+            p.serverLevel().addFreshEntity(s0);
+            com.xenowarriors.compat.kk.KkWielders.testRoll = null;
+            ks[0] = s0.getId();
+            PackTests.check("dec21: a Keyblade Soul carries a Keyblade and is tougher", com.xenowarriors.compat.kk.KkWielders.keybladeSoul(s0) && com.xenowarriors.compat.kk.Kk.isKeyblade(s0.getMainHandItem()) && s0.getMaxHealth() >= 50,
+                    "soul " + com.xenowarriors.compat.kk.KkWielders.keybladeSoul(s0) + " holds " + s0.getMainHandItem() + " max " + s0.getMaxHealth());
+            com.xenowarriors.compat.kk.KkWielders.drive(s0);
+            PackTests.check("dec21: a Keyblade Soul's Drive", s0.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST), "drives " + com.xenowarriors.compat.kk.KkWielders.drives);
+        }), 20));
+        l.add(new Step("dec21_keyblade_soul", () -> {}, 2));
+        l.add(new Step(null, () -> PackTests.server(p -> { var e = p.serverLevel().getEntity(ks[0]); if (e != null) e.discard(); }), 3));
         // a story mission lending a character never played: their DragonMineZ character made, no race picker
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.lendAs(p, com.xenowarriors.character.CharacterType.LOGAN, "test")), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {
