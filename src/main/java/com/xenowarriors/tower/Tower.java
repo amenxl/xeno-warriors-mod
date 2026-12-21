@@ -366,6 +366,38 @@ public final class Tower {
     }
 
     /** A boss kind of enemy (a forge:bosses one, the game's own, or ours). */
+    private static final java.util.Map<String, Double> STRENGTH = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** How strong an enemy type is to start with (its base health, with its attack weighed in). */
+    static double strength(String id) {
+        return STRENGTH.computeIfAbsent(id, k -> {
+            EntityType<?> t = ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(k));
+            double v = 20;
+            try {
+                if (t != null && net.minecraft.world.entity.ai.attributes.DefaultAttributes.hasSupplier(t)) {
+                    @SuppressWarnings("unchecked")
+                    var sup = net.minecraft.world.entity.ai.attributes.DefaultAttributes.getSupplier((EntityType<? extends net.minecraft.world.entity.LivingEntity>) t);
+                    double hp = sup.hasAttribute(Attributes.MAX_HEALTH) ? sup.getBaseValue(Attributes.MAX_HEALTH) : 20;
+                    double atk = sup.hasAttribute(Attributes.ATTACK_DAMAGE) ? sup.getBaseValue(Attributes.ATTACK_DAMAGE) : 3;
+                    double armor = sup.hasAttribute(Attributes.ARMOR) ? sup.getBaseValue(Attributes.ARMOR) : 0;
+                    v = hp * (1 + atk / 6.0) * (1 + armor / 20.0);
+                }
+                if (t != null && bossType(t)) v *= 4;
+            } catch (Throwable ignored) {}
+            return v;
+        });
+    }
+
+    /** The part of the pool this floor draws from: the weakest 30% on floor 1, a bit more each floor, all of it from floor 15. */
+    static List<String> byFloor(List<String> pool, int floor) {
+        if (pool.size() <= 3) return pool;
+        List<String> l = new ArrayList<>(pool);
+        l.sort(java.util.Comparator.comparingDouble(Tower::strength));
+        double share = Math.min(1.0, 0.3 + Math.max(0, floor - 1) * 0.05);
+        int n = Math.max(3, (int) Math.ceil(l.size() * share));
+        return l.subList(0, Math.min(l.size(), n));
+    }
+
     static boolean bossType(EntityType<?> t) {
         return t.is(net.minecraftforge.common.Tags.EntityTypes.BOSSES) || t == EntityType.WITHER || t == EntityType.ENDER_DRAGON || t == EntityType.WARDEN
                 || t == EntityType.ELDER_GUARDIAN || t == com.xenowarriors.boss.ZombieSaiyans.ZOMBIE_SAIYAN.get() || t == com.xenowarriors.boss.EnderSaiyans.ENDER_SAIYAN.get();
@@ -407,8 +439,9 @@ public final class Tower {
         List<ServerPlayer> targets = new ArrayList<>();
         for (UUID id : r.players) { ServerPlayer p = tl.getServer().getPlayerList().getPlayer(id); if (p != null && p.level() == tl) targets.add(p); }
         int made = 0, tries = 0;
-        while (made < count && tries++ < count * 4 && !r.pool.isEmpty()) {
-            String id = r.pool.get(rnd.nextInt(r.pool.size()));
+        List<String> fit = byFloor(r.pool, r.floor);                                // (weaker enemies first: the strong ones come in as you go up)
+        while (made < count && tries++ < count * 4 && !fit.isEmpty()) {
+            String id = fit.get(rnd.nextInt(fit.size()));
             EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(id));
             if (type == null) continue;
             // bosses in an ordinary wave: rare, never in a floor's first wave, so there's weaker prey to get kills on first

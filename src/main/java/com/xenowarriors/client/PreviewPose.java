@@ -21,6 +21,8 @@ public final class PreviewPose {
     private static int savedSlot = -1;
     private static float attack, attackO;
     private static boolean swinging;
+    /** Kingdom Keys: the Drive Form the player was in (its look is taken off previews too), or null */
+    private static String drive;
     /** (tests) what the last preview frame looked like: items left on, poses applied. */
     public static int lastItemsOn = -1;
     public static String lastIdle = "";
@@ -39,6 +41,11 @@ public final class PreviewPose {
         saved[5] = inv.offhand.get(0); inv.offhand.set(0, ItemStack.EMPTY);
         attack = p.attackAnim; attackO = p.oAttackAnim; swinging = p.swinging;
         p.attackAnim = 0F; p.oAttackAnim = 0F; p.swinging = false;
+        // (every character in the select screen wore your Drive Form: Kingdom Keys draws it off the player's own data)
+        if (com.xenowarriors.compat.kk.Kk.loaded() && com.xenowarriors.compat.kk.Kk.inDrive(p)) {
+            drive = com.xenowarriors.compat.kk.Kk.drive(p);
+            com.xenowarriors.compat.kk.Kk.call(com.xenowarriors.compat.kk.Kk.cap(p), "setActiveDriveForm", new Class<?>[]{String.class}, "kingdomkeys:none");
+        }
         int on = 0;
         for (net.minecraft.world.entity.EquipmentSlot s : net.minecraft.world.entity.EquipmentSlot.values())
             if (!p.getItemBySlot(s).isEmpty()) on++;
@@ -56,6 +63,10 @@ public final class PreviewPose {
         if (s[4] != null && Inventory.isHotbarSlot(savedSlot)) inv.items.set(savedSlot, s[4]);
         inv.offhand.set(0, s[5]);
         p.attackAnim = attack; p.oAttackAnim = attackO; p.swinging = swinging;
+        if (drive != null) {
+            com.xenowarriors.compat.kk.Kk.call(com.xenowarriors.compat.kk.Kk.cap(p), "setActiveDriveForm", new Class<?>[]{String.class}, drive);
+            drive = null;
+        }
     }
 
     /**

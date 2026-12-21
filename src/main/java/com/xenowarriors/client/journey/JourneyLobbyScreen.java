@@ -17,7 +17,12 @@ public class JourneyLobbyScreen extends JourneyScreen {
     public static int startTab;
 
     @Override
-    public void onClose() { super.onClose(); }
+    public void onClose() {
+        // backing out of the lobby (Esc) leaves it: it used to leave you in the lobby on the server, so the game
+        // thought you were still on a Journey (no Tower, Defense or story missions until you came back and left)
+        if (JourneyClient.active() && JourneyClient.phase() == 0) JourneyClient.act(5, 0, 0);
+        super.onClose();
+    }
 
     private void tabButton(GuiGraphics g, int x0, int y0, String label, int which) {
         boolean sel = tab == which;
