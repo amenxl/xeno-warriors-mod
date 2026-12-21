@@ -137,7 +137,12 @@ public class StoryScreen extends Screen {
         return false;
     }
     /** A card's height: a little shorter when the season has a lot of storylines. */
-    private int cardH() { return paths().size() > 6 ? 27 : 30; }
+    /** A storyline card's height: 30, smaller when they'd run into the footer (small windows). */
+    private int cardH() {
+        int n = Math.max(1, paths().size());
+        int fit = (height - 36 - LIST_Y) / n - 4;
+        return Math.max(22, Math.min(paths().size() > 6 ? 27 : 30, fit));
+    }
 
     /** Who each storyline is about (the face on its card). */
     private static String face(String path) {
@@ -255,21 +260,23 @@ public class StoryScreen extends Screen {
             g.fill(LIST_X, y, LIST_X + CARD_W, y + cardH(), on ? 0xE0000000 | dim(col, 0.45F) : over ? 0xD0282834 : 0xC0181820);
             g.fill(LIST_X, y, LIST_X + 3, y + cardH(), status == 0 ? 0xFF555560 : 0xFF000000 | col);
             if (on) outline(g, LIST_X, y, LIST_X + CARD_W, y + cardH(), 0xFF000000 | col);
-            g.blit(portrait(face(id)), LIST_X + 6, y + 3, 24, 24, 0, 0, 128, 128, 128, 128);
-            if (status == 0) g.fill(LIST_X + 6, y + 3, LIST_X + 30, y + 27, 0xA0101014);
+            int ps = Math.min(24, cardH() - 4), py = y + (cardH() - ps) / 2;
+            g.blit(portrait(face(id)), LIST_X + 6, py, ps, ps, 0, 0, 128, 128, 128, 128);
+            if (status == 0) g.fill(LIST_X + 6, py, LIST_X + 6 + ps, py + ps, 0xA0101014);
             String t = p.getString("title");
             int tw = font.width(t), room = CARD_W - 40, tc = status == 0 ? 0xFF8A8A94 : 0xFFFFFFFF;
-            if (tw <= room) g.drawString(font, t, LIST_X + 34, y + 5, tc, false);
+            int ty = cardH() < 27 ? y + 3 : y + 5;
+            if (tw <= room) g.drawString(font, t, LIST_X + 34, ty, tc, false);
             else {                                                                        // a long name: smaller, so it fits whole
                 float sc = Math.max(0.7F, room / (float) tw);
                 if (tw * sc > room) t = font.plainSubstrByWidth(t, (int) (room / sc));
-                g.pose().pushPose(); g.pose().translate(LIST_X + 34, y + 6, 0); g.pose().scale(sc, sc, 1F);
+                g.pose().pushPose(); g.pose().translate(LIST_X + 34, ty + 1, 0); g.pose().scale(sc, sc, 1F);
                 g.drawString(font, t, 0, 0, tc, false); g.pose().popPose();
             }
             var ms = p.getList("missions", Tag.TAG_COMPOUND);
             int done = 0; for (int i = 0; i < ms.size(); i++) if (ms.getCompound(i).getBoolean("done")) done++;
             String sub = status == 3 ? "Complete" : status == 2 ? "Playing - " + done + "/" + ms.size() : status == 1 ? "Available" : "Locked";
-            g.drawString(font, sub, LIST_X + 34, y + 17, status == 3 ? 0xFF88CC88 : status == 2 ? 0xFFFFE080 : status == 1 ? 0xFF9ACCFF : 0xFFAA6666, false);
+            g.drawString(font, sub, LIST_X + 34, y + cardH() - 11, status == 3 ? 0xFF88CC88 : status == 2 ? 0xFFFFE080 : status == 1 ? 0xFF9ACCFF : 0xFFAA6666, false);
             y += cardH() + 4;
         }
     }

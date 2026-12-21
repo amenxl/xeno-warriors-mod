@@ -45,8 +45,10 @@ public class BotScreen extends Screen {
         // compact on a short window (it was taller than the screen at the smallest GUI size: top and bottom cut off)
         int full = H0 + 22 * m.extraRows();
         boolean compact = full > height - 6;
-        st = compact ? 19 : 22; bh = compact ? 17 : 20;
-        H = full - (compact ? 3 * (7 + m.extraRows()) + 3 : 0);
+        int rows = 7 + m.extraRows();
+        st = compact ? Math.max(15, Math.min(19, 22 - (full - (height - 6) + rows - 1) / rows)) : 22;   // (as tight as it has to be to fit - more rows now, the errand one)
+        bh = st - 2;
+        H = full - (compact ? (22 - st) * rows + 3 : 0);
         int x = x0() + 96, y = y0() + (compact ? 28 : 30), bw = W - 104;
         if (showPets) {
             if (m.petNames().length == 0) addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("(no pets)"), b -> {}).bounds(x, y, bw, bh).build()).active = false;

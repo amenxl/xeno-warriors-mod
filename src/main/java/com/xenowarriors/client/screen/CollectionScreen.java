@@ -186,7 +186,8 @@ public class CollectionScreen extends Screen {
         for (Row r : all) { if (r.count > 0) found++; if (r.count >= r.max) done++; }
         g.drawString(font, "Found " + found + "/" + all.size(), x + 10, y + 64, 0xFF3A2A1A, false);
         g.drawString(font, "Complete " + done + "/" + all.size(), x + 10, y + 76, 0xFF3A2A1A, false);
-        g.drawString(font, "Max 1000 per enemy (bosses 10)", x + 10, y + 90, 0xFF8A7A5A, false);
+        g.drawString(font, "Max 1000 per enemy", x + 10, y + 88, 0xFF8A7A5A, false);      // (two lines: the list is right beside it)
+        g.drawString(font, "(bosses 10)", x + 10, y + 97, 0xFF8A7A5A, false);
         g.drawString(font, "Tower best: floor " + m.best(), x + 10, y + 108, 0xFF2A5A8A, false);
         if (m.floor() > 0) g.drawString(font, "In the Tower: floor " + m.floor(), x + 10, y + 120, 0xFFAA3A2A, false);
         else g.drawString(font, "Saves every 10 floors", x + 10, y + 120, 0xFF8A7A5A, false);

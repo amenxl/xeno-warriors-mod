@@ -335,7 +335,7 @@ public final class Story {
     public static String lockReason(Player p, CharacterType t) {
         if (com.xenowarriors.character.CharacterLock.freePick(p)) return null;    // (creative: anyone)
         if (t == CharacterType.DEMON_BARRY && !barry(p)) return "Beat the story on Hard (or harder) to unlock Demon Barry";
-        if (t.kid() && !kids(p)) return "Finish DragonMineZ's Classic saga (the original Dragon Ball) to unlock " + t.getDisplayName().getString();
+        if (t.kid() && !kids(p)) return "Finish DragonMineZ's Classic saga to unlock";   // (short: it sits beside the Select buttons)
         String mission = StoryRun.notInMission(p, t);
         if (mission != null) return "Story mode: " + mission + " - pick your own character or someone who is";
         if (playable(p, t)) return null;
