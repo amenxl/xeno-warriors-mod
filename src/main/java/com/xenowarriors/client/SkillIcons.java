@@ -22,8 +22,13 @@ public final class SkillIcons {
     public static ResourceLocation get(String id) {
         ResourceLocation r = CACHE.get(id);
         if (r == null && !CACHE.containsKey(id)) {       // (skills without a picture are remembered too, not looked up every frame)
-            ResourceLocation rl = XenoWarriors.id("textures/gui/skill/" + id + ".png");
-            r = Minecraft.getInstance().getResourceManager().getResource(rl).isPresent() ? rl : null;
+            // (only ids that can be a file name: a Kingdom Keys Drive Form row is "kd:kingdomkeys:form_valor", and
+            // looking that up crashed the game on Windows - "Illegal char <:>" - when the Passives tab drew it)
+            String path = "textures/gui/skill/" + id + ".png";
+            try {
+                ResourceLocation rl = id == null || id.isEmpty() || !ResourceLocation.isValidPath(path) ? null : XenoWarriors.id(path);
+                r = rl != null && Minecraft.getInstance().getResourceManager().getResource(rl).isPresent() ? rl : null;
+            } catch (Throwable t) { r = null; }
             CACHE.put(id, r);
         }
         return r;
