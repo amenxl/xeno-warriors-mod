@@ -17,9 +17,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Defense mode statues, drawn in stone: the character as usual but darker and greyed, then the same model again with
- * a see-through stone skin laid over it (like an enchantment glint: same shape, same depth). Done here, before Epic
- * Fight (which draws bots itself), by drawing the bot twice through our own buffers and dropping the plain draw.
+ * Defense mode statues: the character as it is, wrapped in a faint, slightly bigger shell of glowing stone round it
+ * (an outline glow - the user found a stone skin over the model looked buggy). Done here, before Epic Fight (which
+ * draws bots itself), by drawing the bot twice - itself, then the shell through our own buffers - and dropping the plain draw.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class StatueRender {
@@ -42,8 +42,16 @@ public final class StatueRender {
         float yaw = Mth.rotLerp(e.getPartialTick(), b.yRotO, b.getYRot());
         inside = true;
         try {
-            r.render(b, yaw, e.getPartialTick(), e.getPoseStack(), new StoneBuffers(e.getMultiBufferSource()), e.getPackedLight());
-            r.render(b, yaw, e.getPartialTick(), e.getPoseStack(), new Overlay(e.getMultiBufferSource()), e.getPackedLight());
+            // the character as it is, then a slightly bigger see-through shell of glowing stone round it: an outline glow
+            r.render(b, yaw, e.getPartialTick(), e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
+            var pose = e.getPoseStack();
+            pose.pushPose();
+            float h = b.getBbHeight() * 0.5F;
+            pose.translate(0, h, 0);
+            pose.scale(1.07F, 1.04F, 1.07F);
+            pose.translate(0, -h, 0);
+            r.render(b, yaw, e.getPartialTick(), pose, new Overlay(e.getMultiBufferSource()), 0xF000F0);
+            pose.popPose();
             drawn++;
         } finally { inside = false; }
     }
@@ -54,7 +62,7 @@ public final class StatueRender {
         Overlay(MultiBufferSource in) { this.in = in; }
         @Override
         public VertexConsumer getBuffer(RenderType t) {
-            if (t.format() == DefaultVertexFormat.NEW_ENTITY && t.mode() == VertexFormat.Mode.QUADS) return in.getBuffer(RenderType.entityTranslucent(STONE));
+            if (t.format() == DefaultVertexFormat.NEW_ENTITY && t.mode() == VertexFormat.Mode.QUADS) return in.getBuffer(RenderType.entityTranslucentEmissive(STONE));
             return NOTHING;
         }
     }

@@ -529,6 +529,8 @@ public final class Defense {
         var kb = b.getAttribute(Attributes.KNOCKBACK_RESISTANCE); if (kb != null) kb.setBaseValue(1);
         b.setStatue(true);
         b.setInvulnerable(true);
+        b.setNoAi(true);                                                              // (stands still on its pedestal: no hovering, hopping or wandering - the shots and skills are ours)
+        b.setNoGravity(true);
         b.setPersistenceRequired();
         b.addTag(STATUE_TAG);
         b.setCustomName(Component.literal("Statue of " + name).withStyle(ChatFormatting.GRAY));
@@ -585,6 +587,7 @@ public final class Defense {
             }
             if (r.wave <= 1 && now % 6 == 0 && r.enemies.size() < 3) arrows(l, r, now);
         }
+        holdStatues(l, r);
         if (now % 5 == 0) statues(l, r, now);
         if (now % 20 == 0 && r.phase == WAVE) traps(l, r);
         bars(r, c);
@@ -718,6 +721,16 @@ public final class Defense {
         }
     }
 
+    /** Every tick: each statue exactly on its pedestal, still. */
+    static void holdStatues(ServerLevel l, Run r) {
+        for (Statue s : r.statues) {
+            if (!(l.getEntity(s.id) instanceof PartyBotEntity b)) continue;
+            Vec3 at = Vec3.atBottomCenterOf(s.at);
+            if (b.position().distanceToSqr(at) > 1e-4) b.teleportTo(at.x, at.y, at.z);
+            b.setDeltaMovement(Vec3.ZERO);
+        }
+    }
+
     /** The statues: held on their pedestals, and fighting - a blast at the nearest enemy, now and then a skill. */
     static void statues(ServerLevel l, Run r, long now) {
         for (Statue s : r.statues) {
@@ -737,7 +750,8 @@ public final class Defense {
             }
             if (t == null) { b.setTarget(null); continue; }
             b.setTarget(t);
-            b.getLookControl().setLookAt(t);
+            float face = (float) (Math.toDegrees(Math.atan2(t.getZ() - b.getZ(), t.getX() - b.getX())) - 90.0);   // (no AI to turn it: turned here)
+            b.setYRot(face); b.setYHeadRot(face); b.yBodyRot = face;
             float dmg = 4F * (1F + com.xenowarriors.stats.Stat.ATTACK.bonus(s.stats.length > 1 ? s.stats[1] : 0));
             if (l.random.nextFloat() < 0.3F && com.xenowarriors.bot.PartyBots.statueSkill(b, t, s.stats)) { skillsUsed++; s.next = now + 60; continue; }
             // a blast of their colour, straight at it
