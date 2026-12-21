@@ -34,7 +34,8 @@ public final class CharacterManager {
         if (ModCapabilities.getType(player) != type) com.xenowarriors.skill.SwitchCleanup.onSwitch(player);   // (the old character's stances, fields and takeovers end)
         player.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(data -> {
             CharacterInventories.switchTo(player, data.key(), data.key(type));   // each character has its own inventory
-            if (type != CharacterType.NONE && com.xenowarriors.compat.DmzPerCharacter.switchTo(player, data.key(), data.key(type))) pickDmzRace(player, type.getDisplayName().getString());   // ...and their own DragonMineZ character
+            if (type != CharacterType.NONE && com.xenowarriors.compat.DmzPerCharacter.switchTo(player, data.key(), data.key(type))
+                    && !(type.kid() && com.xenowarriors.compat.DmzBots.makeKid(player, type))) pickDmzRace(player, type.getDisplayName().getString());   // (the kids: made for them - Saiyan / Human)   // ...and their own DragonMineZ character
 
             data.switchStats(data.getType(), type);           // every character keeps its own level
             data.setType(type);

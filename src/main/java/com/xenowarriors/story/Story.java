@@ -313,6 +313,7 @@ public final class Story {
     /** Can this player pick this character right now (story mode only; seasons are checked on their own)? */
     public static boolean playable(Player p, CharacterType t) {
         if (t == CharacterType.DEMON_BARRY && !barry(p)) return false;
+        if (t.kid() && !kids(p)) return false;
         if (!active(p) || finished(p) || t == CharacterType.YOU || t == CharacterType.NONE) return true;
         if (unlocked(p).contains(t.getId())) return true;
         return met(p, t.getId()) && bond(p, t) >= need(t);
@@ -327,10 +328,14 @@ public final class Story {
     /** Demon Barry: unlocked by beating the story (Season 1 or 2) on Hard or harder. */
     public static boolean barry(Player p) { return root(p).getBoolean("barry"); }
     public static void barryForTest(Player p, boolean on) { root(p).putBoolean("barry", on); }
+    /** Kid Goku and Kid Krillin: unlocked by finishing DragonMineZ's Classic saga (the original Dragon Ball; compat.DmzClassicSaga). */
+    public static boolean kids(Player p) { return root(p).getBoolean("kids"); }
+    public static void setKids(Player p, boolean on) { root(p).putBoolean("kids", on); }
 
     public static String lockReason(Player p, CharacterType t) {
         if (com.xenowarriors.character.CharacterLock.freePick(p)) return null;    // (creative: anyone)
         if (t == CharacterType.DEMON_BARRY && !barry(p)) return "Beat the story on Hard (or harder) to unlock Demon Barry";
+        if (t.kid() && !kids(p)) return "Finish DragonMineZ's Classic saga (the original Dragon Ball) to unlock " + t.getDisplayName().getString();
         String mission = StoryRun.notInMission(p, t);
         if (mission != null) return "Story mode: " + mission + " - pick your own character or someone who is";
         if (playable(p, t)) return null;
@@ -342,6 +347,7 @@ public final class Story {
     public static boolean botAllowed(Player p, CharacterType t) {
         if (StoryRun.notAsBot(p, t) != null) return false;                    // (not in this mission - or it's played as them)
         if (t == CharacterType.DEMON_BARRY && !barry(p)) return false;
+        if (t.kid() && !kids(p)) return false;
         if (!active(p) || finished(p) || t == CharacterType.YOU) return true;
         return met(p, t.getId()) || unlocked(p).contains(t.getId());
     }
@@ -358,6 +364,7 @@ public final class Story {
         t.putBoolean("active", active(p));
         t.putBoolean("all", finished(p));
         t.putBoolean("barry", barry(p));
+        t.putBoolean("kids", kids(p));
         t.putLongArray("bonusDone", BonusQuests.doneBits(p));                  // (bonus missions: which are cleared, and the one going on)
         t.putInt("bonusOn", BonusQuests.current(p));
         t.putBoolean("s2done", root(p).getBoolean("s2beat") || done(p).contains("s2_finale"));

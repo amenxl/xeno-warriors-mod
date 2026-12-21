@@ -261,6 +261,14 @@ public final class SkillPool {
         POOL.put(CharacterType.DEMON_BARRY, List.of(                             // (Dagger Throw is his middle click)
                 new Entry(new com.xenowarriors.skill.nc.RoyalSkills.TwinFlurry(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.ShadowPounce(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.HornCharge(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.BloodFrenzy(), 0, 2), new Entry(new com.xenowarriors.skill.nc.RoyalSkills.DaggerThrow(), 0, 2)));
         ULTIMATE.put(CharacterType.DEMON_BARRY, new com.xenowarriors.skill.nc.RoyalSkills.DemonUnbound());
+        POOL.put(CharacterType.KID_GOKU, List.of(                                // (the original Dragon Ball; DragonMineZ's techniques come on top)
+                new Entry(new com.xenowarriors.skill.kid.KidSkills.Kamehameha(), 0), new Entry(new com.xenowarriors.skill.kid.KidSkills.PowerPole(), 0),
+                new Entry(new com.xenowarriors.skill.kid.KidSkills.RockPaperScissors(), 0), new Entry(new com.xenowarriors.skill.kid.KidSkills.Nimbus(), 0)));
+        ULTIMATE.put(CharacterType.KID_GOKU, new com.xenowarriors.skill.kid.KidSkills.FullKamehameha());
+        POOL.put(CharacterType.KID_KRILLIN, List.of(
+                new Entry(new com.xenowarriors.skill.kid.KidSkills.Kamehameha(), 0), new Entry(new com.xenowarriors.skill.kid.KidSkills.DestructoDisc(), 0),
+                new Entry(new com.xenowarriors.skill.kid.KidSkills.SolarFlare(), 0), new Entry(new com.xenowarriors.skill.kid.KidSkills.Afterimage(), 0)));
+        ULTIMATE.put(CharacterType.KID_KRILLIN, new com.xenowarriors.skill.kid.KidSkills.ScatteringKamehameha());
         POOL.put(CharacterType.SENJU, List.of(
                 new Entry(new com.xenowarriors.skill.nc.NcSkills.FathersBlade(), 0, 3), new Entry(new com.xenowarriors.skill.nc.NcSkills.WingGust(), 0, 3), new Entry(new com.xenowarriors.skill.nc.NcSkills.DemonGrant(), 0, 3), new Entry(new com.xenowarriors.you.YouDevil.SelfSplit(), 0, 3),
                 new Entry(new com.xenowarriors.skill.nc.NcSkills.Click(new com.xenowarriors.skill.nc.NcSkills.FathersBlade()), 0, 3), new Entry(new com.xenowarriors.skill.nc.NcSkills.DemonGlare(), 0, 3)));

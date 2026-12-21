@@ -70,6 +70,7 @@ public final class DmzHairBridge {
 
     /** This player is one of your own characters with its DragonMineZ hair switched on (and drawn by us, not DragonMineZ). */
     public static boolean wants(AbstractClientPlayer p) {
+        if (com.xenowarriors.client.ClientCharacterData.get(p) == com.xenowarriors.character.CharacterType.KID_GOKU) return works() && !DmzForms.dmzDraws(p);   // (Kid Goku: his Dragon Ball hair)
         var you = com.xenowarriors.client.ClientCharacterData.you(p);
         return you != null && you.dmzHair && !you.dmzLook && works() && !DmzForms.dmzDraws(p);
     }

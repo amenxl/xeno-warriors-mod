@@ -32,7 +32,12 @@ public class CharacterSelectScreen extends Screen {
         ROYAL("Royal Skylanders", "logo_royal_skylanders", 0xF0C43C, new CharacterType[]{CharacterType.SAINEA, CharacterType.KOIXEA, CharacterType.KYRIE, CharacterType.ATHREA, CharacterType.RANREA}),   // (Kyrie and her sisters: Sky Patrol too)
         SKY_REBELLION("Sky Rebellion", "logo_sky_rebellion", 0x9A2A2A, new CharacterType[]{CharacterType.SENJU, CharacterType.LOGAN, CharacterType.KILL, CharacterType.KEITA, CharacterType.AVA, CharacterType.PERSEPHONE}),
         WANDERERS("Wanderers", "logo_wanderers", 0x6A8AD8, new CharacterType[]{CharacterType.CHASE, CharacterType.DEMON_BARRY}),   // (Barry never joined Ai-oni)
-        KEEPERS("Keepers", "logo_keepers", 0x3CC896, new CharacterType[]{CharacterType.SENJU, CharacterType.CHASE}, "Tree Demon", "Seedling King");
+        KEEPERS("Keepers", "logo_keepers", 0x3CC896, new CharacterType[]{CharacterType.SENJU, CharacterType.CHASE}, "Tree Demon", "Seedling King"),
+        /** (With DragonMineZ) the original Dragon Ball's kids, unlocked by its Classic saga. */
+        DRAGON_BALL("Dragon Ball", null, 0xF07818, new CharacterType[]{CharacterType.KID_GOKU, CharacterType.KID_KRILLIN});
+
+        /** Is this team's tab shown (Dragon Ball: only with DragonMineZ)? */
+        public boolean visible() { return this != DRAGON_BALL || net.minecraftforge.fml.ModList.get().isLoaded("dragonminez"); }
 
         public final String title;
         public final ResourceLocation logo;
@@ -118,9 +123,9 @@ public class CharacterSelectScreen extends Screen {
     protected void init() {
         // team tabs across the top (logo, or the team's name)
         tabs.clear();
-        Group[] gs = Group.values();
+        Group[] gs = java.util.Arrays.stream(Group.values()).filter(Group::visible).toArray(Group[]::new);
         int th = tabH(), tw = Math.min(th * 2 + 8, (width - 120) / gs.length), x0 = width - gs.length * (tw + 3) - 8;
-        for (int i = 0; i < gs.length; i++) tabs.add(new int[]{x0 + i * (tw + 3), 6, tw, th, i});
+        for (int i = 0; i < gs.length; i++) tabs.add(new int[]{x0 + i * (tw + 3), 6, tw, th, gs[i].ordinal()});
         // the grid: slanted rows of portrait cards on the right
         cards.clear();
         List<Object[]> entries = new ArrayList<>();

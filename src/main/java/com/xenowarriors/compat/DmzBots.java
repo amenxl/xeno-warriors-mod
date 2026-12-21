@@ -137,6 +137,29 @@ public final class DmzBots {
             for (String rr : races) if (rr.equalsIgnoreCase("human") || rr.equalsIgnoreCase("saiyan")) picks.add(rr);
             if (picks.isEmpty()) picks = races;
             String race = picks.get(r.nextInt(picks.size()));
+            String[] made = makeCharacter(sd, race, GIRLS.contains(b.character()) ? "female" : "male", String.format("#%06X", b.character().getColor() & 0xFFFFFF), null, null, r);
+            if (made == null) return null;
+            String cls = made[0], gender = made[1];
+            Object[] args = {made[2]};
+            CompoundTag out = DmzPerCharacter.saveData(sd);
+            if (out == null || !DmzPerCharacter.store(o, key, out)) return null;
+            String picked = race + "/" + cls + "/" + gender;
+            note("race picked for " + key + " (" + o.getGameProfile().getName() + "'s bot): " + picked + " level " + call(sd, "getLevel") + " aura " + args[0]);
+            return picked;
+        } catch (Throwable t) {
+            XenoWarriors.LOGGER.warn("Couldn't make a DragonMineZ character for a bot", t);
+            return null;
+        }
+    }
+
+    /**
+     * Makes a DragonMineZ character in this StatsData: the race, a random class, the gender (if the race has one), the
+     * race's default look - or this hair preset (null: the race's) and hair colour (null: the race's) - and this aura
+     * colour; marked created, with its first forms picked. Returns {class, gender, aura} or null.
+     */
+    public static String[] makeCharacter(Object sd, String race, String wantGender, String aura, Integer hairId, String hairColor, Random r) {
+        if (!ready() || initialize == null) return null;
+        try {
             List<String> classes = new ArrayList<>();
             Object rs = raceStats.invoke(null, race);
             if (rs != null) for (Object c : (Collection<?>) allClasses.invoke(rs)) classes.add(String.valueOf(c));
@@ -144,13 +167,23 @@ public final class DmzBots {
             Object rc = raceChar.invoke(null, race);
             Object ch = getCharacter.invoke(sd);
             boolean hasGender = rc != null && Boolean.TRUE.equals(call(rc, "getHasGender"));
-            String gender = hasGender && GIRLS.contains(b.character()) ? "female" : "male";
+            String gender = hasGender ? wantGender : "male";
             ch.getClass().getMethod("setRace", String.class).invoke(ch, race);
             String[] bones = rc == null ? null : (String[]) call(rc, "getHeadBones");
+            Object hairBase = call(ch, "getHairBase");
+            if (hairId != null) {
+                try {
+                    Class<?> presets = Class.forName("com.dragonminez.common.hair.HairPresets");
+                    Class<?> slot = Class.forName("com.dragonminez.common.hair.HairStyleSlot");
+                    @SuppressWarnings({"unchecked", "rawtypes"}) Object base = Enum.valueOf((Class) slot, "BASE");
+                    Object h = presets.getMethod("get", int.class, slot).invoke(null, hairId, base);
+                    if (h != null) hairBase = h;
+                } catch (Throwable ignored) {}
+            }
             Object[] args = {
                     race, cls, gender,
-                    or(rc == null ? null : call(rc, "getDefaultHairType"), or(call(ch, "getHairId"), 0)),
-                    call(ch, "getHairBase"),
+                    hairId != null ? hairId : or(rc == null ? null : call(rc, "getDefaultHairType"), or(call(ch, "getHairId"), 0)),
+                    hairBase,
                     or(rc == null ? null : call(rc, "getDefaultBodyType"), or(call(ch, "getBodyType"), 0)),
                     or(rc == null ? null : call(rc, "getDefaultEyesType"), or(call(ch, "getEyesType"), 0)),
                     or(rc == null ? null : call(rc, "getDefaultNoseType"), or(call(ch, "getNoseType"), 0)),
@@ -158,13 +191,13 @@ public final class DmzBots {
                     or(rc == null ? null : call(rc, "getDefaultTattooType"), or(call(ch, "getTattooType"), 0)),
                     or(call(ch, "getBoobScale"), 0F),
                     bones != null && bones.length > 0 && bones[0] != null ? bones[0] : or(call(ch, "getActiveHeadBone"), ""),
-                    or(rc == null ? null : call(rc, "getDefaultHairColor"), or(call(ch, "getHairColor"), "")),
+                    hairColor != null ? hairColor : or(rc == null ? null : call(rc, "getDefaultHairColor"), or(call(ch, "getHairColor"), "")),
                     or(rc == null ? null : call(rc, "getDefaultBodyColor"), or(call(ch, "getBodyColor"), "")),
                     or(rc == null ? null : call(rc, "getDefaultBodyColor2"), or(call(ch, "getBodyColor2"), "")),
                     or(rc == null ? null : call(rc, "getDefaultBodyColor3"), or(call(ch, "getBodyColor3"), "")),
                     or(rc == null ? null : call(rc, "getDefaultEye1Color"), or(call(ch, "getEye1Color"), "")),
                     or(rc == null ? null : call(rc, "getDefaultEye2Color"), or(call(ch, "getEye2Color"), "")),
-                    String.format("#%06X", b.character().getColor() & 0xFFFFFF)};    // (their own aura: the character's colour)
+                    aura};
             initialize.invoke(sd, args);
             setCreated.invoke(getStatus.invoke(sd), true);
             try {                                                                   // (like DragonMineZ's own creation: the first form picked)
@@ -175,15 +208,26 @@ public final class DmzBots {
                 ch.getClass().getMethod("setSelectedStackFormGroup", String.class).invoke(ch, th.getMethod("getGroupWithFirstAvailableStackForm", sdc).invoke(null, sd));
                 ch.getClass().getMethod("setSelectedStackForm", String.class).invoke(ch, th.getMethod("getFirstAvailableStackForm", sdc).invoke(null, sd));
             } catch (Throwable ignored) {}
-            CompoundTag out = DmzPerCharacter.saveData(sd);
-            if (out == null || !DmzPerCharacter.store(o, key, out)) return null;
-            String picked = race + "/" + cls + "/" + gender;
-            note("race picked for " + key + " (" + o.getGameProfile().getName() + "'s bot): " + picked + " level " + call(sd, "getLevel") + " aura " + args[args.length - 1]);
-            return picked;
+            return new String[]{cls, gender, aura};
         } catch (Throwable t) {
-            XenoWarriors.LOGGER.warn("Couldn't make a DragonMineZ character for a bot", t);
+            XenoWarriors.LOGGER.warn("Couldn't make a DragonMineZ character", t);
             return null;
         }
+    }
+
+    /** Kid Goku / Kid Krillin played for the first time: their DragonMineZ character made for them - a Saiyan with black
+     *  spiky hair (the Saiyan default) / a bald Human - instead of asking. True if made. */
+    public static boolean makeKid(ServerPlayer p, CharacterType t) {
+        Object sd = DmzPerCharacter.live(p);
+        if (sd == null) return false;
+        boolean goku = t == CharacterType.KID_GOKU;
+        Integer hair = null;
+        if (!goku) try { hair = Class.forName("com.dragonminez.common.hair.HairPresets").getField("BALD_PRESET_ID").getInt(null); } catch (Throwable ignored) {}
+        String[] made = makeCharacter(sd, goku ? "saiyan" : "human", "male", String.format("#%06X", t.getColor() & 0xFFFFFF), hair, goku ? "#121116" : null, new Random(p.getRandom().nextLong()));
+        if (made == null) return false;
+        DmzPerCharacter.syncAll(p);
+        note("kid character made for " + p.getGameProfile().getName() + ": " + t.getId() + " " + String.join("/", made));
+        return true;
     }
 
     // ------------------------------------------------------------------ 2: TP for bots

@@ -58,10 +58,27 @@ public enum CharacterType {
      *  Strength", Ranrea's mother), Season 2; and Demon Barry - playable only once the story's been beaten on Hard. */
     SAINEA("sainea", 0xFF7A1410),
     KOIXEA("koixea", 0xFF2E4AD8),
-    DEMON_BARRY("demon_barry", 0xFF2A8A3A);
+    DEMON_BARRY("demon_barry", 0xFF2A8A3A),
+    /** The original Dragon Ball's Kid Goku and Kid Krillin (with DragonMineZ only): unlocked by finishing its Classic saga.
+     *  Drawn in DragonMineZ's own skins (no 3D details), kid-sized; Goku wears his DragonMineZ hair. Last: no ordinals move. */
+    KID_GOKU("kid_goku", 0xFFF06818),
+    KID_KRILLIN("kid_krillin", 0xFFF2A828);
 
     /** The characters shown on the selection screen, in order. */
-    public static final CharacterType[] PLAYABLE = {MIKIKO, RHALIX, ULTIMA, KAERU, KYRIE, LEXY, MAX, SAM, TECHNICA, STEVIE, GARRY, AIONI, YURI, ZANE, LOGAN, KILL, KEITA, AVA, PERSEPHONE, SENJU, KYLE, ZACK, KAITLYN, CHASE, FOX_GIRL, ATHREA, RANREA, SAINEA, KOIXEA, DEMON_BARRY};
+    public static final CharacterType[] PLAYABLE = playable();
+
+    private static CharacterType[] playable() {
+        CharacterType[] base = {MIKIKO, RHALIX, ULTIMA, KAERU, KYRIE, LEXY, MAX, SAM, TECHNICA, STEVIE, GARRY, AIONI, YURI, ZANE, LOGAN, KILL, KEITA, AVA, PERSEPHONE, SENJU, KYLE, ZACK, KAITLYN, CHASE, FOX_GIRL, ATHREA, RANREA, SAINEA, KOIXEA, DEMON_BARRY};
+        boolean dmz;
+        try { dmz = net.minecraftforge.fml.ModList.get() != null && net.minecraftforge.fml.ModList.get().isLoaded("dragonminez"); } catch (Throwable t) { dmz = false; }
+        if (!dmz) return base;                                                     // (the kids are drawn in DragonMineZ's skins)
+        CharacterType[] all = java.util.Arrays.copyOf(base, base.length + 2);
+        all[base.length] = KID_GOKU; all[base.length + 1] = KID_KRILLIN;
+        return all;
+    }
+
+    /** Kid Goku or Kid Krillin: DragonMineZ's skins, kid-sized, no 3D details. */
+    public boolean kid() { return this == KID_GOKU || this == KID_KRILLIN; }
 
     /** The story season a character comes from (2/3 stay locked until unlocked). */
     /** Skylanders: they have wings and can fly (H puts the wings away). */
@@ -84,7 +101,7 @@ public enum CharacterType {
     CharacterType(String id, int color) {
         this.id = id;
         this.color = color;
-        this.skin = XenoWarriors.id("textures/entity/character/" + id + ".png");
+        this.skin = id.startsWith("kid_") ? new ResourceLocation("dragonminez", "textures/entity/sagas/saga_" + id + ".png") : XenoWarriors.id("textures/entity/character/" + id + ".png");
         this.detailTexture = XenoWarriors.id("textures/entity/character/" + id + "_details.png");
         this.faceTexture = XenoWarriors.id("textures/entity/character/" + id + "_face.png");
     }
@@ -110,6 +127,8 @@ public enum CharacterType {
             case KYLE -> new String[]{"Head of C2", "Government Armor"};
             case TECHNICA -> new String[]{"Default", "Government", "Kyle's Control (Skylander)"};
             case STEVIE, GARRY -> new String[]{"Default", "Season 3"};
+            case KID_GOKU -> new String[]{"Turtle School Gi", "Blue Gi", "Blue & White"};
+            case KID_KRILLIN -> new String[]{"Orin Temple", "Turtle School Gi"};
             default -> new String[]{"Default"};
         };
     }
@@ -144,6 +163,8 @@ public enum CharacterType {
             case KYLE -> new String[]{"", "gov"};                             // (hunting Yuri and the Tenjo family)
             case TECHNICA -> new String[]{"", "gov", "s2kyle"};              // (gov: with Kyle hunting the Tenjo family; s2kyle: under his control, a Skylander)
             case STEVIE, GARRY -> new String[]{"", "s3"};                    // ("demon": Demon Form's look - not picked as an outfit, see formOutfit)
+            case KID_GOKU -> new String[]{"", "blue", "start"};
+            case KID_KRILLIN -> new String[]{"", "turtle"};
             default -> new String[]{""};
         };
     }
@@ -158,6 +179,14 @@ public enum CharacterType {
     public String getId() { return id; }
     public int getColor() { return color; }
     public ResourceLocation getSkin() { return skin; }
+
+    /** The skin for this outfit (the kids': DragonMineZ's own Kid Goku / Kid Krillin skins - their 2nd and 3rd are "_1", "_2"). */
+    public ResourceLocation skinFor(int outfit) {
+        String[] k = outfitKeys();
+        if (outfit <= 0 || outfit >= k.length) return skin;
+        if (kid()) return new ResourceLocation("dragonminez", "textures/entity/sagas/saga_" + id + "_" + outfit + ".png");
+        return XenoWarriors.id("textures/entity/character/" + id + "_" + k[outfit] + ".png");
+    }
     public ResourceLocation getDetailTexture() { return detailTexture; }
     public ResourceLocation getFaceTexture() { return faceTexture; }
 

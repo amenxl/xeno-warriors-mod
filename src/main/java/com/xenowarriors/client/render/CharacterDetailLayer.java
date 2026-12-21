@@ -703,7 +703,7 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
         else costume = null;
         if (model == null) {                                                                   // (a made character: the props of an idle it borrowed - and their DragonMineZ race's parts)
             borrowedProps(player, poseStack, buffers, packedLight, partialTick);
-            if (type == CharacterType.YOU) com.xenowarriors.client.race.RaceLook.render(player, getParentModel(), poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(player, 0.0F));
+            if (type == CharacterType.YOU || type.kid()) com.xenowarriors.client.race.RaceLook.render(player, getParentModel(), poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(player, 0.0F));   // (Kid Goku's Saiyan tail too)
             if (type == CharacterType.YOU && !(com.xenowarriors.client.FirstPersonHead.hidden() && player == net.minecraft.client.Minecraft.getInstance().player)) {   // a made Distortion: its face, drawn like the characters' faces
                 var ds = com.xenowarriors.client.distortion.DistortionLooks.preview != null ? com.xenowarriors.client.distortion.DistortionLooks.preview : ClientCharacterData.you(player);
                 if (ds != null && ds.distortion() && (ds.possessing.isEmpty() || ds.possLook.isEmpty()))

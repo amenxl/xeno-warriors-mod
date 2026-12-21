@@ -37,13 +37,12 @@ public abstract class AbstractClientPlayerMixin {
                 xenowarriors$set(cir, type, com.xenowarriors.client.cel.Cel.tex(com.xenowarriors.XenoWarriors.id("textures/entity/character/rhalix_lunar.png")));   // Lunar: white coat
                 return;
             }
-            if (com.xenowarriors.client.compat.DmzForms.topOff((AbstractClientPlayer) (Object) this)) {     // Super Saiyan 4 / Buffed: the top comes off (every outfit)
+            if (!type.kid() && com.xenowarriors.client.compat.DmzForms.topOff((AbstractClientPlayer) (Object) this)) {     // Super Saiyan 4 / Buffed: the top comes off (every outfit)
                 String form = com.xenowarriors.client.compat.DmzForms.buffed((AbstractClientPlayer) (Object) this) ? "_buff.png" : "_ssj4.png";
                 xenowarriors$set(cir, type, com.xenowarriors.client.cel.Cel.tex(com.xenowarriors.XenoWarriors.id("textures/entity/character/" + type.getId() + (o > 0 ? "_" + type.outfitKeys()[o] : "") + form)));
                 return;
             }
-            xenowarriors$set(cir, type, com.xenowarriors.client.cel.Cel.tex(o > 0 ? com.xenowarriors.XenoWarriors.id("textures/entity/character/" + type.getId() + "_"
-                    + type.outfitKeys()[o] + ".png") : type.getSkin()));
+            xenowarriors$set(cir, type, com.xenowarriors.client.cel.Cel.tex(type.skinFor(o)));
         }
     }
 

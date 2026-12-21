@@ -31,6 +31,7 @@ public final class StoryClient {
     public static boolean locked(CharacterType t) {
         if (com.xenowarriors.character.CharacterLock.freePick(Minecraft.getInstance().player)) return false;   // (creative: anyone)
         if (t == CharacterType.DEMON_BARRY && !state.getBoolean("barry")) return true;   // (beat the story on Hard first)
+        if (t.kid() && !state.getBoolean("kids")) return true;                        // (finish DragonMineZ's Classic saga first)
         if (!active() || t == CharacterType.YOU || t == CharacterType.NONE) return false;
         CompoundTag c = ch(t);
         return c.contains("id") && !c.getBoolean("play");
@@ -39,6 +40,7 @@ public final class StoryClient {
     /** Why, for the select screen. */
     public static String lockText(CharacterType t) {
         if (t == CharacterType.DEMON_BARRY && !state.getBoolean("barry")) return "Beat the story on Hard (or harder) to unlock Demon Barry";
+        if (t.kid() && !state.getBoolean("kids")) return "Finish DragonMineZ's Classic saga (the original Dragon Ball) to unlock " + t.getDisplayName().getString();
         CompoundTag c = ch(t);
         if (!c.getBoolean("met")) return "Story mode: not met yet";
         return "Story mode: bond " + c.getInt("bond") + "/" + c.getInt("need") + (com.xenowarriors.story.Story.BIG.contains(t) ? " (or finish their storyline)" : "");

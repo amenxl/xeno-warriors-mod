@@ -110,7 +110,7 @@ public final class HudFaces {
 
     /** Every show character has a round drawn portrait (tools/xw/hud/portraits_all.py); You characters show their live head (HudHead). */
     public static boolean hasArt(CharacterType type) {
-        return type != CharacterType.NONE && type != CharacterType.YOU;
+        return type != CharacterType.NONE && type != CharacterType.YOU && !type.kid();   // (Kid Goku / Krillin: their live head too)
     }
 
     /** The same portrait without its own rim (for the Blazing Wind emblem, whose ring frames it). */
