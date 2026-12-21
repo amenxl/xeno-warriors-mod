@@ -162,7 +162,7 @@ public final class DefenseMaps {
     public static void build(ServerLevel l, BlockPos center, Map m, int lanesShown) {
         BlockState air = Blocks.AIR.defaultBlockState();
         int y = center.getY();
-        for (int x = -R - 2; x <= R + 2; x++) for (int z = -R - 2; z <= R + 2; z++)
+        for (int x = -R - 6; x <= R + 6; x++) for (int z = -R - 6; z <= R + 6; z++)   // (and the gatehouses just outside)
             for (int dy = -3; dy <= CLEAR; dy++) l.setBlock(center.offset(x, dy, z), air, 2 | 16);
         for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
             BlockPos at = center.offset(x, 0, z);
@@ -177,11 +177,41 @@ public final class DefenseMaps {
                 if (((x * 7 + z * 13) & 7) == 0 && besideFloor(m, x, z)) l.setBlock(at.above(WALL + 1), Blocks.LANTERN.defaultBlockState(), 2 | 16);   // (a few, along the edges)
             }
         }
-        // the gates in use this level: crying obsidian at each one's start
-        for (int i = 0; i < Math.min(lanesShown, m.lanes.size()); i++) {
-            P g = m.gate(i);
-            BlockPos at = center.offset(g.x, 1, g.z);
-            l.setBlock(at.below(), Blocks.CRYING_OBSIDIAN.defaultBlockState(), 2 | 16);
+        // invisible walls along every edge of the floor over the void: nobody walks, falls or gets knocked off
+        BlockState barrier = Blocks.BARRIER.defaultBlockState();
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
+            if (!m.isOpen(x, z)) continue;
+            for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int nx = x + d[0], nz = z + d[1];
+                if (m.isOpen(nx, nz) || m.isWall(nx, nz)) continue;
+                for (int dy = 1; dy <= 3; dy++) l.setBlock(center.offset(nx, dy, nz), barrier, 2 | 16);
+            }
         }
+        // a gatehouse at each lane's start: a big wall with an arch, the way in glowing for the lanes in use, shut for the rest
+        for (int i = 0; i < m.lanes.size(); i++) gatehouse(l, center, m, m.gate(i), i < lanesShown);
+    }
+
+    /** The gate the enemies come out of: a wall nine wide and seven high just behind the lane's start, an arch in it. */
+    static void gatehouse(ServerLevel l, BlockPos center, Map m, P g, boolean open) {
+        int dx = Math.abs(g.x) >= Math.abs(g.z) ? Integer.signum(g.x) : 0, dz = dx == 0 ? Integer.signum(g.z) : 0;   // (outwards)
+        int px = -dz, pz = dx;                                                       // (along the wall)
+        BlockState wall = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), trim = Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState(),
+                portal = (open ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState(), floor = Blocks.POLISHED_BLACKSTONE.defaultBlockState(),
+                top = Blocks.POLISHED_BLACKSTONE_BRICK_WALL.defaultBlockState();
+        int ox = g.x + dx * 2, oz = g.z + dz * 2;
+        for (int k = -4; k <= 4; k++) {
+            // the floor under it and up to it (over the void too)
+            for (int t = 0; t <= 2; t++) l.setBlock(center.offset(g.x + dx * t + px * k, 0, g.z + dz * t + pz * k), floor, 2 | 16);
+            for (int h = 1; h <= 7; h++) {
+                boolean arch = Math.abs(k) <= 2 && h <= (Math.abs(k) == 2 ? 3 : 4);
+                BlockState b = arch ? portal : (h == 7 || Math.abs(k) == 4) ? trim : wall;
+                l.setBlock(center.offset(ox + px * k, h, oz + pz * k), b, 2 | 16);
+            }
+            if (k % 2 == 0) l.setBlock(center.offset(ox + px * k, 8, oz + pz * k), top, 2 | 16);   // (battlements)
+        }
+        // the sides, from the wall in to the lane's start, so nothing is pushed off round it
+        for (int t = 0; t <= 2; t++) for (int s : new int[]{-5, 5}) for (int h = 1; h <= 3; h++)
+            l.setBlock(center.offset(g.x + dx * t + px * s, h, g.z + dz * t + pz * s), wall, 2 | 16);
+        if (open) l.setBlock(center.offset(ox, 5, oz), Blocks.SOUL_LANTERN.defaultBlockState(), 2 | 16);
     }
 }

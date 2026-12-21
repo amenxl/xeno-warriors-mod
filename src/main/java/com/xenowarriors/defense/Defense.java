@@ -565,6 +565,14 @@ public final class Defense {
 
     static void tickRun(ServerLevel l, Run r, MinecraftServer server) {
         long now = l.getGameTime();
+        for (UUID id : r.players) {                                                     // (nobody goes into the void: a fall puts you back by the crystal)
+            ServerPlayer p = server.getPlayerList().getPlayer(id);
+            if (p != null && is(p.level()) && p.getY() < Y - 4) {
+                p.teleportTo(r.center.getX() + 0.5, Y + 1, r.center.getZ() + 3.5);
+                p.setDeltaMovement(Vec3.ZERO); p.fallDistance = 0; p.hurtMarked = true;
+                p.displayClientMessage(msg("Back to the crystal", ChatFormatting.GRAY), true);
+            }
+        }
         DefenseCrystalEntity c = crystal(r);
         if (r.end >= 0) {
             if (--r.end <= 0) for (UUID id : new ArrayList<>(r.players)) { ServerPlayer p = server.getPlayerList().getPlayer(id); if (p != null) leave(p, null); }
@@ -650,7 +658,9 @@ public final class Defense {
         var type = DefenseLevels.type(id);
         Entity e = type == null ? null : type.create(l);
         if (!(e instanceof Mob m)) { if (e != null) e.discard(); if (boss) r.bossDue = false; else r.toSpawn--; return; }
-        DefenseMaps.P g = r.map.gate(r.gateTurn++ % r.gates);
+        int gi = r.gateTurn++ % r.gates;
+        DefenseMaps.P g = r.map.gate(gi);
+        m.getPersistentData().putInt("xw_def_gate", gi);
         double x = r.center.getX() + g.x() + 0.5 + (l.random.nextDouble() - 0.5) * 3, z = r.center.getZ() + g.z() + 0.5 + (l.random.nextDouble() - 0.5) * 3;
         m.moveTo(x, Y + 1, z, l.random.nextFloat() * 360F, 0F);
         m.getPersistentData().putInt("xw_lvl", DefenseLevels.enemyLevel(r.level, r.wave) + (boss ? 10 : 0));
@@ -675,7 +685,13 @@ public final class Defense {
                 if (e == null || !e.isAlive()) { r.kills++; r.mana += 4; }
                 continue;
             }
-            if (m.getY() < Y - 12 || m.distanceToSqr(Vec3.atCenterOf(r.center)) > (DefenseMaps.R + 20) * (DefenseMaps.R + 20)) { m.discard(); it.remove(); continue; }
+            if (m.getY() < Y - 3 || m.distanceToSqr(Vec3.atCenterOf(r.center)) > (DefenseMaps.R + 8) * (DefenseMaps.R + 8)) {   // (off the edge: back out of its gate)
+                DefenseMaps.P g = r.map.gate(Math.min(r.gates - 1, Math.max(0, m.getPersistentData().getInt("xw_def_gate"))));
+                m.teleportTo(r.center.getX() + g.x() + 0.5, Y + 1, r.center.getZ() + g.z() + 0.5);
+                m.setDeltaMovement(Vec3.ZERO); m.fallDistance = 0;
+                l.sendParticles(ParticleTypes.REVERSE_PORTAL, m.getX(), Y + 1.5, m.getZ(), 16, 0.4, 0.8, 0.4, 0.05);
+                continue;
+            }
             // a barricade in reach: it hacks at it
             BlockPos wall = null;
             for (BlockPos w : r.walls.keySet()) if (w.distToCenterSqr(m.position()) <= 2.6 * 2.6) { wall = w; break; }
