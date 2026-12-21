@@ -83,7 +83,10 @@ public final class Apl {
                 new String[]{"on"}),
         AMMO_SCAVENGER("ammo_scavenger", "Ammo Scavenger", new int[]{5, 10, 15, 25, 40}, null,
                 "Enemies you (or your bots) beat now and then drop ammo for a gun you carry - straight into your inventory, a magazine's worth. TACZ guns",
-                new String[]{"5% of them", "12% of them", "22% of them", "38% of them", "60% of them"});
+                new String[]{"5% of them", "12% of them", "22% of them", "38% of them", "60% of them"}),
+        AUTO_DRIVE("auto_drive", "Auto Drive Recovery", new int[]{12}, null,
+                "Uses a Drive Recovery you carry when your Drive gauge runs low (under one gauge - or, in a Drive Form, under a fifth of its gauge). Kingdom Keys",
+                new String[]{"on"});
 
         /** Ammo Scavenger: the chance at each rank (none: never). */
         public static final float[] AMMO_CHANCE = {0F, 0.05F, 0.12F, 0.22F, 0.38F, 0.60F};
@@ -132,6 +135,7 @@ public final class Apl {
 
     /** Can this character learn it (Auto Fox Heal: only characters who have Fox Heal)? */
     public static boolean availableTo(Player p, Ability a) {
+        if (a == Ability.AUTO_DRIVE) return com.xenowarriors.compat.kk.Kk.loaded();
         if (a == Ability.BULLET_INFUSER) return com.xenowarriors.compat.BulletInfuser.hasElement(p);
         if (a == Ability.MID_SWAP) return com.xenowarriors.toggle.Toggles.rlChoices(com.xenowarriors.character.ModCapabilities.getType(p)).size() >= 2;
         if (a == Ability.ULT_SWAP) return com.xenowarriors.skill.SkillPool.ultimates(p).size() >= 2;
@@ -334,6 +338,8 @@ public final class Apl {
             for (int k = 0; k < 64 && hungerLeft(p) > 0; k++) if (!eatBest(p)) break;   // (eats till the whole bar is full - every layer of it)
         }
         if (live(p, Ability.AUTO_BOOST) > 0) com.xenowarriors.statboost.BoostBag.autoUse(p);
+        if (live(p, Ability.AUTO_DRIVE) > 0 && p.level().getGameTime() >= p.getPersistentData().getLong("xw_auto_drive_cd") && com.xenowarriors.compat.kk.KkPotions.driveLow(p)
+                && com.xenowarriors.compat.kk.KkPotions.use(p, "DRIVE")) p.getPersistentData().putLong("xw_auto_drive_cd", p.level().getGameTime() + 100);
         if (live(p, Ability.AUTO_FOX_HEAL) > 0) autoFoxHeal(p);
         if (live(p, Ability.AUTO_KARMA) > 0 && !p.isCreative() && p.level().getGameTime() >= p.getPersistentData().getLong("xw_auto_karma_cd")) {
             float max = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).map(d -> d.karmaMax).orElse(com.xenowarriors.karma.Karma.MAX);
@@ -380,6 +386,10 @@ public final class Apl {
             p.displayClientMessage(Component.literal("Auto Karma Potion: drank a Karma Potion (+" + Math.round(com.xenowarriors.item.KarmaPotionItem.RESTORE) + " Karma)").withStyle(ChatFormatting.AQUA), true);
             karmaPotions++;
             return;
+        }
+        if (com.xenowarriors.compat.kk.KkPotions.use(p, "MP")) {                    // no Karma Potion: Kingdom Keys' Ethers (MP is Karma)
+            p.getPersistentData().putLong("xw_auto_karma_cd", p.level().getGameTime() + 60);
+            karmaPotions++;
         }
     }
 
@@ -431,6 +441,11 @@ public final class Apl {
         var inv = p.getInventory();
         boolean any = false;
         for (int i = 0; i < inv.getContainerSize() && !any; i++) any = healing(inv.getItem(i));
+        if (!any && com.xenowarriors.compat.kk.KkPotions.use(p, "HP")) {       // no healing potion: Kingdom Keys' Potions / Elixirs
+            p.getPersistentData().putLong("xw_auto_potion_cd", p.level().getGameTime() + 200);
+            potions++;
+            return;
+        }
         if (!any) {                                                            // no healing potion: a Senzu Bean, then a Healingstone
             String what = com.xenowarriors.compat.HealingStone.senzu(p) ? "ate a Senzu Bean" : com.xenowarriors.compat.HealingStone.autoUse(p) ? "used a Healingstone" : null;
             if (what != null) {
