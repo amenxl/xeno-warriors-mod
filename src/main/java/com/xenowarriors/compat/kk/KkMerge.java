@@ -128,6 +128,9 @@ public final class KkMerge {
             if (shown == null || Math.abs(shown - k) >= 1 || (p.tickCount % 20 == 0 && Math.abs(shown - k) > 0.01)) sync = true;
         }
 
+        // ---- AP is APL
+        if (p.tickCount % 20 == 7 && KkAp.update(p)) sync = true;
+
         // ---- no Glide while they can fly
         if (p.getAbilities().mayfly && Kk.gliding(p)) { Kk.setGliding(p, false); glidesStopped++; sync = true; }
 

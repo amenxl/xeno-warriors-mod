@@ -1165,10 +1165,12 @@ public class CharacterCustomScreen extends Screen {
 
     private static final int AB_Y = 52, AB_H = 13;
     /** Rows that fit above the APL line; more abilities than that scroll (the mouse wheel). */
-    private static final int AB_ROWS = (VH - 16 - AB_Y) / (AB_H + 1);
+    private static final int AB_ROWS_ALL = (VH - 16 - AB_Y) / (AB_H + 1);
+    /** Rows of abilities shown (one fewer with Kingdom Keys: its buttons sit above the APL line). */
+    private static int abRows() { return com.xenowarriors.compat.kk.Kk.loaded() ? (VH - 30 - AB_Y) / (AB_H + 1) : AB_ROWS_ALL; }
     private int abScroll;
     private int abY(int i) { return AB_Y + i * (AB_H + 1); }
-    private int abMaxScroll() { return Math.max(0, abShown().size() - AB_ROWS); }
+    private int abMaxScroll() { return Math.max(0, abShown().size() - abRows()); }
 
     /** The abilities this character can learn (the server sends -1 for one it can't: Auto Fox Heal without Fox Heal). */
     private static List<com.xenowarriors.apl.Apl.Ability> abShown() {
@@ -1184,7 +1186,7 @@ public class CharacterCustomScreen extends Screen {
         var all = abShown();
         int avail = Math.max(0, st.earned() - st.spent());
         abScroll = Mth.clamp(abScroll, 0, abMaxScroll());
-        for (int i = abScroll; i < Math.min(all.size(), abScroll + AB_ROWS); i++) {
+        for (int i = abScroll; i < Math.min(all.size(), abScroll + abRows()); i++) {
             var a = all.get(i);
             int rank = a.ordinal() < st.ranks().length ? Math.max(0, st.ranks()[a.ordinal()]) : 0;
             boolean max = rank >= a.max(), afford = !max && (avail >= a.costs[rank] || creative());
@@ -1224,6 +1226,19 @@ public class CharacterCustomScreen extends Screen {
             String more = (abScroll > 0 ? "▲ " : "") + "scroll for more" + (abScroll < abMaxScroll() ? " ▼" : "");
             scaled(g, more, VW / 2F - font.width(more) * 0.28F, AB_Y - 7, 0.55F, 0x9AA8B8);
         }
+        // Kingdom Keys: its abilities (they cost APL here too) and its equipment
+        if (com.xenowarriors.compat.kk.Kk.loaded()) {
+            int ky = VH - 26;
+            boolean o1 = inBox(mx, my, 4, ky, 100, 11), o2 = inBox(mx, my, 108, ky, 108, 11);
+            g.fill(4, ky, 104, ky + 11, o1 ? 0xFF3A4A8A : 0xFF26305A);
+            g.fill(108, ky, 216, ky + 11, o2 ? 0xFF3A4A8A : 0xFF26305A);
+            scaled(g, "KH ABILITIES", 54 - font.width("KH ABILITIES") * 0.3F, ky + 2.5F, 0.6F, 0xFFFFFF);
+            scaled(g, "KH EQUIPMENT", 162 - font.width("KH EQUIPMENT") * 0.3F, ky + 2.5F, 0.6F, 0xFFFFFF);
+            int kh = com.xenowarriors.compat.kk.KkAp.spentApl(minecraft.player);
+            if (o1) tip = List.of("Kingdom Hearts abilities", "Opens Kingdom Keys' Abilities menu. Each AP an ability costs there is " + com.xenowarriors.compat.kk.KkAp.SCALE + " APL from here.",
+                    "On now: " + kh + " APL.");
+            if (o2) tip = List.of("Kingdom Hearts equipment", "Opens Kingdom Keys' equipment: Keyblades, armor, accessories, items.", "Their bonuses add to your stats (and accessories' AP to your APL).");
+        }
         // APL and the reset
         int fy = VH - 13;
         scaled(g, "APL: " + avail + " to spend  •  " + st.earned() + " earned", 6, fy + 2, 0.62F, 0xFFD24A);
@@ -1232,7 +1247,8 @@ public class CharacterCustomScreen extends Screen {
         boolean rOver = inBox(mx, my, rx, fy, 58, 10);
         g.fill(rx, fy, rx + 58, fy + 10, st.spent() == 0 ? 0xFF2A2A30 : rOver ? 0xFF8A4A2A : 0xFF6A3A22);
         scaled(g, "RESET", rx + 29 - font.width("RESET") * 0.3F, fy + 2, 0.6F, st.spent() == 0 ? 0x777777 : 0xFFFFFF);
-        if (rOver) tip = List.of("Reset abilities", "Gives back all " + st.spent() + " APL spent on this character.",
+        int khApl = com.xenowarriors.compat.kk.Kk.loaded() ? com.xenowarriors.compat.kk.KkAp.spentApl(minecraft.player) : 0;
+        if (rOver) tip = List.of("Reset abilities", "Gives back all " + Math.max(0, st.spent() - khApl) + " APL spent on this character's abilities" + (khApl > 0 ? " (Kingdom Keys' ones: take them off there)." : "."),
                 st.spent() == 0 ? "Nothing to reset." : "Costs " + com.xenowarriors.economy.Money.fmt(st.resetCost()) + " Money.");
         return tip;
     }
@@ -1240,7 +1256,7 @@ public class CharacterCustomScreen extends Screen {
     private boolean abilClick(double vx, double vy) {
         var st = com.xenowarriors.network.AplPacket.CLIENT;
         var all = abShown();
-        for (int i = abScroll; i < Math.min(all.size(), abScroll + AB_ROWS); i++) {
+        for (int i = abScroll; i < Math.min(all.size(), abScroll + abRows()); i++) {
             int x = 4, y = abY(i - abScroll), w = VW - 8;
             var a = all.get(i);
             int rank = a.ordinal() < st.ranks().length ? Math.max(0, st.ranks()[a.ordinal()]) : 0;
@@ -1253,6 +1269,8 @@ public class CharacterCustomScreen extends Screen {
                 return true;
             }
         }
+        if (com.xenowarriors.compat.kk.Kk.loaded() && inBox(vx, vy, 4, VH - 26, 100, 11)) { com.xenowarriors.client.compat.kk.KkMenus.screen("menu.abilities.MenuAbilitiesScreen"); click(); return true; }
+        if (com.xenowarriors.compat.kk.Kk.loaded() && inBox(vx, vy, 108, VH - 26, 108, 11)) { com.xenowarriors.client.compat.kk.KkMenus.screen("menu.items.equipment.MenuEquipmentScreen"); click(); return true; }
         if (inBox(vx, vy, VW - 62, VH - 13, 58, 10) && st.spent() > 0) {
             ModNetwork.sendToServer(com.xenowarriors.network.AplPacket.action(com.xenowarriors.network.AplPacket.RESET, -1));
             click();

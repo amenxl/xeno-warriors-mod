@@ -54,6 +54,21 @@ public final class KkMenus {
         }
     }
 
+    /** Opens one of Kingdom Keys' screens by its class (under its client.gui package; its no-argument constructor). */
+    public static boolean screen(String cls) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!available() || mc.player == null) return false;
+        try {
+            Object pkt = Class.forName("online.kingdomkeys.kingdomkeys.network.cts.CSSyncAllClientDataPacket").getConstructor().newInstance();
+            Class.forName("online.kingdomkeys.kingdomkeys.network.PacketHandler").getMethod("sendToServer", Object.class).invoke(null, pkt);
+            mc.setScreen((Screen) Class.forName(GUI + cls).getConstructor().newInstance());
+            return true;
+        } catch (Throwable t) {
+            XenoWarriors.LOGGER.warn("Couldn't open Kingdom Keys' {} ({})", cls, t.toString());
+            return false;
+        }
+    }
+
     private static boolean kkScreen(Screen s) { return s != null && s.getClass().getName().startsWith(GUI); }
 
     @SubscribeEvent

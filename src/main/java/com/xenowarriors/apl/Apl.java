@@ -175,9 +175,12 @@ public final class Apl {
     /** Ranked and switched on. */
     public static int live(Player p, Ability a) { int r = rank(p, a); return r > 0 && on(p, a) ? r : 0; }
 
-    public static int earned(ServerPlayer p) { return Math.max(0, com.xenowarriors.stats.Stats.characterLevel(p) - 1); }
+    public static int earned(ServerPlayer p) { return Math.max(0, com.xenowarriors.stats.Stats.characterLevel(p) - 1) + com.xenowarriors.compat.kk.KkAp.earnedApl(p); }   // (Kingdom Keys: its accessories' AP)
 
-    public static int spent(Player p) {
+    public static int spent(Player p) { return spentXw(p) + com.xenowarriors.compat.kk.KkAp.spentApl(p); }   // (Kingdom Keys: the abilities you have on there)
+
+    /** APL in Xeno Warriors' own abilities (what a reset gives back). */
+    public static int spentXw(Player p) {
         CompoundTag d = data(p, key(p), false);
         int s = 0;
         for (Ability a : Ability.values()) s += a.spentTo(Math.min(a.max(), d.getInt(a.id)));
@@ -186,7 +189,7 @@ public final class Apl {
 
     public static int available(ServerPlayer p) { return Math.max(0, earned(p) - spent(p)); }
 
-    public static long resetCost(Player p) { int s = spent(p); return s == 0 ? 0 : RESET_BASE + RESET_PER * s; }
+    public static long resetCost(Player p) { int s = spentXw(p); return s == 0 ? 0 : RESET_BASE + RESET_PER * s; }
 
     public static int potionAt(Player p) {
         int v = data(p, key(p), false).getInt(POTION_AT);
@@ -212,7 +215,7 @@ public final class Apl {
 
     /** Gives all of this character's APL back, for Money. */
     public static String reset(ServerPlayer p) {
-        int s = spent(p);
+        int s = spentXw(p);
         if (s == 0) return "Nothing to reset.";
         long cost = resetCost(p);
         if (!p.isCreative() && !com.xenowarriors.economy.Money.take(p, cost)) return "A reset costs " + com.xenowarriors.economy.Money.fmt(cost) + " Money.";
