@@ -73,8 +73,8 @@ final class PackDec21Tests {
         }
         // body and arm textures: every one paints; the look screen in body view with a few
         l.add(new Step(null, () -> PackTests.client("dec21 textures", () -> {
-            int before = com.xenowarriors.client.distortion.DistortionLooks.painted, fails = 0, n = Math.max(com.xenowarriors.you.YouSlot.BODY_TEX.length, com.xenowarriors.you.YouSlot.ARM_TEX.length);
-            for (int i = 0; i < n; i++) {
+            int before = com.xenowarriors.client.distortion.DistortionLooks.painted, fails = 0, cnt = Math.max(com.xenowarriors.you.YouSlot.BODY_TEX.length, com.xenowarriors.you.YouSlot.ARM_TEX.length);
+            for (int i = 0; i < cnt; i++) {
                 var s = new com.xenowarriors.you.YouSlot(); s.race = com.xenowarriors.character.Race.DISTORTION;
                 s.dBodyTex = i % com.xenowarriors.you.YouSlot.BODY_TEX.length; s.dArmTex = i % com.xenowarriors.you.YouSlot.ARM_TEX.length; s.dface = "plain";
                 try { if (com.xenowarriors.client.distortion.DistortionLooks.look(s, "normal", 0) == null) fails++; } catch (Throwable t) { fails++; PackTests.log("dec21: texture " + i + " threw " + t); }
