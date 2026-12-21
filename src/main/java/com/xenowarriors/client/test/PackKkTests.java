@@ -127,6 +127,24 @@ final class PackKkTests {
             PackTests.check("kk: the Keyblade Merchant sells materials", st.size() >= 8 && com.xenowarriors.compat.kk.KhMaterials.sold == sold + 1
                     && com.xenowarriors.economy.Money.get(p) == 1_000_000 - com.xenowarriors.compat.kk.KhMaterials.price(st.get(0)), "stock " + st.size() + " money " + com.xenowarriors.economy.Money.get(p));
         }), 5));
+        // gang members' own clothes (a bandana and the gang jacket; the Boss's in black over his armor)
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.clear(p);
+            for (int k = 0; k < 2; k++) {
+                var g = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(p.serverLevel());
+                if (g == null) return;
+                g.moveTo(PackTests.HOME[0] + (k == 0 ? -1.2 : 1.2), PackTests.HOME[1], PackTests.HOME[2] + 3.5, 180F, 0F);
+                g.setYHeadRot(180F); g.setYBodyRot(180F);
+                g.setNoAi(true); g.addTag("xw_pack");
+                g.makeRaider(k == 1);
+                g.setCustomName(net.minecraft.network.chat.Component.literal(k == 1 ? "Gang Boss" : "Gang Member"));
+                g.setGang(true);
+                p.serverLevel().addFreshEntity(g);
+            }
+            p.connection.teleport(PackTests.HOME[0], PackTests.HOME[1], PackTests.HOME[2], 0F, 10F);
+        }), 30));
+        l.add(new Step("kk_gang_outfit", () -> {}, 10));
+        l.add(new Step(null, () -> PackTests.server(PackTests::clear), 3));
         // no Glide while flying
         l.add(new Step(null, () -> PackTests.server(p -> { p.getAbilities().mayfly = true; p.onUpdateAbilities(); Kk.setGliding(p, true); }), 4));
         l.add(new Step(null, () -> PackTests.server(p -> {

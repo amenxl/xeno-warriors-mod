@@ -44,6 +44,8 @@ public class HumanNpcEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> POSSESSED = SynchedEntityData.defineId(HumanNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> FIGHTER = SynchedEntityData.defineId(HumanNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> SKY_HATER = SynchedEntityData.defineId(HumanNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    /** A gang member (story / bonus missions): their own clothes - a bandana and the gang's jacket - not the Sky Haters' armband. */
+    private static final EntityDataAccessor<Boolean> GANG = SynchedEntityData.defineId(HumanNpcEntity.class, EntityDataSerializers.BOOLEAN);
     /** What they're reacting to right now (see HumanReactions), shown as a pose. */
     private static final EntityDataAccessor<Integer> REACTION = SynchedEntityData.defineId(HumanNpcEntity.class, EntityDataSerializers.INT);
     private int reactUntil;
@@ -84,6 +86,7 @@ public class HumanNpcEntity extends PathfinderMob {
         entityData.define(POSSESSED, false);
         entityData.define(FIGHTER, false);
         entityData.define(SKY_HATER, false);
+        entityData.define(GANG, false);
         entityData.define(FLYING, false);
         entityData.define(RAIDER, false);
         entityData.define(REACTION, 0);
@@ -285,6 +288,8 @@ public class HumanNpcEntity extends PathfinderMob {
 
     /** Hates Skylanders: goes for their wings (red armband). */
     public boolean skyHater() { return entityData.get(SKY_HATER); }
+    public boolean gang() { return entityData.get(GANG); }
+    public void setGang(boolean g) { entityData.set(GANG, g); }
 
     static boolean isMikiko(Entity e) {
         return e instanceof Player p && com.xenowarriors.character.ModCapabilities.getType(p) == com.xenowarriors.character.CharacterType.MIKIKO;
@@ -600,6 +605,7 @@ public class HumanNpcEntity extends PathfinderMob {
         tag.putBoolean("Possessed", possessed());
         tag.putBoolean("Fighter", fighter());
         tag.putBoolean("SkyHater", skyHater());
+        tag.putBoolean("Gang", gang());
         tag.putBoolean("Raider", raider());
         tag.putBoolean("Flying", flying());
         tag.putLong("PossessedSince", possessedSince);
@@ -616,6 +622,7 @@ public class HumanNpcEntity extends PathfinderMob {
         entityData.set(POSSESSED, tag.getBoolean("Possessed"));
         entityData.set(FIGHTER, tag.getBoolean("Fighter"));
         entityData.set(SKY_HATER, tag.getBoolean("SkyHater"));
+        entityData.set(GANG, tag.getBoolean("Gang"));
         entityData.set(RAIDER, tag.getBoolean("Raider"));
         entityData.set(FLYING, tag.getBoolean("Flying"));
         setNoGravity(flying());

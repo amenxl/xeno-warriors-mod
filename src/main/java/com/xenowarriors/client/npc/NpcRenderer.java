@@ -199,6 +199,11 @@ public class NpcRenderer<T extends Mob> extends HumanoidMobRenderer<T, PlayerMod
                 m.faceRoot.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(face)), light, overlay);
                 if (possessedLook || glow(e)) m.faceRoot.render(pose, buffers.getBuffer(RenderType.eyes(face)), light, overlay);    // glowing red eyes
             }
+            // gang members: a bandana and the gang's jacket (with its sleeves) - easy to tell from Sky Haters
+            if (e instanceof com.xenowarriors.npc.HumanNpcEntity h && h.gang()) {
+                GangOutfit.render(p, pose, buffers, light, overlay, !h.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty(), h.getCustomName() != null && h.getCustomName().getString().contains("Boss"));
+                return;
+            }
             // Sky Haters wear a red armband
             if (e instanceof com.xenowarriors.npc.HumanNpcEntity h && h.skyHater()) {
                 pose.pushPose();

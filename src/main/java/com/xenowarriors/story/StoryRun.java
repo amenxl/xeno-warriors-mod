@@ -1291,7 +1291,7 @@ public final class StoryRun {
                         h.moveTo(c.getX(), c.getY() + 1, c.getZ());
                         try { h.finalizeSpawn(l, l.getCurrentDifficultyAt(c), MobSpawnType.EVENT, null, null); } catch (Throwable ignored) {}
                         h.makeRaider(sp.captain() && first);
-                        if (e.equals("gang")) h.setCustomName(Component.literal(sp.captain() && first ? "Gang Boss" : "Gang Member").withStyle(ChatFormatting.RED));
+                        if (e.equals("gang")) { h.setCustomName(Component.literal(sp.captain() && first ? "Gang Boss" : "Gang Member").withStyle(ChatFormatting.RED)); h.setGang(true); }   // (their own clothes)
                     }
                     en = h;
                 }
