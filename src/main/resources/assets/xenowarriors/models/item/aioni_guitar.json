@@ -1,77 +1,32 @@
 {
- "credit": "Xeno Warriors (the user's picture)",
- "parent": "minecraft:item/handheld",
+ "credit": "Xeno Warriors",
+ "loader": "forge:separate_transforms",
+ "gui_light": "front",
+ "render_type": "minecraft:cutout",
  "textures": {
-  "layer0": "xenowarriors:item/aioni_guitar"
+  "particle": "xenowarriors:item/aioni_guitar"
  },
- "display": {
-  "thirdperson_righthand": {
-   "rotation": [
-    0,
-    -90,
-    55
-   ],
-   "translation": [
-    0,
-    4.0,
-    0.5
-   ],
-   "scale": [
-    1.45,
-    1.45,
-    1.45
-   ]
+ "base": {
+  "parent": "xenowarriors:item/3d/aioni_guitar"
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/handheld",
+   "textures": {
+    "layer0": "xenowarriors:item/aioni_guitar"
+   }
   },
-  "thirdperson_lefthand": {
-   "rotation": [
-    0,
-    90,
-    -55
-   ],
-   "translation": [
-    0,
-    4.0,
-    0.5
-   ],
-   "scale": [
-    1.45,
-    1.45,
-    1.45
-   ]
+  "fixed": {
+   "parent": "minecraft:item/handheld",
+   "textures": {
+    "layer0": "xenowarriors:item/aioni_guitar"
+   }
   },
-  "firstperson_righthand": {
-   "rotation": [
-    0,
-    -90,
-    25
-   ],
-   "translation": [
-    1.13,
-    3.2,
-    1.13
-   ],
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
-  },
-  "firstperson_lefthand": {
-   "rotation": [
-    0,
-    90,
-    -25
-   ],
-   "translation": [
-    1.13,
-    3.2,
-    1.13
-   ],
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
+  "ground": {
+   "parent": "minecraft:item/handheld",
+   "textures": {
+    "layer0": "xenowarriors:item/aioni_guitar"
+   }
   }
  }
 }
