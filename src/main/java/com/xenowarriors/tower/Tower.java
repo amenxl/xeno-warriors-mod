@@ -459,6 +459,7 @@ public final class Tower {
             if (mh != null && hp > 0) mh.addPermanentModifier(new AttributeModifier(HP, "Tower floor", hp, AttributeModifier.Operation.MULTIPLY_TOTAL));
             var md = m.getAttribute(Attributes.ATTACK_DAMAGE);
             if (md != null && dmg > 0) md.addPermanentModifier(new AttributeModifier(DMG, "Tower floor", dmg, AttributeModifier.Operation.MULTIPLY_TOTAL));
+            if (mh != null && id.contains("janemba")) mh.addPermanentModifier(new AttributeModifier(UUID.fromString("5b0e2c11-7a3d-4c55-9a51-0d1f2e3c4b09"), "Tower: Janemba nerf", -0.5, AttributeModifier.Operation.MULTIPLY_TOTAL));   // (DragonMineZ's Janemba / Super Janemba: far too much health here - halved, the user)
             if (r.mod == TowerMod.ELITE && mh != null) mh.addPermanentModifier(new AttributeModifier(UUID.fromString("5b0e2c11-7a3d-4c55-9a51-0d1f2e3c4b03"), "Tower elite", 0.6, AttributeModifier.Operation.MULTIPLY_TOTAL));
             if (r.mod == TowerMod.ELITE || r.mod == TowerMod.DARKNESS) m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, -1, 0, false, false));
             if (r.mod == TowerMod.SWIFT) m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, -1, 1, false, false));
