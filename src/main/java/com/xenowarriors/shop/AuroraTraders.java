@@ -45,8 +45,14 @@ public final class AuroraTraders {
 
     public static boolean is(HumanNpcEntity h) { return h.getPersistentData().getBoolean(TAG); }
 
+    /** Their own look (tools/xw/npcs/aurora_trader.py): Aurora's travelling merchant - one of two, by who they are. */
+    static void dress(HumanNpcEntity h) {
+        if (!h.look().startsWith("aurora_trader")) h.setLook((h.getUUID().getLeastSignificantBits() & 1) == 0 ? "aurora_trader" : "aurora_trader_f");
+    }
+
     public static void make(HumanNpcEntity h) {
         h.getPersistentData().putBoolean(TAG, true);
+        dress(h);
         h.setCustomName(Component.literal("Aurora Trader").withStyle(ChatFormatting.LIGHT_PURPLE));
         h.setCustomNameVisible(true);
         h.setPersistenceRequired();
@@ -66,6 +72,7 @@ public final class AuroraTraders {
         HumanNpcEntity shop = shops.get(0);
         List<HumanNpcEntity> traders = l.getEntitiesOfClass(HumanNpcEntity.class, shop.getBoundingBox().inflate(80), AuroraTraders::is);
         if (traders.isEmpty()) { settle(l, shop); return; }
+        for (HumanNpcEntity t : traders) dress(t);                                       // (ones from before they had their own look)
         // now and then the Government's recruiter comes by (just the one about)
         if (l.random.nextFloat() < 0.08F && l.getEntitiesOfClass(com.xenowarriors.gov.GovAgentEntity.class, p.getBoundingBox().inflate(96),
                 a -> a.getTags().contains(com.xenowarriors.you.YouPaths.RECRUITER)).isEmpty()) {
