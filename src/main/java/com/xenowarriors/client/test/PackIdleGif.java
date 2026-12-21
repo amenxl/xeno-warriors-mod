@@ -14,10 +14,14 @@ import java.util.List;
 final class PackIdleGif {
     private PackIdleGif() {}
 
-    static void build(Minecraft mc, List<Step> l, int group) {
-        List<CharacterType> all = new ArrayList<>(com.xenowarriors.client.ShowIdles.characters());
-        all.sort(java.util.Comparator.comparingInt(Enum::ordinal));
-        int from = (group - 1) * 8, to = Math.min(all.size(), from + 8);
+    static void build(Minecraft mc, List<Step> l, int groupIn) {
+        boolean redo = groupIn == 'r' - '0';                                          // ("packidlegifr": the redone ones)
+        final int group = redo ? 1 : groupIn;
+        final List<CharacterType> all = new ArrayList<>(redo
+                ? List.of(CharacterType.ULTIMA, CharacterType.LEXY, CharacterType.MAX, CharacterType.SAM, CharacterType.TECHNICA)
+                : com.xenowarriors.client.ShowIdles.characters());
+        if (!redo) all.sort(java.util.Comparator.comparingInt(Enum::ordinal));
+        final int from = (group - 1) * 8, to = Math.min(all.size(), from + 8);
         int[] cam = {-1};
         l.add(new Step(null, () -> PackTests.server(p -> {
             com.xenowarriors.character.Seasons.set(p.server, 5);
