@@ -205,6 +205,17 @@ final class PackDefenseTests {
         l.add(new Step("pack_defense_built", () -> PackTests.check("defense: statues look like stone on the client",
                 mc.level != null && mc.level.getEntitiesOfClass(com.xenowarriors.bot.PartyBotEntity.class, mc.player.getBoundingBox().inflate(80), b -> b.statue()).size() >= 2,
                 "client statues " + (mc.level == null ? 0 : mc.level.getEntitiesOfClass(com.xenowarriors.bot.PartyBotEntity.class, mc.player.getBoundingBox().inflate(80), b -> b.statue()).size())), 2));
+        // a statue up close (stone)
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var st = p.serverLevel().getEntitiesOfClass(com.xenowarriors.bot.PartyBotEntity.class, p.getBoundingBox().inflate(80), bb -> bb.statue());
+            if (st.isEmpty()) return;
+            var b0 = st.get(0);
+            float yr = b0.getYRot();
+            double cx = b0.getX() - Math.sin(Math.toRadians(yr)) * 3.2, cz = b0.getZ() + Math.cos(Math.toRadians(yr)) * 3.2;
+            cam(p, cx, b0.getY() + 1.6, cz, yaw(cx, cz, b0.getX(), b0.getZ()), 8F);
+        }), 10));
+        l.add(look(mc, 15));
+        l.add(new Step("pack_defense_statue", () -> PackTests.check("defense: statues drawn in stone", com.xenowarriors.client.defense.StatueRender.drawn > 0, "drawn " + com.xenowarriors.client.defense.StatueRender.drawn), 2));
         // the wave
         l.add(new Step(null, () -> PackTests.server(p -> {
             n[1] = Defense.enemiesSpawned; n[2] = Defense.shots; n[3] = Defense.trapsHit;
