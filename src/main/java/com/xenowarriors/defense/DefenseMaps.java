@@ -170,16 +170,14 @@ public final class DefenseMaps {
             } else if (w) {
                 l.setBlock(at, m.wallBlock.defaultBlockState(), 2 | 16);
                 for (int dy = 1; dy <= WALL; dy++) l.setBlock(at.above(dy), (dy == WALL ? m.wallTop : m.wallBlock).defaultBlockState(), 2 | 16);
-                if (((x * 7 + z * 13) & 15) == 0 && dy4free(m, x, z)) l.setBlock(at.above(WALL + 1), Blocks.LANTERN.defaultBlockState(), 2 | 16);
+                if (((x * 7 + z * 13) & 15) == 0) l.setBlock(at.above(WALL + 1), Blocks.LANTERN.defaultBlockState(), 2 | 16);
             }
         }
-        // the gates: a dark portal frame at each lane's start
-        for (int i = 0; i < m.lanes.size(); i++) {
+        // the gates in use this level: crying obsidian at each one's start
+        for (int i = 0; i < Math.min(lanesShown, m.lanes.size()); i++) {
             P g = m.gate(i);
             BlockPos at = center.offset(g.x, 1, g.z);
             l.setBlock(at.below(), Blocks.CRYING_OBSIDIAN.defaultBlockState(), 2 | 16);
         }
     }
-
-    private static boolean dy4free(Map m, int x, int z) { return true; }
 }

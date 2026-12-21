@@ -818,5 +818,8 @@ public final class Defense {
         r.toSpawn = 0; r.bossDue = false;
         for (UUID id : r.enemies) { Entity e = p.serverLevel().getEntity(id); if (e != null) e.kill(); }
     }
+    public static void testBeaten(ServerPlayer p, int n) { data(p).putInt("beaten", n); }
+    public static int testBuilt(ServerPlayer p) { Run r = runOf(p); return r == null ? 0 : r.traps.size() + r.walls.size(); }
+    public static int testMana(ServerPlayer p) { Run r = runOf(p); return r == null ? 0 : r.mana; }
     public static float testCrystal(ServerPlayer p) { Run r = runOf(p); DefenseCrystalEntity c = r == null ? null : crystal(r); return c == null ? -1 : c.getHealth(); }
 }
