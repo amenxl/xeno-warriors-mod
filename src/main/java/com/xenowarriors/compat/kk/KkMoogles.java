@@ -5,7 +5,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -51,8 +50,8 @@ public final class KkMoogles {
         if (m.tickCount - m.getLastHurtByMobTimestamp() > 200 && m.getHealth() < m.getMaxHealth()) m.heal(m.getMaxHealth() * 0.05F);   // (left alone: heals back)
     }
 
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onHurt(LivingHurtEvent e) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)                                   // (the final damage, after everything else has had its say)
+    public static void onHurt(net.minecraftforge.event.entity.living.LivingDamageEvent e) {
         LivingEntity m = e.getEntity();
         if (m.level().isClientSide || !moogle(m)) return;
         float s = m.getPersistentData().getFloat(SCALE);
