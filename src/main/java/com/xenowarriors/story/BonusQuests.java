@@ -83,6 +83,15 @@ public final class BonusQuests {
             {"in the Ruins", "Among the Rubble", "of the Rebellion", "in the Dust"},
             {"in the Crystal Caves", "Underground", "in the Glow", "Beneath"},
             {"at the Grounds", "of the Old Masters", "on the Field", "Reborn"}};
+    /** With Kingdom Keys: every 10th mission (7, 17, 27...) is a Heartless one - its enemies are Kingdom Keys' Heartless and Nobodies. */
+    static final String[] KH_EARLY = {"kingdomkeys:shadow", "kingdomkeys:soldier", "kingdomkeys:red_nocturne", "kingdomkeys:blue_rhapsody", "kingdomkeys:yellow_opera", "kingdomkeys:green_requiem", "kingdomkeys:minute_bomb", "kingdomkeys:large_body"};
+    static final String[] KH_LATE = {"kingdomkeys:soldier", "kingdomkeys:large_body", "kingdomkeys:darkball", "kingdomkeys:skater_bomb", "kingdomkeys:storm_bomb", "kingdomkeys:detonator", "kingdomkeys:assassin", "kingdomkeys:dragoon", "kingdomkeys:dusk", "kingdomkeys:mega_shadow"};
+    static final String[] KH_BOSSES = {"kingdomkeys:giga_shadow", "kingdomkeys:large_body"}, KH_LATE_BOSSES = {"kingdomkeys:giga_shadow", "kingdomkeys:marluxia"};
+    private static final String[] KH_NAMES = {"Heartless Swarm", "Into the Darkness", "Nobodies Gather", "Shadows Rising", "The Heartless Tide", "A Door to Darkness", "Twilight Ambush", "Hearts Lost"};
+
+    /** A Heartless mission (Kingdom Keys). */
+    public static boolean heartless(Quest q) { return q.pool().length > 0 && q.pool()[0].startsWith("kingdomkeys:"); }
+
     private static final String[] ROMAN = {"", " II", " III", " IV", " V", " VI", " VII", " VIII"};
 
     private static final Quest[] QUESTS = new Quest[COUNT + 1];
@@ -111,6 +120,8 @@ public final class BonusQuests {
         String name = FIRST[r.nextInt(FIRST.length)] + " " + SECOND[th][r.nextInt(SECOND[th].length)] + ROMAN[Math.min(ROMAN.length - 1, (n - 1) / 28)];
         int foes = Math.min(36, 8 + n / 7);
         int rivals = n % 25 == 0 ? 3 : n % 5 == 0 ? 1 : 0;                       // (every 5th: a Parallel character - every 25th, three)
+        if (n % 10 == 7 && com.xenowarriors.compat.kk.Kk.loaded())               // (a Heartless mission)
+            return new Quest(n, KH_NAMES[(n / 10) % KH_NAMES.length] + ROMAN[Math.min(ROMAN.length - 1, (n - 1) / 28)], THEMES[th], AREAS[th], karma(n), foes, 0, n < 80 ? KH_EARLY : KH_LATE);
         return new Quest(n, name, THEMES[th], AREAS[th], karma(n), foes, rivals, POOLS[th]);
     }
 
@@ -308,7 +319,7 @@ public final class BonusQuests {
 
     /** A random enemy for this mission (its area's - and from Season 2 once it's unlocked). */
     static String pick(MinecraftServer s, Quest q, RandomSource r) {
-        if (com.xenowarriors.character.Seasons.unlocked(s, 2) && r.nextInt(4) == 0) return S2[r.nextInt(S2.length)];
+        if (!heartless(q) && com.xenowarriors.character.Seasons.unlocked(s, 2) && r.nextInt(4) == 0) return S2[r.nextInt(S2.length)];
         return q.pool()[r.nextInt(q.pool().length)];
     }
 
@@ -316,7 +327,8 @@ public final class BonusQuests {
         r.finale = true;
         RandomSource rnd = l.getRandom();
         boolean s2 = com.xenowarriors.character.Seasons.unlocked(l.getServer(), 2);
-        String boss = s2 && rnd.nextBoolean() ? S2_BOSSES[rnd.nextInt(S2_BOSSES.length)] : BOSSES[rnd.nextInt(BOSSES.length)];
+        String boss = heartless(r.q) ? (r.q.n() < 80 ? KH_BOSSES : KH_LATE_BOSSES)[rnd.nextInt(2)]
+                : s2 && rnd.nextBoolean() ? S2_BOSSES[rnd.nextInt(S2_BOSSES.length)] : BOSSES[rnd.nextInt(BOSSES.length)];
         Mob b = foe(l, r, ps, boss, true);
         if (b != null) { r.alive.add(b.getUUID()); r.finaleLeft++; }
         for (int i = 0; i < r.q.rivals(); i++) {

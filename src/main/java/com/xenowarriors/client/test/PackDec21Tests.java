@@ -232,6 +232,17 @@ final class PackDec21Tests {
         }), 20));
         l.add(new Step("dec21_keyblade_soul", () -> {}, 2));
         l.add(new Step(null, () -> PackTests.server(p -> { var e = p.serverLevel().getEntity(ks[0]); if (e != null) e.discard(); }), 3));
+        // Heartless bonus missions (Kingdom Keys): mission 7 is one, and its enemies are made
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var q = com.xenowarriors.story.BonusQuests.quest(7);
+            int made = 0;
+            for (String id : q.pool()) {
+                var t = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation(id));
+                if (t != null && t != net.minecraft.world.entity.EntityType.PIG) made++;
+            }
+            PackTests.check("dec21: Heartless bonus missions with Kingdom Keys' enemies", com.xenowarriors.story.BonusQuests.heartless(q) && made == q.pool().length && !com.xenowarriors.story.BonusQuests.heartless(com.xenowarriors.story.BonusQuests.quest(8)),
+                    q.name() + " pool " + String.join(",", q.pool()) + " known " + made);
+        }), 3));
         // a story mission lending a character never played: their DragonMineZ character made, no race picker
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.lendAs(p, com.xenowarriors.character.CharacterType.LOGAN, "test")), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {
