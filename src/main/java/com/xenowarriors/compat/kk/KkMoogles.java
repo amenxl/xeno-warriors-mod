@@ -67,7 +67,7 @@ public final class KkMoogles {
         if (e.getSource().getEntity() instanceof ServerPlayer sp) s = Math.max(s, scaleFor(com.xenowarriors.stats.Stats.characterLevel(sp)));   // (whoever hit it: at least their level)
         if (s <= 1F) return;
         float left = m.getHealth() - e.getAmount() / s;
-        XenoWarriors.LOGGER.info("XW moogle hit: health {} amount {} source {} scale {} -> {}", m.getHealth(), e.getAmount(), e.getSource().getMsgId(), s, left);
+        lastIn = e.getAmount(); lastTaken = e.getAmount() / s;
         if (left <= 0F) { e.setAmount(e.getAmount() / s); return; }        // (a blow that still kills: as it is, cut)
         e.setCanceled(true);                                               // (otherwise the cut damage taken here, whatever else changes the amount after us)
         m.setHealth(left);
@@ -76,6 +76,7 @@ public final class KkMoogles {
         cut++;
     }
 
-    /** (Tests) hits cut. */
+    /** (Tests) hits cut; the last hit's damage coming in and taken. */
     public static int cut;
+    public static float lastIn, lastTaken;
 }

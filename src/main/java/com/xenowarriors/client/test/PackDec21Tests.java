@@ -185,8 +185,8 @@ final class PackDec21Tests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             if (!(p.serverLevel().getEntity(sv[2]) instanceof net.minecraft.world.entity.LivingEntity m)) return;
             float lost = sv[0] / 10F - m.getHealth();
-            PackTests.check("dec21: a Moogle has 500 health and shrugs off a hit (scaled to level 101)", com.xenowarriors.compat.kk.KkMoogles.moogle(m) && m.getMaxHealth() >= 500 && lost < 60F && m.isAlive(),
-                    "moogle " + com.xenowarriors.compat.kk.KkMoogles.moogle(m) + " max " + m.getMaxHealth() + " lost " + lost + " (level " + com.xenowarriors.stats.Stats.characterLevel(p) + ") cut " + com.xenowarriors.compat.kk.KkMoogles.cut + " restored " + com.xenowarriors.compat.kk.KkMoogles.restored + " scale " + m.getPersistentData().getFloat("xw_moogle_scale"));
+            PackTests.check("dec21: a Moogle has 500 health and shrugs off a hit (scaled to level 101)", com.xenowarriors.compat.kk.KkMoogles.moogle(m) && m.getMaxHealth() >= 500 && Math.abs(lost - com.xenowarriors.compat.kk.KkMoogles.lastIn / 3F) < 1F && m.isAlive(),
+                    "moogle " + com.xenowarriors.compat.kk.KkMoogles.moogle(m) + " max " + m.getMaxHealth() + " lost " + lost + " (level " + com.xenowarriors.stats.Stats.characterLevel(p) + ") in " + com.xenowarriors.compat.kk.KkMoogles.lastIn + " cut " + com.xenowarriors.compat.kk.KkMoogles.cut + " restored " + com.xenowarriors.compat.kk.KkMoogles.restored + " scale " + m.getPersistentData().getFloat("xw_moogle_scale"));
         }), 5));
         l.add(new Step(null, () -> {
             var e = mc.level == null ? null : mc.level.getEntity(sv[2]);
