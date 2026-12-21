@@ -27,7 +27,9 @@ final class PackBonusTests {
             PackTests.arena(p); PackTests.clear(p);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             com.xenowarriors.karma.KarmaLevel.testLevel = 1000;
+            String why1 = BonusQuests.why(p, 1);
             boolean refused = !BonusQuests.start(p, 1) && !BonusQuests.in(p);
+            if (!refused) { PackTests.log("bonus: mission 1 started at Karma Level 1000 - why " + why1 + " creative " + p.isCreative() + " kl " + com.xenowarriors.karma.KarmaLevel.of(p) + " need " + BonusQuests.quest(1).need()); BonusQuests.quit(p); }
             com.xenowarriors.karma.KarmaLevel.testLevel = 1_000_000;
             boolean tooHigh = !BonusQuests.start(p, 200);
             BonusQuests.setDoneForTest(p, 5, false);
