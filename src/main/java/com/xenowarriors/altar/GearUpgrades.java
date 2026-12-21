@@ -23,7 +23,7 @@ import java.util.UUID;
 
 /**
  * Karma Altar upgrades for Sky Crystal and Corrupted weapons and tools (anyone can do these): Sky gear takes Sky
- * Crystals, Corrupted gear takes Corrupted Shards. Three levels, stored on the item ("XwForge"); each one gives
+ * Crystals, Corrupted gear takes Corrupted Shards, Demonite gear takes Demonite Shards. Three levels, stored on the item ("XwForge"); each one gives
  * weapons +1 attack damage, tools +20% digging speed, and every piece +25% durability (and a full repair).
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -41,8 +41,15 @@ public final class GearUpgrades {
     public static String path(ItemStack s) {
         if (s.isEmpty() || !(s.getItem() instanceof TieredItem t)) return null;
         Tier tier = t.getTier();
-        return tier == ModTools.SKY ? "sky" : tier == ModTools.CORRUPTED ? "dark" : null;
+        if (tier == ModTools.SKY) return "sky";
+        if (tier == ModTools.CORRUPTED) return "dark";
+        var id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem());   // (Demonite gear: the Demonite Sword, and any Demonite piece added later)
+        return id != null && id.getNamespace().equals(XenoWarriors.MOD_ID) && id.getPath().startsWith("demonite_") ? "demonite" : null;
     }
+
+    public static ChatFormatting color(String path) { return "sky".equals(path) ? ChatFormatting.AQUA : "demonite".equals(path) ? ChatFormatting.DARK_RED : ChatFormatting.LIGHT_PURPLE; }
+
+    public static String materialName(String path) { return "sky".equals(path) ? "Sky Crystals" : "demonite".equals(path) ? "Demonite Shards" : "Corrupted Shards"; }
 
     /** Whether this material is the one this gear takes. */
     public static boolean fits(ItemStack gear, ItemStack material) {
@@ -91,7 +98,7 @@ public final class GearUpgrades {
         String p = path(s);
         if (p == null) return;
         int lvl = level(s);
-        ChatFormatting c = p.equals("sky") ? ChatFormatting.AQUA : ChatFormatting.LIGHT_PURPLE;
+        ChatFormatting c = color(p);
         StringBuilder pips = new StringBuilder();
         for (int i = 0; i < MAX; i++) pips.append(i < lvl ? '◆' : '◇');
         int at = Math.min(1, event.getToolTip().size());
@@ -101,7 +108,7 @@ public final class GearUpgrades {
             if (weapon(s)) event.getToolTip().add(i++, Component.literal(" +" + (int) (DAMAGE * lvl) + " attack damage").withStyle(ChatFormatting.DARK_GRAY));
             if (tool(s)) event.getToolTip().add(i++, Component.literal(" +" + Math.round(DIG * lvl * 100) + "% digging speed").withStyle(ChatFormatting.DARK_GRAY));
             event.getToolTip().add(i, Component.literal(" +" + Math.round(DURABILITY * lvl * 100) + "% durability").withStyle(ChatFormatting.DARK_GRAY));
-        } else event.getToolTip().add(at + 1, Component.literal(" Upgrade at a Karma Altar with " + (p.equals("sky") ? "Sky Crystals" : "Corrupted Shards"))
+        } else event.getToolTip().add(at + 1, Component.literal(" Upgrade at a Karma Altar with " + materialName(p))
                 .withStyle(ChatFormatting.DARK_GRAY));
     }
 }

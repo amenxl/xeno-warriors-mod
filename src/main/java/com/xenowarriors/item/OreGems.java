@@ -115,6 +115,7 @@ public final class OreGems {
     /** Demonite Sword: hits very hard and makes them wither - but it feeds on you too. */
     public static class DemoniteSword extends SwordItem {
         public DemoniteSword(Properties p) { super(Tiers.NETHERITE, 6, -2.6F, p); }
+        @Override public int getMaxDamage(ItemStack s) { return com.xenowarriors.altar.GearUpgrades.maxDamage(s, super.getMaxDamage(s)); }
         @Override public boolean hurtEnemy(ItemStack st, LivingEntity target, LivingEntity attacker) {
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 50, 0));
             if (attacker instanceof Player p && !p.isCreative()) p.hurt(p.damageSources().magic(), 1F);   // the curse

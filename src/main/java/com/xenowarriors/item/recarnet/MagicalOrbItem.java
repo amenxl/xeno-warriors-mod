@@ -34,6 +34,9 @@ public class MagicalOrbItem extends Item {
     private static final String[] SPELLS = {"Fire", "Ice", "Thunder"};
     private static final ChatFormatting[] COLORS = {ChatFormatting.RED, ChatFormatting.AQUA, ChatFormatting.YELLOW};
     private static final float COST = 15F;
+    /** On its fireballs: their hits count as a Karma attack (stats/Stats). */
+    public static final String ORB_TAG = "xw_magical_orb";
+    public static final String SKILL_ID = "magical_orb";
 
     public MagicalOrbItem(Properties p) { super(p); }
 
@@ -60,24 +63,38 @@ public class MagicalOrbItem extends Item {
                     Vec3 d = look.yRot(i * 0.12F);
                     SmallFireball fb = new SmallFireball(l, p, d.x, d.y, d.z);
                     fb.setPos(eye.x + d.x, eye.y - 0.1, eye.z + d.z);
+                    fb.addTag(ORB_TAG);                                              // (its hits grow with Karma Damage: stats/Stats)
                     l.addFreshEntity(fb);
                 }
                 l.playSound(null, p.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1F, 1.1F);
             }
             case 1 -> {
-                for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(6), e -> e != p && e.isAlive()
-                        && !(e instanceof Player o && com.xenowarriors.party.Parties.sameParty(sp, o)))) {
-                    e.hurt(l.damageSources().indirectMagic(p, p), 4F);
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2));
-                    e.setTicksFrozen(Math.max(e.getTicksFrozen(), 160));
-                }
+                com.xenowarriors.combat.SkillContext.callSkill(p, SKILL_ID, () -> {      // (a Karma attack: grows with Karma Damage)
+                    for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(6), e -> e != p && e.isAlive()
+                            && !(e instanceof Player o && com.xenowarriors.party.Parties.sameParty(sp, o)))) {
+                        e.hurt(l.damageSources().indirectMagic(p, p), 4F);
+                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2));
+                        e.setTicksFrozen(Math.max(e.getTicksFrozen(), 160));
+                    }
+                    return null;
+                });
                 l.sendParticles(ParticleTypes.SNOWFLAKE, p.getX(), p.getY() + 1, p.getZ(), 80, 3, 1, 3, 0.05);
                 l.playSound(null, p.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1F, 1.6F);
             }
             default -> {
                 HitResult hit = l.clip(new ClipContext(eye, eye.add(look.scale(28)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+                Vec3 at = hit.getLocation();
                 LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(l);
-                if (bolt != null) { bolt.moveTo(hit.getLocation()); bolt.setCause(sp); l.addFreshEntity(bolt); }
+                if (bolt != null) { bolt.moveTo(at); bolt.setCause(sp); bolt.setVisualOnly(true); l.addFreshEntity(bolt); }
+                // (the bolt is only the look: its damage is the caster's, so it grows with Karma Damage like his other spells)
+                com.xenowarriors.combat.SkillContext.callSkill(p, SKILL_ID, () -> {
+                    for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(3), e -> e != p && e.isAlive()
+                            && !(e instanceof Player o && com.xenowarriors.party.Parties.sameParty(sp, o)))) {
+                        e.hurt(l.damageSources().indirectMagic(p, p), 6F);
+                        e.setSecondsOnFire(4);
+                    }
+                    return null;
+                });
             }
         }
         p.getCooldowns().addCooldown(this, 50);
@@ -90,6 +107,7 @@ public class MagicalOrbItem extends Item {
     public void appendHoverText(ItemStack s, Level l, List<Component> tip, TooltipFlag f) {
         tip.add(Component.literal("Spell: " + SPELLS[spell(s)]).withStyle(COLORS[spell(s)]));
         tip.add(Component.literal("Right-click: cast (15 Karma). Sneak + right-click: next spell").withStyle(ChatFormatting.GRAY));
+        tip.add(Component.literal("Its spells grow with your Karma Damage").withStyle(ChatFormatting.DARK_AQUA));
         tip.add(Component.literal("\"Stores mana and the spells of past mages.\"").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
     }
 }

@@ -30,7 +30,7 @@ import java.util.function.Supplier;
 /**
  * Village shopkeepers: one of a village's townsfolk keeps a shop (a gold name over them). Right-click them:
  * <ul>
- *   <li><b>Buy</b> - things for Money: Battery Packs, food, potions, phones, a few things you can't craft.</li>
+ *   <li><b>Buy</b> - things for Money: Battery Packs, food, potions, phones, a Karma Altar, a few things you can't craft.</li>
  *   <li><b>Tasks</b> - three jobs a day (bring them some things, or beat some monsters) - each pays with something you
  *   can't craft: Stat Boosts, gems, music discs, Name Tags...</li>
  * </ul>
@@ -78,6 +78,8 @@ public final class Shopkeepers {
 
     // ------------------------------------------------------------------ the shop
 
+    public static final long KARMA_ALTAR_PRICE = 2_500;
+
     /** Something for sale: what, and its price in Money. */
     public record Offer(Supplier<ItemStack> item, long price) {}
 
@@ -106,6 +108,7 @@ public final class Shopkeepers {
         l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.BASE_KIT_MOUNTAIN_DOJO.get()), com.xenowarriors.home.BaseKits.Kind.MOUNTAIN_DOJO.price));
         l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.BASE_KIT_DESERT_OASIS.get()), com.xenowarriors.home.BaseKits.Kind.DESERT_OASIS.price));
         l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.HOME_KEY.get()), com.xenowarriors.home.HomeKeys.PRICE));
+        l.add(new Offer(() -> new ItemStack(com.xenowarriors.item.ModItems.KARMA_ALTAR.get()), KARMA_ALTAR_PRICE));   // (or find one at a village's Karma Shrine)
         return l;
     }
 

@@ -36,7 +36,7 @@ public final class BondWeapons {
             case MAX -> l.add(ModItems.MAX_KNIFE.get());
             case KYRIE -> l.add(ModItems.KYRIE_RAPIER.get());
             case LEXY -> l.add(ModItems.LEXY_CLAWS.get());
-            case ZANE -> l.add(ModItems.ZANE_BROOM.get());
+            case ZANE -> { l.add(ModItems.ZANE_BROOM.get()); l.add(ModItems.MAGICAL_ORB.get()); }   // (and his Magical Orb)
             case LOGAN -> l.add(ModItems.LOGAN_BLADE.get());
             case KEITA -> l.add(ModItems.KEITA_BLADE.get());
             case SENJU -> l.add(ModItems.SENJU_BLADE.get());
@@ -72,6 +72,14 @@ public final class BondWeapons {
         }
         int bond = com.xenowarriors.party.Bonds.level(p, b.charKey());
         if (bond < BOND) { p.displayClientMessage(Component.empty().append(who).append(": \"My weapon? Only to someone I'd trust with my life.\" (bond " + bond + "/" + BOND + ")").withStyle(ChatFormatting.GRAY), false); return; }
+        if (had(p, t) && t == CharacterType.ZANE && !keep(p).getCompound(GIVEN).getBoolean("zane_orb")) {   // (his broom from before the orb was added: the orb now)
+            ItemStack orb = new ItemStack(ModItems.MAGICAL_ORB.get());
+            if (!p.getInventory().add(orb)) p.drop(orb, false);
+            CompoundTag g = keep(p).getCompound(GIVEN); g.putBoolean("zane_orb", true); keep(p).put(GIVEN, g);
+            given++;
+            p.sendSystemMessage(Component.empty().append(who).append(": \"Here - my Magical Orb. It holds the spells of the past mages. Take good care of it.\"").withStyle(ChatFormatting.GOLD));
+            return;
+        }
         if (had(p, t)) { p.displayClientMessage(Component.empty().append(who).append(": \"You've already got mine - take care of it.\"").withStyle(ChatFormatting.AQUA), false); return; }
         List<ItemStack> gifts = new ArrayList<>();
         for (Item i : weaponsOf(t)) gifts.add(new ItemStack(i));
@@ -91,7 +99,9 @@ public final class BondWeapons {
             s.getOrCreateTagElement("display").put("Lore", lore);
             if (!p.getInventory().add(s)) p.drop(s, false);
         }
-        CompoundTag g = keep(p).getCompound(GIVEN); g.putBoolean(t.getId(), true); keep(p).put(GIVEN, g);
+        CompoundTag g = keep(p).getCompound(GIVEN); g.putBoolean(t.getId(), true);
+        if (t == CharacterType.ZANE) g.putBoolean("zane_orb", true);
+        keep(p).put(GIVEN, g);
         given++;
         b.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.2F);
@@ -100,5 +110,5 @@ public final class BondWeapons {
     }
 
     /** (Tests) */
-    public static void forgetForTest(ServerPlayer p, CharacterType t) { CompoundTag g = keep(p).getCompound(GIVEN); g.remove(t.getId()); keep(p).put(GIVEN, g); }
+    public static void forgetForTest(ServerPlayer p, CharacterType t) { CompoundTag g = keep(p).getCompound(GIVEN); g.remove(t.getId()); if (t == CharacterType.ZANE) g.remove("zane_orb"); keep(p).put(GIVEN, g); }
 }

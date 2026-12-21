@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** The altar: blade slot, material slot, both edges' levels, and what the next upgrade costs. */
 public class KarmaAltarScreen extends AbstractContainerScreen<KarmaAltarMenu> {
-    private static final int SKY = 0xFF7FD8FF, DARK = 0xFFC07BFF;
+    private static final int SKY = 0xFF7FD8FF, DARK = 0xFFC07BFF, DEMONITE = 0xFFE04848;
     private Button upgrade;
 
     public KarmaAltarScreen(KarmaAltarMenu menu, Inventory inv, Component title) {
@@ -69,25 +69,27 @@ public class KarmaAltarScreen extends AbstractContainerScreen<KarmaAltarMenu> {
         ItemStack it = menu.item();
         String target = menu.targetKind();
         if ("gear".equals(target)) {
-            boolean sk = "sky".equals(GearUpgrades.path(it));
-            g.drawString(font, (sk ? "Sky Forged " : "Dark Forged ") + pips(GearUpgrades.level(it), GearUpgrades.MAX), 8, 18, sk ? SKY : DARK, false);
+            String gp = GearUpgrades.path(it);
+            boolean sk = "sky".equals(gp), dm = "demonite".equals(gp);
+            g.drawString(font, (sk ? "Sky Forged " : dm ? "Demonite Forged " : "Dark Forged ") + pips(GearUpgrades.level(it), GearUpgrades.MAX), 8, 18, sk ? SKY : dm ? DEMONITE : DARK, false);
         } else if (menu.mikiko()) {
             // his blade's edges, read from him (no need to put the blade in)
             g.drawString(font, "Sky Edge " + pips(menu.bladeSky(), BladeUpgrades.MAX), 8, 18, SKY, false);
             g.drawString(font, "Dark Edge " + pips(menu.bladeDark(), BladeUpgrades.MAX), 92, 18, DARK, false);
-        } else g.drawString(font, "Forge Sky / Corrupted gear", 8, 18, 0xFFB0A0D0, false);
+        } else g.drawString(font, "Forge Sky / Corrupted / Demonite gear", 8, 18, 0xFFB0A0D0, false);
         int lvl = menu.currentLevel();
         String line;
         int color = 0xA0A0B0;
         String mat = KarmaAltarMenu.path(menu.material());
-        if (target == null) line = it.isEmpty() ? "Put in Sky or Corrupted gear" : "That can't be upgraded here";
-        else if (mat == null) line = "gear".equals(target) ? ("sky".equals(GearUpgrades.path(it)) ? "Add Sky Crystals" : "Add Corrupted Shards")
+        if (target == null) line = it.isEmpty() ? "Put in Sky, Corrupted or Demonite gear" : "That can't be upgraded here";
+        else if (mat == null) line = "gear".equals(target) ? "Add " + GearUpgrades.materialName(GearUpgrades.path(it))
                 : "Add Sky Crystals or Shards for the blade";
-        else if (lvl < 0) line = "sky".equals(GearUpgrades.path(it)) ? "Sky gear takes Sky Crystals" : "Corrupted gear takes Shards";
+        else if (lvl < 0) line = !"gear".equals(target) ? "Demonite Shards are for Demonite gear"
+                : "sky".equals(GearUpgrades.path(it)) ? "Sky gear takes Sky Crystals" : "demonite".equals(GearUpgrades.path(it)) ? "Demonite gear takes Demonite Shards" : "Corrupted gear takes Shards";
         else if (lvl >= menu.maxLevel()) line = "gear".equals(target) ? "This is fully forged" : "This edge is maxed";
         else {
             line = ("blade".equals(target) ? "Hekublade " : "") + "Lv " + (lvl + 1) + ": " + menu.materialsNeeded(lvl) + "x, " + menu.karmaNeeded(lvl) + " Karma";
-            color = "sky".equals(mat) ? SKY : DARK;
+            color = "sky".equals(mat) ? SKY : "demonite".equals(mat) ? DEMONITE : DARK;
         }
         g.drawString(font, line, 8, 58, color, false);
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xA0A0B0, false);

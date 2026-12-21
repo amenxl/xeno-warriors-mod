@@ -82,10 +82,11 @@ public class KarmaAltarMenu extends AbstractContainerMenu {
         return new KarmaAltarMenu(id, inv, ContainerLevelAccess.NULL);
     }
 
-    /** "sky" / "dark" for an upgrade material, else null. */
+    /** "sky" / "dark" / "demonite" for an upgrade material, else null. */
     public static String path(ItemStack s) {
         if (s.is(ModItems.SKY_CRYSTAL.get())) return "sky";
         if (s.is(ModItems.CORRUPTED_SHARD.get())) return "dark";
+        if (s.is(ModItems.DEMONITE_SHARD.get())) return "demonite";
         return null;
     }
 
@@ -112,6 +113,7 @@ public class KarmaAltarMenu extends AbstractContainerMenu {
         String path = path(material()), target = targetKind();
         if (path == null || target == null) return -1;
         if (target.equals("gear")) return GearUpgrades.fits(item(), material()) ? GearUpgrades.level(item()) : -1;
+        if (path.equals("demonite")) return -1;                                  // (Demonite goes into Demonite gear only, not his blade)
         return path.equals("sky") ? bladeSky() : bladeDark();
     }
 
@@ -125,12 +127,13 @@ public class KarmaAltarMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player p, int id) {
         if (id != 0 || !(p instanceof ServerPlayer sp)) return false;
         String target = targetKind();
-        if (target == null) return fail(sp, mikiko() ? "Add Sky Crystals or Corrupted Shards (or put in Sky / Corrupted gear)"
-                : "Put in a Sky Crystal or Corrupted weapon or tool");
+        if (target == null) return fail(sp, mikiko() ? "Add Sky Crystals or Corrupted Shards (or put in Sky / Corrupted / Demonite gear)"
+                : "Put in a Sky Crystal, Corrupted or Demonite weapon or tool");
         String path = path(material());
-        if (path == null) return fail(sp, "Add Sky Crystals or Corrupted Shards");
+        if (path == null) return fail(sp, "gear".equals(target) ? "Add " + GearUpgrades.materialName(GearUpgrades.path(item())) : "Add Sky Crystals or Corrupted Shards");
         int lvl = currentLevel();
-        if (lvl < 0) return fail(sp, GearUpgrades.path(item()).equals("sky") ? "Sky gear takes Sky Crystals" : "Corrupted gear takes Corrupted Shards");
+        if (lvl < 0) return fail(sp, "gear".equals(target) ? gearName(GearUpgrades.path(item())) + " gear takes " + GearUpgrades.materialName(GearUpgrades.path(item()))
+                : "Demonite Shards go into Demonite gear");
         if (lvl >= maxLevel()) return fail(sp, target.equals("gear") ? "That's already at its strongest" : "That edge is already at its strongest");
         int need = materialsNeeded(lvl), karma = karmaNeeded(lvl);
         if (material().getCount() < need) return fail(sp, "Needs " + need + " of them");
@@ -142,7 +145,7 @@ public class KarmaAltarMenu extends AbstractContainerMenu {
             GearUpgrades.upgrade(g);
             table.setItem(ITEM, g);
             sp.displayClientMessage(Component.literal(g.getHoverName().getString() + " forged to level " + (lvl + 1) + "!")
-                    .withStyle(sky ? ChatFormatting.AQUA : ChatFormatting.LIGHT_PURPLE), true);
+                    .withStyle(GearUpgrades.color(path)), true);
         } else {
             PlayerCharacter d = sp.getCapability(ModCapabilities.PLAYER_CHARACTER).resolve().orElse(null);
             if (d == null) return false;
@@ -163,6 +166,8 @@ public class KarmaAltarMenu extends AbstractContainerMenu {
         broadcastChanges();
         return true;
     }
+
+    private static String gearName(String path) { return "sky".equals(path) ? "Sky" : "demonite".equals(path) ? "Demonite" : "Corrupted"; }
 
     private static boolean fail(ServerPlayer p, String msg) {
         p.displayClientMessage(Component.literal(msg).withStyle(ChatFormatting.GRAY), true);
