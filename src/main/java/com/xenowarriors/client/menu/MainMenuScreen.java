@@ -70,6 +70,8 @@ public class MainMenuScreen extends Screen {
                 if (!com.xenowarriors.client.compat.kk.KkMenus.open() && minecraft.player != null)
                     minecraft.player.displayClientMessage(Component.literal("Couldn't open the Kingdom Keys menu."), true);
             }));
+        l.add(new Entry("Defense", "Defend a giant crystal from waves of enemies on 20 levels and five maps: statues of your characters, barricades and traps. Up to 4 players.",
+                () -> com.xenowarriors.client.defense.DefenseScreen.open(this)));
         l.add(new Entry("Guide", "How to play: combat, team attacks, party and bots, characters, modes, the world and progression.", () -> GuideScreen.open(this)));   // (last, so the others keep their places)
         entries = List.copyOf(l);
     }

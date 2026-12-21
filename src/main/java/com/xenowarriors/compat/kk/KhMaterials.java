@@ -85,6 +85,9 @@ public final class KhMaterials {
         return id == null || !(id.getNamespace().equals(Kk.MOD) || id.getNamespace().equals(Kk.REMIND)) ? 0 : tierOf(id.getPath());
     }
 
+    /** (Other rewards: Defense mode) a random material of this tier, or the nearest lower one. */
+    public static Item pickPublic(int tier, RandomSource r) { return pick(tier, r); }
+
     /** A random material of this tier (the nearest lower tier that has any); null if none. */
     static Item pick(int tier, RandomSource r) {
         for (int t = tier; t >= 1; t--) {

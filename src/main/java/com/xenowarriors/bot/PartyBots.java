@@ -1074,6 +1074,20 @@ public final class PartyBots {
         return sk != null && castAt(b, sk, target);
     }
 
+    /**
+     * (Defense mode) a statue of a show character uses one of its skills on this target: its character's default skills,
+     * at the levels its player raised it to (statLevels: speed, attack, defense). True if one went off.
+     */
+    public static boolean statueSkill(PartyBotEntity b, LivingEntity target, int[] statLevels) {
+        if (b.character() == CharacterType.YOU || b.character() == CharacterType.NONE) return false;
+        int slot = b.getRandom().nextInt(4);
+        Skill s = botSkill(b, SkillPool.defaultLoadout(b.character()), slot);
+        if (s == null || BotPassives.blockedInSlot(b, s)) return false;
+        FakePlayer f = fake(b);
+        f.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> { for (int i = 0; i < 3; i++) d.statLevel[i] = statLevels != null && i < statLevels.length ? statLevels[i] : 0; });
+        return castAt(b, s, target);
+    }
+
     /** A support skill (Kaeru's Fox Heal) used facing someone: true if it went off (its body animation plays, as with trySkill). */
     static boolean castAt(PartyBotEntity b, Skill skill, LivingEntity at) {
         FakePlayer f = fake(b);

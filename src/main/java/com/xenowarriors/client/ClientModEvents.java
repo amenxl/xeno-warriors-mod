@@ -27,6 +27,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.KISHI_DOME.get(), KishiDomeRenderer::new);
+        event.registerEntityRenderer(com.xenowarriors.defense.DefenseEntities.CRYSTAL.get(), com.xenowarriors.client.defense.DefenseCrystalRenderer::new);
         event.registerEntityRenderer(ModEntities.EARTH_WAVE.get(), EarthWaveRenderer::new);
         event.registerEntityRenderer(ModEntities.GRAVITY_COMPRESS.get(), GravityCompressRenderer::new);
         event.registerEntityRenderer(ModEntities.EARTH_BULLET.get(), EarthBulletRenderer::new);

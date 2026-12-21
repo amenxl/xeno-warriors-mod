@@ -453,6 +453,10 @@ public final class ModNetwork {
                 .encoder(PopupPacket::encode).decoder(PopupPacket::decode).consumerMainThread(PopupPacket::handle).add();
         CHANNEL.messageBuilder(MoneyPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(MoneyPacket::encode).decoder(MoneyPacket::decode).consumerMainThread(MoneyPacket::handle).add();
+        CHANNEL.messageBuilder(DefensePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(DefensePacket::encode).decoder(DefensePacket::decode).consumerMainThread(DefensePacket::handle).add();
+        CHANNEL.messageBuilder(DefenseActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(DefenseActionPacket::encode).decoder(DefenseActionPacket::decode).consumerMainThread(DefenseActionPacket::handle).add();
         CHANNEL.messageBuilder(AuraMarkPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(AuraMarkPacket::encode).decoder(AuraMarkPacket::decode).consumerMainThread(AuraMarkPacket::handle).add();
         CHANNEL.messageBuilder(ScannerGlowPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)

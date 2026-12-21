@@ -57,6 +57,8 @@ public class PartyBotEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> PARKOUR = SynchedEntityData.defineId(PartyBotEntity.class, EntityDataSerializers.INT);   // (the ParCool-style move it's doing: BotParkour)
     private static final EntityDataAccessor<CompoundTag> YOU_LOOK = SynchedEntityData.defineId(PartyBotEntity.class, EntityDataSerializers.COMPOUND_TAG);   // (that character, for drawing it: race, element, wings, skin...)
     private static final EntityDataAccessor<Boolean> POSSESSED = SynchedEntityData.defineId(PartyBotEntity.class, EntityDataSerializers.BOOLEAN);
+    /** (Defense mode) a statue of its character: stands still on its pedestal, drawn in stone. */
+    private static final EntityDataAccessor<Boolean> STATUE = SynchedEntityData.defineId(PartyBotEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> KI_CHARGE = SynchedEntityData.defineId(PartyBotEntity.class, EntityDataSerializers.BOOLEAN);   // (DragonMineZ: charging ki - drawn like a player charging)   // (story mode: a demon inside this body - red eyes)
     /** Its bag (slots 0-35: the character's own inventory, like a player's main inventory) and its three extra tabs (36-116, only while it's a bot - see BotInventory). */
     public final BotInventory inventory = new BotInventory();
@@ -193,6 +195,7 @@ public class PartyBotEntity extends PathfinderMob {
         entityData.define(YOU_SLOT, -1);
         entityData.define(YOU_LOOK, new CompoundTag());
         entityData.define(POSSESSED, false);
+        entityData.define(STATUE, false);
         entityData.define(KI_CHARGE, false);
         entityData.define(PARKOUR, 0);
     }
@@ -322,6 +325,8 @@ public class PartyBotEntity extends PathfinderMob {
     /** Mikiko can't fly at all while his owner plays story mode (Season 1: he couldn't fly yet then). */
     /** Story mode: a demon inside this body (Persephone in Lexy, Ava in Kyrie) - drawn with red eyes. */
     public boolean possessed() { return entityData.get(POSSESSED); }
+    public boolean statue() { return entityData.get(STATUE); }
+    public void setStatue(boolean s) { entityData.set(STATUE, s); }
     public void setPossessed(boolean b) { entityData.set(POSSESSED, b); }
     /** DragonMineZ: charging its ki (DmzBotPower) - its body takes the same charging animation a player gets. */
     public boolean kiCharging() { return entityData.get(KI_CHARGE); }
