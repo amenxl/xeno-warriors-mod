@@ -72,7 +72,10 @@ public final class YouSlot {
      * a preset) and the hair's colour (-1: black).
      */
     public int dkind;
-    public String dface = "hollow";
+    public String dface = "none";
+    /** Its eyes: one of EYES (painted Distortion eyes, or "char:<id>": eyes like that Xeno Warriors character's), and their glow colour (-1: the eyes' own). */
+    public String deye = "hollow";
+    public int deyeCol = -1;
     public int dBody = -1, dArms = -1, dLegs = -1, dHair, dHairColour = -1;
     /** A Corrupted Soul possessing someone: "" none, "bot:<key>" a bot of yours, "npc:<name>" a person; their element (for its Bolt and Wave), and their look ("" none: a character id, or "npc:<skin>"). */
     public String possessing = "";
@@ -159,7 +162,7 @@ public final class YouSlot {
         t.putString("look", look);
         t.putBoolean("wingless", wingless);
         t.putString("blood", blood); t.putLong("blood_at", bloodAt);
-        t.putInt("dkind", dkind); t.putString("dface", dface); t.putInt("d_body", dBody); t.putInt("d_arms", dArms); t.putInt("d_legs", dLegs);
+        t.putInt("dkind", dkind); t.putString("dface", dface); t.putString("deye", deye); t.putInt("deye_col", deyeCol); t.putInt("d_body", dBody); t.putInt("d_arms", dArms); t.putInt("d_legs", dLegs);
         t.putInt("d_hair", dHair); t.putInt("d_hair_colour", dHairColour);
         t.putString("possessing", possessing); t.putString("poss_el", possEl == null ? "" : possEl.id()); t.putString("poss_look", possLook);
         t.putInt("dform", dform); t.putBoolean("dball", dball);
@@ -201,7 +204,8 @@ public final class YouSlot {
         s.wingless = t.getBoolean("wingless");
         s.blood = t.getString("blood"); s.bloodAt = t.getLong("blood_at");
         s.dkind = Math.max(0, Math.min(2, t.getInt("dkind")));
-        s.dface = t.contains("dface") ? validFace(t.getString("dface")) : "hollow";
+        if (t.contains("deye")) { s.dface = validFace(t.getString("dface")); s.deye = validEye(t.getString("deye")); s.deyeCol = t.contains("deye_col") ? validColour(t.getInt("deye_col")) : -1; }
+        else { String[] fe = fromOldFace(t.contains("dface") ? t.getString("dface") : "hollow"); s.dface = fe[0]; s.deye = fe[1]; }   // (before eyes were their own pick)
         s.dBody = t.contains("d_body") ? validColour(t.getInt("d_body")) : -1;
         s.dArms = t.contains("d_arms") ? validColour(t.getInt("d_arms")) : -1;
         s.dLegs = t.contains("d_legs") ? validColour(t.getInt("d_legs")) : -1;
@@ -239,7 +243,7 @@ public final class YouSlot {
         buf.writeBoolean(wingless);
         buf.writeUtf(blood, 32);
         buf.writeUtf(learned, 256);
-        buf.writeVarInt(dkind); buf.writeUtf(dface, 24);
+        buf.writeVarInt(dkind); buf.writeUtf(dface, 24); buf.writeUtf(deye, 32); buf.writeInt(deyeCol);
         buf.writeInt(dBody); buf.writeInt(dArms); buf.writeInt(dLegs); buf.writeVarInt(dHair); buf.writeInt(dHairColour);
         buf.writeUtf(possessing, 64); buf.writeUtf(possEl == null ? "" : possEl.id(), 16); buf.writeUtf(possLook, 96);
         buf.writeVarInt(dform); buf.writeBoolean(dball);
@@ -275,7 +279,7 @@ public final class YouSlot {
         s.wingless = buf.readBoolean();
         s.blood = buf.readUtf(32);
         s.learned = buf.readUtf(256);
-        s.dkind = Math.max(0, Math.min(2, buf.readVarInt())); s.dface = validFace(buf.readUtf(24));
+        s.dkind = Math.max(0, Math.min(2, buf.readVarInt())); s.dface = validFace(buf.readUtf(24)); s.deye = validEye(buf.readUtf(32)); s.deyeCol = validColour(buf.readInt());
         s.dBody = validColour(buf.readInt()); s.dArms = validColour(buf.readInt()); s.dLegs = validColour(buf.readInt());
         s.dHair = Math.max(0, Math.min(HAIRS.length - 1, buf.readVarInt())); s.dHairColour = validColour(buf.readInt());
         s.possessing = buf.readUtf(64); s.possEl = Element.byId(buf.readUtf(16)); s.possLook = buf.readUtf(96);
@@ -292,10 +296,32 @@ public final class YouSlot {
     public static int validColour(int c) { return c < 0 ? -1 : c & 0xFFFFFF; }
 
     /** A Distortion's faces (drawn by the client's DistortionLooks) and hair presets. */
-    public static final String[] FACES = {"hollow", "grin", "slit", "one_eye", "stitched", "cracked", "mask", "glare", "weeping", "void"};
-    public static final String[] FACE_NAMES = {"Hollow Eyes", "Wide Grin", "Slit Eyes", "One Eye", "Stitched", "Cracked", "Mask", "Glare", "Weeping", "Void"};
+    /** Its face (mouth and marks; the eyes are their own pick). */
+    public static final String[] FACES = {"none", "plain", "grin", "fangs", "smirk", "frown", "stitched", "cracked", "weeping", "mask"};
+    public static final String[] FACE_NAMES = {"No Mouth", "Plain", "Wide Grin", "Fangs", "Smirk", "Frown", "Stitched", "Cracked", "Weeping", "Mask"};
+    /** Its eyes: painted Distortion eyes, then eyes like the Xeno Warriors characters'. */
+    public static final String[] EYES = {"hollow", "void", "slit", "glare", "one_eye", "x", "char:mikiko", "char:rhalix", "char:kyrie", "char:kill", "char:ultima",
+            "char:aioni", "char:zane", "char:logan", "char:technica", "char:lexy", "char:keita", "char:yuri"};
+    public static final String[] EYE_NAMES = {"Hollow", "Void", "Slit", "Glare", "One Eye", "Stitched X", "Like Mikiko's", "Like Rhalix's", "Like Kyrie's", "Like Kill's", "Like Ultima's",
+            "Like Ai-oni's", "Like Zane's", "Like Logan's", "Like Technica's", "Like Lexy's", "Like Keita's", "Like Yuri's"};
+    public static String validEye(String e) { for (String x : EYES) if (x.equals(e)) return e; return "hollow"; }
+    /** An old single face pick ("hollow", "grin"...) as {face, eyes}. */
+    public static String[] fromOldFace(String f) {
+        return switch (f) {
+            case "grin" -> new String[]{"grin", "hollow"};
+            case "slit" -> new String[]{"plain", "slit"};
+            case "one_eye" -> new String[]{"none", "one_eye"};
+            case "stitched" -> new String[]{"stitched", "x"};
+            case "cracked" -> new String[]{"cracked", "hollow"};
+            case "mask" -> new String[]{"mask", "hollow"};
+            case "glare" -> new String[]{"frown", "glare"};
+            case "weeping" -> new String[]{"weeping", "hollow"};
+            case "void" -> new String[]{"none", "void"};
+            default -> new String[]{"none", "hollow"};
+        };
+    }
     public static final String[] HAIRS = {"None", "Short", "Spiky", "Messy", "Long", "Ponytail", "Mohawk", "Bob"};
-    public static String validFace(String f) { for (String x : FACES) if (x.equals(f)) return f; return "hollow"; }
+    public static String validFace(String f) { for (String x : FACES) if (x.equals(f)) return f; return "none"; }
 
     /** A Distortion character. */
     public boolean distortion() { return race == Race.DISTORTION; }

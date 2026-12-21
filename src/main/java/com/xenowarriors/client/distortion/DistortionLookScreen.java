@@ -30,6 +30,8 @@ public class DistortionLookScreen extends JourneyScreen {
         this.done = done;
     }
 
+    private int eyeIndex() { for (int i = 0; i < YouSlot.EYES.length; i++) if (YouSlot.EYES[i].equals(look.deye)) return i; return 0; }
+
     private int faceIndex() { for (int i = 0; i < YouSlot.FACES.length; i++) if (YouSlot.FACES[i].equals(look.dface)) return i; return 0; }
 
     @Override
@@ -55,15 +57,30 @@ public class DistortionLookScreen extends JourneyScreen {
         button(g, 14, 199, 134, 211, "EXPRESSION: " + MOODS[mood].toUpperCase(), 0x9A80D0, true, () -> mood = (mood + 1) % MOODS.length);
         // face
         int x = 146, y = 30;
-        sc(g, "FACE", x, y, 0.65F, 0x9AA8B8);
+        sc(g, "FACE (MOUTH AND MARKS)", x, y, 0.65F, 0x9AA8B8);
         int fi = faceIndex();
         button(g, x, y + 8, x + 16, y + 22, "<", 0xB080FF, true, () -> look.dface = YouSlot.FACES[Math.floorMod(fi - 1, YouSlot.FACES.length)]);
         g.fill(x + 19, y + 8, x + 151, y + 22, 0xF0141C26); box(g, x + 19, y + 8, x + 151, y + 22, 0xFF7828AA);
         String fn = YouSlot.FACE_NAMES[fi];
         sc(g, fn, x + 85 - font.width(fn) * 0.75F / 2F, y + 12, 0.75F, 0xFFFFFF);
         button(g, x + 154, y + 8, x + 170, y + 22, ">", 0xB080FF, true, () -> look.dface = YouSlot.FACES[Math.floorMod(fi + 1, YouSlot.FACES.length)]);
+        // eyes: painted Distortion eyes, or eyes like a Xeno Warriors character's - and their glow colour
+        y = 58;
+        sc(g, "EYES", x, y, 0.65F, 0x9AA8B8);
+        int ei = eyeIndex();
+        button(g, x, y + 8, x + 16, y + 22, "<", 0xB080FF, true, () -> look.deye = YouSlot.EYES[Math.floorMod(ei - 1, YouSlot.EYES.length)]);
+        g.fill(x + 19, y + 8, x + 121, y + 22, 0xF0141C26); box(g, x + 19, y + 8, x + 121, y + 22, 0xFF7828AA);
+        String en = YouSlot.EYE_NAMES[ei];
+        sc(g, en, x + 70 - font.width(en) * 0.75F / 2F, y + 12, 0.75F, 0xFFFFFF);
+        button(g, x + 124, y + 8, x + 140, y + 22, ">", 0xB080FF, true, () -> look.deye = YouSlot.EYES[Math.floorMod(ei + 1, YouSlot.EYES.length)]);
+        int ec = look.deyeCol < 0 ? DistortionFaces.eyeColour(look.deye) : look.deyeCol;
+        g.fill(x + 144, y + 8, x + 170, y + 22, 0xFF000000 | ec);
+        box(g, x + 144, y + 8, x + 170, y + 22, hover(x + 144, y + 8, x + 170, y + 22) ? 0xFFFFFFFF : 0xFF7828AA);
+        area(x + 144, y + 8, x + 170, y + 22, () -> minecraft.setScreen(new YouColourScreen("eye glow", look.deyeCol, DistortionFaces.eyeColour(look.deye), this,
+                col -> { look.deyeCol = col; minecraft.setScreen(this); }).usual("THE EYES' OWN", "their own", "eye glow")));
+        sc(g, look.deye.startsWith("char:") ? "Their shape; the glow tints the iris." : "Glow colour (click)", x + 144 - font.width(look.deye.startsWith("char:") ? "Their shape; the glow tints the iris." : "Glow colour (click)") * 0.5F, y + 24, 0.5F, 0x7A8898);
         // colours
-        y = 62;
+        y = 90;
         sc(g, "COLOURS (pitch black by default)", x, y, 0.65F, 0x9AA8B8);
         for (int i = 0; i < 4; i++) {
             int k = i, bx = x + i * 58, by = y + 8;
@@ -77,7 +94,7 @@ public class DistortionLookScreen extends JourneyScreen {
                     col -> { setPart(k, col); minecraft.setScreen(this); }).usual("BLACK", "black", PARTS[k].toLowerCase())));
         }
         // hair
-        y = 104;
+        y = 132;
         sc(g, "HAIR", x, y, 0.65F, 0x9AA8B8);
         boolean dmz = net.minecraftforge.fml.ModList.get().isLoaded("dragonminez");
         boolean useDmz = dmz && look.dmzHair;

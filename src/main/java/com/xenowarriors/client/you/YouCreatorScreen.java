@@ -58,7 +58,7 @@ public class YouCreatorScreen extends JourneyScreen {
                 c -> { colour = c; minecraft.setScreen(this); })));
         // its skin (a Distortion: its look instead)
         if (race == Race.DISTORTION) {
-            button(g, 14, 172, 104, 184, "LOOK: " + YouSlot.FACE_NAMES[java.util.Arrays.asList(YouSlot.FACES).indexOf(YouSlot.validFace(dlook.dface))], 0xB080FF, true,
+            button(g, 14, 172, 104, 184, "LOOK: " + YouSlot.EYE_NAMES[java.util.Arrays.asList(YouSlot.EYES).indexOf(YouSlot.validEye(dlook.deye))], 0xB080FF, true,
                     () -> minecraft.setScreen(new com.xenowarriors.client.distortion.DistortionLookScreen(distortionSlot(), this, l -> { dlook = l; minecraft.setScreen(this); })));
         } else {
         String sk = com.xenowarriors.you.YouSkins.describe(skin);

@@ -79,7 +79,7 @@ public final class YouSlots {
                 // only some demons are born with wings (1 in 5); a Rebringer starts with no one's blood
                 s.wingless = data.race == Race.DEMON && !(testWings != null ? testWings : p.getRandom().nextFloat() < 0.2F);
                 s.blood = ""; s.bloodAt = 0;
-                s.dkind = Math.max(0, Math.min(2, data.dkind)); s.dface = YouSlot.validFace(data.dface);   // (a Distortion's kind and look)
+                s.dkind = Math.max(0, Math.min(2, data.dkind)); s.dface = YouSlot.validFace(data.dface); s.deye = YouSlot.validEye(data.deye); s.deyeCol = YouSlot.validColour(data.deyeCol);   // (a Distortion's kind and look)
                 s.dBody = YouSlot.validColour(data.dBody); s.dArms = YouSlot.validColour(data.dArms); s.dLegs = YouSlot.validColour(data.dLegs);
                 s.dHair = Math.max(0, Math.min(YouSlot.HAIRS.length - 1, data.dHair)); s.dHairColour = YouSlot.validColour(data.dHairColour);
                 s.dmzHair = data.race == Race.DISTORTION && data.dmzHair;
@@ -172,7 +172,7 @@ public final class YouSlots {
             case YouActionPacket.DLOOK -> {                                        // a Distortion's look: face, body / arms / legs colours, hair
                 YouSlot s = d.youSlots[slot];
                 if (!s.exists() || data == null || !s.distortion()) return;
-                s.dface = YouSlot.validFace(data.dface);
+                s.dface = YouSlot.validFace(data.dface); s.deye = YouSlot.validEye(data.deye); s.deyeCol = YouSlot.validColour(data.deyeCol);
                 s.dBody = YouSlot.validColour(data.dBody); s.dArms = YouSlot.validColour(data.dArms); s.dLegs = YouSlot.validColour(data.dLegs);
                 s.dHair = Math.max(0, Math.min(YouSlot.HAIRS.length - 1, data.dHair)); s.dHairColour = YouSlot.validColour(data.dHairColour);
                 s.dmzHair = data.dmzHair && net.minecraftforge.fml.ModList.get().isLoaded("dragonminez");   // (its Dragon Ball hair instead of the preset)

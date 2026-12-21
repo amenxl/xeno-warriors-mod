@@ -29,7 +29,7 @@ final class PackDistortionTests {
     static YouSlot make(String name, int kind) {
         YouSlot s = new YouSlot();
         s.name = name; s.race = com.xenowarriors.character.Race.DISTORTION; s.dkind = kind; s.element = com.xenowarriors.ka.Element.FIRE;
-        s.dface = kind == 0 ? "grin" : kind == 1 ? "void" : "slit"; s.dHair = kind == 1 ? 4 : 2; s.dHairColour = kind == 1 ? 0xE0E0F0 : -1; s.dArms = kind == 0 ? 0x5A1A2A : -1;
+        s.dface = kind == 0 ? "grin" : kind == 1 ? "none" : "plain"; s.deye = kind == 0 ? "hollow" : kind == 1 ? "void" : "char:kill"; s.dHair = kind == 1 ? 4 : 2; s.dHairColour = kind == 1 ? 0xE0E0F0 : -1; s.dArms = kind == 0 ? 0x5A1A2A : -1;
         return s;
     }
 
