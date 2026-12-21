@@ -35,11 +35,18 @@ public final class BulletInfuser {
         if (t == CharacterType.YOU) {
             var s = com.xenowarriors.you.You.slot(p);
             if (s == null) return new Element[0];
+            if (!com.xenowarriors.distortion.Distortion.usesElements(p)) return new Element[0];            // (a Vessel or a Soul: no element - a Soul in someone's body: theirs)
+            if (com.xenowarriors.distortion.Distortion.kind(s) == com.xenowarriors.distortion.Distortion.Kind.SOUL) return s.possEl == null ? new Element[0] : new Element[]{s.possEl};
             return s.element2 != null && s.element2 != s.element ? new Element[]{s.element, s.element2} : new Element[]{s.element};
         }
         Element tagged = com.xenowarriors.ka.Elements.of(p);
         if (tagged != null) return new Element[]{tagged};
-        return switch (t.getId()) {
+        return ofCharacter(t.getId());
+    }
+
+    /** A show character's elements (by its id). */
+    public static Element[] ofCharacter(String id) {
+        return switch (id) {
             case "mikiko" -> new Element[]{Element.FIRE, Element.WIND};
             case "rhalix", "kyrie", "technica" -> new Element[]{Element.GRAVITY};
             case "kaeru" -> new Element[]{Element.SOUND};

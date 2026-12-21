@@ -22,6 +22,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import com.xenowarriors.ka.Element;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -97,7 +98,11 @@ public final class Possession {
                 YouSlot bs = b.you();
                 s.possEl = Distortion.kind(bs) == null || Distortion.kind(bs) == Distortion.Kind.CASTER ? bs.element : null;
                 s.possLook = "skin:" + bs.skin;
-            } else { s.possEl = null; s.possLook = "char:" + b.character().getId(); }
+            } else {
+                Element[] els = com.xenowarriors.compat.BulletInfuser.ofCharacter(b.character().getId());   // (a show character: its element, and its own skills - DistortionSkills)
+                s.possEl = els.length > 0 ? els[0] : null;
+                s.possLook = "char:" + b.character().getId();
+            }
             s.possessing = "bot:" + b.charKey();
             PartyBots.stashOne(p, b, STASH);
         } else {

@@ -71,6 +71,8 @@ public final class YouItems {
      */
     public static String giveSecond(ServerPlayer p, Element el, boolean apply) {
         YouSlot s = You.slot(p);
+        var dk = com.xenowarriors.distortion.Distortion.kind(s);
+        if (dk != null && dk != com.xenowarriors.distortion.Distortion.Kind.CASTER) return "A " + dk.title + " can't use elements - only a Spell Caster can";
         if (s != null && el != null && (s.element == el || s.element2 == el) && com.xenowarriors.character.Seasons.unlocked(p.server, com.xenowarriors.foes.Foes.SEASON))
             return YouAttune.attune(p, s, el, apply);                           // (an element it already has: attunes it - more damage with it)
         String no = !com.xenowarriors.character.Seasons.unlocked(p.server, com.xenowarriors.foes.Foes.SEASON) ? "Season 3 content - locked" : s == null ? "Only your own characters can take a second element" : s.element2 != null ? s.name + " already has a second element (" + s.element2.title() + ")"
