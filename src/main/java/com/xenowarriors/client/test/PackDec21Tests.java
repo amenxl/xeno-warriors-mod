@@ -134,7 +134,7 @@ final class PackDec21Tests {
         }
         l.add(new Step(null, () -> com.xenowarriors.client.race.DriveLook.testForm = null, 3));
         // 3D weapons (from their sprites) in hand
-        for (String w : new String[]{"aioni_guitar", "barry_glove_blade", "kaitlyn_axe", "soul_dark_blade", "zack_knife"}) {
+        for (String w : new String[]{"aioni_guitar", "barry_glove_blade", "kaitlyn_axe", "zack_knife"}   /* (the Soul Dark Blade only stays in a Distortion's hand) */) {
             l.add(new Step(null, () -> PackTests.server(p -> {
                 var it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("xenowarriors", w));
                 if (it != null) { p.getInventory().selected = 0; p.getInventory().setItem(0, new ItemStack(it)); }
