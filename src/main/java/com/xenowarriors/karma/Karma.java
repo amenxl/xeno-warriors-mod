@@ -108,7 +108,8 @@ public final class Karma {
                     + (com.xenowarriors.sky.SkyArmorItem.wearing(player, net.minecraft.world.entity.EquipmentSlot.HEAD) ? 100F : 0F)
                     + (com.xenowarriors.sky.CorruptedArmorItem.wearing(player, net.minecraft.world.entity.EquipmentSlot.HEAD) ? 50F : 0F)
                     + com.xenowarriors.item.KarmaCoreItem.bonus(player)                     // (Karma Cores used: for good)
-                    + levelBonus(com.xenowarriors.stats.Stats.characterLevel(player));        // (+5 every 1,000 character levels)
+                    + levelBonus(com.xenowarriors.stats.Stats.characterLevel(player))         // (+5 every 1,000 character levels)
+                    + com.xenowarriors.compat.kk.KkMerge.karmaBonus(player);                // (Kingdom Keys: the max MP its levels gave)
             max *= com.xenowarriors.distortion.Distortion.karmaMult(player);           // (a Distortion: Spell Casters more, Corrupted Souls less)
             if (data.karmaMax != max) {
                 data.karmaMax = max;

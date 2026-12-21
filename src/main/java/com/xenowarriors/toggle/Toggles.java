@@ -391,6 +391,7 @@ public final class Toggles {
         if (!of(p).contains(e)) return;
         switch (e.kind) {
             case TRANSFORM -> {
+                if (!active(p, e)) com.xenowarriors.compat.kk.KkMerge.beforeTransform(p);   // (Kingdom Keys: a Drive Form ends first - one at a time)
                 if (e == Entry.YOU_LUNAR || e == Entry.YOU_SOLAR) {                  // (your own Skylander's / Angel's: in, across, or back out)
                     com.xenowarriors.you.YouSkyForms.toggle(p, e == Entry.YOU_LUNAR);
                     break;

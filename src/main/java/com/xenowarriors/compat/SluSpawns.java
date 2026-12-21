@@ -24,6 +24,9 @@ import net.minecraftforge.registries.ForgeRegistries;
  * saved in it are removed when they load. Only spawn eggs and commands still put one there.
  * Now (0.319): the same everywhere but the Recarnet (the user: "the same for all dimensions") - the Overworld's 1 in 200
  * and one within 64 blocks in the Nether, the End and other mods' dimensions too.
+ * Now (0.328): none at all in the Nether and the End either (the user: "don't spawn at all in the nether, as well as
+ * the end dimension"), nor in Kingdom Keys' dimensions (Dive to the Heart, the Realm of Darkness, Castle Oblivion...):
+ * the same as the Recarnet - stopped, and saved ones removed as they load.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SluSpawns {
@@ -62,9 +65,16 @@ public final class SluSpawns {
     /** A spawn a player asked for (an egg, a command) - the only way one still gets into the Recarnet. */
     public static boolean asked(MobSpawnType why) { return why == MobSpawnType.SPAWN_EGG || why == MobSpawnType.COMMAND; }
 
-    /** No slu mob gets into the Recarnet unless a player asked for it. */
+    /** Where none of them spawn at all: the Recarnet, the Nether, the End, and Kingdom Keys' dimensions. */
+    public static boolean noneIn(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim) {
+        if (dim == com.xenowarriors.recarnet.Recarnet.LEVEL || dim == net.minecraft.world.level.Level.NETHER || dim == net.minecraft.world.level.Level.END) return true;
+        String ns = dim.location().getNamespace();
+        return ns.equals("kingdomkeys") || ns.equals("magicksaddon");
+    }
+
+    /** No slu mob gets into those dimensions unless a player asked for it. */
     public static boolean blockedInRecarnet(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim, net.minecraft.world.entity.EntityType<?> t, MobSpawnType why) {
-        return dim == com.xenowarriors.recarnet.Recarnet.LEVEL && slu(t) && !asked(why);
+        return noneIn(dim) && slu(t) && !asked(why);
     }
 
     @SubscribeEvent
@@ -84,10 +94,10 @@ public final class SluSpawns {
             event.setSpawnCancelled(true);
     }
 
-    /** Ones already saved in the Recarnet (from before this change) are removed as they load. */
+    /** Ones already saved in those dimensions (from before this change) are removed as they load. */
     @SubscribeEvent
     public static void onJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
-        if (!event.loadedFromDisk() || event.getLevel().isClientSide() || event.getLevel().dimension() != com.xenowarriors.recarnet.Recarnet.LEVEL) return;
+        if (!event.loadedFromDisk() || event.getLevel().isClientSide() || !noneIn(event.getLevel().dimension())) return;
         if (event.getEntity() instanceof net.minecraft.world.entity.Mob && slu(event.getEntity().getType())) { event.setCanceled(true); recarnetRemoved++; }
     }
 }

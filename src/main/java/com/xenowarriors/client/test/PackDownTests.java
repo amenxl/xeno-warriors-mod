@@ -641,6 +641,8 @@ final class PackDownTests {
                     && com.xenowarriors.compat.SluSpawns.blockedInRecarnet(R, slu, net.minecraft.world.entity.MobSpawnType.STRUCTURE)
                     && !com.xenowarriors.compat.SluSpawns.blockedInRecarnet(R, slu, net.minecraft.world.entity.MobSpawnType.SPAWN_EGG)
                     && !com.xenowarriors.compat.SluSpawns.blockedInRecarnet(net.minecraft.world.level.Level.OVERWORLD, slu, net.minecraft.world.entity.MobSpawnType.NATURAL)
+                    && com.xenowarriors.compat.SluSpawns.blockedInRecarnet(net.minecraft.world.level.Level.NETHER, slu, net.minecraft.world.entity.MobSpawnType.NATURAL)
+                    && com.xenowarriors.compat.SluSpawns.blockedInRecarnet(net.minecraft.world.level.Level.END, slu, net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION)
                     && !com.xenowarriors.compat.SluSpawns.blockedInRecarnet(R, net.minecraft.world.entity.EntityType.ZOMBIE, net.minecraft.world.entity.MobSpawnType.NATURAL);
             PackTests.check("spawns: Soulslike Universe mobs kept out of the Recarnet", out, String.valueOf(net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(slu)));
         }), 10));
