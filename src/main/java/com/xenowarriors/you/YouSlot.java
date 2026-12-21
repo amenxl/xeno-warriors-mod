@@ -66,6 +66,22 @@ public final class YouSlot {
     /** A Rebringer's borrowed blood: the race whose passives they have now ("" none), and when they took it. */
     public String blood = "";
     public long bloodAt;
+    /**
+     * A Distortion (race DISTORTION, distortion.Distortion): its kind (0 Vessel, 1 Spell Caster, 2 Corrupted Soul), its
+     * face (one of client DistortionLooks' faces), its body / arms / legs colours (-1: pitch black), its hair (0 none, or
+     * a preset) and the hair's colour (-1: black).
+     */
+    public int dkind;
+    public String dface = "hollow";
+    public int dBody = -1, dArms = -1, dLegs = -1, dHair, dHairColour = -1;
+    /** A Corrupted Soul possessing someone: "" none, "bot:<key>" a bot of yours, "npc:<name>" a person; their element (for its Bolt and Wave), and their look ("" none: a character id, or "npc:<skin>"). */
+    public String possessing = "";
+    public Element possEl;
+    public String possLook = "";
+    /** A Distortion's transformation on now (distortion.DistortionForms): 0 none, 1 White Skin, 2 State of Mind, 3 Demon Claw. */
+    public int dform;
+    /** A Corrupted Soul shown as its floating ball right now (set by the server: distortion.SoulFlight). */
+    public boolean dball;
 
     /** The race of the blood a Rebringer has taken (null: none). */
     public Race bloodRace() { try { return blood.isEmpty() ? null : Race.valueOf(blood); } catch (IllegalArgumentException e) { return null; } }
@@ -143,6 +159,10 @@ public final class YouSlot {
         t.putString("look", look);
         t.putBoolean("wingless", wingless);
         t.putString("blood", blood); t.putLong("blood_at", bloodAt);
+        t.putInt("dkind", dkind); t.putString("dface", dface); t.putInt("d_body", dBody); t.putInt("d_arms", dArms); t.putInt("d_legs", dLegs);
+        t.putInt("d_hair", dHair); t.putInt("d_hair_colour", dHairColour);
+        t.putString("possessing", possessing); t.putString("poss_el", possEl == null ? "" : possEl.id()); t.putString("poss_look", possLook);
+        t.putInt("dform", dform); t.putBoolean("dball", dball);
         return t;
     }
 
@@ -180,6 +200,15 @@ public final class YouSlot {
         s.look = t.getString("look");
         s.wingless = t.getBoolean("wingless");
         s.blood = t.getString("blood"); s.bloodAt = t.getLong("blood_at");
+        s.dkind = Math.max(0, Math.min(2, t.getInt("dkind")));
+        s.dface = t.contains("dface") ? validFace(t.getString("dface")) : "hollow";
+        s.dBody = t.contains("d_body") ? validColour(t.getInt("d_body")) : -1;
+        s.dArms = t.contains("d_arms") ? validColour(t.getInt("d_arms")) : -1;
+        s.dLegs = t.contains("d_legs") ? validColour(t.getInt("d_legs")) : -1;
+        s.dHair = Math.max(0, Math.min(HAIRS.length - 1, t.getInt("d_hair")));
+        s.dHairColour = t.contains("d_hair_colour") ? validColour(t.getInt("d_hair_colour")) : -1;
+        s.possessing = t.getString("possessing"); s.possEl = Element.byId(t.getString("poss_el")); s.possLook = t.getString("poss_look");
+        s.dform = Math.max(0, Math.min(3, t.getInt("dform"))); s.dball = t.getBoolean("dball");
         return s;
     }
 
@@ -210,6 +239,10 @@ public final class YouSlot {
         buf.writeBoolean(wingless);
         buf.writeUtf(blood, 32);
         buf.writeUtf(learned, 256);
+        buf.writeVarInt(dkind); buf.writeUtf(dface, 24);
+        buf.writeInt(dBody); buf.writeInt(dArms); buf.writeInt(dLegs); buf.writeVarInt(dHair); buf.writeInt(dHairColour);
+        buf.writeUtf(possessing, 64); buf.writeUtf(possEl == null ? "" : possEl.id(), 16); buf.writeUtf(possLook, 96);
+        buf.writeVarInt(dform); buf.writeBoolean(dball);
     }
 
     public static YouSlot read(FriendlyByteBuf buf) {
@@ -242,6 +275,11 @@ public final class YouSlot {
         s.wingless = buf.readBoolean();
         s.blood = buf.readUtf(32);
         s.learned = buf.readUtf(256);
+        s.dkind = Math.max(0, Math.min(2, buf.readVarInt())); s.dface = validFace(buf.readUtf(24));
+        s.dBody = validColour(buf.readInt()); s.dArms = validColour(buf.readInt()); s.dLegs = validColour(buf.readInt());
+        s.dHair = Math.max(0, Math.min(HAIRS.length - 1, buf.readVarInt())); s.dHairColour = validColour(buf.readInt());
+        s.possessing = buf.readUtf(64); s.possEl = Element.byId(buf.readUtf(16)); s.possLook = buf.readUtf(96);
+        s.dform = Math.max(0, Math.min(3, buf.readVarInt())); s.dball = buf.readBoolean();
         return s;
     }
 
@@ -252,6 +290,15 @@ public final class YouSlot {
 
     /** -1 (the element's) or an RGB colour. */
     public static int validColour(int c) { return c < 0 ? -1 : c & 0xFFFFFF; }
+
+    /** A Distortion's faces (drawn by the client's DistortionLooks) and hair presets. */
+    public static final String[] FACES = {"hollow", "grin", "slit", "one_eye", "stitched", "cracked", "mask", "glare", "weeping", "void"};
+    public static final String[] FACE_NAMES = {"Hollow Eyes", "Wide Grin", "Slit Eyes", "One Eye", "Stitched", "Cracked", "Mask", "Glare", "Weeping", "Void"};
+    public static final String[] HAIRS = {"None", "Short", "Spiky", "Messy", "Long", "Ponytail", "Mohawk", "Bob"};
+    public static String validFace(String f) { for (String x : FACES) if (x.equals(f)) return f; return "hollow"; }
+
+    /** A Distortion character. */
+    public boolean distortion() { return race == Race.DISTORTION; }
 
     /** -1 (the usual) or one of {@link #WINGS}. */
     public static int validWings(int w) { return w < 0 || w >= WINGS.length ? -1 : w; }

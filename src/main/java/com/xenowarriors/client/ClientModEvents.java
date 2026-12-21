@@ -229,6 +229,7 @@ public final class ClientModEvents {
                 renderer.addLayer(new com.xenowarriors.client.compat.FoxTailLayer(renderer, event.getEntityModels()));
                 renderer.addLayer(new com.xenowarriors.client.you.YouWingsLayer(renderer));
                 renderer.addLayer(new com.xenowarriors.client.you.DevilHornsLayer(renderer));
+                renderer.addLayer(new com.xenowarriors.client.distortion.DistortionRender.ClawLayer(renderer));   // (a Corrupted Soul's Demon Claw)
                 renderer.addLayer(new com.xenowarriors.client.render.CharacterArmorLayer(renderer));
                 renderer.addLayer(new com.xenowarriors.client.fox.FoxBackLayer(renderer, event.getEntityModels()));
                 renderer.addLayer(new com.xenowarriors.client.mikiko.MikikoBladeLayer(renderer, event.getContext().getItemInHandRenderer()));

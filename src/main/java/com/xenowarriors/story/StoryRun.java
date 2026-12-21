@@ -92,6 +92,8 @@ public final class StoryRun {
         boolean asTold;
         /** A namesake Easter egg's been shown (once a mission: StoryNamesakes). */
         boolean egged;
+        /** Someone has already remarked on a Distortion in the party this mission (StoryDistortion). */
+        boolean distTold;
 
         Run(UUID host, String path, StoryDefs.Mission m, int slot, boolean hub) { this.host = host; this.path = path; this.mission = m; this.slot = slot; this.hub = hub; }
 
@@ -566,6 +568,7 @@ public final class StoryRun {
     /** A protagonist's mission: the host becomes them for it (who they were is remembered, to switch back after). */
     static void playAs(ServerPlayer host, StoryDefs.Mission m, Run r) {
         if (m == null || m.as() == null || free(r)) return;                       // (Hard or harder - or creative: you play whoever you like)
+        if (com.xenowarriors.distortion.Possession.active(host)) return;          // (a Corrupted Soul in someone's body: it brings them along as they are)
         lendAs(host, CharacterType.byId(m.as()), "This part of the story is theirs");
         String key = missionOutfit(m.id(), m.as());                                // (as they looked then: Kaeru at 13, Dylan in Year 90)
         int k = key == null ? -1 : java.util.Arrays.asList(CharacterType.byId(m.as()).outfitKeys()).indexOf(key);
@@ -879,6 +882,15 @@ public final class StoryRun {
                         int at = lines.size() - st.lines().size();                    // (after the scene's opening line, if it's a plain one)
                         if (!st.lines().isEmpty() && st.lines().get(0).choice().isEmpty()) at++;
                         lines.add(Math.min(at, lines.size()), egg);
+                    }
+                }
+                if (!r.distTold) {                                                  // a Distortion in the party: someone remarks on it, once a mission
+                    StoryDefs.Line dl = StoryDistortion.line(s, r, st.lines());
+                    if (dl != null) {
+                        r.distTold = true;
+                        int at = lines.size() - st.lines().size();
+                        if (!st.lines().isEmpty() && st.lines().get(0).choice().isEmpty()) at++;
+                        lines.add(Math.min(at, lines.size()), dl);
                     }
                 }
                 dialogue(s, r, filter(s, r, lines), "step");
@@ -1778,6 +1790,7 @@ public final class StoryRun {
         if (l != null) for (UUID a : r.allies) { Entity e = l.getEntity(a); if (e != null) e.discard(); }
         r.allies.clear();
         for (ServerPlayer p : players(s, r)) {
+            if (why != null && why.toLowerCase(java.util.Locale.ROOT).contains("failed")) com.xenowarriors.distortion.Possession.storyFailed(p);   // (a Corrupted Soul: thrown out of the body it took)
             sendHome(p);
             if (why != null) p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.GRAY), true);
             ModNetwork.sendToPlayer(new StoryDialoguePacket(closeTag()), p);

@@ -45,7 +45,7 @@ public final class BigHunger {
         if (saturation > 0) food.setSaturation(Math.min(food.getFoodLevel(), food.getSaturationLevel() + saturation));
     }
 
-    public static boolean noHunger(Player p) { return ModCapabilities.getType(p) == CharacterType.ULTIMA || com.xenowarriors.you.YouRaces.noHunger(p); }
+    public static boolean noHunger(Player p) { return ModCapabilities.getType(p) == CharacterType.ULTIMA || com.xenowarriors.you.YouRaces.noHunger(p) || com.xenowarriors.distortion.DistortionFood.healsFromFood(p); }
 
     public static int total(Player p) {
         return p.getPersistentData().contains(TOTAL) ? p.getPersistentData().getInt(TOTAL) : p.getFoodData().getFoodLevel();
@@ -56,7 +56,8 @@ public final class BigHunger {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || p.isCreative() || p.isSpectator()) return;
         var food = p.getFoodData();
         if (noHunger(p)) {                                              // Ultima runs on Data, not food
-            if (food.getFoodLevel() != 20) food.setFoodLevel(20);
+            int full = com.xenowarriors.distortion.DistortionFood.healsFromFood(p) ? 19 : 20;   // (a Spell Caster / Soul: just short of full, so it can still eat - food heals it)
+            if (food.getFoodLevel() != full) food.setFoodLevel(full);
             food.setSaturation(Math.min(food.getSaturationLevel(), 2F));
             return;
         }

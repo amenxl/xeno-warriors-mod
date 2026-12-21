@@ -22,13 +22,17 @@ public final class YouSkills {
     private static final Map<String, List<SkillPool.Entry>> POOLS = new ConcurrentHashMap<>();
     private static final Map<String, Skill> ULTS = new ConcurrentHashMap<>();
 
-    private static String key(YouSlot s) { return s.race + ":" + s.element + ":" + s.form + ":" + s.path + ":" + s.devil + ":" + s.element2 + ":" + s.ascended + ":" + s.learned; }
+    private static String key(YouSlot s) { return s.race + ":" + s.element + ":" + s.form + ":" + s.path + ":" + s.devil + ":" + s.element2 + ":" + s.ascended + ":" + s.learned
+            + (s.distortion() ? ":d" + s.dkind + ":" + (s.possessing.isEmpty() ? "" : s.possEl + ":" + s.possLook) : ""); }
 
     public static List<SkillPool.Entry> pool(YouSlot s) {
         return POOLS.computeIfAbsent(key(s), k -> build(s));
     }
 
     public static Skill ultimate(YouSlot s) {
+        var dk = com.xenowarriors.distortion.Distortion.kind(s);
+        if (dk == com.xenowarriors.distortion.Distortion.Kind.VESSEL) return ULTS.computeIfAbsent(key(s), k -> new com.xenowarriors.skill.ffr.SrSkills.HellclawRend());   // (no element: a Vessel's claws)
+        if (dk == com.xenowarriors.distortion.Distortion.Kind.SOUL) return ULTS.computeIfAbsent(key(s), k -> new com.xenowarriors.distortion.DistortionSkills.SoulRend());
         return ULTS.computeIfAbsent(key(s), k -> s.demon() ? new com.xenowarriors.skill.ffr.SrSkills.HellclawRend()      // (Devil Unleashed: sneak + the transform key)
                 : s.angel() ? new YouSkillSet.Storm(s.element, 1.6F) : new YouDomains.Domain(s.element));   // (their element's own Domain - Dec 2026)
     }
@@ -40,6 +44,10 @@ public final class YouSkills {
      * (YouUltimates - the later, the harder they hit).
      */
     public static List<SkillPool.Entry> ultimates(YouSlot s) {
+        var dk = com.xenowarriors.distortion.Distortion.kind(s);
+        if (dk == com.xenowarriors.distortion.Distortion.Kind.VESSEL || dk == com.xenowarriors.distortion.Distortion.Kind.SOUL)   // (no element: their own ultimate - and the element ones only for a Soul possessing someone with one)
+            return ULT_LISTS.computeIfAbsent(key(s), k -> s.possEl != null && !s.possessing.isEmpty()
+                    ? List.of(e(ultimate(s), 0), e(new YouDomains.Domain(s.possEl), 0)) : List.of(e(ultimate(s), 0)));
         return ULT_LISTS.computeIfAbsent(key(s), k -> {
             Element el = s.element;
             List<SkillPool.Entry> l = new ArrayList<>(List.of(e(ultimate(s), 0),
@@ -56,6 +64,9 @@ public final class YouSkills {
     }
 
     private static List<SkillPool.Entry> build(YouSlot s) {
+        var dk = com.xenowarriors.distortion.Distortion.kind(s);
+        if (dk == com.xenowarriors.distortion.Distortion.Kind.VESSEL || dk == com.xenowarriors.distortion.Distortion.Kind.SOUL)
+            return com.xenowarriors.distortion.DistortionSkills.pool(s, dk);       // (no element: strikes and their own)
         Race r = s.race; Element el = s.element;
         List<SkillPool.Entry> l = new ArrayList<>();
         // the starter kit (the default loadout is the first four)

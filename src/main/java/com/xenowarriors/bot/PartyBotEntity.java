@@ -343,7 +343,8 @@ public class PartyBotEntity extends PathfinderMob {
     /** Its character flies by itself (Skylanders, Ultima, Mikiko). */
     public boolean naturalFlier() {
         CharacterType t = character();
-        if (t == CharacterType.YOU) { var s = you(); return s != null && (s.wingsNow() || windFlier() && !windTired); }    // (one of your own: its wings, or the wind once it's mastered it)
+        if (t == CharacterType.YOU) { var s = you(); return s != null && (s.wingsNow() || windFlier() && !windTired
+                || com.xenowarriors.distortion.Distortion.kind(s) == com.xenowarriors.distortion.Distortion.Kind.SOUL); }    // (one of your own: its wings, the wind once it's mastered it - or a Corrupted Soul's float)
         if (t == CharacterType.MIKIKO) return windFlier() && !windTired;   // (Mikiko: only once he's mastered his wind, like a player of him)
         return t.skylander() || t == CharacterType.ULTIMA;
     }

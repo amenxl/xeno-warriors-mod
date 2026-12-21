@@ -51,7 +51,9 @@ public final class TypeTriangle {
 
     /** What it is, in the triangle (or null). */
     public static Kind of(Entity e) {
-        if (e instanceof VesselEntity) return Kind.VESSEL;
+        if (e instanceof VesselEntity || e instanceof SleepingDogEntity) return Kind.VESSEL;
+        var made = com.xenowarriors.distortion.Distortion.kind(e);              // (a made Distortion: player or bot)
+        if (made != null) return switch (made) { case VESSEL -> Kind.VESSEL; case CASTER -> Kind.CASTER; case SOUL -> Kind.CSOUL; };
         if (e instanceof ElementalistEntity) return Kind.CASTER;
         if (cSoul(e)) return Kind.CSOUL;
         return null;
@@ -86,13 +88,13 @@ public final class TypeTriangle {
                 && !src.is(DamageTypeTags.IS_EXPLOSION) && !src.is(DamageTypeTags.IS_FIRE);
     }
 
-    private static boolean vesselLike(Entity a) { return a instanceof VesselEntity || demonForm(a); }
+    private static boolean vesselLike(Entity a) { return a instanceof VesselEntity || a instanceof SleepingDogEntity || demonForm(a) || com.xenowarriors.distortion.Distortion.kind(a) == com.xenowarriors.distortion.Distortion.Kind.VESSEL; }
 
     /** C-souls dodge a Vessel's hits. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onAttack(LivingAttackEvent e) {
         LivingEntity v = e.getEntity();
-        if (v.level().isClientSide || !cSoul(v)) return;
+        if (v.level().isClientSide || of(v) != Kind.CSOUL) return;
         Entity a = attacker(e.getSource());
         if (a == null || !vesselLike(a) || elemental(e.getSource())) return;
         boolean miss = testMiss != null ? testMiss : v.getRandom().nextFloat() < MISS;
@@ -120,7 +122,7 @@ public final class TypeTriangle {
             }
             case VESSEL -> {
                 if (elemental(src)) m = WEAK;
-                else if (a != null && cSoul(a)) m = CSOUL_ON_VESSEL;
+                else if (a != null && of(a) == Kind.CSOUL) m = CSOUL_ON_VESSEL;
             }
         }
         if (m == 1F) return;

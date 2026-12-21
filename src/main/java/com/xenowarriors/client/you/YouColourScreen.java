@@ -70,7 +70,7 @@ public class YouColourScreen extends JourneyScreen {
         g.fill(15, 31, 123, 46, 0xFF000000 | YouSlotsScreen.mix(col, 0.45F));
         g.fill(15, 46, 123, 48, 0xFF000000 | col);
         sc(g, who, 20, 35, 0.8F, 0xFFFFFF);
-        YouSlotsScreen.face(g, 20, 54, 40, col, null);
+        YouSlotsScreen.face(g, 20, 54, 40, col, (String) null);
         sc(g, "LV 1", 66, 56, 0.6F, 0xFF000000 | col);
         g.fill(66, 66, 118, 70, 0xFF20262E); g.fill(66, 66, 98, 70, 0xFF000000 | col);
         g.fill(20, 100, 118, 114, 0xF0161C24); box(g, 20, 100, 118, 114, 0xFF000000 | col);

@@ -60,11 +60,16 @@ public final class YouRaces {
     /** Seedlings swim much faster than anyone else (x{@value #SEEDLING_SWIM} swim speed). */
     public static final double SEEDLING_SWIM = 2.5;
     private static final UUID SWIM_ID = UUID.fromString("3a7d2c19-8e44-4b6a-9f21-c5d0e8a4b712");
+    private static final UUID VESSEL_ATK_ID = UUID.fromString("5e2a9c71-4d3b-4f88-a1c6-0b7d93e2f415");
+    /** A Vessel's extra attack damage, from the start. */
+    public static final double VESSEL_ATTACK = 4;
 
     public static void apply(ServerPlayer p) {
         AttributeInstance hp = p.getAttribute(Attributes.MAX_HEALTH);
         if (hp == null) return;
         hp.removeModifier(HEALTH_ID);
+        AttributeInstance atk = p.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (atk != null) atk.removeModifier(VESSEL_ATK_ID);
         AttributeInstance swim = p.getAttribute(net.minecraftforge.common.ForgeMod.SWIM_SPEED.get());
         if (swim != null) swim.removeModifier(SWIM_ID);
         YouSlot s = You.slot(p);
@@ -72,7 +77,10 @@ public final class YouRaces {
         if (swim != null && s.race == Race.SEEDLING)
             swim.addPermanentModifier(new AttributeModifier(SWIM_ID, "Seedling swimming", SEEDLING_SWIM - 1, AttributeModifier.Operation.MULTIPLY_BASE));
         double add = switch (s.shown()) { case ANGEL -> s.ascended ? (p.isCreative() ? 40 : 20) : p.isCreative() ? 40 : 0; case DEVIL -> 16; case DEMON, ARTIFICIAL_DEMON -> 6; case SEEDLING, YOU -> 4; default -> 0; };   // (an ascended Angel: +20 in survival)
-        if (add > 0) hp.addPermanentModifier(new AttributeModifier(HEALTH_ID, "You race health", add, AttributeModifier.Operation.ADDITION));
+        add += com.xenowarriors.distortion.Distortion.health(s);              // (a Distortion: Vessels tougher, Souls frailer)
+        if (add != 0) hp.addPermanentModifier(new AttributeModifier(HEALTH_ID, "You race health", add, AttributeModifier.Operation.ADDITION));
+        if (atk != null && com.xenowarriors.distortion.Distortion.kind(s) == com.xenowarriors.distortion.Distortion.Kind.VESSEL)   // (a Vessel: a lot of attack from the start)
+            atk.addPermanentModifier(new AttributeModifier(VESSEL_ATK_ID, "Vessel attack", VESSEL_ATTACK, AttributeModifier.Operation.ADDITION));
         if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
     }
 
@@ -80,6 +88,7 @@ public final class YouRaces {
     public static float damageMult(Player p) {
         YouSlot s = You.slot(p);
         if (s == null) return 1F;
+        if (s.distortion()) return com.xenowarriors.distortion.Distortion.damageMult(p) * com.xenowarriors.distortion.DistortionForms.damageMult(p);
         if (s.demon()) return s.humanForm ? 1F : s.devil ? 1.3F : 1.15F;      // (a Devil: 1.3x in demon form)
         if (s.race == Race.SEEDLING && onNamek(p)) return NAMEK_DAMAGE;       // (Namek's three suns)
         if (s.angel()) return p.isCreative() ? 2F : s.ascended ? 1.5F : 1F;     // (an ascended Angel: 1.5x in survival)

@@ -370,6 +370,9 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
      * The face now, then now and then its alternate (the same expression with a little extra: a blush, a sparkle, an anger
      * vein, a sweat drop, tears - tools/xw/faces/face_extras.py), so the same moment doesn't always look the same.
      */
+    /** The expression this player's face shows right now (null: the plain face) - for faces drawn elsewhere (a made Distortion's). */
+    public static String expressionOf(AbstractClientPlayer p, CharacterType type) { return expression(p, type); }
+
     private static String expression(AbstractClientPlayer p, CharacterType type) {
         String e = expression0(p, type);
         if (e == null || testExpr != null || !ALTS.contains(e)) return e;

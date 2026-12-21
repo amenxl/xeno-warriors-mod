@@ -16,6 +16,12 @@ public final class YouLooks {
 
     public static YouSkinClient.Look of(AbstractClientPlayer p) {
         var s = ClientCharacterData.you(p);
+        boolean pv = ClientCharacterData.isPreviewing() && p == Minecraft.getInstance().player;
+        if (pv && com.xenowarriors.client.distortion.DistortionLooks.preview != null)                     // (the creator: the Distortion being made)
+            return com.xenowarriors.client.distortion.DistortionLooks.look(com.xenowarriors.client.distortion.DistortionLooks.preview,
+                    com.xenowarriors.client.distortion.DistortionLookScreen.previewMood != null ? com.xenowarriors.client.distortion.DistortionLookScreen.previewMood : "normal", 0);
+        if (s != null && s.distortion() && !(pv && previewSkin != null && !previewSkin.isEmpty()))                                  // a made Distortion: its own painted skin
+            return com.xenowarriors.client.distortion.DistortionLooks.of(p, s);
         String skin = previewSkin != null && ClientCharacterData.isPreviewing() && p == Minecraft.getInstance().player ? previewSkin : s == null ? "" : s.skin;
         YouSkinClient.Look l = YouSkinClient.look(skin);
         if (l != null) return l;

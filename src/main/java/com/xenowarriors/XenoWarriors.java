@@ -33,6 +33,7 @@ public class XenoWarriors {
         com.xenowarriors.boss.ZombieSaiyans.init();
         com.xenowarriors.boss.EnderSaiyans.init();
         com.xenowarriors.bot.EventItems.init();
+        com.xenowarriors.distortion.DistortionItems.init();
         com.xenowarriors.boss.XenoDragons.init();
         com.xenowarriors.npc.ModNpcs.init();
         com.xenowarriors.gov.GovEntities.init();

@@ -18,7 +18,8 @@ public enum Race {
     REBRINGER("Rebringer", 0xFFB060),
     ANGEL("Angel", 0xFFF2B0),                            // what Skylanders descend from; creative-only for You characters for now
     YOU("You", 0xC8A0FF),                                // made by the Government to capture and control distortions
-    ARTIFICIAL_DEMON("Artificial Demon", 0xB83A5A);      // a human the Government made into a demon (the prototype demons: Zack, Kaitlyn)
+    ARTIFICIAL_DEMON("Artificial Demon", 0xB83A5A),      // a human the Government made into a demon (the prototype demons: Zack, Kaitlyn)
+    DISTORTION("Distortion", 0x7828AA);                  // a made Distortion (Season 3): a Vessel, a Spell Caster or a Corrupted Soul (distortion.Distortion)
 
     /** The races a You character can be made as, in creator order. ANGEL needs creative mode. */
     public static final Race[] CREATABLE = {HUMAN, FOX_KIN, SEEDLING, SKYLANDER, DEMON, YOU, REBRINGER, ANGEL};
@@ -34,6 +35,7 @@ public enum Race {
             case REBRINGER -> "Copies of Xeno, brought back by Kid. A little better at everything (+5%), and once every 10 minutes a killing blow leaves you at 1 heart. Take the blood of a character of another race you're bonded with (75) to gain that race's passives - one race at a time. From Character Level 75: True Empathy (a passive, like Mikiko and Kaeru). They can use Wind; the other Skylander elements (Light, Crystal, Cloud) need Skylander or Angel blood.";
             case DEMON -> "Horned, with a human form to blend in (the transform key switches) - and only 1 in 5 are born with wings (wish for them on the Dragon Balls with DragonMineZ). Demons hit hard - and from Level 50, a demon's hunger can awaken them as a Devil.";
             case ANGEL -> "The first winged ones. Far stronger than anyone else from level 1, with seraph wings. Creative mode only - in survival, a Skylander can ascend to become one.";
+            case DISTORTION -> "Born of a Distortion: a Vessel, a Spell Caster or a Corrupted Soul, each with its own strengths and weaknesses (Vessels beat Spell Casters, Spell Casters beat Souls, Souls beat Vessels).";
             default -> title;
         };
     }
@@ -45,7 +47,7 @@ public enum Race {
             case DEMON -> new com.xenowarriors.ka.Element[]{com.xenowarriors.ka.Element.FIRE, com.xenowarriors.ka.Element.SHADOW, com.xenowarriors.ka.Element.SMOKE, com.xenowarriors.ka.Element.POISON, com.xenowarriors.ka.Element.LIGHTNING};
             case SEEDLING -> new com.xenowarriors.ka.Element[]{com.xenowarriors.ka.Element.PLANT, com.xenowarriors.ka.Element.WATER, com.xenowarriors.ka.Element.EARTH, com.xenowarriors.ka.Element.LIGHT, com.xenowarriors.ka.Element.POISON};
             case FOX_KIN -> new com.xenowarriors.ka.Element[]{com.xenowarriors.ka.Element.FIRE, com.xenowarriors.ka.Element.WIND, com.xenowarriors.ka.Element.SOUND, com.xenowarriors.ka.Element.LIGHTNING, com.xenowarriors.ka.Element.ICE};
-            case REBRINGER -> REBRINGER_ELEMENTS;
+            case REBRINGER, DISTORTION -> REBRINGER_ELEMENTS;              // (a Distortion: only a Spell Caster uses one)
             default -> com.xenowarriors.ka.Element.HUMAN;
         };
     }

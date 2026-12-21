@@ -28,6 +28,8 @@ public final class RacePassiveText {
             case SEEDLING -> List.of("Photosynthesis: heal slowly in direct sunlight", "Rooted: stand still on grass or dirt for 2 seconds - Resistance I");
             case YOU -> List.of("Distortion-proof: 25% less damage from magic, Karma and skills", "Capture expert: creatures are easier to Capture");
             case ANGEL -> List.of("Featherfall: no fall damage", "Holy light: +25% damage to undead");
+            case DISTORTION -> List.of("Distortion: a Vessel, Spell Caster or Corrupted Soul (see its kind)", "Immune to its own kind's effect (dizzy, confusion or madness)",
+                    "Eats corrupted shards for XP");
         };
     }
 

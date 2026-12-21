@@ -142,7 +142,7 @@ public final class Stats {
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;
         speed.removeModifier(SPEED_ID);
-        int lv = d.statLevel[Stat.SPEED.ordinal()];
+        int lv = d.statLevel[Stat.SPEED.ordinal()] + com.xenowarriors.distortion.Possession.bonus(player, Stat.SPEED);   // (possessing someone: their Speed too)
         if (lv > 0) {
             speed.addTransientModifier(new AttributeModifier(SPEED_ID, "Xeno Warriors running level",
                     Stat.SPEED.bonus(lv), AttributeModifier.Operation.MULTIPLY_BASE));
@@ -205,12 +205,12 @@ public final class Stats {
             String sk = com.xenowarriors.combat.SkillContext.caster() == attacker ? com.xenowarriors.combat.SkillContext.skill() : null;
             boolean karma = sk != null && !com.xenowarriors.skill.SkillTypes.strike(sk)   // (a Karma skill - blasts, elements, magic - grows with Karma Damage; strikes and plain hits with Attack)
                     || com.xenowarriors.ka.DmzKi.isKi(event.getSource().getDirectEntity());   // (and DragonMineZ's ki attacks)
-            amount *= (karma ? KarmaPower.mult(attacker) : 1F + Stat.ATTACK.bonus(level(attacker, Stat.ATTACK))) * com.xenowarriors.you.YouRaces.damageMult(attacker);
+            amount *= (karma ? KarmaPower.mult(attacker) : 1F + Stat.ATTACK.bonus(level(attacker, Stat.ATTACK) + com.xenowarriors.distortion.Possession.bonus(attacker, Stat.ATTACK))) * com.xenowarriors.you.YouRaces.damageMult(attacker);
             if (!karma) addXp(attacker, Stat.ATTACK, Math.min(amount, target.getHealth()));
             else if (!com.xenowarriors.skill.SkillTypes.FINISHER.equals(sk)) KarmaPower.addXp(attacker, Math.min(amount, target.getHealth()));   // (a strike's Karma finisher doesn't level it)
         }
         if (target instanceof ServerPlayer defender && source instanceof LivingEntity && source != defender) {
-            amount *= 1F - Stat.DEFENSE.bonus(level(defender, Stat.DEFENSE));
+            amount *= 1F - Stat.DEFENSE.bonus(level(defender, Stat.DEFENSE) + com.xenowarriors.distortion.Possession.bonus(defender, Stat.DEFENSE));
             addXp(defender, Stat.DEFENSE, amount);
         }
         event.setAmount(amount);

@@ -79,10 +79,17 @@ public final class YouSlots {
                 // only some demons are born with wings (1 in 5); a Rebringer starts with no one's blood
                 s.wingless = data.race == Race.DEMON && !(testWings != null ? testWings : p.getRandom().nextFloat() < 0.2F);
                 s.blood = ""; s.bloodAt = 0;
+                s.dkind = Math.max(0, Math.min(2, data.dkind)); s.dface = YouSlot.validFace(data.dface);   // (a Distortion's kind and look)
+                s.dBody = YouSlot.validColour(data.dBody); s.dArms = YouSlot.validColour(data.dArms); s.dLegs = YouSlot.validColour(data.dLegs);
+                s.dHair = Math.max(0, Math.min(YouSlot.HAIRS.length - 1, data.dHair)); s.dHairColour = YouSlot.validColour(data.dHairColour);
+                s.dmzHair = data.race == Race.DISTORTION && data.dmzHair;
+                s.possessing = ""; s.possEl = null; s.possLook = ""; s.dform = 0;
                 d.charStats.remove(PlayerCharacter.key(CharacterType.YOU, slot));
                 d.loadouts.remove(PlayerCharacter.key(CharacterType.YOU, slot));
                 forgetSaves(p, PlayerCharacter.key(CharacterType.YOU, slot));
-                p.sendSystemMessage(Component.literal("Created " + s.name + ", a " + s.race.title + " of " + s.element.title() + ".").withStyle(st -> st.withColor(s.color())));
+                var dk = com.xenowarriors.distortion.Distortion.kind(s);
+                p.sendSystemMessage(Component.literal(dk != null ? "Created " + s.name + ", a " + dk.title + (dk == com.xenowarriors.distortion.Distortion.Kind.CASTER ? " of " + s.element.title() : "") + "."
+                        : "Created " + s.name + ", a " + s.race.title + " of " + s.element.title() + ".").withStyle(st -> st.withColor(s.color())));
                 CharacterManager.setYou(p, slot);
                 send(p, false);
             }
@@ -162,6 +169,17 @@ public final class YouSlots {
                 CharacterManager.syncToTrackingAndSelf(p);
                 send(p, true);
             }
+            case YouActionPacket.DLOOK -> {                                        // a Distortion's look: face, body / arms / legs colours, hair
+                YouSlot s = d.youSlots[slot];
+                if (!s.exists() || data == null || !s.distortion()) return;
+                s.dface = YouSlot.validFace(data.dface);
+                s.dBody = YouSlot.validColour(data.dBody); s.dArms = YouSlot.validColour(data.dArms); s.dLegs = YouSlot.validColour(data.dLegs);
+                s.dHair = Math.max(0, Math.min(YouSlot.HAIRS.length - 1, data.dHair)); s.dHairColour = YouSlot.validColour(data.dHairColour);
+                s.dmzHair = data.dmzHair && net.minecraftforge.fml.ModList.get().isLoaded("dragonminez");   // (its Dragon Ball hair instead of the preset)
+                p.displayClientMessage(Component.literal(s.name + "'s look is saved.").withStyle(st -> st.withColor(s.color())), true);
+                CharacterManager.syncToTrackingAndSelf(p);
+                send(p, true);
+            }
             case YouActionPacket.DELETE -> {
                 if (!d.youSlots[slot].exists()) return;
                 if (d.getType() == CharacterType.YOU && d.youSlot == slot) {
@@ -197,6 +215,10 @@ public final class YouSlots {
         if (d.youSlots[slot].exists()) return "That slot already has a character - delete it first";
         if (!YouSlot.validName(data.name.trim())) return "Names are 2-16 letters, numbers, spaces, ' - or _";
         boolean ok = false; for (Race r : Race.CREATABLE) if (r == data.race) ok = true;
+        if (data.race == Race.DISTORTION) {                                    // (the Distortions section: Season 3)
+            if (!com.xenowarriors.character.Seasons.unlocked(p.server, com.xenowarriors.distortion.Distortion.SEASON)) return "Distortions are Season 3 content";
+            ok = true;
+        }
         if (!ok) return "That isn't a race you can create";
         if (data.race == Race.ANGEL && !p.isCreative()) return "Angels are creative mode only for now";
         boolean el = false; for (Element e : data.race.elements()) if (e == data.element) el = true;

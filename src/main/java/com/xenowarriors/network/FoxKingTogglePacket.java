@@ -34,6 +34,7 @@ public record FoxKingTogglePacket() {
             com.xenowarriors.you.YouSkyForms.key(p);
             return;
         }
+        if (com.xenowarriors.distortion.DistortionForms.key(p)) return;           // (a made Distortion: White Skin, State of Mind or Demon Claw)
         if (!com.xenowarriors.toggle.Toggles.transformAllowed(p)) return;          // (switched off in Character Customization > Passives)
         if (com.xenowarriors.toggle.Passives.livingWeapon(p)) return;             // Ultima: Living Weapon
         if (com.xenowarriors.skill.UltForms.press(p)) return;    // Kill / Lexy / You (Demon, sneaking): their transformations

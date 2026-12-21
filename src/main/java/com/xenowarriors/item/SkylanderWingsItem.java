@@ -43,13 +43,13 @@ public class SkylanderWingsItem extends Item {
 
     private static boolean mikiko(Player p) {
         CharacterType t = p.level().isClientSide ? com.xenowarriors.you.You.clientType.apply(p) : ModCapabilities.getType(p);
-        return t == CharacterType.MIKIKO;
+        return t == CharacterType.MIKIKO || com.xenowarriors.distortion.Distortion.kind(com.xenowarriors.you.You.slot(p)) == com.xenowarriors.distortion.Distortion.Kind.SOUL;   // (a Corrupted Soul of your own eats them too)
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player p, InteractionHand hand) {
         if (!mikiko(p)) {
-            if (!level.isClientSide) p.displayClientMessage(Component.literal("Only Mikiko would eat these...").withStyle(ChatFormatting.GRAY), true);
+            if (!level.isClientSide) p.displayClientMessage(Component.literal("Only Mikiko (or a Corrupted Soul) would eat these...").withStyle(ChatFormatting.GRAY), true);
             return InteractionResultHolder.fail(p.getItemInHand(hand));
         }
         return super.use(level, p, hand);
@@ -58,7 +58,7 @@ public class SkylanderWingsItem extends Item {
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity e) {
         ItemStack r = super.finishUsingItem(stack, level, e);
-        if (e instanceof ServerPlayer p && ModCapabilities.getType(p) == CharacterType.MIKIKO) grant(p);
+        if (e instanceof ServerPlayer p && mikiko(p)) grant(p);
         return r;
     }
 

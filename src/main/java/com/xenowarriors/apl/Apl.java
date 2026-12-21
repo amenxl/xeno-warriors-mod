@@ -326,7 +326,8 @@ public final class Apl {
             if (p.getHealth() < p.getMaxHealth() * at / 100F && p.level().getGameTime() >= p.getPersistentData().getLong("xw_auto_potion_cd")) drinkPotion(p);
             if (p.level().getGameTime() >= p.getPersistentData().getLong("xw_auto_milk_cd")) drinkMilk(p);
         }
-        if (live(p, Ability.AUTO_EAT) > 0 && !p.isUsingItem() && !com.xenowarriors.character.BigHunger.noHunger(p) && hungerLeft(p) >= 6) {
+        if (live(p, Ability.AUTO_EAT) > 0 && !p.isUsingItem() && com.xenowarriors.distortion.DistortionFood.autoEat(p, () -> eatBest(p))) {}   // (a Spell Caster / Soul: eats for health, with a wait)
+        else if (live(p, Ability.AUTO_EAT) > 0 && !p.isUsingItem() && !com.xenowarriors.character.BigHunger.noHunger(p) && hungerLeft(p) >= 6) {
             for (int k = 0; k < 64 && hungerLeft(p) > 0; k++) if (!eatBest(p)) break;   // (eats till the whole bar is full - every layer of it)
         }
         if (live(p, Ability.AUTO_BOOST) > 0) com.xenowarriors.statboost.BoostBag.autoUse(p);

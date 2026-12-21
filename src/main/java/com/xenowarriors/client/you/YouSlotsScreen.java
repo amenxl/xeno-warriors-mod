@@ -28,7 +28,7 @@ public class YouSlotsScreen extends JourneyScreen {
             box(g, x, y, x + cw, y + ch, 0xFF000000 | (cur ? ACCENT : col));
             sc(g, "SLOT " + (i + 1), x + 4, y + 3, 0.55F, 0x7A8898);
             if (has) {
-                face(g, x + cw / 2 - 14, y + 11, 28, col, s.skin);
+                face(g, x + cw / 2 - 14, y + 11, 28, col, s);
                 // its colour: click the head to change it (a little swatch in the corner says so)
                 g.fill(x + cw / 2 + 9, y + 34, x + cw / 2 + 15, y + 40, 0xFF000000 | col); box(g, x + cw / 2 + 8, y + 33, x + cw / 2 + 16, y + 41, 0xFFFFFFFF);
                 if (hover(x + cw / 2 - 14, y + 11, x + cw / 2 + 16, y + 41)) box(g, x + cw / 2 - 15, y + 10, x + cw / 2 + 15, y + 40, 0xFFFFFFFF);
@@ -49,7 +49,8 @@ public class YouSlotsScreen extends JourneyScreen {
                 }
                 float k = Math.min(0.8F, (cw - 6) / (float) Math.max(1, font.width(s.name)) * 0.8F);
                 sc(g, s.name, x + cw / 2F - font.width(s.name) * k / 2F, y + 41, k, 0xFFFFFF);
-                String sub = s.race.title + " • " + s.element.title();
+                var dk = com.xenowarriors.distortion.Distortion.kind(s);
+                String sub = dk != null ? dk.title + (dk == com.xenowarriors.distortion.Distortion.Kind.CASTER ? " • " + s.element.title() : "") : s.race.title + " • " + s.element.title();
                 float k2 = Math.min(0.55F, (cw - 6) / (float) Math.max(1, font.width(sub)) * 0.55F);
                 sc(g, sub, x + cw / 2F - font.width(sub) * k2 / 2F, y + 50, k2, 0xFF000000 | col);
                 // level in the top-right corner (it used to sit on top of the PLAY button)
@@ -61,7 +62,12 @@ public class YouSlotsScreen extends JourneyScreen {
                     ModNetwork.sendToServer(new YouActionPacket(YouActionPacket.SKIN, i, d));
                     minecraft.setScreen(this);
                 }));
-                if (!dmz) button(g, x + 3, y + ch - 26, x + cw - 3, y + ch - 16, "SKIN: " + shortSkin(s.skin), 0x9AB8D8, true, skin);
+                if (dk != null) button(g, x + 3, y + ch - 26, x + cw - 3, y + ch - 16, "LOOK", 0xB080FF, true,   // (a Distortion: its face, colours and hair)
+                        () -> minecraft.setScreen(new com.xenowarriors.client.distortion.DistortionLookScreen(s, this, l -> {
+                            ModNetwork.sendToServer(new YouActionPacket(YouActionPacket.DLOOK, i, l));
+                            minecraft.setScreen(this);
+                        })));
+                else if (!dmz) button(g, x + 3, y + ch - 26, x + cw - 3, y + ch - 16, "SKIN: " + shortSkin(s.skin), 0x9AB8D8, true, skin);
                 else {
                     // with DragonMineZ: our look (its own skin) or its DragonMineZ character's look
                     // (our look: SKIN | HAIR - its DragonMineZ hair on or off | LOOK)
@@ -76,7 +82,7 @@ public class YouSlotsScreen extends JourneyScreen {
                         ModNetwork.sendToServer(new YouActionPacket(YouActionPacket.DMZ_LOOK, i, d));
                     });
                 }
-                if (cur && dmz && (s.dmzLook || s.dmzHair)) button(g, x + 3, y + ch - 13, x + cw - 3, y + ch - 2, "STYLE IN DMZ", 0xFFB040, true,
+                if (cur && dmz && (s.dmzLook || s.dmzHair) && (dk == null || s.dmzHair)) button(g, x + 3, y + ch - 13, x + cw - 3, y + ch - 2, "STYLE IN DMZ", 0xFFB040, true,
                         () -> com.xenowarriors.client.compat.DmzMenu.openCustomization(this));
                 else if (cur) sc(g, "PLAYING", x + cw - 4 - font.width("PLAYING") * 0.55F, y + ch - 14, 0.55F, ACCENT);
                 else {
@@ -101,7 +107,14 @@ public class YouSlotsScreen extends JourneyScreen {
     }
 
     /** Your own head (your real skin), on a colour. */
-    static void face(GuiGraphics g, int x, int y, int size, int col) { face(g, x, y, size, col, null); }
+    static void face(GuiGraphics g, int x, int y, int size, int col) { face(g, x, y, size, col, (String) null); }
+
+    /** That character's head - its skin, or a made Distortion's painted look. */
+    public static void face(GuiGraphics g, int x, int y, int size, int col, com.xenowarriors.you.YouSlot s) {
+        if (s != null && s.distortion()) com.xenowarriors.client.distortion.DistortionLooks.preview = s;
+        try { face(g, x, y, size, col, s == null ? null : s.skin); }
+        finally { com.xenowarriors.client.distortion.DistortionLooks.preview = null; }
+    }
 
     /** That head in this character's own skin (null: as it is). */
     public static void face(GuiGraphics g, int x, int y, int size, int col, String skin) {
