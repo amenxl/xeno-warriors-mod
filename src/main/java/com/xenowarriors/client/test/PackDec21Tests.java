@@ -178,9 +178,12 @@ final class PackDec21Tests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             if (!(p.serverLevel().getEntity(sv[2]) instanceof net.minecraft.world.entity.LivingEntity m)) return;
             m.getPersistentData().putFloat("xw_moogle_scale", com.xenowarriors.compat.kk.KkMoogles.scaleFor(101));   // (as if a level 101 player were about: damage cut to a third)
-            float before = m.getHealth();
+            sv[0] = Math.round(m.getHealth() * 10);
             m.hurt(p.damageSources().playerAttack(p), 100F);
-            float lost = before - m.getHealth();
+        }), 3));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (!(p.serverLevel().getEntity(sv[2]) instanceof net.minecraft.world.entity.LivingEntity m)) return;
+            float lost = sv[0] / 10F - m.getHealth();
             PackTests.check("dec21: a Moogle has 500 health and shrugs off a hit (scaled to level 101)", com.xenowarriors.compat.kk.KkMoogles.moogle(m) && m.getMaxHealth() >= 500 && lost < 60F && m.isAlive(),
                     "moogle " + com.xenowarriors.compat.kk.KkMoogles.moogle(m) + " max " + m.getMaxHealth() + " lost " + lost + " (level " + com.xenowarriors.stats.Stats.characterLevel(p) + ") cut " + com.xenowarriors.compat.kk.KkMoogles.cut + " scale " + m.getPersistentData().getFloat("xw_moogle_scale"));
         }), 5));

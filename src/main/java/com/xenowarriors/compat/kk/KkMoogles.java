@@ -34,9 +34,18 @@ public final class KkMoogles {
     /** How much the damage they take is cut for this level (1 at level 1; x3 at 100, x11 at 500...). */
     public static float scaleFor(int level) { return 1F + Math.max(0, level - 1) / 50F; }
 
+    private static final String EXPECT = "xw_moogle_expect", EXPECT_T = "xw_moogle_expect_t";
+    /** (Tests) health put back after something else took more than the cut allows. */
+    public static int restored;
+
     @SubscribeEvent
     public static void onTick(LivingEvent.LivingTickEvent e) {
         LivingEntity m = e.getEntity();
+        if (!m.level().isClientSide && m.getPersistentData().contains(EXPECT_T)) {
+            var pd = m.getPersistentData();
+            if (m.level().getGameTime() - pd.getLong(EXPECT_T) <= 1 && m.isAlive() && m.getHealth() < pd.getFloat(EXPECT)) { m.setHealth(pd.getFloat(EXPECT)); restored++; }
+            else if (m.level().getGameTime() - pd.getLong(EXPECT_T) > 1) { pd.remove(EXPECT_T); pd.remove(EXPECT); }
+        }
         if (m.level().isClientSide || m.tickCount % 100 != 7 || !moogle(m)) return;
         var hp = m.getAttribute(Attributes.MAX_HEALTH);
         if (hp != null && hp.getBaseValue() < HEALTH) {
@@ -61,6 +70,8 @@ public final class KkMoogles {
         if (left <= 0F) { e.setAmount(e.getAmount() / s); return; }        // (a blow that still kills: as it is, cut)
         e.setCanceled(true);                                               // (otherwise the cut damage taken here, whatever else changes the amount after us)
         m.setHealth(left);
+        m.getPersistentData().putFloat(EXPECT, left);                      // (and if some other mod takes more off this tick, it's put back)
+        m.getPersistentData().putLong(EXPECT_T, m.level().getGameTime());
         cut++;
     }
 
