@@ -35,7 +35,7 @@ public final class KkDrive {
         try { return reg.getClass().getMethod("getValue", ResourceLocation.class).invoke(reg, new ResourceLocation(name)); } catch (Throwable t) { return null; }
     }
 
-    /** The Drive Forms they can use (Kingdom Keys' own list: the ones they have), without None and Anti. */
+    /** The Drive Forms they can use: Kingdom Keys' list, only the ones they've unlocked (level 1+), without None and Anti. */
     public static List<String> forms(Player p) {
         List<String> l = new ArrayList<>();
         if (!Kk.loaded()) return l;
@@ -46,6 +46,7 @@ public final class KkDrive {
                 if (rn == null) continue;
                 String n = rn.toString();
                 if (n.endsWith(":none") || n.endsWith("form_anti") || n.endsWith("synch_blade")) continue;
+                if (Kk.i(Kk.call(Kk.cap(p), "getDriveFormLevel", new Class<?>[]{String.class}, n)) < 1) continue;   // (only the ones they've unlocked: shown, and usable)
                 l.add(n);
             }
         } catch (Throwable t) { /* (another Kingdom Keys version: no wheel entries) */ }
