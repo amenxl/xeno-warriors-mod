@@ -57,5 +57,30 @@ final class PackDec21Tests {
         }
         l.add(new Step(null, () -> PackTests.check("dec21: Distortion faces drawn on the model", com.xenowarriors.client.distortion.DistortionFaces.drawn > 0, "drawn " + com.xenowarriors.client.distortion.DistortionFaces.drawn), 2));
         l.add(new Step(null, () -> mc.setScreen(null), 3));
+        // Kid Goku and Kid Krillin: locked until the Classic saga; then picked, their DragonMineZ character made for them
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("dec21: kids are on the list with DragonMineZ", java.util.Arrays.asList(com.xenowarriors.character.CharacterType.PLAYABLE).contains(com.xenowarriors.character.CharacterType.KID_GOKU), "playable " + com.xenowarriors.character.CharacterType.PLAYABLE.length);
+            com.xenowarriors.story.Story.setKids(p, false);
+            PackTests.check("dec21: Kid Goku locked before the Classic saga", com.xenowarriors.story.Story.lockReason(p, com.xenowarriors.character.CharacterType.KID_GOKU) != null || p.isCreative(), String.valueOf(com.xenowarriors.story.Story.lockReason(p, com.xenowarriors.character.CharacterType.KID_GOKU)));
+            com.xenowarriors.story.Story.setKids(p, true);
+            com.xenowarriors.story.Story.sync(p);
+            PackTests.arena(p); PackTests.clear(p);
+        }), 10));
+        for (com.xenowarriors.character.CharacterType kid : new com.xenowarriors.character.CharacterType[]{com.xenowarriors.character.CharacterType.KID_GOKU, com.xenowarriors.character.CharacterType.KID_KRILLIN}) {
+            l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.character.CharacterManager.setCharacter(p, kid)), 60));
+            l.add(new Step(null, () -> PackTests.server(p -> {
+                Object sd = com.xenowarriors.compat.DmzPerCharacter.live(p);
+                String race = "";
+                try { Object ch = sd.getClass().getMethod("getCharacter").invoke(sd); race = String.valueOf(ch.getClass().getMethod("getRace").invoke(ch)); } catch (Throwable ignored) {}
+                PackTests.check("dec21: " + kid.getId() + " gets a DragonMineZ character made (" + (kid == com.xenowarriors.character.CharacterType.KID_GOKU ? "saiyan" : "human") + ")",
+                        race.equalsIgnoreCase(kid == com.xenowarriors.character.CharacterType.KID_GOKU ? "saiyan" : "human") && com.xenowarriors.compat.DmzPerCharacter.created(p), "race " + race + " created " + com.xenowarriors.compat.DmzPerCharacter.created(p));
+                p.connection.teleport(p.getX(), p.getY(), p.getZ(), 180F, 0F);
+            }), 20));
+            l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); mc.options.hideGui = true; }, 30));
+            l.add(new Step("dec21_" + kid.getId(), () -> PackTests.check("dec21: " + kid.getId() + " wears DragonMineZ's skin",
+                    mc.player != null && mc.player.getSkinTextureLocation().getNamespace().equals("dragonminez"), "skin " + (mc.player == null ? "" : mc.player.getSkinTextureLocation())), 2));
+            l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); mc.options.hideGui = false; }, 3));
+        }
+        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.MIKIKO)), 30));
     }
 }

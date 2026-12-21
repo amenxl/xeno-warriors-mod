@@ -495,7 +495,9 @@ public final class Defense {
                 stack.shrink(1);
             }
             case SPIKE, FIRE, FROST -> {
-                l.setBlock(clicked, (kind == DefenseItems.Kind.SPIKE ? Blocks.CHISELED_DEEPSLATE : kind == DefenseItems.Kind.FIRE ? Blocks.RED_NETHER_BRICKS : Blocks.BLUE_ICE).defaultBlockState(), 3);
+                // (easy to see where they are: a spiked iron plate, a glowing ember floor, an ice floor - and their sparks, see trapFx)
+                l.setBlock(clicked, (kind == DefenseItems.Kind.SPIKE ? Blocks.CHISELED_DEEPSLATE : kind == DefenseItems.Kind.FIRE ? Blocks.SHROOMLIGHT : Blocks.BLUE_ICE).defaultBlockState(), 3);
+                if (kind == DefenseItems.Kind.SPIKE) l.setBlock(at, Blocks.IRON_TRAPDOOR.defaultBlockState(), 3);
                 r.traps.put(clicked, kind);
                 stack.shrink(1);
             }
@@ -598,6 +600,7 @@ public final class Defense {
         holdStatues(l, r);
         if (now % 5 == 0) statues(l, r, now);
         if (now % 20 == 0 && r.phase == WAVE) traps(l, r);
+        if (now % 10 == 0) trapFx(l, r);
         bars(r, c);
     }
 
@@ -718,6 +721,16 @@ public final class Defense {
                 if (close == null) m.getNavigation().moveTo(c, 1.1);
             }
         }
+    }
+
+    /** Every half second: each trap shows where it is (sparks, embers, frost) and each barricade a glint, build time or not. */
+    static void trapFx(ServerLevel l, Run r) {
+        for (var en : r.traps.entrySet()) {
+            BlockPos b = en.getKey();
+            var fx = switch (en.getValue()) { case SPIKE -> ParticleTypes.CRIT; case FIRE -> ParticleTypes.FLAME; default -> ParticleTypes.SNOWFLAKE; };
+            l.sendParticles(fx, b.getX() + 0.5, b.getY() + 1.15, b.getZ() + 0.5, 3, 0.3, 0.05, 0.3, 0.01);
+        }
+        for (BlockPos w : r.walls.keySet()) l.sendParticles(ParticleTypes.WAX_ON, w.getX() + 0.5, w.getY() + 2.1, w.getZ() + 0.5, 1, 0.25, 0.1, 0.25, 0);
     }
 
     static void traps(ServerLevel l, Run r) {
