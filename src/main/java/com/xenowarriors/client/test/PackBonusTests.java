@@ -26,7 +26,7 @@ final class PackBonusTests {
             PackTests.check("bonus missions: every 5th has a Parallel character, every 25th three", BonusQuests.quest(5).rivals() == 1 && BonusQuests.quest(25).rivals() == 3 && BonusQuests.quest(7).rivals() == 0, "");
             PackTests.arena(p); PackTests.clear(p);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-            com.xenowarriors.karma.KarmaLevel.testLevel = 1000;
+            com.xenowarriors.karma.KarmaLevel.testLevel = Math.max(0, BonusQuests.quest(1).need() - 1);   // (just under what mission 1 needs)
             String why1 = BonusQuests.why(p, 1);
             boolean refused = !BonusQuests.start(p, 1) && !BonusQuests.in(p);
             if (!refused) { PackTests.log("bonus: mission 1 started at Karma Level 1000 - why " + why1 + " creative " + p.isCreative() + " kl " + com.xenowarriors.karma.KarmaLevel.of(p) + " need " + BonusQuests.quest(1).need()); BonusQuests.quit(p); }
