@@ -139,7 +139,7 @@ final class PackDec21Tests {
             var kb0 = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kingdomkeys", "kingdom_key"));
             if (kb0 != null && kb0 != Items.AIR) { p.getInventory().selected = 0; p.getInventory().setItem(0, new ItemStack(kb0)); }
         }), 30));
-        l.add(new Step(null, () -> { com.xenowarriors.client.PreviewPose.lastKeyblade = ""; com.xenowarriors.client.PlayerStatsScreen.presetTab(2); mc.setScreen(new com.xenowarriors.client.PlayerStatsScreen());   // (its Outfits tab: your character, standing) }, 30));
+        l.add(new Step(null, () -> { com.xenowarriors.client.PreviewPose.lastKeyblade = ""; com.xenowarriors.client.PlayerStatsScreen.presetTab(2); mc.setScreen(new com.xenowarriors.client.PlayerStatsScreen()); }, 30));
         l.add(new Step("dec21_keyblade_menu", () -> PackTests.check("dec21: a Keyblade in hand - their Keyblade pose in the menu", com.xenowarriors.client.PreviewPose.lastKeyblade.startsWith("RHALIX:shoulder"),
                 "pose " + com.xenowarriors.client.PreviewPose.lastKeyblade + " holding " + (mc.player == null ? "" : mc.player.getMainHandItem())), 2));
         l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> p.getInventory().setItem(0, ItemStack.EMPTY)); }, 5));
