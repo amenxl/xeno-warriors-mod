@@ -1025,6 +1025,22 @@ public class CharacterCustomScreen extends Screen {
         return true;
     }
 
+    /** A middle click card's ability level ("T2 Lv7") and, at level 10, its tier-up button. True when the button is drawn. */
+    private boolean rlBadge(GuiGraphics g, String id, int x, int y, double mx, double my) {
+        int[] v = com.xenowarriors.client.ClientSkillLevels.of(id);
+        String b = "T" + v[0] + " Lv" + v[1];
+        int col = v[0] >= 7 ? 0xFF7AF0 : v[0] >= 4 ? 0xFFB040 : v[0] >= 2 ? 0xFFD24A : 0xA8B8C8;
+        scaled(g, b, x + CARD_W - 3 - font.width(b) * 0.6F, y + 2.5F, 0.6F, col);
+        if (!com.xenowarriors.client.ClientSkillLevels.canUpgrade(id)) return false;
+        int bx = x + CARD_W - UP_W - 2, by = y + RL_H - UP_H - 1;
+        boolean hov = inBox(mx, my, bx, by, UP_W, UP_H);
+        float pulse = 0.5F + 0.5F * Mth.sin(net.minecraft.Util.getMillis() / 180F);
+        g.fill(bx, by, bx + UP_W, by + UP_H, hov ? 0xFFFFE070 : 0xFF000000 | ((int) (0xB0 + 0x40 * pulse) << 16) | ((int) (0x80 + 0x30 * pulse) << 8) | 0x20);
+        String t = "\u25b2 T" + (v[0] + 1);
+        scaled(g, t, bx + UP_W / 2F - font.width(t) * 0.3F, by + 1.8F, 0.6F, 0x201000);
+        return true;
+    }
+
     // ------------------------------------------------------------------ Passives and R+L Click (toggle.Toggles)
 
     private static final int PROW_Y = 56, PROW_H = 30, SW_W = 30, SW_H = 12, WH_W = 30;
@@ -1330,7 +1346,12 @@ public class CharacterCustomScreen extends Screen {
             String line = e == null ? (on ? "Middle click off" : "Turn it off")
                     : locked ? e.locked() : (on ? "Equipped  •  " : "") + UltimaAnim.resource() + " " + e.cost() + "  CD " + Math.max(1, Math.round(e.cooldown() / 20F)) + "s";
             scaled(g, ell(line, (int) ((x + CARD_W - 3 - tx) / 0.72F)), tx, y + 17, 0.72F, locked ? 0xAA5555 : on ? 0x77DD88 : 0x99AABB);
-            if (over && e != null) {
+            if (e != null && !locked && rlBadge(g, e.id(), x, y, mx, my)) {            // (its tier: level 10 - the button to the next tier, here too)
+                if (inBox(mx, my, x + CARD_W - UP_W - 2, y + RL_H - UP_H - 1, UP_W, UP_H)) tip = List.of("Upgrade to Tier " + (com.xenowarriors.client.ClientSkillLevels.of(e.id())[0] + 1),
+                        "x" + String.format("%.2f", com.xenowarriors.skill.SkillLevels.DAMAGE_PER_TIER) + " damage; a little more Karma and cooldown. Back to level 1.");
+                else if (over) tip = null;
+            }
+            if (over && e != null && tip == null) {
                 Skill sk = null;
                 for (SkillPool.Entry en : SkillPool.of(minecraft.player)) if (en.skill().getId().equals(e.id())) sk = en.skill();
                 tip = sk == null ? List.of(e.name()) : lines(e.name() + " (" + com.xenowarriors.client.TransformKeyClient.buttonName() + ")", SkillLoadoutScreen.desc(sk));
@@ -1381,6 +1402,12 @@ public class CharacterCustomScreen extends Screen {
             if (!inBox(vx, vy, skillX(i), rlY(i), CARD_W, RL_H)) continue;
             var e = i < n ? xw.get(i) : null;
             if (e != null && !e.locked().isEmpty()) return true;
+            if (e != null && com.xenowarriors.client.ClientSkillLevels.canUpgrade(e.id())
+                    && inBox(vx, vy, skillX(i) + CARD_W - UP_W - 2, rlY(i) + RL_H - UP_H - 1, UP_W, UP_H)) {   // (the tier-up button)
+                ModNetwork.sendToServer(new com.xenowarriors.network.SkillLevelsPacket(e.id(), List.of()));
+                click();
+                return true;
+            }
             ModNetwork.sendToServer(new com.xenowarriors.network.ToggleActionPacket(com.xenowarriors.network.ToggleActionPacket.SET_RL, e == null ? "" : e.id()));
             click();
             return true;

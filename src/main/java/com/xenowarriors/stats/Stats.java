@@ -206,7 +206,9 @@ public final class Stats {
             boolean karma = sk != null && !com.xenowarriors.skill.SkillTypes.strike(sk)   // (a Karma skill - blasts, elements, magic - grows with Karma Damage; strikes and plain hits with Attack)
                     || com.xenowarriors.ka.DmzKi.isKi(event.getSource().getDirectEntity())   // (and DragonMineZ's ki attacks)
                     || event.getSource().getDirectEntity() != null && event.getSource().getDirectEntity().getTags().contains(com.xenowarriors.item.recarnet.MagicalOrbItem.ORB_TAG);   // (and the Magical Orb's fireballs)
-            amount *= (karma ? KarmaPower.mult(KarmaPower.level(attacker) + com.xenowarriors.compat.kk.KkStats.magic(attacker))
+            boolean kkSpell = !karma && com.xenowarriors.compat.kk.KkStats.spell(event.getSource());   // (a Kingdom Keys spell / Shotlock: a Karma attack too - its Magic is already in it)
+            if (kkSpell) karma = true;
+            amount *= (karma ? KarmaPower.mult(KarmaPower.level(attacker) + (kkSpell ? 0 : com.xenowarriors.compat.kk.KkStats.magic(attacker)))
                     : 1F + Stat.ATTACK.bonus(level(attacker, Stat.ATTACK) + com.xenowarriors.distortion.Possession.bonus(attacker, Stat.ATTACK) + com.xenowarriors.compat.kk.KkStats.strength(attacker)))
                     * com.xenowarriors.you.YouRaces.damageMult(attacker);   // (Kingdom Keys: its Strength / Magic add to Attack / Karma Damage - compat/kk/KkStats)
             if (!karma) addXp(attacker, Stat.ATTACK, Math.min(amount, target.getHealth()));

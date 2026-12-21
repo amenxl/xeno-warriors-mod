@@ -127,6 +127,36 @@ final class PackKkTests {
             PackTests.check("kk: the Keyblade Merchant sells materials", st.size() >= 8 && com.xenowarriors.compat.kk.KhMaterials.sold == sold + 1
                     && com.xenowarriors.economy.Money.get(p) == 1_000_000 - com.xenowarriors.compat.kk.KhMaterials.price(st.get(0)), "stock " + st.size() + " money " + com.xenowarriors.economy.Money.get(p));
         }), 5));
+        // Wisdom Form: attacking (holding attack, with a Keyblade) mustn't throw you far (the user: "attacking - warp really far")
+        final double[] at0 = new double[3];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.clear(p);
+            Kk.call(Kk.cap(p), "setDriveFormLevel", new Class<?>[]{String.class, int.class}, "kingdomkeys:form_wisdom", 1);
+            Kk.setDp(p, Kk.maxDp(p));
+            Kk.sync(p);
+            var kb = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kingdomkeys:kingdom_key"));
+            if (kb != null) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(kb));
+            PackTests.husk(p, 0, 6);
+            p.connection.teleport(PackTests.HOME[0], PackTests.HOME[1], PackTests.HOME[2], 0F, 0F);
+        }), 10));
+        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.compat.kk.KkDrive.use(p, "kingdomkeys:form_wisdom")), 20));
+        l.add(new Step(null, () -> {
+            PackTests.server(p -> { at0[0] = p.getX(); at0[1] = p.getY(); at0[2] = p.getZ();
+                var sp = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+                PackTests.log("kk wisdom: drive '" + Kk.drive(p) + "' speed " + (sp == null ? "-" : sp.getValue())); });
+            net.minecraft.client.KeyMapping.set(mc.options.keyAttack.getKey(), true);
+        }, 2));
+        for (int k = 0; k < 8; k++) l.add(new Step(null, () -> { net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
+            PackTests.server(p -> PackTests.log("kk wisdom: at " + PackTests.f(p.getX() - at0[0]) + " " + PackTests.f(p.getY() - at0[1]) + " " + PackTests.f(p.getZ() - at0[2]))); }, 5));
+        l.add(new Step("kk_wisdom", () -> {
+            net.minecraft.client.KeyMapping.set(mc.options.keyAttack.getKey(), false);
+            PackTests.server(p -> {
+                double moved = Math.sqrt(Math.pow(p.getX() - at0[0], 2) + Math.pow(p.getZ() - at0[2], 2));
+                PackTests.check("kk: Wisdom Form attacks don't throw you far", Kk.inDrive(p) && moved < 6, "moved " + PackTests.f(moved) + " drive '" + Kk.drive(p) + "'");
+                Kk.endDrive(p);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            });
+        }, 5));
         // gang members' own clothes (a bandana and the gang jacket; the Boss's in black over his armor)
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.clear(p);

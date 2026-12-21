@@ -55,21 +55,27 @@ public final class KkSummonClient {
 
     private static boolean ownKey(CharacterType t) { return t == CharacterType.MIKIKO || t == CharacterType.RHALIX; }
 
-    /** Kingdom Keys' summon key mapping (null: none / not installed). */
-    private static net.minecraft.client.KeyMapping kkKey() {
+    /** One of Kingdom Keys' key mappings (null: none / not installed). */
+    private static net.minecraft.client.KeyMapping kkKey(String which) {
         try {
             Class<?> kb = Class.forName("online.kingdomkeys.kingdomkeys.handler.InputHandler$Keybinds");
-            Object v = kb.getField("SUMMON_KEYBLADE").get(null);
+            Object v = kb.getField(which).get(null);
             return (net.minecraft.client.KeyMapping) kb.getField("keybinding").get(v);
         } catch (Throwable t) { return null; }
     }
 
-    /** Kingdom Keys' summon key on the same key as ours: its press is ours (before it reads it). */
+    /**
+     * Kingdom Keys' keys that sit on the same key as ours are ours (their presses are taken before it reads them): its
+     * summon key (the summon key does both - tap / hold), and its menu key (the M menu opens; its menu is the M menu's
+     * "Kingdom Hearts").
+     */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onKey(InputEvent.Key e) {
         if (!Kk.loaded()) return;
-        var k = kkKey();
+        var k = kkKey("SUMMON_KEYBLADE");
         if (k != null && k.getKey().equals(ModKeyMappings.SUMMON_BLADE.getKey())) while (k.consumeClick()) { }
+        var m = kkKey("OPENMENU");
+        if (m != null && m.getKey().equals(ModKeyMappings.STATS_MENU.getKey())) while (m.consumeClick()) { }
     }
 
     /** Sends Kingdom Keys' own summon (it summons / puts away your equipped Keyblade). */
