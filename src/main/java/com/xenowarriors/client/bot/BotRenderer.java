@@ -53,7 +53,6 @@ public class BotRenderer extends HumanoidMobRenderer<PartyBotEntity, PlayerModel
     /** Girl bots get the girls' slim body (see FemaleBody). */
     @Override
     public void render(PartyBotEntity e, float yaw, float pt, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
-        if (e.statue()) buffers = new com.xenowarriors.client.defense.StoneBuffers(buffers);   // (a Defense mode statue: in stone)
         // drawn as a player of that character (see BotAvatar): their animations, faces, wings and details
         if (!BotAvatars.disabled) {
             BotAvatar a = BotAvatars.of(e);

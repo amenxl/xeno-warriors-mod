@@ -97,24 +97,28 @@ public final class DefenseMaps {
 
     private static P p(int x, int z) { return new P(x, z); }
 
+    private static boolean besideFloor(Map m, int x, int z) { return m.isOpen(x + 1, z) || m.isOpen(x - 1, z) || m.isOpen(x, z + 1) || m.isOpen(x, z - 1); }
+
     public static final List<Map> MAPS = new ArrayList<>();
 
     static {
         // 1. Crossroads
-        Map a = new Map("Crossroads", "Four straight lanes through stone-brick hedges.", Blocks.GRASS_BLOCK, Blocks.DIRT_PATH, Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.POLISHED_ANDESITE, false);
+        Map a = new Map("Crossroads", "Four straight lanes through stone-brick hedges to an open green round the crystal.", Blocks.GRASS_BLOCK, Blocks.DIRT_PATH, Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.POLISHED_ANDESITE, false);
+        a.fillOpen();
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++)                  // (hedges out in the four corners; the middle is open ground to build on)
+            if (Math.abs(x) > 4 && Math.abs(z) > 4 && x * x + z * z > 17 * 17) a.setWall(x, z);
         a.lane(7, p(0, -29), p(0, 0));
         a.lane(7, p(29, 0), p(0, 0));
         a.lane(7, p(0, 29), p(0, 0));
         a.lane(7, p(-29, 0), p(0, 0));
-        a.plaza(9);
-        a.fillWalls(); a.border();
+        a.border();
         MAPS.add(a);
         // 2. Serpent Canyon
         Map b = new Map("Serpent Canyon", "Two long zigzag lanes between sandstone cliffs.", Blocks.SAND, Blocks.SMOOTH_SANDSTONE, Blocks.SANDSTONE, Blocks.CUT_SANDSTONE, Blocks.SMOOTH_SANDSTONE, false);
         b.lane(6, p(0, -29), p(-20, -23), p(20, -13), p(0, -6), p(0, 0));
         b.lane(6, p(0, 29), p(20, 23), p(-20, 13), p(0, 6), p(0, 0));
         b.lane(6, p(29, 0), p(22, 0), p(10, 0), p(0, 0));
-        b.plaza(7);
+        b.plaza(13);                                                                // (room to build round the crystal)
         b.fillWalls(); b.border();
         MAPS.add(b);
         // 3. Sky Bridges
@@ -170,7 +174,7 @@ public final class DefenseMaps {
             } else if (w) {
                 l.setBlock(at, m.wallBlock.defaultBlockState(), 2 | 16);
                 for (int dy = 1; dy <= WALL; dy++) l.setBlock(at.above(dy), (dy == WALL ? m.wallTop : m.wallBlock).defaultBlockState(), 2 | 16);
-                if (((x * 7 + z * 13) & 15) == 0) l.setBlock(at.above(WALL + 1), Blocks.LANTERN.defaultBlockState(), 2 | 16);
+                if (((x * 7 + z * 13) & 7) == 0 && besideFloor(m, x, z)) l.setBlock(at.above(WALL + 1), Blocks.LANTERN.defaultBlockState(), 2 | 16);   // (a few, along the edges)
             }
         }
         // the gates in use this level: crying obsidian at each one's start
