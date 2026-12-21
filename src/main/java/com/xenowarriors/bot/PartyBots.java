@@ -1324,7 +1324,9 @@ public final class PartyBots {
             /** off to another planet in its Saiyan Space Pod (OffDuty.sendToSpace) */
             ACT_POD = 16,
             /** a Rebringer you made takes their blood (RebringerBlood.take - the menu asked "sure?" first) */
-            ACT_BLOOD = 17;
+            ACT_BLOOD = 17,
+            /** (Kingdom Keys) send them on an errand: materials and Munny. */
+            ACT_ERRAND = 18;
 
     /** Carries a Dragon Radar (DragonMineZ): its menu can send it off to find the Dragon Balls. */
     public static boolean hasRadar(PartyBotEntity b) {
@@ -1384,7 +1386,8 @@ public final class PartyBots {
             case ACT_OUTFIT -> setOutfit(p, b, arg);
             case ACT_RADAR -> p.displayClientMessage(Component.literal(OffDuty.sendSearching(p, b)).withStyle(ChatFormatting.GOLD), false);
             case ACT_BLOOD -> com.xenowarriors.race.RebringerBlood.take(p, b, true);
-            case ACT_POD -> p.displayClientMessage(Component.literal(OffDuty.sendToSpace(p, b)).withStyle(ChatFormatting.GOLD), false);   // (you tell them to: they never ask any more)
+            case ACT_POD -> p.displayClientMessage(Component.literal(OffDuty.sendToSpace(p, b)).withStyle(ChatFormatting.GOLD), false);
+            case ACT_ERRAND -> p.displayClientMessage(Component.literal(OffDuty.sendOnErrand(p, b)).withStyle(ChatFormatting.GOLD), false);   // (you tell them to: they never ask any more)
             case ACT_MODE -> {
                 b.setMode(arg);
                 p.displayClientMessage(Component.literal("").append(b.label()).append(": " + PartyBotEntity.MODES[b.mode()] + " mode").withStyle(ChatFormatting.AQUA), true);

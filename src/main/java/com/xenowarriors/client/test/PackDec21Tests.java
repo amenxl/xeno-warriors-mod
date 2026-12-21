@@ -197,7 +197,16 @@ final class PackDec21Tests {
         l.add(new Step(null, () -> com.xenowarriors.client.compat.kk.KkMenus.screen("menu.MenuScreen"), 30));
         l.add(new Step("dec21_kk_menu_party", () -> PackTests.check("dec21: Kingdom Keys' menu shows your party beside you", com.xenowarriors.client.compat.kk.KkMenuParty.drawn >= 2,
                 "drawn " + com.xenowarriors.client.compat.kk.KkMenuParty.drawn + " with models " + com.xenowarriors.client.compat.kk.KkMenuParty.modelled + " members " + com.xenowarriors.client.party.PartyClient.members().size() + " screen " + mc.screen), 2));
-        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> { for (int id : kb) { var e = p.serverLevel().getEntity(id); if (e != null) e.discard(); } }); }, 10));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
+            // an errand: Technica goes off, comes back with Money
+            if (kb.size() > 1 && p.serverLevel().getEntity(kb.get(1)) instanceof com.xenowarriors.bot.PartyBotEntity b) {
+                long before = com.xenowarriors.economy.Money.get(p);
+                String said = com.xenowarriors.bot.OffDuty.sendOnErrand(p, b);
+                com.xenowarriors.bot.OffDuty.finishErrandForTest(p, com.xenowarriors.character.CharacterType.TECHNICA);
+                PackTests.check("dec21: a bot runs an errand and comes back with Money", b.isRemoved() && com.xenowarriors.economy.Money.get(p) > before, said + " money " + before + " -> " + com.xenowarriors.economy.Money.get(p));
+            }
+            for (int id : kb) { var e = p.serverLevel().getEntity(id); if (e != null) e.discard(); }
+        }); }, 10));
         // each character has their own Kingdom Hearts level
         final int[] kl = new int[2];
         l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.MIKIKO); com.xenowarriors.compat.kk.Kk.setLevel(p, 12); }), 20));

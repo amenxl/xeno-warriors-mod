@@ -92,6 +92,13 @@ public class BotScreen extends Screen {
                     .bounds(x, oy, bw, bh).build());
             oy += st;
         }
+        if (com.xenowarriors.compat.kk.Kk.loaded()) {                           // (Kingdom Keys) an errand: off for a while, back with materials and Munny
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Send on an errand"), b -> { send(PartyBots.ACT_ERRAND, 0); onClose(); })
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("They go off for " + com.xenowarriors.bot.OffDuty.ERRAND_MIN + "-" + com.xenowarriors.bot.OffDuty.ERRAND_MAX
+                            + " minutes (they leave the team till then) and come back with Kingdom Hearts materials in their bag and Munny for you")))
+                    .bounds(x, oy, bw, bh).build());
+            oy += st;
+        }
         if (m.blood()) {                                                         // you're a Rebringer you made: take their blood (click twice, to be sure)
             bloodSure = false;
             addRenderableWidget(com.xenowarriors.client.menu.Flat.builder(Component.literal("Take their blood"), b -> {

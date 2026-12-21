@@ -61,7 +61,9 @@ public final class OffDuty {
         RELAX("Relaxing"), PARTY("Out at a party"), DMZ("On a DMZ mission"), MINING("Mining"), WOOD("Chopping wood"), BUILDING("Building"),
         DRAGON_BALLS("Searching for the Dragon Balls"), HUNTING("Hunting for food"),
         /** Off in their Saiyan Space Pod, training on another planet (always the last: the saved records hold the number). */
-        SPACE("Training on another planet");
+        SPACE("Training on another planet"),
+        /** (Kingdom Keys) Out on an errand you sent them on: Kingdom Hearts materials and Munny (appended: the saved records hold the number). */
+        ERRAND("Running an errand");
         public final String label;
         Act(String label) { this.label = label; }
         public boolean relaxing() { return this == RELAX || this == RELAX_DOWNED || this == RELAX_LONG; }
@@ -198,6 +200,7 @@ public final class OffDuty {
         } else if (a != Act.NONE && now >= c.getLong("u")) {                        // (done: a few minutes to themselves)
             if (a == Act.DRAGON_BALLS) radarDone(p, t, c);
             if (a == Act.SPACE) spaceDone(p, t, c);
+            if (a == Act.ERRAND) errandDone(p, t, c);
             leaveGroup(p, t);
             a = Act.NONE;
             c.putInt("a", 0);
@@ -319,6 +322,14 @@ public final class OffDuty {
                     p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " (off duty) completed a Dragon Ball mission: " + done + " - +" + (int) MISSION_XP + " XP each stat").withStyle(ChatFormatting.GOLD));
                 } }
             case PARTY -> charXp(p, t, Stat.SPEED, 5F, c);
+            case ERRAND -> {                                                         // out on your errand: Kingdom Hearts materials now and then, Munny every minute
+                c.putInt("errandMin", c.getInt("errandMin") + 1);
+                if (!bagFull(p, t) && r.nextFloat() < 0.35F) {
+                    int tier = Math.min(6, 1 + r.nextInt(2) + Bonds.level(p, t.getId()) / 40);   // (closer friends bring back better finds)
+                    Item it = com.xenowarriors.compat.kk.KhMaterials.pickPublic(tier, r);
+                    if (it != null && it != Items.AIR) { find(p, t, c, new ItemStack(it)); gain(c, "errand_items", 1); }
+                }
+            }
             case SPACE -> {                                                          // another planet's gravity: hard training (the big TP comes when they're back)
                 charXp(p, t, Stat.ATTACK, 7F, c); charXp(p, t, Stat.DEFENSE, 6F, c); charXp(p, t, Stat.SPEED, 4F, c);
                 if (DmzOffDuty.addTp(p, t, SPACE_TP_MINUTE)) gain(c, "dmz_tp", SPACE_TP_MINUTE);
@@ -617,6 +628,49 @@ public final class OffDuty {
     /** (Tests) brings this character back from its planet now. */
     public static void finishSpaceForTest(ServerPlayer p, CharacterType t) { spaceDone(p, t, rec(p, t)); }
 
+    // ---------------------------------------------------------------- errands (Kingdom Keys)
+
+    public static final int ERRAND_MIN = 15, ERRAND_MAX = 25;
+    /** Money they bring back for each minute away. */
+    public static final long ERRAND_MONEY_MINUTE = 40;
+    /** (Tests) errands sent, back. */
+    public static int errandsSent, errandsBack;
+
+    /** Sends a bot on your team on an errand: off for 15-25 minutes gathering Kingdom Hearts materials (into their bag) and Munny. */
+    public static String sendOnErrand(ServerPlayer p, PartyBotEntity b) {
+        String name = b.shownName();
+        if (!com.xenowarriors.compat.kk.Kk.loaded()) return "Errands need Kingdom Keys.";
+        if (!enabled()) return "Off-duty time is turned off in this world - no errands.";
+        if (b.journey() || b.downed() || b.getTarget() != null || b.ownCharacter()) return name + " can't go right now.";
+        CharacterType t = b.character();
+        if (b.level() instanceof net.minecraft.server.level.ServerLevel l)
+            l.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, b.getX(), b.getY() + 1, b.getZ(), 15, 0.3, 0.5, 0.3, 0.03);
+        PartyBots.checkIn(b, p);
+        b.discard();
+        CompoundTag c = rec(p, t);
+        int len = ERRAND_MIN + p.getRandom().nextInt(ERRAND_MAX - ERRAND_MIN + 1);
+        c.putInt("a", Act.ERRAND.ordinal());
+        c.putLong("u", p.level().getGameTime() + len * MINUTE);
+        c.putInt("errandMin", 0);
+        c.remove("t");
+        errandsSent++;
+        return name + " heads off on an errand (about " + len + " minutes) - back with Kingdom Hearts materials and Munny.";
+    }
+
+    /** Back from the errand: Money for the time away (the materials are already in their bag). */
+    static void errandDone(ServerPlayer p, CharacterType t, CompoundTag c) {
+        int mins = Math.max(1, c.getInt("errandMin"));
+        c.remove("errandMin");
+        long money = ERRAND_MONEY_MINUTE * mins;
+        com.xenowarriors.economy.Money.add(p, money, false);
+        gain(c, "errand_money", money);
+        errandsBack++;
+        p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " is back from their errand: +" + money + " Money, and Kingdom Hearts materials in their bag.").withStyle(ChatFormatting.GOLD));
+    }
+
+    /** (Tests) brings this character back from its errand now. */
+    public static void finishErrandForTest(ServerPlayer p, CharacterType t) { errandDone(p, t, rec(p, t)); }
+
     /** A bot on your team with a Saiyan Space Pod blasts off to another planet to train (it leaves the team until it's back). */
     public static String sendToSpace(ServerPlayer p, PartyBotEntity b) {
         String name = b.shownName();
@@ -702,7 +756,7 @@ public final class OffDuty {
         return switch (a) {
             case TRAINING -> "training"; case PARTY -> "partying"; case DMZ -> "their DMZ mission"; case MINING -> "mining";
             case WOOD -> "chopping wood"; case BUILDING -> "building"; case DRAGON_BALLS -> "searching for the Dragon Balls"; case HUNTING -> "hunting for food";
-            case SPACE -> "training on another planet"; default -> "relaxing";
+            case SPACE -> "training on another planet"; case ERRAND -> "running an errand"; default -> "relaxing";
         };
     }
 

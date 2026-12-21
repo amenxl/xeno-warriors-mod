@@ -22,7 +22,7 @@ public record OpenBotMenuPacket(int botId, String character, int mode, int level
         this(botId, character, mode, level, canFly, petNames, petIds, radar, false, false);
     }
     /** Extra rows its menu needs (a radar's button, a pod's, a Rebringer's blood button). */
-    public int extraRows() { return (radar ? 1 : 0) + (pod ? 1 : 0) + (blood ? 1 : 0); }
+    public int extraRows() { return (radar ? 1 : 0) + (pod ? 1 : 0) + (blood ? 1 : 0) + (com.xenowarriors.compat.kk.Kk.loaded() ? 1 : 0); }   // (Kingdom Keys: "Send on an errand")
     public static void encode(OpenBotMenuPacket m, FriendlyByteBuf b) {
         b.writeVarInt(m.botId); b.writeUtf(m.character); b.writeVarInt(m.mode); b.writeVarInt(m.level); b.writeBoolean(m.canFly);
         b.writeVarInt(m.petNames.length);
