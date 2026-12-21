@@ -112,6 +112,10 @@ public final class ClientCharacterData {
     public static void beginPreview(CharacterType type) { preview = type; PreviewPose.strip(); }   // (none of the player's armor / held items)
     public static void endPreview() { preview = null; PreviewPose.restore(); }
     public static boolean isPreviewing() { return preview != null; }
+    /** The character being previewed (null: none). */
+    public static CharacterType previewType() { return preview; }
+    /** The character this player really is (not a preview). */
+    public static CharacterType realType(Player p) { return CHARACTERS.getOrDefault(p.getUUID(), CharacterType.NONE); }
 
     /** Set while a small head-and-shoulders card is drawn: a plain standing pose, no idles (Mikiko sitting down hid his face). */
     public static boolean standStill;

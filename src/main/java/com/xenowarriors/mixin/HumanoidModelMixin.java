@@ -49,6 +49,7 @@ public abstract class HumanoidModelMixin {
                 || com.xenowarriors.client.FirstPersonHead.inGui && com.xenowarriors.client.ClientCharacterData.standStill;   // head-shot cards
         if (plainGui) {
             if (com.xenowarriors.client.YouPortrait.shooting) neutral((HumanoidModel<?>) self);   // (a portrait picture: standing straight, looking ahead - nothing mid-move)
+            else if (entity instanceof Player kp && !com.xenowarriors.client.ClientCharacterData.standStill) com.xenowarriors.client.PreviewPose.menuKeyblade((HumanoidModel<?>) self, kp, ageInTicks);   // (Kingdom Keys: a Keyblade in hand - their Keyblade pose)
             return;
         }
         if (self instanceof PlayerModel<?> && entity instanceof Player) {
