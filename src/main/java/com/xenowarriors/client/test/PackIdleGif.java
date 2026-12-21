@@ -18,10 +18,10 @@ final class PackIdleGif {
         boolean redo = groupIn == 'r' - '0';                                          // ("packidlegifr": the redone ones)
         final int group = redo ? 1 : groupIn;
         final List<CharacterType> all = new ArrayList<>(redo
-                ? List.of(CharacterType.ULTIMA, CharacterType.LEXY, CharacterType.MAX, CharacterType.SAM, CharacterType.TECHNICA)
+                ? List.of(CharacterType.ULTIMA, CharacterType.LEXY, CharacterType.MAX, CharacterType.SAM, CharacterType.TECHNICA, CharacterType.ZANE, CharacterType.LOGAN, CharacterType.KAITLYN, CharacterType.CHASE, CharacterType.SENJU)
                 : com.xenowarriors.client.ShowIdles.characters());
         if (!redo) all.sort(java.util.Comparator.comparingInt(Enum::ordinal));
-        final int from = (group - 1) * 8, to = Math.min(all.size(), from + 8);
+        final int from = (group - 1) * 8, to = redo ? all.size() : Math.min(all.size(), from + 8);
         int[] cam = {-1};
         l.add(new Step(null, () -> PackTests.server(p -> {
             com.xenowarriors.character.Seasons.set(p.server, 5);
