@@ -64,6 +64,28 @@ public final class Seedlings {
         return h;
     }
 
+    /** (Tests) times a wild Seedling ran off. */
+    public static int fled;
+
+    /** A wild Seedling with someone near (12 blocks, in sight): it runs off, away from them, into the trees. */
+    @SubscribeEvent
+    public static void onLivingTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent e) {
+        if (!(e.getEntity() instanceof HumanNpcEntity h) || h.level().isClientSide || h.tickCount % 5 != 0 || !wild(h) || h.possessed()) return;
+        LivingEntity near = null;
+        double best = 12 * 12;
+        for (LivingEntity o : h.level().getEntitiesOfClass(LivingEntity.class, h.getBoundingBox().inflate(12), o -> o != h && o.isAlive() && hidesFrom(o))) {
+            double d = o.distanceToSqr(h);
+            if (d < best && h.hasLineOfSight(o)) { best = d; near = o; }
+        }
+        if (near == null) return;
+        var away = h.position().subtract(near.position()).multiply(1, 0, 1);
+        if (away.lengthSqr() < 1.0E-4) away = new net.minecraft.world.phys.Vec3(1, 0, 0);
+        var to = h.position().add(away.normalize().scale(10));
+        if (h.getNavigation().isDone() || h.tickCount % 20 == 0) {
+            if (h.getNavigation().moveTo(to.x, h.getY(), to.z, 1.35)) fled++;
+        }
+    }
+
     /** Every 30 seconds near a player: a forest might have a few wild Seedlings; a village might take in two. */
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
