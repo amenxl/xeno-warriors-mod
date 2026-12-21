@@ -108,7 +108,7 @@ public final class RaceLook {
     private static final Map<CharacterType, int[]> REF = new HashMap<>();
 
     /** The character's skin tone (the commonest colour on their plain face). */
-    private static int[] ref(CharacterType t) {
+    static int[] ref(CharacterType t) {
         return REF.computeIfAbsent(t, k -> {
             try (NativeImage im = load(XenoWarriors.id("textures/entity/character/" + k.getId() + "_face.png"))) {
                 if (im == null) return null;
@@ -128,7 +128,7 @@ public final class RaceLook {
         });
     }
 
-    private static NativeImage load(ResourceLocation rl) {
+    static NativeImage load(ResourceLocation rl) {
         var res = Minecraft.getInstance().getResourceManager().getResource(rl);
         if (res.isEmpty()) return null;
         try (var in = res.get().open()) { return NativeImage.read(in); } catch (Exception e) { return null; }

@@ -122,6 +122,17 @@ final class PackDec21Tests {
                     mc.player != null && mc.player.getSkinTextureLocation().getNamespace().equals("dragonminez"), "skin " + (mc.player == null ? "" : mc.player.getSkinTextureLocation())), 2));
             l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); mc.options.hideGui = false; }, 3));
         }
+        // Drive Form outfits: the clothes in the form's colours
+        for (String[] df : new String[][]{{"rhalix", "kingdomkeys:form_valor"}, {"mikiko", "kingdomkeys:form_wisdom"}, {"sam", "kingdomkeys:form_master"}, {"kyrie", "kingdomkeys:form_final"}, {"max", "kingdomkeys:form_anti"}}) {
+            l.add(new Step(null, () -> PackTests.server(p -> {
+                com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.byId(df[0]));
+                p.connection.teleport(p.getX(), p.getY(), p.getZ(), 180F, 0F);
+            }), 20));
+            l.add(new Step(null, () -> { com.xenowarriors.client.race.DriveLook.testForm = df[1]; mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); mc.options.hideGui = true; }, 20));
+            l.add(new Step("dec21_drive_" + df[0], () -> PackTests.check("dec21: " + df[0] + " in " + df[1] + " wears its colours",
+                    mc.player != null && mc.player.getSkinTextureLocation().getPath().startsWith("drive/"), "skin " + (mc.player == null ? "" : mc.player.getSkinTextureLocation())), 2));
+        }
+        l.add(new Step(null, () -> { com.xenowarriors.client.race.DriveLook.testForm = null; mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); mc.options.hideGui = false; }, 3));
         // a strong enemy senses your Karma: you see its silhouette; it comes for you
         final int[] sv = new int[3];
         l.add(new Step(null, () -> PackTests.server(p -> {
