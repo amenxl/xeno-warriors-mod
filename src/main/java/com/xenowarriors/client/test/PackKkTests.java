@@ -86,6 +86,23 @@ final class PackKkTests {
             PackTests.check("kk: a spell from a slot costs its Karma once", f[4] > 0 && spent <= f[4] + 1.5F && spent >= f[4] - 0.5F && com.xenowarriors.compat.kk.KkSpells.cast > 0,
                     "cost " + f[4] + " spent " + spent + " cast " + com.xenowarriors.compat.kk.KkSpells.cast);
         }), 3));
+        // Drive Forms on the transform wheel: Valor, from the wheel, and back
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            Kk.call(Kk.cap(p), "setDriveFormLevel", new Class<?>[]{String.class, int.class}, "kingdomkeys:form_valor", 1);
+            Kk.setDp(p, Kk.maxDp(p));
+            Kk.sync(p);
+        }), 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var forms = com.xenowarriors.compat.kk.KkDrive.forms(p);
+            PackTests.log("kk: drive forms " + forms + " rows " + com.xenowarriors.compat.kk.KkDrive.rows(p));
+            PackTests.check("kk: Drive Forms on the transform wheel", forms.contains("kingdomkeys:form_valor"), String.valueOf(forms));
+            if (forms.contains("kingdomkeys:form_valor")) com.xenowarriors.compat.kk.KkDrive.use(p, "kingdomkeys:form_valor");
+        }), 10));
+        l.add(new Step("kk_valor", () -> PackTests.server(p -> {
+            PackTests.check("kk: into Valor Form from the wheel", "kingdomkeys:form_valor".equals(Kk.drive(p)), "drive '" + Kk.drive(p) + "' dp " + Kk.dp(p));
+            com.xenowarriors.compat.kk.KkDrive.use(p, "kingdomkeys:form_valor");
+        }), 10));
+        l.add(new Step(null, () -> PackTests.server(p -> PackTests.check("kk: and back out of it", !Kk.inDrive(p), "drive '" + Kk.drive(p) + "'")), 3));
         // no Glide while flying
         l.add(new Step(null, () -> PackTests.server(p -> { p.getAbilities().mayfly = true; p.onUpdateAbilities(); Kk.setGliding(p, true); }), 4));
         l.add(new Step(null, () -> PackTests.server(p -> {
