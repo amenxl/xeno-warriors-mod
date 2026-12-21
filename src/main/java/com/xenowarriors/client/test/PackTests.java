@@ -109,6 +109,7 @@ public final class PackTests {
         l.add(new Step(null, () -> { UiTest.noToasts(mc); mc.setScreen(null); mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON);
             server(p -> { com.xenowarriors.character.Seasons.set(p.server, 3); arena(p); levels(p); }); }, 30));
         if (focus.startsWith("packitems")) { PackItemTests.build(mc, l); return; }      // (every item: tooltip, model, use, use on a block, hit, wear)
+        if (focus.startsWith("packidlegif")) { PackIdleGif.build(mc, l, focus.length() > 11 ? focus.charAt(11) - '0' : 1); return; }      // (the new idles, frames for GIFs, 8 characters a run)
         if (focus.startsWith("packkaerugif")) { PackKaeruGif.build(mc, l); return; }      // (Kaeru's idle, frames for a GIF)
         if (focus.startsWith("packdmzmovie")) { DmzMovieTests.build(mc, l::add, focus); return; }      // (DragonMineZ missions in the real pack: the dev run can't start DragonMineZ next to Epic Fight without the pack's bridge mod)
         if (focus.startsWith("packdmzbotq")) { BotQuestTests.build(mc, l::add, focus); return; }
