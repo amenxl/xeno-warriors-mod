@@ -196,6 +196,22 @@ final class PackDec21Tests {
             kl[1] = com.xenowarriors.compat.kk.Kk.level(p);
             PackTests.check("dec21: each character has their own Kingdom Hearts level", kl[0] == 1 && kl[1] == 12, "Zane (new) " + kl[0] + ", Mikiko back " + kl[1] + " switches " + com.xenowarriors.compat.kk.KkPerCharacter.switches);
         }), 20));
+        // a maxed spell keeps growing: its item used again adds damage
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kingdomkeys", "spellfire"));
+            if (it == null || it == Items.AIR) { PackTests.log("dec21: no spellfire"); return; }
+            for (int i = 0; i < 8; i++) { var st = new ItemStack(it); com.xenowarriors.compat.kk.KkSpellBonus.overcharge(p, st); if (!st.isEmpty()) it.use(p.level(), p, net.minecraft.world.InteractionHand.MAIN_HAND); }
+        }), 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kingdomkeys", "spellfire"));
+            if (it == null || it == Items.AIR) return;
+            int before = com.xenowarriors.compat.kk.KkSpellBonus.taken;
+            var st = new ItemStack(it);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, st);
+            boolean took = com.xenowarriors.compat.kk.KkSpellBonus.overcharge(p, p.getMainHandItem());
+            PackTests.check("dec21: a maxed spell's item adds damage", took && com.xenowarriors.compat.kk.KkSpellBonus.taken > before, "took " + took + " extra " + com.xenowarriors.compat.kk.KkSpellBonus.extra(p, "kingdomkeys:fire"));
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }), 5));
         // a story mission lending a character never played: their DragonMineZ character made, no race picker
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.lendAs(p, com.xenowarriors.character.CharacterType.LOGAN, "test")), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {
