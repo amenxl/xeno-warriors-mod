@@ -12,7 +12,8 @@ import net.minecraft.world.entity.player.Player;
 public final class YouIdles {
     public static final int NEED = 100;
     /** Whose idles can be borrowed (only characters that have one). */
-    public static final CharacterType[] OWNERS = {CharacterType.MIKIKO, CharacterType.RHALIX, CharacterType.GARRY, CharacterType.KEITA, CharacterType.YURI, CharacterType.KAERU};
+    public static final CharacterType[] OWNERS = {CharacterType.MIKIKO, CharacterType.RHALIX, CharacterType.GARRY, CharacterType.KEITA, CharacterType.YURI, CharacterType.KAERU,
+            CharacterType.KYRIE, CharacterType.STEVIE, CharacterType.AIONI};   // (the user approved these three of the new idles)
 
     private YouIdles() {}
 
@@ -25,6 +26,9 @@ public final class YouIdles {
             case KEITA -> "Nods off on their feet";
             case YURI -> "Opens a holo laptop and types";
             case KAERU -> "Stretches: arms up, side to side, legs, high kicks";
+            case KYRIE -> "Hands behind her back, rocking on her heels and humming";
+            case STEVIE -> "Does the disco point";
+            case AIONI -> "Folds her arms, dark wisps curling round her";
             default -> "";
         };
     }
