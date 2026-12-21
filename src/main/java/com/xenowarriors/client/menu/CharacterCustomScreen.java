@@ -1153,6 +1153,7 @@ public class CharacterCustomScreen extends Screen {
             if (r.kind() != 3 && inBox(vx, vy, sx - WH_W - 4, sy, WH_W, SW_H)) { com.xenowarriors.client.WheelPicks.toggle(r.id()); click(); return true; }   // (the wheel switch)
             if (!inBox(vx, vy, sx - 2, sy - 2, SW_W + 4, SW_H + 4) && !inBox(vx, vy, x, y, w, PROW_H)) continue;
             if (!r.locked().isEmpty()) return true;
+            if (r.id().startsWith(com.xenowarriors.compat.kk.KkDrive.PREFIX)) return true;   // (a Kingdom Keys Drive Form: always on - only its wheel switch)
             ModNetwork.sendToServer(new com.xenowarriors.network.ToggleActionPacket(r.enabled() ? com.xenowarriors.network.ToggleActionPacket.DISABLE : com.xenowarriors.network.ToggleActionPacket.ENABLE, r.id()));
             click();
             return true;

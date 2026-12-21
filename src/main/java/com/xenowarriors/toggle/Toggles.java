@@ -503,6 +503,7 @@ public final class Toggles {
             String why = unavailable(p, e);
             rows.add(new TogglesPacket.Row(e.id, e.title, e.kind.ordinal(), e.color, why == null ? "" : why, enabled(p, e), active(p, e), level(p, e), mastery(p, e)));
         }
+        if (com.xenowarriors.compat.kk.Kk.loaded()) rows.addAll(com.xenowarriors.compat.kk.KkDrive.rows(p));   // (Kingdom Keys: its Drive Forms on the wheel too)
         List<TogglesPacket.Rl> rl = new ArrayList<>();
         for (String id : rlChoices(ModCapabilities.getType(p))) {
             String why = "";
