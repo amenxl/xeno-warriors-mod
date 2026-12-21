@@ -103,6 +103,30 @@ final class PackKkTests {
             com.xenowarriors.compat.kk.KkDrive.use(p, "kingdomkeys:form_valor");
         }), 10));
         l.add(new Step(null, () -> PackTests.server(p -> PackTests.check("kk: and back out of it", !Kk.inDrive(p), "drive '" + Kk.drive(p) + "'")), 3));
+        // Kingdom Hearts materials: their tiers, a story reward on the hardest difficulty, a merchant's stock and a buy
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var t = com.xenowarriors.compat.kk.KhMaterials.tiers();
+            StringBuilder b = new StringBuilder();
+            for (int i = 1; i <= 6; i++) b.append(i).append(':').append(t.get(i).size()).append(' ');
+            PackTests.log("kk: materials by tier " + b);
+            PackTests.check("kk: materials found in every tier", t.get(1).size() > 0 && t.get(2).size() > 0 && t.get(3).size() > 0 && t.get(4).size() > 0 && t.get(5).size() > 0, b.toString());
+            int before = com.xenowarriors.compat.kk.KhMaterials.rewarded;
+            com.xenowarriors.compat.kk.KhMaterials.storyReward(p, 4);
+            PackTests.check("kk: a story win gives materials", com.xenowarriors.compat.kk.KhMaterials.rewarded == before + 1, "");
+            var h = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(p.serverLevel());
+            if (h == null) return;
+            h.moveTo(PackTests.HOME[0] + 2, PackTests.HOME[1], PackTests.HOME[2] + 2, 0F, 0F);
+            h.setNoAi(true); h.addTag("xw_pack");
+            p.serverLevel().addFreshEntity(h);
+            com.xenowarriors.compat.kk.KhMaterials.make(h, false);
+            var st = com.xenowarriors.compat.kk.KhMaterials.stock(h);
+            PackTests.log("kk: merchant stock " + st.stream().map(x -> x.getHoverName().getString() + " " + com.xenowarriors.compat.kk.KhMaterials.price(x)).toList());
+            com.xenowarriors.economy.Money.set(p, 1_000_000);
+            int sold = com.xenowarriors.compat.kk.KhMaterials.sold;
+            com.xenowarriors.shop.Shopkeepers.act(p, h.getId(), 0, 0);
+            PackTests.check("kk: the Keyblade Merchant sells materials", st.size() >= 8 && com.xenowarriors.compat.kk.KhMaterials.sold == sold + 1
+                    && com.xenowarriors.economy.Money.get(p) == 1_000_000 - com.xenowarriors.compat.kk.KhMaterials.price(st.get(0)), "stock " + st.size() + " money " + com.xenowarriors.economy.Money.get(p));
+        }), 5));
         // no Glide while flying
         l.add(new Step(null, () -> PackTests.server(p -> { p.getAbilities().mayfly = true; p.onUpdateAbilities(); Kk.setGliding(p, true); }), 4));
         l.add(new Step(null, () -> PackTests.server(p -> {

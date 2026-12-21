@@ -113,6 +113,7 @@ public final class StoryAwards {
 
     /** The mission's over (won): the awards, their XP, and a summary for everyone on it. */
     static void award(MinecraftServer s, StoryRun.Run r) {
+        for (ServerPlayer p : StoryRun.players(s, r)) com.xenowarriors.compat.kk.KhMaterials.storyReward(p, r.diff);   // (Kingdom Keys: materials, better on harder difficulties)
         Tally t = TALLY.remove(r.host);
         LAST.clear(); lastXp = 0;
         if (t == null) return;
