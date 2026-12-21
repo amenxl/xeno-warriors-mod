@@ -63,7 +63,8 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
             return;
         }
         int overlay = OverlayTexture.NO_OVERLAY;
-        RenderType detailType = RenderType.entityCutoutNoCull(com.xenowarriors.client.cel.Cel.tex(CharacterDetailLayer.detailTexture(player)));
+        RenderType detailType = RenderType.entityCutoutNoCull(com.xenowarriors.client.race.DriveLook.tint(com.xenowarriors.client.cel.Cel.tex(CharacterDetailLayer.detailTexture(player)), player,
+                com.xenowarriors.client.ClientCharacterData.get(player), false));   // (a Drive Form: the clothes in its colours)
         Rig rig = RIGID && !legacy ? RIGS.computeIfAbsent(live, m -> Rig.of(player)) : null;
         var costume = com.xenowarriors.client.you.YouCostume.of(player);           // one of your own in a show character's clothes: only the parts it covers
         if (costume != null) com.xenowarriors.client.you.YouCostume.drawn++;

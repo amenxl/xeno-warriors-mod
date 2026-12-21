@@ -85,7 +85,7 @@ public final class FormHair {
     }
 
     /** textures/entity/character/max_royal[_ssj4|_buff].png -> max_royal_hairmask.png; ..._details[_tornN].png -> ..._details_hairmask.png */
-    private static ResourceLocation maskFor(ResourceLocation tex) {
+    static ResourceLocation maskFor(ResourceLocation tex) {
         String path = tex.getPath();
         if (!tex.getNamespace().equals(XenoWarriors.MOD_ID) || !path.startsWith("textures/entity/character/") || !path.endsWith(".png")) return null;
         String base = path.substring(0, path.length() - 4).replaceAll("_cel$", "").replaceAll("_torn\\d$", "").replaceAll("_damage\\d$", "");
@@ -94,7 +94,7 @@ public final class FormHair {
         return Minecraft.getInstance().getResourceManager().getResource(m).isPresent() ? m : null;
     }
 
-    private static NativeImage load(ResourceLocation rl) {
+    static NativeImage load(ResourceLocation rl) {
         var res = Minecraft.getInstance().getResourceManager().getResource(rl);
         if (res.isEmpty()) return null;
         try (var in = res.get().open()) { return NativeImage.read(in); } catch (Exception e) { return null; }

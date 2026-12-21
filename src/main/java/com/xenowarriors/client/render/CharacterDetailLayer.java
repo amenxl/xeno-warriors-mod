@@ -819,6 +819,7 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
         if (costume != null) detailTex = costume.details();
         detailTex = com.xenowarriors.client.cel.Cel.tex(detailTex);
         detailTex = com.xenowarriors.client.race.FormHair.tint(detailTex, player);     // transformed: their own hair turns the form's colour (cel-shaded sheets too)
+        detailTex = com.xenowarriors.client.race.DriveLook.tint(detailTex, player, type, false);   // (a Kingdom Keys Drive Form: the clothes in its colours)
         VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(detailTex));
         // Rhalix's mouth stick: in his hand or pocket during his fidget
         int stick = type == CharacterType.RHALIX && !model.mouthStick.isEmpty()

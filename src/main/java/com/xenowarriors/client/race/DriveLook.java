@@ -44,21 +44,27 @@ public final class DriveLook {
         try { return com.xenowarriors.compat.kk.Kk.drive(p); } catch (Throwable t) { return null; }
     }
 
-    public static ResourceLocation tint(ResourceLocation tex, AbstractClientPlayer p, CharacterType type) {
+    /** The skin (the head - face and hair - left alone). */
+    public static ResourceLocation tint(ResourceLocation tex, AbstractClientPlayer p, CharacterType type) { return tint(tex, p, type, true); }
+
+    /** A skin, or (skin false) a detail sheet - the 3D clothes and hair: everything but the hair (its mask) and skin. */
+    public static ResourceLocation tint(ResourceLocation tex, AbstractClientPlayer p, CharacterType type, boolean skin) {
         if (tex == null || type == CharacterType.NONE || type == CharacterType.YOU) return tex;
         int col = color(form(p));
         if (col < 0) return tex;
         int[] ref = RaceLook.ref(type);
         if (ref == null) return tex;
-        String key = tex + "|" + Integer.toHexString(col) + "|" + type.getId();
+        String key = tex + "|" + Integer.toHexString(col) + "|" + type.getId() + "|" + skin;
         ResourceLocation done = DONE.get(key);
         if (done != null) return done;
         ResourceLocation out = tex;
-        try (NativeImage src = RaceLook.load(tex)) {
-            if (src != null && src.getWidth() == 64 && src.getHeight() == 64) {
-                NativeImage im = new NativeImage(64, 64, true);
+        ResourceLocation base = FormHair.origin(tex);
+        ResourceLocation maskId = FormHair.maskFor(base);
+        try (NativeImage src = RaceLook.load(base); NativeImage mask = maskId == null ? null : FormHair.load(maskId)) {
+            if (src != null && (!skin || src.getWidth() == 64 && src.getHeight() == 64)) {
+                NativeImage im = new NativeImage(src.getWidth(), src.getHeight(), true);
                 im.copyFrom(src);
-                recolor(im, ref, col);
+                recolor(im, ref, col, skin ? 16 * src.getHeight() / 64 : 0, mask != null && mask.getWidth() == src.getWidth() && mask.getHeight() == src.getHeight() ? mask : null);
                 out = XenoWarriors.id("drive/" + Integer.toHexString(key.hashCode()));
                 Minecraft.getInstance().getTextureManager().register(out, new DynamicTexture(im));
                 recoloured++;
@@ -74,13 +80,14 @@ public final class DriveLook {
 
     private static float lum(int r, int g, int b) { return 0.3F * r + 0.59F * g + 0.11F * b; }
 
-    static void recolor(NativeImage im, int[] ref, int col) {
+    static void recolor(NativeImage im, int[] ref, int col, int fromY, NativeImage hair) {
         float rl = lum(ref[0], ref[1], ref[2]);
         float[] rn = {ref[0] / Math.max(1F, rl), ref[1] / Math.max(1F, rl), ref[2] / Math.max(1F, rl)};
         int cr = (col >> 16) & 255, cg = (col >> 8) & 255, cb = col & 255;
         float cl = Math.max(1F, lum(cr, cg, cb));
         boolean dark = cl < 40;                                                  // (Anti: everything worn goes near black)
-        for (int y = 16; y < 64; y++) for (int x = 0; x < 64; x++) {            // (below the head: body, arms, legs and their outer layers)
+        for (int y = fromY; y < im.getHeight(); y++) for (int x = 0; x < im.getWidth(); x++) {   // (a skin: below the head - body, arms, legs and their outer layers)
+            if (hair != null && (hair.getPixelRGBA(x, y) >>> 24) > 100) continue;   // (their hair: as it is)
             int c = im.getPixelRGBA(x, y);
             int a = c >>> 24;
             if (a == 0) continue;
