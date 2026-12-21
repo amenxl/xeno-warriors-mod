@@ -65,6 +65,11 @@ public class MainMenuScreen extends Screen {
                 if (!com.xenowarriors.client.compat.DmzMenu.open() && minecraft.player != null)
                     minecraft.player.displayClientMessage(Component.literal("Couldn't open the DragonMineZ menu."), true);
             }));
+        if (com.xenowarriors.client.compat.kk.KkMenus.available())          // Kingdom Keys installed: its own menu (path choice first, if not made yet)
+            l.add(l.size() - 1, new Entry("Kingdom Hearts", "Open Kingdom Keys' menu: items, abilities, Keyblades, status. Before you've picked your path, it takes you to choose it.", () -> {
+                if (!com.xenowarriors.client.compat.kk.KkMenus.open() && minecraft.player != null)
+                    minecraft.player.displayClientMessage(Component.literal("Couldn't open the Kingdom Keys menu."), true);
+            }));
         l.add(new Entry("Guide", "How to play: combat, team attacks, party and bots, characters, modes, the world and progression.", () -> GuideScreen.open(this)));   // (last, so the others keep their places)
         entries = List.copyOf(l);
     }
