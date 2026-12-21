@@ -113,10 +113,12 @@ public final class KhMaterials {
         int rare = roll < (sky ? 0.10F : 0.04F) ? 6 : roll < (sky ? 0.45F : 0.25F) ? 5 : 4;
         Item it = pick(rare, r);
         if (it != null) l.add(new ItemStack(it));
+        l.add(KhCrystals.crystal(KhCrystals.KINDS[r.nextInt(KhCrystals.KINDS.length)]));   // (a Spell Crystal: one a day, any element)
         return l;
     }
 
-    public static long price(ItemStack s) { return PRICE[Math.max(0, Math.min(PRICE.length - 1, tierOf(s)))]; }
+    public static final long CRYSTAL_PRICE = 6000;
+    public static long price(ItemStack s) { return KhCrystals.kindOfItem(s) != null ? CRYSTAL_PRICE : PRICE[Math.max(0, Math.min(PRICE.length - 1, tierOf(s)))]; }
 
     public static void open(ServerPlayer p, Entity m) {
         List<ShopPacket.Line> buy = new ArrayList<>();

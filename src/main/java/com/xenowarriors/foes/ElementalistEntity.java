@@ -158,6 +158,8 @@ public class ElementalistEntity extends PathfinderMob implements Enemy {
             if (el != null) spawnAtLocation(com.xenowarriors.you.YouItems.crystal(el));
         }
         if (random.nextInt(3) == 0) spawnAtLocation(new ItemStack(Items.AMETHYST_SHARD, 1 + random.nextInt(2)));
+        if (random.nextFloat() < 0.08F + looting * 0.03F)                                  // (now and then a Spell Crystal of the spells' own kinds: Healing, Barrier, Time, Spirit)
+            spawnAtLocation(com.xenowarriors.compat.kk.KhCrystals.crystal(new String[]{"healing", "barrier", "time", "spirit"}[random.nextInt(4)]));
     }
 
     @Override public int getExperienceReward() { return 15; }

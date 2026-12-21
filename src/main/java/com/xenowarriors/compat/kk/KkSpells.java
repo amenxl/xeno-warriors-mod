@@ -140,6 +140,7 @@ public final class KkSpells {
                 p.displayClientMessage(Component.literal("You haven't learned that spell").withStyle(net.minecraft.ChatFormatting.GRAY), true);
                 return false;
             }
+            if (!KhCrystals.mayCast(p, name)) return false;                          // (its element's crystal, unless you're of that element)
             LivingEntity target = com.xenowarriors.toggle.Passives.locked(p, 40);
             int lv = level(p, name);
             try {

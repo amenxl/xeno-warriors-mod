@@ -15,6 +15,7 @@
     "ItemStackSizeAccessor",
     "FurnaceSpeedMixin",
     "compat.DragonMineZQuestBiomeMixin",
+    "compat.KkMagicMixin",
     "compat.DragonMineZPartyPvpMixin",
     "compat.EpicFightCapabilityItemWomMixin",
     "compat.EpicFightAttackSpeedMixin",

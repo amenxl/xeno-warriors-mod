@@ -77,6 +77,9 @@ public final class KkMenus {
         e.addListener(Button.builder(Component.literal("◀ XW Menu"), b -> Minecraft.getInstance().setScreen(new com.xenowarriors.client.menu.MainMenuScreen()))
                 .bounds(4, 4, 70, 16).build());
         backs++;
+        if (e.getScreen().getClass().getName().endsWith(".MenuEquipmentScreen"))              // its equipment: our Spell Crystals section
+            e.addListener(Button.builder(Component.literal("Spell Crystals"), b -> com.xenowarriors.client.compat.kk.KhCrystalScreen.open(Minecraft.getInstance().screen))
+                    .bounds(78, 4, 84, 16).build());
         hideParty(e.getScreen());
     }
 
