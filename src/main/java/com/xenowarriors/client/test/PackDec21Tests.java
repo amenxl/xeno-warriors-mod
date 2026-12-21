@@ -44,6 +44,9 @@ final class PackDec21Tests {
                 for (int y = 0; y < 6; y++) lv.setBlock(o.offset(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
                 if (x < 8) lv.setBlock(o.offset(x, 6, z), stone, 2);
             }
+            BlockPos q = o.offset(0, 0, 7);
+            PackTests.log("dec21 lookout probe: at " + q + " state " + lv.getBlockState(q) + " below " + lv.getBlockState(q.below()) + " sturdy " + lv.getBlockState(q.below()).isFaceSturdy(lv, q.below(), net.minecraft.core.Direction.UP)
+                    + " sky " + lv.getBrightness(net.minecraft.world.level.LightLayer.SKY, q) + " seeSky " + lv.canSeeSky(q) + " loaded " + lv.hasChunkAt(q) + " roof " + lv.getBlockState(q.above(6)));
             int got = com.xenowarriors.compat.DmzLookoutLights.light(lv, new net.minecraft.world.level.levelgen.structure.BoundingBox(o.getX(), o.getY() + 8, o.getZ(), o.getX() + 7, o.getY() + 8, o.getZ() + 14));
             int under = 0;
             for (int x = 0; x < 8; x++) for (int z = 0; z < 15; z++) for (int y = 0; y < 6; y++) if (lv.getBlockState(o.offset(x, y, z)).is(net.minecraft.world.level.block.Blocks.LIGHT)) under++;
@@ -153,10 +156,11 @@ final class PackDec21Tests {
         }), 120));
         l.add(new Step(null, () -> PackTests.server(p -> {
             if (!(p.serverLevel().getEntity(sv[2]) instanceof net.minecraft.world.entity.LivingEntity m)) return;
+            m.getPersistentData().putFloat("xw_moogle_scale", com.xenowarriors.compat.kk.KkMoogles.scaleFor(101));   // (as if a level 101 player were about: damage cut to a third)
             float before = m.getHealth();
             m.hurt(p.damageSources().playerAttack(p), 100F);
             float lost = before - m.getHealth();
-            PackTests.check("dec21: a Moogle has 500 health and shrugs off a hit", com.xenowarriors.compat.kk.KkMoogles.moogle(m) && m.getMaxHealth() >= 500 && lost < 100F && m.isAlive(),
+            PackTests.check("dec21: a Moogle has 500 health and shrugs off a hit (scaled to level 101)", com.xenowarriors.compat.kk.KkMoogles.moogle(m) && m.getMaxHealth() >= 500 && lost < 60F && m.isAlive(),
                     "moogle " + com.xenowarriors.compat.kk.KkMoogles.moogle(m) + " max " + m.getMaxHealth() + " lost " + lost + " (level " + com.xenowarriors.stats.Stats.characterLevel(p) + ")");
         }), 5));
         l.add(new Step(null, () -> {
