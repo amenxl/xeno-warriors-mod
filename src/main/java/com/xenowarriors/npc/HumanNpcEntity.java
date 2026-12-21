@@ -289,6 +289,13 @@ public class HumanNpcEntity extends PathfinderMob {
     /** Hates Skylanders: goes for their wings (red armband). */
     public boolean skyHater() { return entityData.get(SKY_HATER); }
     public boolean gang() { return entityData.get(GANG); }
+    /** (Seedlings) no Sky Hater, no fighter: a plain, gentle person (empty-handed when they hide from everyone). */
+    public void makeGentle(boolean emptyHanded) {
+        entityData.set(SKY_HATER, false);
+        entityData.set(FIGHTER, false);
+        setCustomName(null);
+        if (emptyHanded) setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+    }
     public void setGang(boolean g) { entityData.set(GANG, g); }
 
     static boolean isMikiko(Entity e) {
@@ -344,6 +351,7 @@ public class HumanNpcEntity extends PathfinderMob {
 
     /** Something a normal person runs from. */
     private boolean scary(LivingEntity e) {
+        if (Seedlings.wild(this) && Seedlings.hidesFrom(e)) return true;          // (a wild Seedling: keeps away from people)
         return e instanceof CorruptedSoulEntity || e instanceof CorruptedVillagerEntity || e instanceof DarkPossessedEntity
                 || (e instanceof HumanNpcEntity h && (h.possessed() || h.raider())) || CorruptedAnimals.isCorrupted(e) || e instanceof Enemy;
     }

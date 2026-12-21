@@ -63,7 +63,7 @@ public class HumanWorkGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (--cooldown > 0 || !allowed()) return false;
+        if (--cooldown > 0 || !allowed() || Seedlings.wild(h)) return false;          // (wild Seedlings don't chop and build)
         cooldown = 100 + h.getRandom().nextInt(200);
         craft();
         eat();

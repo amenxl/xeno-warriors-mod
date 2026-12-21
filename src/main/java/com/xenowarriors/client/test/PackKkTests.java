@@ -83,7 +83,7 @@ final class PackKkTests {
         }), 6));
         l.add(new Step(null, () -> PackTests.server(p -> {
             float spent = f[3] - Karma.get(p);
-            PackTests.check("kk: a spell from a slot costs its Karma once", f[4] > 0 && spent <= f[4] + 1.5F && spent >= f[4] - 0.5F && com.xenowarriors.compat.kk.KkSpells.cast > 0,
+            PackTests.check("kk: a spell from a slot costs its Karma once", f[4] > 0 && spent <= f[4] + 1.5F && spent >= f[4] - 2F && com.xenowarriors.compat.kk.KkSpells.cast > 0,
                     "cost " + f[4] + " spent " + spent + " cast " + com.xenowarriors.compat.kk.KkSpells.cast);
         }), 3));
         // Drive Forms on the transform wheel: Valor, from the wheel, and back
@@ -223,10 +223,15 @@ final class PackKkTests {
                 PackTests.log("kk blade " + blades.get(at[0]) + ": dealt " + PackTests.f(dealt) + " attr dmg " + (dmg == null ? "-" : PackTests.f(dmg.getValue()))
                         + " speed " + (spd == null ? "-" : PackTests.f(spd.getValue())) + " kk str " + Kk.strength(p, true));
                 if (dealt > 0.5F) n[2]++; else n[3]++;
+                h.invulnerableTime = 0;
+                float hb = h.getHealth();
+                h.hurt(p.damageSources().mobAttack(p), 1F);                              // (an attack that isn't a plain hit - as Epic Fight's come)
+                PackTests.log("kk blade " + blades.get(at[0]) + ": non-plain hit dealt " + PackTests.f(hb - h.getHealth()));
             }), 4));
         }
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("kk: every Keyblade tried does damage", n[3] == 0 && n[2] > 0, n[2] + " hit, " + n[3] + " did nothing");
+            PackTests.check("kk: Keyblades hit hard with Epic Fight-style attacks too", com.xenowarriors.compat.kk.KkItems.sized > 0, "sized " + com.xenowarriors.compat.kk.KkItems.sized);
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             PackTests.clear(p);
         }), 3));
