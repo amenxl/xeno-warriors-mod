@@ -37,6 +37,7 @@ public final class DmzLookoutLights {
     private static final int STEP = 7;
     /** (Tests) lights placed, structures lit. */
     public static int placed, lit;
+    private static int missed;
 
     static final class Done extends SavedData {
         final Set<Long> starts = new HashSet<>();
@@ -58,6 +59,7 @@ public final class DmzLookoutLights {
         long key = start.getChunkPos().toLong();
         if (done.starts.contains(key)) return;
         light(l, start.getBoundingBox());
+        if (missed > 0) return;                                  // (part of it not loaded yet: again next time; lit floors are skipped then)
         done.starts.add(key);
         done.setDirty();
         lit++;
@@ -67,9 +69,10 @@ public final class DmzLookoutLights {
     public static int light(ServerLevel l, BoundingBox box) {
         BlockState light = Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 15);
         int n = 0;
+        missed = 0;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = box.minX(); x <= box.maxX(); x += STEP) for (int z = box.minZ(); z <= box.maxZ(); z += STEP) {
-            if (!l.hasChunkAt(at.set(x, box.minY(), z))) continue;
+            if (!l.hasChunkAt(at.set(x, box.minY(), z))) { missed++; continue; }
             for (int y = Math.max(l.getMinBuildHeight() + 1, box.minY() - 8); y <= Math.min(l.getMaxBuildHeight() - 2, box.maxY()); y++) {
                 at.set(x, y, z);
                 if (!l.getBlockState(at).isAir()) continue;

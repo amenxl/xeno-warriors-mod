@@ -34,6 +34,22 @@ final class PackDec21Tests {
                         "left " + left + " extra " + (com.xenowarriors.compat.VeinMinerOres.extra - n[1]) + " (veinminer loaded " + net.minecraftforge.fml.ModList.get().isLoaded("mr_veinminer") + ")");
             }), 20));
         }
+        // Kami's Lookout lights: a covered floor (stone roof over stone ground) gets invisible lights; open ground does not
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            net.minecraft.server.level.ServerLevel lv = p.serverLevel();
+            BlockPos o = p.blockPosition().offset(30, 0, 0);
+            net.minecraft.world.level.block.state.BlockState stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            for (int x = 0; x < 15; x++) for (int z = 0; z < 15; z++) {
+                lv.setBlock(o.offset(x, -1, z), stone, 2);
+                for (int y = 0; y < 6; y++) lv.setBlock(o.offset(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                if (x < 8) lv.setBlock(o.offset(x, 6, z), stone, 2);
+            }
+            int got = com.xenowarriors.compat.DmzLookoutLights.light(lv, new net.minecraft.world.level.levelgen.structure.BoundingBox(o.getX(), o.getY() + 8, o.getZ(), o.getX() + 7, o.getY() + 8, o.getZ() + 14));
+            int under = 0;
+            for (int x = 0; x < 8; x++) for (int z = 0; z < 15; z++) for (int y = 0; y < 6; y++) if (lv.getBlockState(o.offset(x, y, z)).is(net.minecraft.world.level.block.Blocks.LIGHT)) under++;
+            PackTests.check("dec21: under Kami's Lookout gets lit", got > 0 && under == got, "placed " + got + " under the roof " + under);
+            for (int x = 0; x < 15; x++) for (int z = 0; z < 15; z++) for (int y = -1; y < 7; y++) lv.setBlock(o.offset(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        }), 10));
         l.add(new Step(null, () -> PackTests.server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)), 3));
         // Distortion faces: every eye with a few faces and moods painted; the look screen with some of them
         l.add(new Step(null, () -> PackTests.client("dec21 faces", () -> {
