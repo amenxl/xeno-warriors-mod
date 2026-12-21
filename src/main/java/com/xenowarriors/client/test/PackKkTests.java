@@ -170,7 +170,7 @@ final class PackKkTests {
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             var w = com.xenowarriors.npc.Seedlings.make(p.serverLevel(), net.minecraft.core.BlockPos.containing(PackTests.HOME[0], PackTests.HOME[1], PackTests.HOME[2] + 3), true);
             if (w != null) { w.addTag("xw_pack"); sd[0] = w.distanceTo(p); }
-            PackTests.check("seedlings: a wild one, gentle, in its look", w != null && com.xenowarriors.npc.Seedlings.wild(w) && !w.fighter() && !w.skyHater() && "seedling".equals(w.look())
+            PackTests.check("seedlings: a wild one, gentle, in its look", w != null && com.xenowarriors.npc.Seedlings.wild(w) && !w.fighter() && !w.skyHater() && java.util.Arrays.asList(com.xenowarriors.npc.Seedlings.LOOKS).contains(w.look())
                     && com.xenowarriors.npc.Seedlings.hidesFrom(p) && !com.xenowarriors.npc.Seedlings.hidesFrom(w), w == null ? "none" : w.look());
         }), 60));
         l.add(new Step("seedling_wild", () -> PackTests.server(p -> {

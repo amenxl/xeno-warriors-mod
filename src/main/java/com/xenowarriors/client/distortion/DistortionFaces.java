@@ -259,7 +259,7 @@ public final class DistortionFaces {
         if (src == null && expr != null) src = load(id, null);
         if (src == null) { paintedEyes("hollow", mood, 0xF2F0FF, darkHead ? 0x3A3448 : 0x15121A, false); return; }
         try {
-            int skin = src.getPixelRGBA(16, 27);                                     // (the cheek, below the eyes and beside the mouth: their skin)
+            int skin = src.getPixelRGBA(5, 26);                                      // (the cheek, low and to the side - clear of the mouth and any marks: their skin)
             int skinRgb = rgbOf(skin);
             for (int y = 9; y <= 22; y++) for (int x = 2; x <= 29; x++) {
                 int c = src.getPixelRGBA(x, y);

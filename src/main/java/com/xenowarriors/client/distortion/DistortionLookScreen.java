@@ -30,6 +30,11 @@ public class DistortionLookScreen extends JourneyScreen {
         this.done = done;
     }
 
+    /** The preview close on the face (on by default: the eyes and mouth are what's being picked here). */
+    private boolean zoom = true;
+    /** (Tests) */
+    public void zoomForTest(boolean z) { zoom = z; }
+
     private int eyeIndex() { for (int i = 0; i < YouSlot.EYES.length; i++) if (YouSlot.EYES[i].equals(look.deye)) return i; return 0; }
 
     private int faceIndex() { for (int i = 0; i < YouSlot.FACES.length; i++) if (YouSlot.FACES[i].equals(look.dface)) return i; return 0; }
@@ -50,11 +55,15 @@ public class DistortionLookScreen extends JourneyScreen {
             YouSlot shown = look.copy();
             DistortionLooks.preview = shown;
             previewMood = MOODS[mood];
-            try { InventoryScreen.renderEntityInInventoryFollowsMouse(g, 74, 186, 70, (float) (74 - vx), (float) (186 - 70 * 1.6F - vy), p); }
+            try {
+                if (zoom) InventoryScreen.renderEntityInInventoryFollowsMouse(g, 74, 410, 190, (float) (74 - vx), (float) (110 - vy), p);   // (close on the face)
+                else InventoryScreen.renderEntityInInventoryFollowsMouse(g, 74, 186, 70, (float) (74 - vx), (float) (186 - 70 * 1.6F - vy), p);
+            }
             catch (Throwable ignored) {}
             finally { DistortionLooks.preview = null; previewMood = null; com.xenowarriors.client.ClientCharacterData.endPreview(); g.disableScissor(); }
         }
         button(g, 14, 199, 134, 211, "EXPRESSION: " + MOODS[mood].toUpperCase(), 0x9A80D0, true, () -> mood = (mood + 1) % MOODS.length);
+        button(g, 100, 29, 131, 40, zoom ? "BODY" : "FACE", 0x9A80D0, true, () -> zoom = !zoom);   // (a close look at the face, or the whole body)
         // face
         int x = 146, y = 30;
         sc(g, "FACE (MOUTH AND MARKS)", x, y, 0.65F, 0x9AA8B8);
