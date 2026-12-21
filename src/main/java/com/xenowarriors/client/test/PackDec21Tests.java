@@ -193,6 +193,14 @@ final class PackDec21Tests {
             com.xenowarriors.compat.kk.KkBotLevels.give(b, 5000);
             int after = com.xenowarriors.compat.kk.KkBotLevels.level(p, b.charKey());
             PackTests.check("dec21: bots get Kingdom Hearts EXP and level up", after > before, b.charKey() + " " + before + " -> " + after);
+            var pot = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kingdomkeys", "potion"));
+            if (pot != null && pot != Items.AIR) {
+                b.inventory.addItem(new ItemStack(pot));
+                b.setHealth(b.getMaxHealth() * 0.2F);
+                float h0 = b.getHealth();
+                boolean drank = com.xenowarriors.compat.kk.KkBots.drink(b, "HP");
+                PackTests.check("dec21: a bot drinks a Kingdom Hearts potion when hurt", drank && b.getHealth() > h0, "drank " + drank + " health " + h0 + " -> " + b.getHealth());
+            }
         }), 25));
         l.add(new Step(null, () -> com.xenowarriors.client.compat.kk.KkMenus.screen("menu.MenuScreen"), 30));
         l.add(new Step("dec21_kk_menu_party", () -> PackTests.check("dec21: Kingdom Keys' menu shows your party beside you", com.xenowarriors.client.compat.kk.KkMenuParty.drawn >= 2,
