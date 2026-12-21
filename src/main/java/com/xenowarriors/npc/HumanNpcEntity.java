@@ -333,7 +333,7 @@ public class HumanNpcEntity extends PathfinderMob {
         });
         goalSelector.addGoal(2, new AvoidEntityGoal<>(this, LivingEntity.class, 10F, 1.0, 1.35, this::scary) {
             @Override
-            public boolean canUse() { return !fighter() && !possessed() && super.canUse(); }
+            public boolean canUse() { return !fighter() && !possessed() && !Seedlings.trader(HumanNpcEntity.this) && super.canUse(); }   // (traders stay at their stalls)
         });
         goalSelector.addGoal(3, new OpenDoorGoal(this, true));
         goalSelector.addGoal(3, new NpcRangedGoal(this, NpcRangedGoal.Kind.BULLET, 28, 3, 18));

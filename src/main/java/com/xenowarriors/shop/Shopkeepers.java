@@ -60,7 +60,8 @@ public final class Shopkeepers {
     /** A plain townsperson (not a fighter, raider, Sky Hater, possessed, a guide or already a shopkeeper). */
     static boolean townsfolk(HumanNpcEntity h) {
         return h.isAlive() && !h.fighter() && !h.raider() && !h.skyHater() && !h.carriesSoul() && !h.isBaby()
-                && !com.xenowarriors.journey.JourneyGuide.is(h) && !is(h) && !AuroraTraders.is(h) && !com.xenowarriors.compat.kk.KhMaterials.is(h) && !h.getTags().contains("xw_story_npc");
+                && !com.xenowarriors.journey.JourneyGuide.is(h) && !is(h) && !AuroraTraders.is(h) && !com.xenowarriors.compat.kk.KhMaterials.is(h) && !h.getTags().contains("xw_story_npc")
+                && !com.xenowarriors.npc.Seedlings.is(h);                                   // (a Seedling never takes up a trade: they all ended up in the Seedling King's look)
     }
 
     /** (Other traders: the Keyblade Merchant) a plain townsperson who could take up a trade. */

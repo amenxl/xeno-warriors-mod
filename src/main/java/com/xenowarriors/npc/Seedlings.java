@@ -35,6 +35,15 @@ public final class Seedlings {
     public static int groups, settled;
 
     public static boolean is(LivingEntity e) { return e != null && e.getPersistentData().getBoolean(TAG); }
+
+    /** Seedling townsfolk's looks: humanoid grass people (tools/xw/npcs/seedling_folk.py). */
+    public static final String[] LOOKS = {"seedfolk_a", "seedfolk_b", "seedfolk_c"};
+    public static String folkLook(net.minecraft.util.RandomSource r) { return LOOKS[r.nextInt(LOOKS.length)]; }
+
+    /** Someone with a trade (Shopkeeper, Aurora Trader, Keyblade Merchant, Pet Dealer): never runs off from people. */
+    public static boolean trader(HumanNpcEntity h) {
+        return com.xenowarriors.shop.Shopkeepers.is(h) || com.xenowarriors.shop.AuroraTraders.is(h) || com.xenowarriors.compat.kk.KhMaterials.is(h) || PetDealers.is(h);
+    }
     public static boolean wild(LivingEntity e) { return e != null && e.getPersistentData().getBoolean(WILD); }
 
     /** Who a wild Seedling keeps away from: townsfolk who aren't Seedlings, Skylanders, and players who aren't sneaking. */
@@ -56,12 +65,23 @@ public final class Seedlings {
         h.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, l.random.nextFloat() * 360F, 0F);
         try { h.finalizeSpawn(l, l.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null, null); } catch (Throwable ignored) {}
         h.makeGentle(wild);                                                         // (no Seedling is a Sky Hater; the wild ones don't fight)
-        h.setLook("seedling");
+        h.setLook(folkLook(l.random));                                             // (grass people - not the Seedling King's own look)
         h.getPersistentData().putBoolean(TAG, true);
         if (wild) h.getPersistentData().putBoolean(WILD, true);
         else h.setPersistenceRequired();
         l.addFreshEntity(h);
         return h;
+    }
+
+    /**
+     * Worlds from before: a Seedling that took up a trade goes back to an ordinary townsperson's look (the traders all
+     * ended up in the Seedling King's look), and the other Seedlings in the King's look get a grass person's.
+     */
+    static void fixUp(HumanNpcEntity h) {
+        if (trader(h)) {
+            h.getPersistentData().remove(TAG); h.getPersistentData().remove(WILD);
+            if ("seedling".equals(h.look()) || h.look().startsWith("seedfolk")) h.setLook("");
+        } else if ("seedling".equals(h.look())) h.setLook(folkLook(h.getRandom()));
     }
 
     /** (Tests) times a wild Seedling ran off. */
@@ -70,7 +90,9 @@ public final class Seedlings {
     /** A wild Seedling with someone near (12 blocks, in sight): it runs off, away from them, into the trees. */
     @SubscribeEvent
     public static void onLivingTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent e) {
-        if (!(e.getEntity() instanceof HumanNpcEntity h) || h.level().isClientSide || h.tickCount % 5 != 0 || !wild(h) || h.possessed()) return;
+        if (!(e.getEntity() instanceof HumanNpcEntity h) || h.level().isClientSide || h.tickCount % 5 != 0) return;
+        if (h.tickCount % 100 == 0 && is(h)) fixUp(h);
+        if (!wild(h) || h.possessed() || trader(h)) return;
         LivingEntity near = null;
         double best = 12 * 12;
         for (LivingEntity o : h.level().getEntitiesOfClass(LivingEntity.class, h.getBoundingBox().inflate(12), o -> o != h && o.isAlive() && hidesFrom(o))) {
