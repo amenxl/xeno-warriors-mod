@@ -62,6 +62,8 @@ public final class DistortionLooks {
     }
 
     /** The moment's face: shut, hurt, fierce, happy or normal (from the characters' own expression picker). */
+    public static String moodOf(AbstractClientPlayer p) { return mood(p); }
+
     static String mood(AbstractClientPlayer p) {
         String e = com.xenowarriors.client.render.CharacterDetailLayer.expressionOf(p, com.xenowarriors.character.CharacterType.YOU);
         if (e == null) return "normal";
@@ -209,28 +211,21 @@ public final class DistortionLooks {
             YouSkinClient.Look sk = YouSkinClient.look(look.substring(5));
             return sk;                                                          // (their own skin as it is; null: still loading)
         }
-        String base, face;
-        if (look.startsWith("char:")) { String id = look.substring(5); base = "textures/entity/character/" + id + ".png"; face = "textures/entity/character/" + id + "_face.png"; }
-        else if (look.startsWith("npc:")) {
-            String id = look.substring(4);
-            if (id.startsWith("char_")) { base = "textures/entity/character/" + id.substring(5) + ".png"; face = "textures/entity/character/" + id.substring(5) + "_face.png"; }
-            else { base = "textures/entity/npc/" + id + ".png"; face = "textures/entity/npc/" + id + "_face.png"; }
-        } else return null;
+        String[] p = paths(look);
+        if (p == null) return null;
         try {
             var rm = Minecraft.getInstance().getResourceManager();
-            var res = rm.getResource(XenoWarriors.id(base));
+            // the body drained dark, like a body an enemy Corrupted Soul has taken: the ready-made dark skin if there is one
+            boolean ready = p[2] != null && rm.getResource(XenoWarriors.id(p[2])).isPresent();
+            var res = rm.getResource(XenoWarriors.id(ready ? p[2] : p[0]));
             if (res.isEmpty()) return null;
             NativeImage img;
             try (var in = res.get().open()) { img = NativeImage.read(in); }
             if (img.getWidth() != 64 || img.getHeight() != 64) { img.close(); return null; }
-            var fres = rm.getResource(XenoWarriors.id(face));
-            if (fres.isPresent()) {
-                try (var in = fres.get().open(); NativeImage f = NativeImage.read(in)) {
-                    if (f.getWidth() == 64 && f.getHeight() == 64)
-                        for (int x = 0; x < 64; x++) for (int y = 0; y < 16; y++) { int c = f.getPixelRGBA(x, y); if ((c >>> 24) != 0) img.setPixelRGBA(x, y, c); }
-                }
-            }
-            redEyes(img);
+            if (!ready) drain(img, true);
+            // (the face is drawn on the face plane, not pasted into the skin - pasting its 32x32 layout over the skin's
+            //  head was the garbled red band on a possessed person's face; only a skin with its own painted face gets red eyes)
+            if (!hasFace(look)) redEyes(img);
             ResourceLocation loc = Minecraft.getInstance().getTextureManager().register("xw_possessed_" + look.replaceAll("[^a-z0-9_]", "_").toLowerCase(Locale.ROOT), new DynamicTexture(img));
             l = new YouSkinClient.Look(loc, false);
             CACHE.put("poss|" + look, l);
@@ -239,18 +234,71 @@ public final class DistortionLooks {
         } catch (Throwable t) { XenoWarriors.LOGGER.warn("Couldn't paint a possessed look {}", look, t); return null; }
     }
 
-    /** The eyes on a face (the pixels in the eye rows unlike the skin around them) turn glowing red. */
-    static void redEyes(NativeImage img) {
-        int sr = 0, sg = 0, sb = 0, n = 0;
-        for (int x = 9; x < 15; x++) { int c = img.getPixelRGBA(x, 14); sr += c & 255; sg += (c >> 8) & 255; sb += (c >> 16) & 255; n++; }   // (the cheeks' tone)
-        sr /= n; sg /= n; sb /= n;
-        for (int x = 8; x < 16; x++) for (int y = 11; y <= 13; y++) {
-            int c = img.getPixelRGBA(x, y);
-            int dr = (c & 255) - sr, dg = ((c >> 8) & 255) - sg, db = ((c >> 16) & 255) - sb;
-            if (dr * dr + dg * dg + db * db > 2400) img.setPixelRGBA(x, y, abgr((c & 255) + ((c >> 8) & 255) + ((c >> 16) & 255) > 450 ? 0xFF5050 : 0xC81020, 255));
+    /** {skin, HD face, ready-made dark skin (or null), ready-made dark face (or null)} for a possessed look. */
+    static String[] paths(String look) {
+        String id;
+        if (look.startsWith("char:")) id = "char_" + look.substring(5);
+        else if (look.startsWith("npc:")) id = look.substring(4);
+        else return null;
+        if (id.startsWith("char_")) {
+            String c = id.substring(5), ch = "textures/entity/character/";
+            return new String[]{ch + c + ".png", ch + c + "_face.png", "textures/entity/npc/char_" + c + "_dark.png", ch + c + "_possessed_face.png"};
+        }
+        String n = "textures/entity/npc/";
+        return new String[]{n + id + ".png", n + id + "_face.png", n + id + "_dark.png", n + id + "_face_dark.png"};
+    }
+
+    private static final Map<String, Boolean> HAS_FACE = new HashMap<>();
+    static boolean hasFace(String look) {
+        return HAS_FACE.computeIfAbsent(look, k -> {
+            String[] p = paths(k);
+            var rm = Minecraft.getInstance().getResourceManager();
+            return p != null && (rm.getResource(XenoWarriors.id(p[1])).isPresent() || rm.getResource(XenoWarriors.id(p[3])).isPresent());
+        });
+    }
+
+    /** The possessed body's face for the face plane: their ready-made dark face, or their face drained with red eyes (null: none). */
+    public static ResourceLocation possessedFace(String look) {
+        ResourceLocation[] c = FACES.get(look);
+        if (c != null) return c[0];
+        ResourceLocation out = null;
+        String[] p = paths(look);
+        if (p != null) try {
+            var rm = Minecraft.getInstance().getResourceManager();
+            if (rm.getResource(XenoWarriors.id(p[3])).isPresent()) out = XenoWarriors.id(p[3]);
+            else {
+                var res = rm.getResource(XenoWarriors.id(p[1]));
+                if (res.isPresent()) {
+                    NativeImage f;
+                    try (var in = res.get().open()) { f = NativeImage.read(in); }
+                    drain(f, false);
+                    out = Minecraft.getInstance().getTextureManager().register("xw_possface_" + look.replaceAll("[^a-z0-9_]", "_").toLowerCase(Locale.ROOT), new DynamicTexture(f));
+                }
+            }
+        } catch (Throwable t) { XenoWarriors.LOGGER.warn("Couldn't paint a possessed face {}", look, t); }
+        FACES.put(look, new ResourceLocation[]{out});
+        return out;
+    }
+    private static final Map<String, ResourceLocation[]> FACES = new HashMap<>();
+
+    /**
+     * Drained toward black-purple, the way enemy-possessed bodies look (tools/xw/npcs darken()). On a face (not
+     * {@code skin}): the irises turn glowing red and the whites dark, so the eyes burn red out of the dark face.
+     */
+    static void drain(NativeImage img, boolean skin) {
+        int w = img.getWidth(), h = img.getHeight();
+        for (int x = 0; x < w; x++) for (int y = 0; y < h; y++) {
+            int c = img.getPixelRGBA(x, y), a = c >>> 24;
+            if (a == 0) continue;
+            int r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255;
+            boolean eyeRows = !skin && y >= 14 * h / 64 && y <= 20 * h / 64 && x < w / 2;
+            int lum = (r * 3 + g * 5 + b * 2) / 10, sat = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b));
+            if (eyeRows && lum > 200 && sat < 40) { img.setPixelRGBA(x, y, abgr(0x3A0A10, a)); continue; }              // (the whites, dark)
+            if (eyeRows && lum > 35 && sat > 30) { img.setPixelRGBA(x, y, abgr(lum > 120 ? 0xFF4040 : 0xD01020, a)); continue; }   // (the irises, burning red)
+            img.setPixelRGBA(x, y, abgr(((int) (lum * 0.16F + 10) << 16) | ((int) (lum * 0.12F + 6) << 8) | (int) (lum * 0.18F + 12), a));
         }
     }
 
     /** Resources reloaded: paint them again when next needed. */
-    public static void forget() { CACHE.clear(); }
+    public static void forget() { CACHE.clear(); FACES.clear(); HAS_FACE.clear(); }
 }

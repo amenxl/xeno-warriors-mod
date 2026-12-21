@@ -708,6 +708,8 @@ public class CharacterDetailLayer extends RenderLayer<AbstractClientPlayer, Play
                 var ds = com.xenowarriors.client.distortion.DistortionLooks.preview != null ? com.xenowarriors.client.distortion.DistortionLooks.preview : ClientCharacterData.you(player);
                 if (ds != null && ds.distortion() && (ds.possessing.isEmpty() || ds.possLook.isEmpty()))
                     com.xenowarriors.client.distortion.DistortionFaces.render(player, ds, getParentModel(), poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(player, 0.0F));
+                else if (ds != null && ds.distortion() && !ds.possLook.startsWith("skin:"))      // a Corrupted Soul in someone's body: their face, dark with burning red eyes, and the purple wash
+                    com.xenowarriors.client.distortion.DistortionFaces.renderPossessed(player, ds.possLook, getParentModel(), poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(player, 0.0F), partialTick);
             }
             return;
         }

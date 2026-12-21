@@ -72,6 +72,27 @@ public final class DistortionFaces {
         drawn++;
     }
 
+    /**
+     * A Corrupted Soul of yours in someone's body, like an enemy soul in one: their face drained dark with red eyes
+     * that glow, and the body washed in a pulsing purple (the enemy-possessed look, client/corrupted/CorruptionTintLayer).
+     */
+    public static void renderPossessed(AbstractClientPlayer p, String look, PlayerModel<AbstractClientPlayer> parent, PoseStack pose, MultiBufferSource buffers, int light, int overlay, float pt) {
+        ResourceLocation face = DistortionLooks.possessedFace(look);
+        if (face != null) {
+            ModelPart r = plane();
+            head.copyFrom(parent.head);
+            r.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(face)), light, overlay);
+            r.render(pose, buffers.getBuffer(RenderType.eyes(face)), 0xF000F0, overlay);
+        }
+        var skin = DistortionLooks.possessed(look);
+        if (skin != null) {
+            float pulse = 0.30F + 0.10F * (float) Math.sin((p.tickCount + pt) * 0.12F);
+            parent.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucent(skin.tex())), light, overlay, 0.55F, 0.12F, 0.9F, pulse);
+        }
+        possessedDrawn++;
+    }
+    public static int possessedDrawn;
+
     /** {face, glow (or null)} for this look and mood. */
     public static ResourceLocation[] textures(YouSlot s, String mood) {
         boolean white = s.dform == 1;

@@ -49,6 +49,7 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
         hat(patch, player, pose, buffers, light, poses);                       // (a party hat stays on in every Epic Fight move)
         if (com.xenowarriors.client.compat.DmzHairBridge.wants(player) && !com.xenowarriors.client.render.CharacterArmorLayer.coveringHelmet(player)) Rig.dmzHair(player, patch.getArmature(), pose, buffers, light, poses);   // (one of your own: its DragonMineZ hair, switched on)
         DetailModel live = CharacterDetailLayer.detailModel(player);
+        if (live == null) madeFace(player, patch.getArmature(), pose, buffers, light, poses);      // (one of your own as a Distortion, or in someone's body: its face)
         if (live == null || FAILED.contains(live)) return;
         // baked from its own fresh copy of the model, so Epic Fight's baker never touches (and can't disturb) the
         // model the normal renderer animates - wings, coat, hair
@@ -551,6 +552,36 @@ public class DetailPatchedLayer extends PatchedLayer<AbstractClientPlayer, Abstr
     }
 
     /** Bakes any detail model (the townsfolk's too) for Epic Fight: {details, face}; null if it failed. */
+    private static SkinnedMesh[] FACE_ONLY;
+    private static boolean faceOnlyTried;
+    /** (Tests) made-character faces drawn on Epic Fight's body. */
+    public static int madeFaces;
+
+    /** A made Distortion's face (or a possessed body's dark face with glowing eyes) on Epic Fight's head - the face plane alone. */
+    static void madeFace(AbstractClientPlayer player, yesman.epicfight.api.model.Armature arm, PoseStack pose, MultiBufferSource buffers, int light, OpenMatrix4f[] poses) {
+        if (com.xenowarriors.client.ClientCharacterData.get(player) != com.xenowarriors.character.CharacterType.YOU) return;
+        var ds = com.xenowarriors.client.distortion.DistortionLooks.preview != null ? com.xenowarriors.client.distortion.DistortionLooks.preview : com.xenowarriors.client.ClientCharacterData.you(player);
+        if (ds == null || !ds.distortion()) return;
+        net.minecraft.resources.ResourceLocation face, glow;
+        if (ds.possessing.isEmpty() || ds.possLook.isEmpty()) {
+            String mood = com.xenowarriors.client.distortion.DistortionLookScreen.previewMood != null ? com.xenowarriors.client.distortion.DistortionLookScreen.previewMood : com.xenowarriors.client.distortion.DistortionLooks.moodOf(player);
+            net.minecraft.resources.ResourceLocation[] t = com.xenowarriors.client.distortion.DistortionFaces.textures(ds, mood);
+            face = t[0]; glow = t[1];
+        } else if (!ds.possLook.startsWith("skin:")) {
+            face = com.xenowarriors.client.distortion.DistortionLooks.possessedFace(ds.possLook); glow = face;
+        } else return;
+        if (face == null) return;
+        if (!faceOnlyTried) {
+            faceOnlyTried = true;
+            DetailModel m = DetailModel.loadWhole("/assets/" + XenoWarriors.MOD_ID + "/models/detail/face_only.json");
+            FACE_ONLY = m == null ? null : bakeModel(m);
+        }
+        if (FACE_ONLY == null || FACE_ONLY[1] == null) return;
+        FACE_ONLY[1].draw(pose, buffers, RenderType.entityCutoutNoCull(face), light, 1F, 1F, 1F, 1F, OverlayTexture.NO_OVERLAY, arm, poses);
+        if (glow != null) FACE_ONLY[1].draw(pose, buffers, RenderType.eyes(glow), 0xF000F0, 1F, 1F, 1F, 1F, OverlayTexture.NO_OVERLAY, arm, poses);
+        madeFaces++;
+    }
+
     static SkinnedMesh[] bakeModel(DetailModel model) {
         return bake(model, false, false, false);
     }
