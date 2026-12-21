@@ -127,8 +127,10 @@ final class PackDistortionTests {
             ItemStack bread = new ItemStack(Items.BREAD);
             net.minecraftforge.event.ForgeEventFactory.onItemUseFinish(p, bread, 0, bread);
             PackTests.check("spell caster: food heals it", DistortionFood.heals > n[4] && p.getHealth() > 6F, "health " + p.getHealth());
+            com.xenowarriors.karma.Karma.add(p, 1000F);                               // (Karma for it)
+            String whyMind = DistortionForms.why(p, DistortionForms.MIND);
             DistortionForms.toggle(p, DistortionForms.MIND);
-            PackTests.check("spell caster: State of Mind", DistortionForms.on(p, DistortionForms.MIND), "");
+            PackTests.check("spell caster: State of Mind", DistortionForms.on(p, DistortionForms.MIND), "why " + whyMind + " karma " + com.xenowarriors.karma.Karma.get(p));
         }), 20));
         l.add(new Step(null, () -> PackTests.server(p -> { if (DistortionForms.on(p, DistortionForms.MIND)) DistortionForms.toggle(p, DistortionForms.MIND); p.setHealth(p.getMaxHealth()); }), 5));
         // a Corrupted Soul: a ball under Lv 20
@@ -155,6 +157,8 @@ final class PackDistortionTests {
         // the Dark Blade (Lv 80) and Demon Claw (Lv 150)
         l.add(new Step(null, () -> PackTests.server(p -> {
             new com.xenowarriors.distortion.DistortionSkills.DarkBlade().use(p);
+            com.xenowarriors.karma.Karma.add(p, 1000F);
+            PackTests.log("soul: Demon Claw why " + DistortionForms.why(p, DistortionForms.CLAW) + " karma " + com.xenowarriors.karma.Karma.get(p));
             DistortionForms.toggle(p, DistortionForms.CLAW);
         }), 20));
         l.add(new Step("dist_claw_blade", () -> PackTests.server(p -> {
