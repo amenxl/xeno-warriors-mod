@@ -168,6 +168,18 @@ final class PackDec21Tests {
             if (e instanceof net.minecraft.world.entity.LivingEntity le) PackTests.check("dec21: no locking on to a Moogle", !com.xenowarriors.client.LockOn.attackable(le), "attackable " + com.xenowarriors.client.LockOn.attackable(le));
         }, 2));
         l.add(new Step(null, () -> PackTests.server(p -> { var e = p.serverLevel().getEntity(sv[2]); if (e != null) e.discard(); }), 3));
+        // Kingdom Keys' main menu shows your Xeno Warriors party beside you
+        final java.util.List<Integer> kb = new java.util.ArrayList<>();
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            for (var t : new com.xenowarriors.character.CharacterType[]{com.xenowarriors.character.CharacterType.SAM, com.xenowarriors.character.CharacterType.TECHNICA}) {
+                var b = com.xenowarriors.bot.PartyBots.spawn(p, t, null);
+                if (b != null) kb.add(b.getId());
+            }
+        }), 60));
+        l.add(new Step(null, () -> com.xenowarriors.client.compat.kk.KkMenus.screen("menu.MenuScreen"), 30));
+        l.add(new Step("dec21_kk_menu_party", () -> PackTests.check("dec21: Kingdom Keys' menu shows your party beside you", com.xenowarriors.client.compat.kk.KkMenuParty.drawn >= 2,
+                "drawn " + com.xenowarriors.client.compat.kk.KkMenuParty.drawn + " with models " + com.xenowarriors.client.compat.kk.KkMenuParty.modelled + " members " + com.xenowarriors.client.party.PartyClient.members().size() + " screen " + mc.screen), 2));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> { for (int id : kb) { var e = p.serverLevel().getEntity(id); if (e != null) e.discard(); } }); }, 10));
         // a story mission lending a character never played: their DragonMineZ character made, no race picker
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.lendAs(p, com.xenowarriors.character.CharacterType.LOGAN, "test")), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {
