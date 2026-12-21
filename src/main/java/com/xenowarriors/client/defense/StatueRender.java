@@ -33,7 +33,10 @@ public final class StatueRender {
     @SuppressWarnings({"unchecked", "rawtypes"})
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRender(RenderLivingEvent.Pre<?, ?> e) {
-        if (inside || !(e.getEntity() instanceof PartyBotEntity b) || !b.statue()) return;
+        if (inside) return;
+        var b = e.getEntity();                                                        // (a bot is drawn as its player-shaped avatar)
+        PartyBotEntity bot = b instanceof PartyBotEntity pb ? pb : b instanceof com.xenowarriors.client.bot.BotAvatar av ? av.bot() : null;
+        if (bot == null || !bot.statue()) return;
         e.setCanceled(true);
         LivingEntityRenderer r = e.getRenderer();
         float yaw = Mth.rotLerp(e.getPartialTick(), b.yRotO, b.getYRot());
