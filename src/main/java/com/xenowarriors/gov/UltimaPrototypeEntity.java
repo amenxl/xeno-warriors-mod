@@ -47,15 +47,15 @@ import java.util.List;
  *   <li><b>Overload Pulse</b>: crackles, then blasts everything around it away.</li>
  *   <li><b>"Stop right there!"</b>: everyone near freezes for a moment.</li>
  *   <li><b>Cable Grab</b>: seizes a player in its cables and crushes them - mash attack to break free, or a teammate
- *       hits it three times to make it drop them. If nobody does, it slams them down.</li>
+ *       hits it twice to make it drop them. If nobody does, it slams them down.</li>
  *   <li>At half health, <b>Limiter Removed</b>: faster, harder, and it calls two soldiers.</li>
  * </ul>
  */
 public class UltimaPrototypeEntity extends Monster {
     private static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(1F, 0.1F, 0.1F), 1.1F),
             STEEL = new DustParticleOptions(new Vector3f(0.7F, 0.75F, 0.85F), 0.9F);
-    public static final float BASE_HP = 900F, BASE_DMG = 14F;
-    public static final int MASH = 12, GRAB_TIME = 120, SAVE_HITS = 3;
+    public static final float BASE_HP = 450F, BASE_DMG = 8F;   // (greatly nerfed - the user: "a bit too strong"; was 900 / 14)
+    public static final int MASH = 8, GRAB_TIME = 120, SAVE_HITS = 2;   // (was 12 presses, 3 hits to free a friend)
     private final ServerBossEvent bar = new ServerBossEvent(Component.literal("Ultima Prototype U-0").withStyle(ChatFormatting.RED),
             BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
     private int dashCd = 40, beamCd = 120, pulseCd = 200, stopCd = 260, grabCd = 160;
@@ -75,7 +75,7 @@ public class UltimaPrototypeEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, BASE_HP).add(Attributes.ATTACK_DAMAGE, BASE_DMG)
-                .add(Attributes.MOVEMENT_SPEED, 0.34).add(Attributes.ARMOR, 12.0).add(Attributes.ARMOR_TOUGHNESS, 6.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.34).add(Attributes.ARMOR, 6.0).add(Attributes.ARMOR_TOUGHNESS, 2.0)
                 .add(Attributes.FOLLOW_RANGE, 48.0).add(Attributes.KNOCKBACK_RESISTANCE, 0.85);
     }
 
@@ -105,8 +105,8 @@ public class UltimaPrototypeEntity extends Monster {
         }
         float avg = n == 0 ? 1F : lvl / n;
         float eff = com.xenowarriors.stats.Stat.effective(Math.round(avg));
-        float hp = BASE_HP * (1F + eff * 0.06F) * (1F + 0.6F * Math.max(0, n - 1));
-        float dmg = BASE_DMG * (1F + eff * 0.035F);
+        float hp = BASE_HP * (1F + eff * 0.04F) * (1F + 0.4F * Math.max(0, n - 1));
+        float dmg = BASE_DMG * (1F + eff * 0.02F);
         var h = getAttribute(Attributes.MAX_HEALTH); if (h != null) h.setBaseValue(hp);
         var d = getAttribute(Attributes.ATTACK_DAMAGE); if (d != null) d.setBaseValue(dmg);
         setHealth(getMaxHealth());
@@ -115,7 +115,7 @@ public class UltimaPrototypeEntity extends Monster {
     }
 
     private float dmg() { return (float) getAttributeValue(Attributes.ATTACK_DAMAGE); }
-    private int cd(int t) { return limiter ? Math.round(t * 0.7F) : t; }
+    private int cd(int t) { return limiter ? Math.round(t * 0.85F) : t; }
 
     @Override
     public void startSeenByPlayer(ServerPlayer p) { super.startSeenByPlayer(p); bar.addPlayer(p); }
@@ -238,8 +238,8 @@ public class UltimaPrototypeEntity extends Monster {
     private void limiterRemoved(ServerLevel l) {
         limiter = true;
         say(l, "Limiter removed. Output 100%.", ChatFormatting.DARK_RED);
-        var s = getAttribute(Attributes.MOVEMENT_SPEED); if (s != null) s.setBaseValue(s.getBaseValue() * 1.3);
-        var d = getAttribute(Attributes.ATTACK_DAMAGE); if (d != null) d.setBaseValue(d.getBaseValue() * 1.25);
+        var s = getAttribute(Attributes.MOVEMENT_SPEED); if (s != null) s.setBaseValue(s.getBaseValue() * 1.15);
+        var d = getAttribute(Attributes.ATTACK_DAMAGE); if (d != null) d.setBaseValue(d.getBaseValue() * 1.1);
         l.sendParticles(ParticleTypes.FLASH, getX(), getY() + 1, getZ(), 1, 0, 0, 0, 0);
         l.playSound(null, blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1F, 1.6F);
         for (int i = 0; i < 2; i++) {
