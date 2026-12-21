@@ -28,6 +28,9 @@ public final class CharacterManager {
      */
     public static String switchBlocked(ServerPlayer player) { return com.xenowarriors.modes.SwitchRules.why(player); }
 
+    /** (StoryRun.lendAs) A story mission is switching them: a character with no DragonMineZ character gets one made, no picker. */
+    public static boolean storyLend;
+
     public static void setCharacter(ServerPlayer player, CharacterType type) {
         if (com.xenowarriors.mikiko.HekubladeRealm.inRealm(player) && !com.xenowarriors.mikiko.HekubladeRealm.isPrisoner(player)) com.xenowarriors.mikiko.HekubladeRealm.leave(player);   // (only Mikiko can open the way out)
         com.xenowarriors.kaeru.KaeruSoul.forceOut(player);               // (Kaeru inside a blade would be stuck a spectator)
@@ -35,7 +38,8 @@ public final class CharacterManager {
         player.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(data -> {
             CharacterInventories.switchTo(player, data.key(), data.key(type));   // each character has its own inventory
             if (type != CharacterType.NONE && com.xenowarriors.compat.DmzPerCharacter.switchTo(player, data.key(), data.key(type))
-                    && !(type.kid() && com.xenowarriors.compat.DmzBots.makeKid(player, type))) pickDmzRace(player, type.getDisplayName().getString());   // (the kids: made for them - Saiyan / Human)   // ...and their own DragonMineZ character
+                    && !(type.kid() && com.xenowarriors.compat.DmzBots.makeKid(player, type))
+                    && !(storyLend && com.xenowarriors.compat.DmzBots.makeForStory(player, type))) pickDmzRace(player, type.getDisplayName().getString());   // (the kids: made for them - Saiyan / Human)   // ...and their own DragonMineZ character
 
             data.switchStats(data.getType(), type);           // every character keeps its own level
             data.setType(type);

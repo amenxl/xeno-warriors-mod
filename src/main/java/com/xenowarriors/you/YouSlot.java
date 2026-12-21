@@ -77,6 +77,8 @@ public final class YouSlot {
     public String deye = "hollow";
     public int deyeCol = -1;
     public int dBody = -1, dArms = -1, dLegs = -1, dHair, dHairColour = -1;
+    /** Its body and arm textures (0 plain: one of BODY_TEX / ARM_TEX). */
+    public int dBodyTex, dArmTex;
     /** A Corrupted Soul possessing someone: "" none, "bot:<key>" a bot of yours, "npc:<name>" a person; their element (for its Bolt and Wave), and their look ("" none: a character id, or "npc:<skin>"). */
     public String possessing = "";
     public Element possEl;
@@ -163,7 +165,7 @@ public final class YouSlot {
         t.putBoolean("wingless", wingless);
         t.putString("blood", blood); t.putLong("blood_at", bloodAt);
         t.putInt("dkind", dkind); t.putString("dface", dface); t.putString("deye", deye); t.putInt("deye_col", deyeCol); t.putInt("d_body", dBody); t.putInt("d_arms", dArms); t.putInt("d_legs", dLegs);
-        t.putInt("d_hair", dHair); t.putInt("d_hair_colour", dHairColour);
+        t.putInt("d_hair", dHair); t.putInt("d_hair_colour", dHairColour); t.putInt("d_body_tex", dBodyTex); t.putInt("d_arm_tex", dArmTex);
         t.putString("possessing", possessing); t.putString("poss_el", possEl == null ? "" : possEl.id()); t.putString("poss_look", possLook);
         t.putInt("dform", dform); t.putBoolean("dball", dball);
         return t;
@@ -211,6 +213,7 @@ public final class YouSlot {
         s.dLegs = t.contains("d_legs") ? validColour(t.getInt("d_legs")) : -1;
         s.dHair = Math.max(0, Math.min(HAIRS.length - 1, t.getInt("d_hair")));
         s.dHairColour = t.contains("d_hair_colour") ? validColour(t.getInt("d_hair_colour")) : -1;
+        s.dBodyTex = validBodyTex(t.getInt("d_body_tex")); s.dArmTex = validArmTex(t.getInt("d_arm_tex"));
         s.possessing = t.getString("possessing"); s.possEl = Element.byId(t.getString("poss_el")); s.possLook = t.getString("poss_look");
         s.dform = Math.max(0, Math.min(3, t.getInt("dform"))); s.dball = t.getBoolean("dball");
         return s;
@@ -244,7 +247,7 @@ public final class YouSlot {
         buf.writeUtf(blood, 32);
         buf.writeUtf(learned, 256);
         buf.writeVarInt(dkind); buf.writeUtf(dface, 24); buf.writeUtf(deye, 32); buf.writeInt(deyeCol);
-        buf.writeInt(dBody); buf.writeInt(dArms); buf.writeInt(dLegs); buf.writeVarInt(dHair); buf.writeInt(dHairColour);
+        buf.writeInt(dBody); buf.writeInt(dArms); buf.writeInt(dLegs); buf.writeVarInt(dHair); buf.writeInt(dHairColour); buf.writeVarInt(dBodyTex); buf.writeVarInt(dArmTex);
         buf.writeUtf(possessing, 64); buf.writeUtf(possEl == null ? "" : possEl.id(), 16); buf.writeUtf(possLook, 96);
         buf.writeVarInt(dform); buf.writeBoolean(dball);
     }
@@ -282,6 +285,7 @@ public final class YouSlot {
         s.dkind = Math.max(0, Math.min(2, buf.readVarInt())); s.dface = validFace(buf.readUtf(24)); s.deye = validEye(buf.readUtf(32)); s.deyeCol = validColour(buf.readInt());
         s.dBody = validColour(buf.readInt()); s.dArms = validColour(buf.readInt()); s.dLegs = validColour(buf.readInt());
         s.dHair = Math.max(0, Math.min(HAIRS.length - 1, buf.readVarInt())); s.dHairColour = validColour(buf.readInt());
+        s.dBodyTex = validBodyTex(buf.readVarInt()); s.dArmTex = validArmTex(buf.readVarInt());
         s.possessing = buf.readUtf(64); s.possEl = Element.byId(buf.readUtf(16)); s.possLook = buf.readUtf(96);
         s.dform = Math.max(0, Math.min(3, buf.readVarInt())); s.dball = buf.readBoolean();
         return s;
@@ -320,6 +324,11 @@ public final class YouSlot {
             default -> new String[]{"none", "hollow"};
         };
     }
+    /** A Distortion's body and arm textures (painted by the client's DistortionPatterns). */
+    public static final String[] BODY_TEX = {"Plain", "Veins", "Ribcage", "Core", "Cracked Shell", "Tendrils", "Chains", "Stitches", "Runes", "Tattered Wrap", "Hollow Chest"};
+    public static final String[] ARM_TEX = {"Plain", "Veins", "Claws", "Bandages", "Shards", "Bone", "Tendrils", "Runes", "Gauntlets"};
+    public static int validBodyTex(int i) { return i < 0 || i >= BODY_TEX.length ? 0 : i; }
+    public static int validArmTex(int i) { return i < 0 || i >= ARM_TEX.length ? 0 : i; }
     public static final String[] HAIRS = {"None", "Short", "Spiky", "Messy", "Long", "Ponytail", "Mohawk", "Bob"};
     public static String validFace(String f) { for (String x : FACES) if (x.equals(f)) return f; return "none"; }
 

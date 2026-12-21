@@ -71,6 +71,28 @@ final class PackDec21Tests {
             l.add(new Step("dec21_dlook_" + sh[0].replace("char:", "c_") + "_" + sh[1], () -> PackTests.check("dec21: look screen with eyes " + sh[0],
                     mc.screen instanceof com.xenowarriors.client.distortion.DistortionLookScreen, "screen " + mc.screen), 2));
         }
+        // body and arm textures: every one paints; the look screen in body view with a few
+        l.add(new Step(null, () -> PackTests.client("dec21 textures", () -> {
+            int before = com.xenowarriors.client.distortion.DistortionLooks.painted, fails = 0, n = Math.max(com.xenowarriors.you.YouSlot.BODY_TEX.length, com.xenowarriors.you.YouSlot.ARM_TEX.length);
+            for (int i = 0; i < n; i++) {
+                var s = new com.xenowarriors.you.YouSlot(); s.race = com.xenowarriors.character.Race.DISTORTION;
+                s.dBodyTex = i % com.xenowarriors.you.YouSlot.BODY_TEX.length; s.dArmTex = i % com.xenowarriors.you.YouSlot.ARM_TEX.length; s.dface = "plain";
+                try { if (com.xenowarriors.client.distortion.DistortionLooks.look(s, "normal", 0) == null) fails++; } catch (Throwable t) { fails++; PackTests.log("dec21: texture " + i + " threw " + t); }
+            }
+            PackTests.check("dec21: every Distortion body / arm texture paints", fails == 0, "fails " + fails + " painted " + (com.xenowarriors.client.distortion.DistortionLooks.painted - before));
+        }), 5));
+        int[][] tex = {{2, 2}, {3, 8}, {4, 4}, {9, 3}, {10, 5}, {1, 6}};
+        for (int[] tx : tex) {
+            l.add(new Step(null, () -> PackTests.client("dec21 texture " + tx[0], () -> {
+                var s = new com.xenowarriors.you.YouSlot(); s.race = com.xenowarriors.character.Race.DISTORTION; s.deye = "void"; s.dface = "fangs"; s.dBodyTex = tx[0]; s.dArmTex = tx[1];
+                if (tx[0] == 4) s.dBody = 0x3A2A50;
+                var scr = new com.xenowarriors.client.distortion.DistortionLookScreen(s, null, x -> {});
+                scr.zoomForTest(false);
+                mc.setScreen(scr);
+            }), 20));
+            l.add(new Step("dec21_dtex_" + com.xenowarriors.you.YouSlot.BODY_TEX[tx[0]].replace(' ', '_').toLowerCase() + "_" + com.xenowarriors.you.YouSlot.ARM_TEX[tx[1]].toLowerCase(), () -> PackTests.check("dec21: look screen with textures " + tx[0] + "/" + tx[1],
+                    mc.screen instanceof com.xenowarriors.client.distortion.DistortionLookScreen, "screen " + mc.screen), 2));
+        }
         l.add(new Step(null, () -> PackTests.check("dec21: Distortion faces drawn on the model", com.xenowarriors.client.distortion.DistortionFaces.drawn > 0, "drawn " + com.xenowarriors.client.distortion.DistortionFaces.drawn), 2));
         l.add(new Step(null, () -> mc.setScreen(null), 3));
         // Kid Goku and Kid Krillin: locked until the Classic saga; then picked, their DragonMineZ character made for them
@@ -97,6 +119,13 @@ final class PackDec21Tests {
                     mc.player != null && mc.player.getSkinTextureLocation().getNamespace().equals("dragonminez"), "skin " + (mc.player == null ? "" : mc.player.getSkinTextureLocation())), 2));
             l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); mc.options.hideGui = false; }, 3));
         }
+        // a story mission lending a character never played: their DragonMineZ character made, no race picker
+        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.lendAs(p, com.xenowarriors.character.CharacterType.LOGAN, "test")), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.check("dec21: a story mission's lent character gets a DragonMineZ character made", com.xenowarriors.character.ModCapabilities.getType(p) == com.xenowarriors.character.CharacterType.LOGAN && com.xenowarriors.compat.DmzPerCharacter.created(p),
+                    "playing " + com.xenowarriors.character.ModCapabilities.getType(p).getId() + " created " + com.xenowarriors.compat.DmzPerCharacter.created(p) + " screen " + mc.screen);
+            com.xenowarriors.story.StoryRun.restoreAs(p);
+        }), 30));
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.MIKIKO)), 30));
     }
 }

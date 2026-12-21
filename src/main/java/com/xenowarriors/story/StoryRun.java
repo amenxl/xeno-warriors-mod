@@ -588,7 +588,9 @@ public final class StoryRun {
             pers.put(AS_BACK, backOf(host));
             host.getPersistentData().put(Player.PERSISTED_NBT_TAG, pers);
         }
-        com.xenowarriors.character.CharacterManager.setCharacter(host, t);
+        com.xenowarriors.character.CharacterManager.storyLend = true;          // (never played them: their DragonMineZ character is made, no race picker mid-cutscene)
+        try { com.xenowarriors.character.CharacterManager.setCharacter(host, t); }
+        finally { com.xenowarriors.character.CharacterManager.storyLend = false; }
         host.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.outfit = 0);   // (their own look - not the last character's outfit number)
         com.xenowarriors.character.CharacterManager.syncToTrackingAndSelf(host);
         playedAs++;

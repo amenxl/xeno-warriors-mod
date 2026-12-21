@@ -4,6 +4,7 @@ import com.xenowarriors.XenoWarriors;
 import com.xenowarriors.bot.PartyBotEntity;
 import com.xenowarriors.bot.PartyBots;
 import com.xenowarriors.character.CharacterType;
+import com.xenowarriors.character.Race;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -227,6 +228,24 @@ public final class DmzBots {
         if (made == null) return false;
         DmzPerCharacter.syncAll(p);
         note("kid character made for " + p.getGameProfile().getName() + ": " + t.getId() + " " + String.join("/", made));
+        return true;
+    }
+
+    /**
+     * A story mission lends the player a character they've never played (Mikiko, Rhalix...): their DragonMineZ
+     * character is made for them instead of asking - so the race picker doesn't break the cutscene. Humans (and
+     * Modified Humans) are DragonMineZ Humans, everyone else a Saiyan (the same two races bots get). True if made.
+     */
+    public static boolean makeForStory(ServerPlayer p, CharacterType t) {
+        if (t.kid()) return makeKid(p, t);
+        Object sd = DmzPerCharacter.live(p);
+        if (sd == null) return false;
+        Race race = t.race();
+        String dmz = race == Race.HUMAN || race == Race.MODIFIED_HUMAN ? "human" : "saiyan";
+        String[] made = makeCharacter(sd, dmz, GIRLS.contains(t) ? "female" : "male", String.format("#%06X", t.getColor() & 0xFFFFFF), null, null, new Random(p.getRandom().nextLong()));
+        if (made == null) return false;
+        DmzPerCharacter.syncAll(p);
+        note("story character made for " + p.getGameProfile().getName() + ": " + t.getId() + " " + dmz + "/" + String.join("/", made));
         return true;
     }
 

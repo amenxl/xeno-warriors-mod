@@ -49,7 +49,7 @@ public final class DistortionLooks {
     public static YouSkinClient.Look look(YouSlot s, String mood, int dmg) {
         boolean white = s.dform == 1;
         boolean hair = s.dHair > 0 && !(s.dmzHair && net.minecraftforge.fml.ModList.get().isLoaded("dragonminez"));
-        String key = s.dface + "|" + s.dBody + "|" + s.dArms + "|" + s.dLegs + "|" + (hair ? s.dHair + ":" + s.dHairColour : "-") + "|" + mood + "|" + dmg + "|" + white;
+        String key = s.dface + "|" + s.dBody + "|" + s.dArms + "|" + s.dLegs + "|" + (hair ? s.dHair + ":" + s.dHairColour : "-") + "|" + s.dBodyTex + ":" + s.dArmTex + ":" + s.deye + ":" + s.deyeCol + "|" + mood + "|" + dmg + "|" + white;
         YouSkinClient.Look l = CACHE.get(key);
         if (l != null) return l;
         NativeImage img = new NativeImage(64, 64, true);
@@ -119,6 +119,11 @@ public final class DistortionLooks {
         box(img, 32, 48, 4, 12, 4, arms, r);                    // left arm
         box(img, 0, 16, 4, 12, 4, legs, r);                     // right leg
         box(img, 16, 48, 4, 12, 4, legs, r);                    // left leg
+        int pg = s.deyeCol >= 0 ? s.deyeCol : DistortionFaces.eyeColour(s.deye);   // (the textures' glow: the eyes' colour - or, for white eyes, Distortion purple)
+        if (s.deyeCol < 0 && (pg & 0xFF) > 0xB0 && ((pg >> 8) & 0xFF) > 0xB0 && ((pg >> 16) & 0xFF) > 0xB0) pg = 0x9A4AE0;
+        if (white) pg = 0x6A1AA8;
+        DistortionPatterns.body(img, s.dBodyTex, body, pg, new Random(31L * s.dBodyTex + 7));
+        DistortionPatterns.arms(img, s.dArmTex, arms, pg, new Random(37L * s.dArmTex + 11));
         int glow = white ? 0x15121A : faceColor(s.dface);
         face(img, s.dface, mood, glow, white ? 0x15121A : 0xF2F0FF, head);
         if (hair) hair(img, s.dHair, s.dHairColour < 0 ? 0x101014 : s.dHairColour, r);

@@ -82,6 +82,7 @@ public final class YouSlots {
                 s.dkind = Math.max(0, Math.min(2, data.dkind)); s.dface = YouSlot.validFace(data.dface); s.deye = YouSlot.validEye(data.deye); s.deyeCol = YouSlot.validColour(data.deyeCol);   // (a Distortion's kind and look)
                 s.dBody = YouSlot.validColour(data.dBody); s.dArms = YouSlot.validColour(data.dArms); s.dLegs = YouSlot.validColour(data.dLegs);
                 s.dHair = Math.max(0, Math.min(YouSlot.HAIRS.length - 1, data.dHair)); s.dHairColour = YouSlot.validColour(data.dHairColour);
+                s.dBodyTex = YouSlot.validBodyTex(data.dBodyTex); s.dArmTex = YouSlot.validArmTex(data.dArmTex);
                 s.dmzHair = data.race == Race.DISTORTION && data.dmzHair;
                 s.possessing = ""; s.possEl = null; s.possLook = ""; s.dform = 0;
                 d.charStats.remove(PlayerCharacter.key(CharacterType.YOU, slot));
@@ -175,6 +176,7 @@ public final class YouSlots {
                 s.dface = YouSlot.validFace(data.dface); s.deye = YouSlot.validEye(data.deye); s.deyeCol = YouSlot.validColour(data.deyeCol);
                 s.dBody = YouSlot.validColour(data.dBody); s.dArms = YouSlot.validColour(data.dArms); s.dLegs = YouSlot.validColour(data.dLegs);
                 s.dHair = Math.max(0, Math.min(YouSlot.HAIRS.length - 1, data.dHair)); s.dHairColour = YouSlot.validColour(data.dHairColour);
+                s.dBodyTex = YouSlot.validBodyTex(data.dBodyTex); s.dArmTex = YouSlot.validArmTex(data.dArmTex);
                 s.dmzHair = data.dmzHair && net.minecraftforge.fml.ModList.get().isLoaded("dragonminez");   // (its Dragon Ball hair instead of the preset)
                 p.displayClientMessage(Component.literal(s.name + "'s look is saved.").withStyle(st -> st.withColor(s.color())), true);
                 CharacterManager.syncToTrackingAndSelf(p);

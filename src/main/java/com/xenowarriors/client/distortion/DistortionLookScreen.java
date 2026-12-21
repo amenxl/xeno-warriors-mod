@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 
 /**
  * A made Distortion's look: its face (the corrupted ones and new ones), its body, arms and legs colours (pitch black to
- * start), its hair (a preset - or, with DragonMineZ, its DragonMineZ hair instead, the preset hidden) and the hair's
+ * start), its body and arm textures, its hair (a preset - or, with DragonMineZ, its DragonMineZ hair instead, the preset hidden) and the hair's
  * colour. The model turns to follow the mouse and tries the faces' expressions. Done: the look goes back to whoever asked.
  */
 public class DistortionLookScreen extends JourneyScreen {
@@ -102,22 +102,35 @@ public class DistortionLookScreen extends JourneyScreen {
             area(bx, by, bx + 54, by + 26, () -> minecraft.setScreen(new YouColourScreen(PARTS[k].toLowerCase(), part(k), k == 3 ? 0x101014 : DistortionLooks.BLACK, this,
                     col -> { setPart(k, col); minecraft.setScreen(this); }).usual("BLACK", "black", PARTS[k].toLowerCase())));
         }
+        // body and arm textures
+        y = 128;
+        picker(g, x, y, 116, "BODY TEXTURE", YouSlot.BODY_TEX[look.dBodyTex], d -> { look.dBodyTex = Math.floorMod(look.dBodyTex + d, YouSlot.BODY_TEX.length); zoom = false; });
+        picker(g, x + 120, y, 116, "ARM TEXTURE", YouSlot.ARM_TEX[look.dArmTex], d -> { look.dArmTex = Math.floorMod(look.dArmTex + d, YouSlot.ARM_TEX.length); zoom = false; });
         // hair
-        y = 132;
-        sc(g, "HAIR", x, y, 0.65F, 0x9AA8B8);
+        y = 156;
         boolean dmz = net.minecraftforge.fml.ModList.get().isLoaded("dragonminez");
         boolean useDmz = dmz && look.dmzHair;
+        sc(g, "HAIR", x, y, 0.65F, 0x9AA8B8);
         button(g, x, y + 8, x + 16, y + 22, "<", 0xB080FF, !useDmz, () -> look.dHair = Math.floorMod(look.dHair - 1, YouSlot.HAIRS.length));
         g.fill(x + 19, y + 8, x + 151, y + 22, 0xF0141C26); box(g, x + 19, y + 8, x + 151, y + 22, 0xFF7828AA);
         String hn = useDmz ? "Dragon Ball hair" : YouSlot.HAIRS[look.dHair];
         sc(g, hn, x + 85 - font.width(hn) * 0.75F / 2F, y + 12, 0.75F, useDmz ? 0xFFB040 : 0xFFFFFF);
         button(g, x + 154, y + 8, x + 170, y + 22, ">", 0xB080FF, !useDmz, () -> look.dHair = Math.floorMod(look.dHair + 1, YouSlot.HAIRS.length));
         if (dmz) {
-            button(g, x, y + 26, x + 170, y + 40, look.dmzHair ? "USING DRAGON BALL HAIR (preset hidden)" : "USE DRAGON BALL HAIR INSTEAD", 0xFFB040, true, () -> look.dmzHair = !look.dmzHair);
-            sc(g, "Style it in DragonMineZ's own customization.", x, y + 44, 0.5F, 0x7A8898);
-        } else sc(g, "With DragonMineZ you could wear its hair instead.", x, y + 28, 0.5F, 0x7A8898);
+            button(g, x + 174, y + 8, x + 236, y + 22, look.dmzHair ? "DB HAIR: ON" : "DB HAIR: OFF", 0xFFB040, true, () -> look.dmzHair = !look.dmzHair);
+            sc(g, look.dmzHair ? "Dragon Ball hair (style it in DragonMineZ's customization); the preset is hidden." : "Or wear its Dragon Ball hair instead (DragonMineZ).", x, y + 25, 0.5F, 0x7A8898);
+        } else sc(g, "With DragonMineZ you could wear its hair instead.", x, y + 25, 0.5F, 0x7A8898);
         button(g, VW - 150, VH - 22, VW - 80, VH - 6, "DONE", 0x60D080, true, () -> done.accept(look.copy()));
         button(g, VW - 70, VH - 22, VW - 10, VH - 6, "BACK", 0x9AA8B8, true, () -> minecraft.setScreen(back));
+    }
+
+    /** A "<  name  >" picker w wide under its label. */
+    private void picker(GuiGraphics g, int x, int y, int w, String label, String name, java.util.function.IntConsumer step) {
+        sc(g, label, x, y, 0.65F, 0x9AA8B8);
+        button(g, x, y + 8, x + 16, y + 22, "<", 0xB080FF, true, () -> step.accept(-1));
+        g.fill(x + 19, y + 8, x + w - 19, y + 22, 0xF0141C26); box(g, x + 19, y + 8, x + w - 19, y + 22, 0xFF7828AA);
+        sc(g, name, x + w / 2F - font.width(name) * 0.7F / 2F, y + 12, 0.7F, 0xFFFFFF);
+        button(g, x + w - 16, y + 8, x + w, y + 22, ">", 0xB080FF, true, () -> step.accept(1));
     }
 
     /** The expression the preview shows (null: whatever the player's doing). */
