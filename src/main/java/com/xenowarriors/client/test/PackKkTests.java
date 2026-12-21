@@ -172,6 +172,14 @@ final class PackKkTests {
             double d = w.isEmpty() ? 0 : w.get(0).distanceTo(p);
             PackTests.check("seedlings: a wild one keeps away from you", !w.isEmpty() && d > sd[0] + 2, PackTests.f(sd[0]) + " -> " + PackTests.f(d));
         }), 5));
+        // the Collection: a big boss is done at 10 defeats, each counting as 100
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            String id = "xenowarriors:c_soul";
+            int had = com.xenowarriors.collection.Collection.count(p, id), tot = com.xenowarriors.collection.Collection.total(p);
+            int got = com.xenowarriors.collection.Collection.add(p, id, 1);
+            PackTests.check("collection: a boss counts 100, done at 10", com.xenowarriors.collection.Collection.max(id) == 10 && com.xenowarriors.collection.Collection.max("minecraft:zombie") == 1000
+                    && (had >= 10 || got == 1 && com.xenowarriors.collection.Collection.total(p) == tot + 100), "had " + had + " got " + got + " total " + tot + " -> " + com.xenowarriors.collection.Collection.total(p));
+        }), 3));
         // gang members' own clothes (a bandana and the gang jacket; the Boss's in black over his armor)
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.clear(p);
