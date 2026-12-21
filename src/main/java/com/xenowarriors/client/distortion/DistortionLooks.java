@@ -299,6 +299,18 @@ public final class DistortionLooks {
         }
     }
 
+    /** The eyes on a skin's own painted face (the pixels in the eye rows unlike the skin around them) turn glowing red. */
+    static void redEyes(NativeImage img) {
+        int sr = 0, sg = 0, sb = 0, n = 0;
+        for (int x = 9; x < 15; x++) { int c = img.getPixelRGBA(x, 14); sr += c & 255; sg += (c >> 8) & 255; sb += (c >> 16) & 255; n++; }   // (the cheeks' tone)
+        sr /= n; sg /= n; sb /= n;
+        for (int x = 8; x < 16; x++) for (int y = 11; y <= 13; y++) {
+            int c = img.getPixelRGBA(x, y);
+            int dr = (c & 255) - sr, dg = ((c >> 8) & 255) - sg, db = ((c >> 16) & 255) - sb;
+            if (dr * dr + dg * dg + db * db > 2400) img.setPixelRGBA(x, y, abgr((c & 255) + ((c >> 8) & 255) + ((c >> 16) & 255) > 450 ? 0xFF5050 : 0xC81020, 255));
+        }
+    }
+
     /** Resources reloaded: paint them again when next needed. */
     public static void forget() { CACHE.clear(); FACES.clear(); HAS_FACE.clear(); }
 }
