@@ -69,7 +69,7 @@ public final class Duels {
 
     // ---- downed (in a party, beaten by something other than a battle): 30 s for a party member to revive you
     /** Downed lasts until someone revives you (this just keeps the effects/client state on); alone = whole party down. */
-    private static final int DOWNED_TICKS = 1_000_000, ALONE_TICKS = 10 * 20, REVIVE_TICKS = ReviveCircle.TICKS;
+    private static final int DOWNED_TICKS = 1_000_000, ALONE_TICKS = 10 * 20;
     private static final Map<UUID, net.minecraft.world.phys.Vec3> DOWNED_AT = new HashMap<>();
     private static final Map<UUID, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>> DOWNED_DIM = new HashMap<>();
     private static final Map<UUID, Integer> DOWNED = new HashMap<>();
@@ -194,6 +194,7 @@ public final class Duels {
         DOWNED.remove(p.getUUID());
         DOWNED_AT.remove(p.getUUID()); DOWNED_DIM.remove(p.getUUID());
         REVIVING.remove(p.getUUID());
+        ReviveCircle.revivedNow(p);                                                   // (the next revive this fight takes longer)
         enable(p);
         p.setHealth(Math.max(6F, p.getMaxHealth() * 0.4F));
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 2, false, true));
@@ -521,10 +522,11 @@ public final class Duels {
             int progress = helper == null ? 0 : was + com.xenowarriors.apl.Apl.reviveGain(helper, p.level().getGameTime());
             REVIVING.put(p.getUUID(), progress);
             if (helper != null && was == 0) com.xenowarriors.apl.Apl.reviveStarted(p, helper);   // (Revive Bubble)
-            if (p.tickCount % 3 == 0) ReviveCircle.draw(p.serverLevel(), p.position(), progress);
+            int need = ReviveCircle.ticksFor(p);                                          // (slower each time they're revived in the same fight)
+            if (p.tickCount % 3 == 0) ReviveCircle.draw(p.serverLevel(), p.position(), progress, need);
             if (helper != null && progress > 0) {
                 ReviveCircle.show(helper, p, progress);
-                if (progress >= REVIVE_TICKS) {
+                if (progress >= need) {
                     revived.add(new LivingEntity[]{p, helper});
                     continue;
                 }

@@ -28,6 +28,26 @@ public final class ReviveCircle {
     private static final DustParticleOptions RING = new DustParticleOptions(new Vector3f(1F, 0.35F, 0.3F), 0.9F),
             FILL = new DustParticleOptions(new Vector3f(0.4F, 1F, 0.5F), 1F);
     private static final Map<UUID, Integer> BOT_PROGRESS = new HashMap<>();
+    /** Revived again and again in one fight: how many times, and when last (game time). */
+    private static final Map<UUID, long[]> REPEAT = new HashMap<>();
+    /** Revives this close together (2 minutes) count as the same fight. */
+    public static final long FIGHT_WINDOW = 2400;
+
+    /** How long this one takes to revive: 2 seconds, then half again longer for each revive already in this fight (up to 4x). */
+    public static int ticksFor(LivingEntity down) {
+        long[] r = REPEAT.get(down.getUUID());
+        if (r == null || down.level().getGameTime() - r[1] > FIGHT_WINDOW) return TICKS;
+        return Math.round(TICKS * (1F + 0.5F * Math.min(6, r[0])));
+    }
+
+    /** Back up: one more revive in this fight. */
+    public static void revivedNow(LivingEntity e) {
+        long now = e.level().getGameTime();
+        long[] r = REPEAT.get(e.getUUID());
+        if (r == null || now - r[1] > FIGHT_WINDOW) r = new long[]{0, now};
+        r[0]++; r[1] = now;
+        REPEAT.put(e.getUUID(), r);
+    }
 
     /** Someone alive who can revive this downed player, standing in their circle. */
     public static LivingEntity helperFor(ServerPlayer downed) {
@@ -57,6 +77,7 @@ public final class ReviveCircle {
         LivingEntity who = com.xenowarriors.combat.Allies.actor(by) instanceof LivingEntity a ? a : by;   // (a bot's stand-in: the bot)
         BOT_PROGRESS.remove(b.getUUID());
         b.revive();
+        revivedNow(b);
         Bonds.revived(b, who);
         com.xenowarriors.story.StoryAwards.revived(b, who);
         ServerLevel l = (ServerLevel) b.level();
@@ -102,8 +123,10 @@ public final class ReviveCircle {
     }
 
     /** Draws the ring (every few ticks): red dots, green where the revive has got to. */
-    public static void draw(ServerLevel l, Vec3 at, int progress) {
-        int n = 24, lit = Math.round(n * Math.min(1F, progress / (float) TICKS));
+    public static void draw(ServerLevel l, Vec3 at, int progress) { draw(l, at, progress, TICKS); }
+
+    public static void draw(ServerLevel l, Vec3 at, int progress, int need) {
+        int n = 24, lit = Math.round(n * Math.min(1F, progress / (float) Math.max(1, need)));
         for (int i = 0; i < n; i++) {
             double a = i / (double) n * Math.PI * 2 + (l.getGameTime() % 40) / 40.0 * 0.26;
             l.sendParticles(i < lit ? FILL : RING, at.x + Math.cos(a) * RADIUS, at.y + 0.1, at.z + Math.sin(a) * RADIUS, 1, 0, 0.02, 0, 0);
@@ -117,8 +140,9 @@ public final class ReviveCircle {
     public static void show(LivingEntity helper, LivingEntity downed, int progress) {
         flow(helper, downed);
         if (!(helper instanceof ServerPlayer hp) || progress % 5 != 0) return;
-        int bars = Math.round(progress / (float) TICKS * 10);
-        hp.displayClientMessage(Component.literal("Reviving " + name(downed) + "  ").withStyle(ChatFormatting.GREEN)
+        int need = ticksFor(downed);
+        int bars = Math.max(0, Math.min(10, Math.round(progress / (float) need * 10)));
+        hp.displayClientMessage(Component.literal("Reviving " + name(downed) + (need > TICKS ? " (slower: revived " + (need - TICKS) * 2 / TICKS + "x this fight)" : "") + "  ").withStyle(ChatFormatting.GREEN)
                 .append(Component.literal("▮".repeat(bars)).withStyle(ChatFormatting.GREEN))
                 .append(Component.literal("▯".repeat(10 - bars)).withStyle(ChatFormatting.DARK_GRAY)), true);
     }
@@ -131,12 +155,14 @@ public final class ReviveCircle {
         int progress = helper == null ? 0 : was + com.xenowarriors.apl.Apl.reviveGain(helper, l.getGameTime());
         BOT_PROGRESS.put(b.getUUID(), progress);
         if (helper != null && was == 0) com.xenowarriors.apl.Apl.reviveStarted(b, helper);
-        if (b.tickCount % 3 == 0) draw(l, b.position(), progress);
+        int need = ticksFor(b);
+        if (b.tickCount % 3 == 0) draw(l, b.position(), progress, need);
         if (helper != null) {
             show(helper, b, progress);
-            if (progress >= TICKS) {
-                BOT_PROGRESS.remove(b.getUUID());   
+            if (progress >= need) {
+                BOT_PROGRESS.remove(b.getUUID());
                 b.revive();
+                revivedNow(b);
                 Bonds.revived(b, helper);
                 com.xenowarriors.story.StoryAwards.revived(b, helper);
                 l.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, b.getX(), b.getY() + 1, b.getZ(), 30, 0.4, 0.6, 0.4, 0.2);
@@ -148,4 +174,7 @@ public final class ReviveCircle {
     }
 
     public static void forget(UUID id) { BOT_PROGRESS.remove(id); }
+
+    /** (Server stopping) */
+    public static void clear() { BOT_PROGRESS.clear(); REPEAT.clear(); }
 }

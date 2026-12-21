@@ -118,6 +118,9 @@ public final class Defense {
     private static final Map<UUID, Run> BY_PLAYER = new HashMap<>();
 
     public static boolean is(Level l) { return l.dimension() == LEVEL; }
+
+    /** (The world closing) no runs carried into the next one - your things come back when you log in there. */
+    public static void serverReset() { RUNS.clear(); BY_PLAYER.clear(); }
     public static boolean in(Player p) { return BY_PLAYER.containsKey(p.getUUID()); }
     public static Run runOf(Player p) { return BY_PLAYER.get(p.getUUID()); }
 
