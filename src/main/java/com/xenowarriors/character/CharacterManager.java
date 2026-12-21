@@ -37,6 +37,7 @@ public final class CharacterManager {
         if (ModCapabilities.getType(player) != type) com.xenowarriors.skill.SwitchCleanup.onSwitch(player);   // (the old character's stances, fields and takeovers end)
         player.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(data -> {
             CharacterInventories.switchTo(player, data.key(), data.key(type));   // each character has its own inventory
+            if (type != CharacterType.NONE) com.xenowarriors.compat.kk.KkPerCharacter.switchTo(player, data.key(), data.key(type));   // ...and their own Kingdom Hearts level
             if (type != CharacterType.NONE && com.xenowarriors.compat.DmzPerCharacter.switchTo(player, data.key(), data.key(type))
                     && !(type.kid() && com.xenowarriors.compat.DmzBots.makeKid(player, type))
                     && !(storyLend && com.xenowarriors.compat.DmzBots.makeForStory(player, type))) pickDmzRace(player, type.getDisplayName().getString());   // (the kids: made for them - Saiyan / Human)   // ...and their own DragonMineZ character
@@ -79,6 +80,7 @@ public final class CharacterManager {
         com.xenowarriors.skill.SwitchCleanup.onSwitch(player);
         String from = d.key();
         CharacterInventories.switchTo(player, from, PlayerCharacter.key(CharacterType.YOU, slot));
+        com.xenowarriors.compat.kk.KkPerCharacter.switchTo(player, from, PlayerCharacter.key(CharacterType.YOU, slot));
         if (com.xenowarriors.compat.DmzPerCharacter.switchTo(player, from, PlayerCharacter.key(CharacterType.YOU, slot))) pickDmzRace(player, d.youSlots[slot].name);
         d.youSlot = slot;
         d.switchStats(from, d.key(CharacterType.YOU));

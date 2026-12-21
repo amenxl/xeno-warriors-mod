@@ -180,6 +180,15 @@ final class PackDec21Tests {
         l.add(new Step("dec21_kk_menu_party", () -> PackTests.check("dec21: Kingdom Keys' menu shows your party beside you", com.xenowarriors.client.compat.kk.KkMenuParty.drawn >= 2,
                 "drawn " + com.xenowarriors.client.compat.kk.KkMenuParty.drawn + " with models " + com.xenowarriors.client.compat.kk.KkMenuParty.modelled + " members " + com.xenowarriors.client.party.PartyClient.members().size() + " screen " + mc.screen), 2));
         l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> { for (int id : kb) { var e = p.serverLevel().getEntity(id); if (e != null) e.discard(); } }); }, 10));
+        // each character has their own Kingdom Hearts level
+        final int[] kl = new int[2];
+        l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.MIKIKO); com.xenowarriors.compat.kk.Kk.setLevel(p, 12); }), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.ZANE); kl[0] = com.xenowarriors.compat.kk.Kk.level(p); }), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.MIKIKO);
+            kl[1] = com.xenowarriors.compat.kk.Kk.level(p);
+            PackTests.check("dec21: each character has their own Kingdom Hearts level", kl[0] == 1 && kl[1] == 12, "Zane (new) " + kl[0] + ", Mikiko back " + kl[1] + " switches " + com.xenowarriors.compat.kk.KkPerCharacter.switches);
+        }), 20));
         // a story mission lending a character never played: their DragonMineZ character made, no race picker
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.lendAs(p, com.xenowarriors.character.CharacterType.LOGAN, "test")), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {
