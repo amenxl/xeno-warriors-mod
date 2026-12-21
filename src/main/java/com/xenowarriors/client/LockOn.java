@@ -189,6 +189,7 @@ public final class LockOn {
         if (me == null) return true;
         if (duelFoe >= 0 && e.getId() == duelFoe) return true;                // (your battle opponent - even from your party)
         if (e.isInvulnerable() || peaceful(e)) return false;
+        if (com.xenowarriors.compat.kk.KkMoogles.moogle(e)) return false;     // (Kingdom Keys' Moogles: shopkeepers)
         if (e instanceof com.xenowarriors.defense.DefenseCrystalEntity || e instanceof com.xenowarriors.bot.PartyBotEntity sb && sb.statue()) return false;   // (Defense: the crystal and the statues)
         if (e != me && com.xenowarriors.client.NcClient.hidden(e.getId())) return false;   // (Chase's Hidden Will, Zack's Vanish)
         if (e.isInvisible() && e.hasCustomName() && e.getCustomName().getString().endsWith("'s Hekublade")) return false;   // (Mikiko's floating blade)

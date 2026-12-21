@@ -444,6 +444,7 @@ public final class KarmaSensing {
         for (LivingEntity e : found) {
             if (e instanceof ServerPlayer other && ModCapabilities.getType(other) != CharacterType.NONE) {
                 other.displayClientMessage(Component.translatable("message.xenowarriors.karma_sense.traced"), true);
+                ModNetwork.sendToPlayer(new com.xenowarriors.network.KarmaTracerPacket(player.getId(), Math.min(DURATION, 10 * 20)), other);   // (and they see who: your silhouette)
             }
         }
     }

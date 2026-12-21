@@ -301,6 +301,10 @@ public class KamatsuNorio implements Skill {
     /** (Tests) moves refused because the spot wasn't safe (inside blocks, nothing underfoot, out of sight, another world). */
     public static int unsafeMoves;
 
+    // (A turn only: ServerGamePacketListenerImpl.teleport takes where they ARE even with the X / Y / Z flags set - the
+    //  flags only shape the packet. Passing 0, 0, 0 there put them at the world's 0, 0, 0: the "random place" Style of
+    //  Life sent you to.)
+
     /** Somewhere this one can stand: no blocks in the way of its body, and ground under its feet. */
     static boolean safeSpot(LivingEntity e, net.minecraft.world.level.Level l, Vec3 at) {
         var box = e.getBoundingBox().move(at.subtract(e.position()));
@@ -315,7 +319,7 @@ public class KamatsuNorio implements Skill {
         if (other.level() != lead.level() || !safeSpot(other, lead.level(), at)) {   // (a wall or a drop behind them: you stay where you are, just turned)
             unsafeMoves++;
             if (other.level() != lead.level()) return;
-            if (other instanceof ServerPlayer op) op.connection.teleport(0, 0, 0, yaw, 0F, java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X, net.minecraft.world.entity.RelativeMovement.Y, net.minecraft.world.entity.RelativeMovement.Z));
+            if (other instanceof ServerPlayer op) op.connection.teleport(op.getX(), op.getY(), op.getZ(), yaw, 0F, java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X, net.minecraft.world.entity.RelativeMovement.Y, net.minecraft.world.entity.RelativeMovement.Z));
             else { other.setYRot(yaw); other.setYHeadRot(yaw); other.yBodyRot = yaw; }
             return;
         }
@@ -883,7 +887,7 @@ public class KamatsuNorio implements Skill {
                     p.hurtMarked = true;
                     float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
                     if (Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - p.getYRot())) > 8F)
-                        p.connection.teleport(0, 0, 0, yaw, p.getXRot(), java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X, net.minecraft.world.entity.RelativeMovement.Y, net.minecraft.world.entity.RelativeMovement.Z));
+                        p.connection.teleport(p.getX(), p.getY(), p.getZ(), yaw, p.getXRot(), java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X, net.minecraft.world.entity.RelativeMovement.Y, net.minecraft.world.entity.RelativeMovement.Z));
                 }
                 if (d.lapUntil > now) { d.walking = true; return; }
             }
@@ -903,7 +907,7 @@ public class KamatsuNorio implements Skill {
                 p.hurtMarked = true;
                 float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
                 if (Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - p.getYRot())) > 8F)   // (turned to face them: a turn only - where you are and how you're moving stay)
-                    p.connection.teleport(0, 0, 0, yaw, p.getXRot(), java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X, net.minecraft.world.entity.RelativeMovement.Y, net.minecraft.world.entity.RelativeMovement.Z));
+                    p.connection.teleport(p.getX(), p.getY(), p.getZ(), yaw, p.getXRot(), java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X, net.minecraft.world.entity.RelativeMovement.Y, net.minecraft.world.entity.RelativeMovement.Z));
                 walkTicks++;
             }
         }

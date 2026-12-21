@@ -119,6 +119,51 @@ final class PackDec21Tests {
                     mc.player != null && mc.player.getSkinTextureLocation().getNamespace().equals("dragonminez"), "skin " + (mc.player == null ? "" : mc.player.getSkinTextureLocation())), 2));
             l.add(new Step(null, () -> { mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); mc.options.hideGui = false; }, 3));
         }
+        // a strong enemy senses your Karma: you see its silhouette; it comes for you
+        final int[] sv = new int[3];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            var boss = com.xenowarriors.corrupted.ModCorrupted.C_SOUL.get().create(p.serverLevel());
+            if (boss == null) return;
+            boss.moveTo(p.getX() + 10, p.getY(), p.getZ(), 0, 0);
+            p.serverLevel().addFreshEntity(boss);
+            sv[0] = boss.getId();
+            sv[1] = com.xenowarriors.client.KarmaSense.tracersShown;
+            int found = com.xenowarriors.karma.EnemySensing.sense(boss);
+            PackTests.check("dec21: a boss senses your Karma and goes for you", com.xenowarriors.karma.EnemySensing.senser(boss) && found > 0 && boss.getTarget() == p, "senser " + com.xenowarriors.karma.EnemySensing.senser(boss) + " found " + found + " target " + boss.getTarget());
+        }), 10));
+        l.add(new Step("dec21_sensed_by_boss", () -> {
+            var e = mc.level == null ? null : mc.level.getEntity(sv[0]);
+            PackTests.check("dec21: you see who's sensing you (their silhouette)", com.xenowarriors.client.KarmaSense.tracersShown > sv[1] && e != null && com.xenowarriors.client.KarmaSense.isSensed(e),
+                    "tracers " + (com.xenowarriors.client.KarmaSense.tracersShown - sv[1]) + " entity " + e);
+        }, 2));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var e = p.serverLevel().getEntity(sv[0]); if (e != null) e.discard();
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        }), 5));
+        // Kingdom Keys' Moogles: no lock-on; 500 health; damage cut to the player's level
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var t = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation("kingdomkeys", "moogle"));
+            if (t == null || !net.minecraftforge.fml.ModList.get().isLoaded("kingdomkeys")) { PackTests.log("dec21: no Kingdom Keys moogle"); return; }
+            var m = t.create(p.serverLevel());
+            if (m == null) return;
+            m.moveTo(p.getX() + 3, p.getY(), p.getZ(), 0, 0);
+            p.serverLevel().addFreshEntity(m);
+            sv[2] = m.getId();
+        }), 120));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            if (!(p.serverLevel().getEntity(sv[2]) instanceof net.minecraft.world.entity.LivingEntity m)) return;
+            float before = m.getHealth();
+            m.hurt(p.damageSources().playerAttack(p), 100F);
+            float lost = before - m.getHealth();
+            PackTests.check("dec21: a Moogle has 500 health and shrugs off a hit", com.xenowarriors.compat.kk.KkMoogles.moogle(m) && m.getMaxHealth() >= 500 && lost < 100F && m.isAlive(),
+                    "moogle " + com.xenowarriors.compat.kk.KkMoogles.moogle(m) + " max " + m.getMaxHealth() + " lost " + lost + " (level " + com.xenowarriors.stats.Stats.characterLevel(p) + ")");
+        }), 5));
+        l.add(new Step(null, () -> {
+            var e = mc.level == null ? null : mc.level.getEntity(sv[2]);
+            if (e instanceof net.minecraft.world.entity.LivingEntity le) PackTests.check("dec21: no locking on to a Moogle", !com.xenowarriors.client.LockOn.attackable(le), "attackable " + com.xenowarriors.client.LockOn.attackable(le));
+        }, 2));
+        l.add(new Step(null, () -> PackTests.server(p -> { var e = p.serverLevel().getEntity(sv[2]); if (e != null) e.discard(); }), 3));
         // a story mission lending a character never played: their DragonMineZ character made, no race picker
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.lendAs(p, com.xenowarriors.character.CharacterType.LOGAN, "test")), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {

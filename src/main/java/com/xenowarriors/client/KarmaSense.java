@@ -121,9 +121,27 @@ public final class KarmaSense {
         return !SENSED.isEmpty();
     }
 
+    private static final Map<Integer, Long> TRACERS = com.xenowarriors.client.ClientReset.track(new HashMap<>());   // who's sensing YOUR Karma: their silhouette
+    /** (Tests) tracers shown. */
+    public static int tracersShown;
+
+    /** Someone (a player, a strong enemy) is sensing your Karma: you feel it - their silhouette shows through walls for a while. */
+    public static void tracer(int id, int duration) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        TRACERS.put(id, mc.level.getGameTime() + duration);
+        tracersShown++;
+    }
+
+    public static boolean tracing(Entity e) {
+        Long u = TRACERS.get(e.getId());
+        return u != null && Minecraft.getInstance().level != null && Minecraft.getInstance().level.getGameTime() < u;
+    }
+
     public static boolean isSensed(Entity e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return false;
+        if (tracing(e)) return true;
         Long until = SENSED.get(e.getId());
         Long tracked = TRACKED.get(e.getId());
         Long data = DATA.get(e.getId());
@@ -139,6 +157,7 @@ public final class KarmaSense {
 
     public static int color(Entity e) {
         Minecraft mc = Minecraft.getInstance();
+        if (tracing(e) && !SENSED.containsKey(e.getId())) return 0xE8ECFF;   // (sensing you: a pale silhouette)
         if (faint(e)) return 0x6E6A7E;
         Long dt = DATA.get(e.getId());
         if (dt != null && mc.level != null && mc.level.getGameTime() < dt && !SENSED.containsKey(e.getId())) return 0x33FF88;   // Data Sense: green

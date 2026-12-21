@@ -646,6 +646,8 @@ public final class ModNetwork {
                 .encoder(TitleCardSkipPacket::encode).decoder(TitleCardSkipPacket::decode).consumerMainThread(TitleCardSkipPacket::handle).add();
         CHANNEL.messageBuilder(AirChasePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(AirChasePacket::encode).decoder(AirChasePacket::decode).consumerMainThread(AirChasePacket::handle).add();
+        CHANNEL.messageBuilder(KarmaTracerPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(KarmaTracerPacket::encode).decoder(KarmaTracerPacket::decode).consumerMainThread(KarmaTracerPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {
