@@ -94,6 +94,33 @@ public final class ShowIdles {
                         P(-1.1F, 0, 0, -0.4F, 0.2F, 0, 0.02F, 0.2F, 0, 0, 0, 0, 0, 0), P(-1.35F, -0.6F, 0, -1.35F, 0.6F, 0, 0.02F, 0.1F, 0, 0, 0, 0, 0, 0),
                         P(-1.35F, 0.3F, 0, -1.35F, -0.3F, 0, 0.02F, 0.1F, 0, 0, 0, 0, 0, 0), REST, REST},
                 ParticleTypes.GLOW, 20, 110, 2);
+        // Stevie: the disco point - up and out, down and across - with a bob
+        add(CharacterType.STEVIE, "Does the disco point",
+                new int[]{0, 10, 20, 30, 40},
+                new float[][]{P(-2.6F, 0, 0.55F, 0.1F, 0, -0.35F, 0, -0.15F, 0, -0.1F, -0.1F, 0, 0.05F, 0), P(-0.6F, 0, -0.55F, 0.1F, 0, -0.35F, 0.05F, 0.2F, 0, 0.1F, 0, 0, -0.15F, 0),
+                        P(-2.6F, 0, 0.55F, 0.1F, 0, -0.35F, 0, -0.15F, 0, -0.1F, -0.1F, 0, 0.05F, 0), P(-0.6F, 0, -0.55F, 0.1F, 0, -0.35F, 0.05F, 0.2F, 0, 0.1F, 0, 0, -0.15F, 0),
+                        P(-2.6F, 0, 0.55F, 0.1F, 0, -0.35F, 0, -0.15F, 0, -0.1F, -0.1F, 0, 0.05F, 0)},
+                ParticleTypes.NOTE, 0, 40, -1);
+        // Ai-oni: arms folded, head tilting, dark wisps about her
+        add(CharacterType.AIONI, "Folds her arms, dark wisps curling round her",
+                new int[]{0, 20, 70, 120},
+                new float[][]{REST, P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0, 0, 0.18F, 0, 0, 0, 0), P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, -0.1F, 0.2F, -0.1F, 0, 0, 0, 0), REST},
+                ParticleTypes.SMOKE, 20, 110, -1);
+        // Zane: leans on his staff, pushes his glasses up, a little sparkle of magic off his free hand
+        add(CharacterType.ZANE, "Leans on his staff, pushes his glasses up, a little magic sparkles off his hand",
+                new int[]{0, 20, 50, 62, 74, 100, 130, 160},
+                new float[][]{REST, P(-0.45F, -0.25F, -0.1F, 0, 0, 0, 0.06F, 0.1F, 0.2F, 0.05F, 0, 0.04F, 0, -0.04F), P(-0.45F, -0.25F, -0.1F, 0, 0, 0, 0.06F, 0.1F, 0.2F, 0.05F, 0, 0.04F, 0, -0.04F),
+                        P(-0.45F, -0.25F, -0.1F, -2.45F, 0.55F, 0.1F, 0.04F, 0.15F, 0, 0, 0, 0.04F, 0, -0.04F), P(-0.45F, -0.25F, -0.1F, -2.45F, 0.55F, 0.1F, 0.04F, 0.15F, 0, 0, 0, 0.04F, 0, -0.04F),
+                        P(-0.45F, -0.25F, -0.1F, -1.1F, 0.2F, 0, 0.04F, 0.3F, -0.25F, 0, 0, 0.04F, 0, -0.04F), P(-0.45F, -0.25F, -0.1F, -1.1F, 0.2F, 0, 0.04F, 0.3F, -0.25F, 0, 0, 0.04F, 0, -0.04F), REST},
+                ParticleTypes.WITCH, 100, 130, 1);
+        // Logan: sword drills - on guard, two cuts and a thrust, back on guard
+        add(CharacterType.LOGAN, "Runs sword drills: on guard, two cuts and a thrust",
+                new int[]{0, 20, 40, 50, 65, 75, 95, 108, 130, 160},
+                new float[][]{REST, P(-1.2F, -0.4F, 0, -0.9F, 0.5F, 0, 0.05F, 0, -0.2F, 0, 0.3F, 0.05F, -0.3F, -0.05F), P(-1.2F, -0.4F, 0, -0.9F, 0.5F, 0, 0.05F, 0, -0.2F, 0, 0.3F, 0.05F, -0.3F, -0.05F),
+                        P(-2.7F, 0.3F, 0, -0.9F, 0.5F, 0, -0.05F, -0.1F, -0.2F, 0, 0.3F, 0.05F, -0.3F, -0.05F), P(-0.5F, -0.6F, 0, -0.9F, 0.5F, 0, 0.15F, 0.1F, 0.1F, 0, 0.3F, 0.05F, -0.3F, -0.05F),
+                        P(-2.0F, -0.9F, 0, -0.9F, 0.5F, 0, 0.05F, 0, -0.3F, 0, 0.3F, 0.05F, -0.3F, -0.05F), P(-0.8F, 0.5F, 0, -0.9F, 0.5F, 0, 0.12F, 0.05F, 0.2F, 0, 0.3F, 0.05F, -0.3F, -0.05F),
+                        P(-1.55F, 0, 0, -0.3F, 0.2F, 0, 0.18F, 0.05F, 0, 0, 0.45F, 0.05F, -0.45F, -0.05F), P(-1.2F, -0.4F, 0, -0.9F, 0.5F, 0, 0.05F, 0, -0.2F, 0, 0.3F, 0.05F, -0.3F, -0.05F), REST},
+                ParticleTypes.SWEEP_ATTACK, 50, 52, 0);
         // Kill: cracks his neck, then shadow-boxes
         add(CharacterType.KILL, "Cracks his neck, then shadow-boxes",
                 new int[]{0, 10, 18, 28, 36, 50, 56, 62, 68, 74, 80, 86, 100, 120},
@@ -114,12 +141,13 @@ public final class ShowIdles {
                         P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, 0, 0.05F, 0, 0), P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, -0.3F, 0.05F, 0, 0),
                         P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, 0, 0.05F, 0, 0), P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, -0.3F, 0.05F, 0, 0),
                         P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, 0, 0.05F, 0, 0), P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, 0, 0, 0, 0), REST});
-        // Senju: palms together, eyes down, breathing slowly
-        add(CharacterType.SENJU, "Palms together, head bowed, breathing slowly",
-                new int[]{0, 25, 65, 105, 130},
-                new float[][]{REST, P(-1.25F, -0.55F, 0, -1.25F, 0.55F, 0, 0.03F, 0.35F, 0, 0, 0, 0, 0, 0), P(-1.3F, -0.55F, 0, -1.3F, 0.55F, 0, -0.03F, 0.3F, 0, 0, 0, 0, 0, 0),
-                        P(-1.25F, -0.55F, 0, -1.25F, 0.55F, 0, 0.03F, 0.35F, 0, 0, 0, 0, 0, 0), REST},
-                ParticleTypes.END_ROD, 25, 105, -1);
+        // Senju: arms folded, drumming his fingers, now and then looking up at the sky
+        add(CharacterType.SENJU, "Folds his arms, drums his fingers, glances up at the sky",
+                new int[]{0, 20, 30, 40, 50, 60, 80, 110, 130},
+                new float[][]{REST, P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0, 0, 0.05F, 0, -0.05F), P(-0.85F, 0.7F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0, 0, 0.05F, 0, -0.05F),
+                        P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0, 0, 0.05F, 0, -0.05F), P(-0.85F, 0.7F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0, 0, 0.05F, 0, -0.05F),
+                        P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0, 0, 0.05F, 0, -0.05F), P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, -0.03F, -0.45F, 0.15F, 0, 0, 0.05F, 0, -0.05F),
+                        P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, -0.03F, -0.45F, -0.15F, 0, 0, 0.05F, 0, -0.05F), REST});
         // Kyle: checks his watch, looks about, checks it again
         add(CharacterType.KYLE, "Checks his watch, looks about, checks it again",
                 new int[]{0, 15, 40, 55, 90, 105, 130, 145, 170},
@@ -131,16 +159,18 @@ public final class ShowIdles {
                 new int[]{0, 25, 55, 75, 100, 160},
                 new float[][]{REST, P(-2.9F, 0, -0.2F, -2.9F, 0, 0.2F, -0.15F, -0.45F, 0, 0, 0, 0, 0, 0), P(-3.05F, 0, -0.1F, -3.05F, 0, 0.1F, -0.2F, -0.5F, 0, 0, 0, 0, 0, 0),
                         P(-0.2F, 0, 0.1F, -0.2F, 0, -0.1F, 0.05F, 0.15F, 0, 0, 0, 0, 0, 0), REST, REST});
-        // Kaitlyn: a hair flip and a pose
-        add(CharacterType.KAITLYN, "Flips her hair and strikes a pose",
-                new int[]{0, 15, 25, 40, 60, 100, 130},
-                new float[][]{REST, P(-2.6F, -0.3F, -0.4F, 0, 0, 0, 0, 0, 0, 0.3F, 0, 0, 0, 0), P(-2.4F, 0.2F, 0.3F, 0, 0, 0, 0, -0.1F, 0, -0.3F, 0, 0, 0, 0),
-                        P(0, 0, 0.55F, 0, 0, -0.1F, 0, -0.1F, 0.2F, 0.12F, 0, 0, -0.15F, -0.06F), P(0, 0, 0.55F, 0, 0, -0.1F, 0, -0.1F, 0.2F, 0.12F, 0, 0, -0.15F, -0.06F), REST, REST});
-        // Chase: shades his eyes and looks out over the land
-        add(CharacterType.CHASE, "Shades his eyes and looks out into the distance",
-                new int[]{0, 20, 60, 100, 130, 160},
-                new float[][]{REST, P(-2.4F, -0.45F, 0, 0, 0, 0, 0, -0.15F, 0.6F, 0, 0, 0, 0, 0), P(-2.4F, -0.45F, 0, 0, 0, 0, 0, -0.15F, -0.6F, 0, 0, 0, 0, 0),
-                        P(-2.4F, -0.45F, 0, 0, 0, 0, 0, -0.15F, 0, 0, 0, 0, 0, 0), REST, REST});
+        // Kaitlyn: hands clasped behind her, a big stretch back, then rolls her shoulders and neck
+        add(CharacterType.KAITLYN, "Stretches her arms out behind her, then rolls her shoulders and neck",
+                new int[]{0, 20, 50, 65, 80, 95, 110, 140},
+                new float[][]{REST, P(0.75F, 0, -0.3F, 0.75F, 0, 0.3F, -0.12F, -0.3F, 0, 0, 0, 0, 0, 0), P(0.85F, 0, -0.25F, 0.85F, 0, 0.25F, -0.14F, -0.35F, 0, 0, 0, 0, 0, 0),
+                        P(-0.2F, 0, 0.25F, 0.2F, 0, -0.25F, 0, 0, 0, 0.35F, 0, 0, 0, 0), P(0.2F, 0, 0.25F, -0.2F, 0, -0.25F, 0, 0.3F, 0, 0, 0, 0, 0, 0),
+                        P(-0.2F, 0, 0.25F, 0.2F, 0, -0.25F, 0, 0, 0, -0.35F, 0, 0, 0, 0), P(0, 0, 0.1F, 0, 0, -0.1F, 0, -0.2F, 0, 0, 0, 0, 0, 0), REST});
+        // Chase: crouches to look at tracks in the ground, then stands and scans the way they went
+        add(CharacterType.CHASE, "Studies tracks on the ground, then looks off the way they went",
+                new int[]{0, 20, 50, 70, 90, 115, 140, 170},
+                new float[][]{REST, P(-0.7F, -0.2F, 0.05F, -0.3F, 0, -0.1F, 0.55F, 0.6F, 0, 0, -0.55F, 0.05F, 0.35F, -0.05F), P(-0.95F, -0.1F, 0.05F, -0.3F, 0, -0.1F, 0.55F, 0.7F, 0.2F, 0, -0.55F, 0.05F, 0.35F, -0.05F),
+                        P(-0.95F, -0.1F, 0.05F, -0.3F, 0, -0.1F, 0.55F, 0.7F, -0.2F, 0, -0.55F, 0.05F, 0.35F, -0.05F), P(0, 0, 0.05F, 0, 0, -0.05F, 0, -0.1F, 0.6F, 0, 0, 0, 0, 0),
+                        P(-2.4F, -0.45F, 0, 0, 0, 0, 0, -0.15F, 0.55F, 0, 0, 0, 0, 0), P(-2.4F, -0.45F, 0, 0, 0, 0, 0, -0.15F, 0.3F, 0, 0, 0, 0, 0), REST});
         // Fox Girl: a playful bounce, paws up, head tilting side to side
         add(CharacterType.FOX_GIRL, "Bounces playfully, paws up, head tilting",
                 new int[]{0, 10, 20, 30, 40, 50},

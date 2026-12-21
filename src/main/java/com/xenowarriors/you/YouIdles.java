@@ -13,7 +13,8 @@ public final class YouIdles {
     public static final int NEED = 100;
     /** Whose idles can be borrowed (only characters that have one). */
     public static final CharacterType[] OWNERS = {CharacterType.MIKIKO, CharacterType.RHALIX, CharacterType.GARRY, CharacterType.KEITA, CharacterType.YURI, CharacterType.KAERU,
-            CharacterType.KYRIE, CharacterType.STEVIE, CharacterType.AIONI};   // (the user approved these three of the new idles)
+            CharacterType.KYRIE, CharacterType.STEVIE, CharacterType.AIONI,
+            CharacterType.KILL, CharacterType.KYLE, CharacterType.ZACK};   // (the new idles the user approved)
 
     private YouIdles() {}
 
@@ -29,6 +30,9 @@ public final class YouIdles {
             case KYRIE -> "Hands behind her back, rocking on her heels and humming";
             case STEVIE -> "Does the disco point";
             case AIONI -> "Folds her arms, dark wisps curling round her";
+            case KILL -> "Cracks his neck, then shadow-boxes";
+            case KYLE -> "Checks his watch, looks about, checks it again";
+            case ZACK -> "A huge yawn and a stretch back";
             default -> "";
         };
     }

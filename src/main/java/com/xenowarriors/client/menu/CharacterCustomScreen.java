@@ -416,8 +416,12 @@ public class CharacterCustomScreen extends Screen {
                 return true;
             }
             if (type() == CharacterType.YOU) {                       // a made character's borrowed idle
-                for (int i = 0; i < com.xenowarriors.you.YouIdles.OWNERS.length + 1; i++) {
-                    if (!inBox(vx, vy, skillX(i), idleY(i), CARD_W, IDLE_H)) continue;
+                int pages = idlePages();
+                if (pages > 1 && inBox(vx, vy, VW - 44, IDLE_Y - 11, 12, 10)) { idlePage = (idlePage + pages - 1) % pages; click(); return true; }
+                if (pages > 1 && inBox(vx, vy, VW - 14, IDLE_Y - 11, 12, 10)) { idlePage = (idlePage + 1) % pages; click(); return true; }
+                int from = Math.min(idlePage, pages - 1) * IDLE_PER, to = Math.min(com.xenowarriors.you.YouIdles.OWNERS.length + 1, from + IDLE_PER);
+                for (int i = from; i < to; i++) {
+                    if (!inBox(vx, vy, skillX(i - from), idleY(i - from), CARD_W, IDLE_H)) continue;
                     if (idleBond(i) < com.xenowarriors.you.YouIdles.NEED || idleId(i).equals(idleNow())) return true;
                     var d = new com.xenowarriors.you.YouSlot(); d.idle = idleId(i);
                     ModNetwork.sendToServer(new com.xenowarriors.network.YouActionPacket(com.xenowarriors.network.YouActionPacket.IDLE, -1, d));   // (-1: the one you're playing)
@@ -1471,8 +1475,12 @@ public class CharacterCustomScreen extends Screen {
     }
 
     // ---- a made character's borrowed idle (see YouIdles): a card per character with an idle, unlocked at bond 100
-    private static final int IDLE_H = 19, IDLE_Y = 97;            // (5 rows of cards fit: 10 with the approved new idles)
+    private static final int IDLE_H = 19, IDLE_Y = 97;            // (4 rows of cards a page: more go on pages)
     private int idleY(int i) { return IDLE_Y + (i / 2) * (IDLE_H + 2); }
+    /** Idle cards a page (4 rows of 2 fit), and the page shown. */
+    private static final int IDLE_PER = 8;
+    private int idlePage;
+    private int idlePages() { return Math.max(1, (com.xenowarriors.you.YouIdles.OWNERS.length + 1 + IDLE_PER - 1) / IDLE_PER); }
 
     /** {""} + the idle owners' ids: what each card picks. */
     private static String idleId(int i) { return i == 0 ? "" : com.xenowarriors.you.YouIdles.OWNERS[i - 1].getId(); }
@@ -1493,9 +1501,20 @@ public class CharacterCustomScreen extends Screen {
         scaled(g, "bond " + com.xenowarriors.you.YouIdles.NEED + " to borrow theirs", 5 + font.width("IDLE ANIMATION") * 0.75F + 6, IDLE_Y - 9, 0.65F, 0x6A6A7A);
         String now = idleNow();
         int n = com.xenowarriors.you.YouIdles.OWNERS.length + 1;
-        for (int i = 0; i < n; i++) {
+        int pages = idlePages();
+        if (idlePage >= pages) idlePage = pages - 1;
+        int from = idlePage * IDLE_PER, to = Math.min(n, from + IDLE_PER);
+        if (pages > 1) {                                                     // (more idles than fit: pages)
+            boolean l = inBox(mx, my, VW - 44, IDLE_Y - 11, 12, 10), r = inBox(mx, my, VW - 14, IDLE_Y - 11, 12, 10);
+            scaled(g, "<", VW - 41, IDLE_Y - 10, 0.8F, l ? 0xFFFFFF : light(col));
+            String pg = (idlePage + 1) + "/" + pages;
+            scaled(g, pg, VW - 23 - font.width(pg) * 0.35F, IDLE_Y - 9, 0.7F, 0xA0A0B0);
+            scaled(g, ">", VW - 11, IDLE_Y - 10, 0.8F, r ? 0xFFFFFF : light(col));
+        }
+        for (int i = from; i < to; i++) {
             String id = idleId(i);
-            int x = skillX(i) + Math.round((1F - rowIn(1 + i / 2)) * 18F), y = idleY(i);
+            int j = i - from;
+            int x = skillX(j) + Math.round((1F - rowIn(1 + j / 2)) * 18F), y = idleY(j);
             int bond = idleBond(i);
             boolean locked = bond < com.xenowarriors.you.YouIdles.NEED, on = id.equals(now), over = inBox(mx, my, x, y, CARD_W, IDLE_H);
             g.fill(x, y, x + CARD_W, y + IDLE_H, on ? 0xFF000000 | dark2(col) : over && !locked ? 0xFF2A2A3A : 0xFF1C1C24);
