@@ -136,13 +136,14 @@ public final class ShowIdles {
                 new int[]{0, 20, 40, 60, 80, 100, 120},
                 new float[][]{REST, P(0.3F, 0, 0.15F, -0.3F, 0, -0.15F, 0, -0.25F, 0.3F, 0.15F, 0, 0, 0, 0), P(-0.3F, 0, 0.15F, 0.3F, 0, -0.15F, 0, -0.25F, -0.3F, -0.15F, 0, 0, 0, 0),
                         P(0.3F, 0, 0.15F, -0.3F, 0, -0.15F, 0, -0.25F, 0.3F, 0.15F, 0, 0, 0, 0), P(-0.3F, 0, 0.15F, 0.3F, 0, -0.15F, 0, -0.25F, -0.3F, -0.15F, 0, 0, 0, 0), REST, REST});
-        // Persephone: arms crossed, tapping her foot
-        add(CharacterType.PERSEPHONE, "Crosses her arms and taps her foot",
-                new int[]{0, 20, 28, 36, 44, 52, 60, 68, 76, 100},
-                new float[][]{REST, P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, 0, 0, 0, 0), P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, -0.3F, 0.05F, 0, 0),
-                        P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, 0, 0.05F, 0, 0), P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, -0.3F, 0.05F, 0, 0),
-                        P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, 0, 0.05F, 0, 0), P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, -0.3F, 0.05F, 0, 0),
-                        P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, 0, 0.05F, 0, 0), P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, 0, 0, 0, 0), REST});
+        // Persephone: the demon looks over her claws, flexing them with a grin - then glances back as if Lexy said something, and folds her arms
+        add(CharacterType.PERSEPHONE, "Admires her claws, flexing them - then glances back as if Lexy spoke, and folds her arms",
+                new int[]{0, 20, 35, 50, 65, 80, 100, 125, 145, 175},
+                new float[][]{REST, P(-1.9F, -0.55F, 0, 0, 0, 0, 0.05F, 0.3F, -0.25F, 0.1F, 0, 0, 0, 0), P(-1.85F, -0.4F, 0.2F, 0, 0, 0, 0.05F, 0.3F, -0.3F, 0.15F, 0, 0, 0, 0),
+                        P(-1.95F, -0.6F, -0.1F, 0, 0, 0, 0.05F, 0.3F, -0.25F, 0.1F, 0, 0, 0, 0), P(-1.85F, -0.4F, 0.2F, 0, 0, 0, 0.05F, 0.3F, -0.3F, 0.15F, 0, 0, 0, 0),
+                        P(-0.2F, 0, 0.1F, 0, 0, 0, 0, 0, 0.9F, 0, 0, 0, 0, 0), P(-0.2F, 0, 0.1F, 0, 0, 0, 0, -0.05F, 0.95F, 0.1F, 0, 0, 0, 0),
+                        P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, 0, 0.15F, 0, 0.05F, 0, -0.05F), P(-0.95F, 0.75F, 0, -0.95F, -0.75F, 0, 0, 0.05F, -0.15F, 0.15F, 0, 0.05F, 0, -0.05F), REST},
+                ParticleTypes.CRIMSON_SPORE, 20, 80, 0);
         // Senju: hands behind his back, surveying like a leader; then a dark flame in his open palm - he studies it, and closes his fist on it
         add(CharacterType.SENJU, "Hands behind his back, surveying - then a dark flame in his palm, and he closes his fist on it",
                 new int[]{0, 20, 45, 70, 90, 110, 140, 155, 175, 200},
@@ -177,18 +178,24 @@ public final class ShowIdles {
                         P(-2.85F, -0.35F, 0, 0.2F, 0, 0.08F, 0.03F, 0.1F, -0.3F, 0, 0, 0.04F, 0.1F, -0.04F), P(-2.85F, -0.35F, 0, 0.2F, 0, 0.08F, 0.03F, -0.05F, -0.45F, 0, 0, 0.04F, 0.1F, -0.04F),
                         P(0.2F, 0, -0.08F, 0.2F, 0, 0.08F, 0.08F, 0.15F, 0, 0, 0, 0.04F, 0.1F, -0.04F), REST},
                 ParticleTypes.ENCHANT, 45, 90, -1);
-        // Fox Girl: a playful bounce, paws up, head tilting side to side
-        add(CharacterType.FOX_GIRL, "Bounces playfully, paws up, head tilting",
-                new int[]{0, 10, 20, 30, 40, 50},
-                new float[][]{REST, P(-1.3F, -0.2F, 0, -1.1F, 0.2F, 0, 0, 0, 0, 0.3F, -0.15F, 0, 0.05F, 0), P(-1.1F, -0.2F, 0, -1.3F, 0.2F, 0, 0, 0, 0, -0.3F, 0.05F, 0, -0.15F, 0),
-                        P(-1.3F, -0.2F, 0, -1.1F, 0.2F, 0, 0, 0, 0, 0.3F, -0.15F, 0, 0.05F, 0), P(-1.1F, -0.2F, 0, -1.3F, 0.2F, 0, 0, 0, 0, -0.3F, 0.05F, 0, -0.15F, 0), REST},
-                ParticleTypes.HEART, 10, 45, -1);
-        // Athrea: cups a little orb of light between her hands
-        add(CharacterType.ATHREA, "Cups a little orb of light between her hands",
-                new int[]{0, 20, 60, 85, 110},
-                new float[][]{REST, P(-1.15F, -0.45F, 0, -1.15F, 0.45F, 0, 0.05F, 0.4F, 0, 0, 0, 0, 0, 0), P(-1.25F, -0.4F, 0, -1.25F, 0.4F, 0, 0.05F, 0.35F, 0, 0.1F, 0, 0, 0, 0),
-                        P(-1.15F, -0.45F, 0, -1.15F, 0.45F, 0, 0.05F, 0.4F, 0, 0, 0, 0, 0, 0), REST},
-                ParticleTypes.END_ROD, 20, 85, 2);
+        // Fox Girl: a fox martial-arts kata (the art she taught Mikiko) - a low stance, two palm strikes, a crane on one leg, a bow
+        add(CharacterType.FOX_GIRL, "Runs a fox martial-arts kata: low stance, palm strikes, the crane, a bow",
+                new int[]{0, 20, 35, 50, 65, 80, 100, 130, 150, 165, 185},
+                new float[][]{REST, P(-0.9F, 0.4F, 0, -0.9F, -0.4F, 0, 0.1F, 0, 0, 0, -0.3F, 0.2F, 0.3F, -0.2F),
+                        P(-1.6F, 0, 0, -0.6F, -0.5F, 0, 0.15F, 0, -0.2F, 0, -0.3F, 0.2F, 0.3F, -0.2F), P(-0.6F, 0.5F, 0, -1.6F, 0, 0, 0.15F, 0, 0.2F, 0, -0.3F, 0.2F, 0.3F, -0.2F),
+                        P(-1.6F, 0, 0, -0.6F, -0.5F, 0, 0.15F, 0, -0.2F, 0, -0.3F, 0.2F, 0.3F, -0.2F), P(-0.9F, 0.4F, 0, -0.9F, -0.4F, 0, 0.1F, 0, 0, 0, -0.3F, 0.2F, 0.3F, -0.2F),
+                        P(-0.3F, 0, 1.3F, -0.3F, 0, -1.3F, 0, -0.1F, 0, 0, 0, 0, -1.3F, 0), P(-0.25F, 0, 1.35F, -0.25F, 0, -1.35F, 0, -0.1F, 0, 0, 0, 0, -1.35F, 0),
+                        P(-1.0F, -0.5F, 0, -1.0F, 0.5F, 0, 0.35F, 0.4F, 0, 0, 0, 0, 0, 0), P(-1.0F, -0.5F, 0, -1.0F, 0.5F, 0, 0.35F, 0.4F, 0, 0, 0, 0, 0, 0), REST},
+                ParticleTypes.CHERRY_LEAVES, 20, 150, -1);
+        // Athrea: the fashion princess - smooths her outfit, then strikes a pose (hand on hip, hair flick, chin up), and checks the look over her shoulder
+        add(CharacterType.ATHREA, "Smooths her outfit, strikes a pose with a hair flick, checks the look over her shoulder",
+                new int[]{0, 20, 35, 50, 70, 85, 110, 135, 155, 180},
+                new float[][]{REST, P(-0.4F, -0.3F, 0, -0.4F, 0.3F, 0, 0.1F, 0.55F, 0, 0, 0, 0, 0, 0), P(-0.15F, -0.3F, 0, -0.15F, 0.3F, 0, 0.1F, 0.55F, 0, 0, 0, 0, 0, 0),
+                        P(-0.4F, -0.3F, 0, -0.4F, 0.3F, 0, 0.1F, 0.5F, 0, 0, 0, 0, 0, 0),
+                        P(-2.6F, -0.5F, 0.3F, -0.2F, 0, -0.65F, -0.03F, -0.2F, 0.3F, 0.15F, 0, 0, 0.1F, -0.08F), P(-2.2F, -0.8F, 0.6F, -0.2F, 0, -0.65F, -0.03F, -0.25F, 0.4F, 0.2F, 0, 0, 0.1F, -0.08F),
+                        P(0.1F, 0, 0.6F, -0.2F, 0, -0.65F, -0.03F, -0.25F, 0.4F, 0.15F, 0, 0, 0.1F, -0.08F),
+                        P(0.1F, 0, 0.6F, -0.2F, 0, -0.65F, 0, 0.2F, -0.85F, 0, 0, 0, 0, 0), P(0.1F, 0, 0.6F, -0.2F, 0, -0.65F, 0, 0.2F, -0.85F, -0.1F, 0, 0, 0, 0), REST},
+                ParticleTypes.WAX_ON, 70, 110, -1);
         // Ranrea: balances on one leg, arms out
         add(CharacterType.RANREA, "Balances on one leg, arms out",
                 new int[]{0, 20, 45, 70, 95, 120},
@@ -199,12 +206,16 @@ public final class ShowIdles {
                 new int[]{0, 20, 70, 100, 120},
                 new float[][]{REST, P(-1.1F, -0.3F, 0, 0, 0, 0, 0.04F, 0.5F, -0.2F, 0.1F, 0, 0, 0, 0), P(-1.15F, -0.25F, 0, 0, 0, 0, 0.04F, 0.45F, -0.2F, -0.1F, 0, 0, 0, 0), REST, REST},
                 ParticleTypes.CHERRY_LEAVES, 20, 90, 0);
-        // Koixea: hands behind her head, leaning back, tapping a foot
-        add(CharacterType.KOIXEA, "Hands behind her head, leaning back, tapping a foot",
-                new int[]{0, 20, 30, 40, 50, 60, 80},
-                new float[][]{REST, P(-2.75F, 0, -0.5F, -2.75F, 0, 0.5F, -0.08F, -0.15F, 0, 0, 0, 0, -0.25F, 0), P(-2.75F, 0, -0.5F, -2.75F, 0, 0.5F, -0.08F, -0.15F, 0, 0, 0, 0, 0, 0),
-                        P(-2.75F, 0, -0.5F, -2.75F, 0, 0.5F, -0.08F, -0.15F, 0, 0, 0, 0, -0.25F, 0), P(-2.75F, 0, -0.5F, -2.75F, 0, 0.5F, -0.08F, -0.15F, 0, 0, 0, 0, 0, 0),
-                        P(-2.75F, 0, -0.5F, -2.75F, 0, 0.5F, -0.08F, -0.15F, 0, 0, 0, 0, -0.25F, 0), REST});
+        // Koixea: the Majesty of Strength - a proud double flex, then a hand over her heart and a warm nod, and a knuckle crack
+        add(CharacterType.KOIXEA, "A proud flex - the Majesty of Strength - then a hand on her heart, a warm nod, and a knuckle crack",
+                new int[]{0, 20, 40, 55, 70, 90, 110, 130, 145, 155, 175},
+                new float[][]{REST, P(-0.4F, 0, 1.45F, -0.4F, 0, -1.45F, -0.05F, -0.1F, 0, 0, 0, 0.05F, 0, -0.05F), P(-0.6F, 0, 1.35F, -0.6F, 0, -1.35F, -0.07F, -0.15F, 0, 0, 0, 0.05F, 0, -0.05F),
+                        P(-0.4F, 0, 1.45F, -0.4F, 0, -1.45F, -0.05F, -0.1F, 0, 0, 0, 0.05F, 0, -0.05F),
+                        P(-1.0F, 0.65F, 0, 0, 0, -0.08F, 0, 0, 0, 0, 0, 0, 0, 0), P(-1.0F, 0.65F, 0, 0, 0, -0.08F, 0.05F, 0.35F, 0, 0.1F, 0, 0, 0, 0),
+                        P(-1.0F, 0.65F, 0, 0, 0, -0.08F, 0, 0, 0, 0, 0, 0, 0, 0),
+                        P(-1.15F, -0.5F, 0, -1.15F, 0.5F, 0, 0.05F, 0.2F, 0, 0, 0, 0, 0, 0), P(-1.25F, -0.55F, 0, -1.25F, 0.55F, 0, 0.05F, 0.2F, 0, 0, 0, 0, 0, 0),
+                        P(-1.15F, -0.5F, 0, -1.15F, 0.5F, 0, 0.05F, 0.2F, 0, 0, 0, 0, 0, 0), REST},
+                ParticleTypes.HEART, 85, 95, 0);
         // Demon Barry: a double biceps, then a front flex
         add(CharacterType.DEMON_BARRY, "Flexes: double biceps, then a front flex",
                 new int[]{0, 15, 45, 60, 90, 120},
