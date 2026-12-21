@@ -157,6 +157,21 @@ final class PackKkTests {
                 p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             });
         }, 5));
+        // Seedling townsfolk: a wild one keeps away from you (not sneaking) and from townsfolk
+        final double[] sd = new double[2];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            PackTests.clear(p);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            var w = com.xenowarriors.npc.Seedlings.make(p.serverLevel(), net.minecraft.core.BlockPos.containing(PackTests.HOME[0], PackTests.HOME[1], PackTests.HOME[2] + 3), true);
+            if (w != null) { w.addTag("xw_pack"); sd[0] = w.distanceTo(p); }
+            PackTests.check("seedlings: a wild one, gentle, in its look", w != null && com.xenowarriors.npc.Seedlings.wild(w) && !w.fighter() && !w.skyHater() && "seedling".equals(w.look())
+                    && com.xenowarriors.npc.Seedlings.hidesFrom(p) && !com.xenowarriors.npc.Seedlings.hidesFrom(w), w == null ? "none" : w.look());
+        }), 60));
+        l.add(new Step("seedling_wild", () -> PackTests.server(p -> {
+            var w = p.serverLevel().getEntitiesOfClass(com.xenowarriors.npc.HumanNpcEntity.class, p.getBoundingBox().inflate(32), com.xenowarriors.npc.Seedlings::wild);
+            double d = w.isEmpty() ? 0 : w.get(0).distanceTo(p);
+            PackTests.check("seedlings: a wild one keeps away from you", !w.isEmpty() && d > sd[0] + 2, PackTests.f(sd[0]) + " -> " + PackTests.f(d));
+        }), 5));
         // gang members' own clothes (a bandana and the gang jacket; the Boss's in black over his armor)
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.clear(p);
