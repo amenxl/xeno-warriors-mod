@@ -27,9 +27,14 @@ public class KkPathScreen extends Screen {
         if (this.given == this.chosen) this.given = (this.chosen + 2) % 3;
     }
 
+    /** (Tests) in the UI test runs the picker only shows when a test asks for it - so it doesn't sit over other tests' screens. */
+    public static boolean testShow;
+
     public static void open(String who, String chosen, String given) {
         opened++;
+        if (System.getenv("XW_UITEST_FOCUS") != null && !testShow) return;
         Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof KkPathScreen old) old.answered = true;              // (a newer character's picker replaces it: that one's path stays as set)
         if (mc.screen == null || mc.screen instanceof KkPathScreen) mc.setScreen(new KkPathScreen(who, chosen, given));
         else pending = new KkPathScreen(who, chosen, given);                     // (a menu or cutscene is up: after it)
     }
