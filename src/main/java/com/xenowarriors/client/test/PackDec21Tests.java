@@ -296,6 +296,23 @@ final class PackDec21Tests {
             PackTests.check("dec21: Heartless bonus missions with Kingdom Keys' enemies", com.xenowarriors.story.BonusQuests.heartless(q) && made == q.pool().length && !com.xenowarriors.story.BonusQuests.heartless(com.xenowarriors.story.BonusQuests.quest(8)),
                     q.name() + " pool " + String.join(",", q.pool()) + " known " + made);
         }), 3));
+        // a party bigger than four (/xeno partylimit): Kingdom Keys' menu shows them all
+        final java.util.List<Integer> kb6 = new java.util.ArrayList<>();
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.bot.OffDuty.setPartyLimit(p.server, 8);
+            for (var t : new com.xenowarriors.character.CharacterType[]{com.xenowarriors.character.CharacterType.SAM, com.xenowarriors.character.CharacterType.TECHNICA,
+                    com.xenowarriors.character.CharacterType.MAX, com.xenowarriors.character.CharacterType.KYRIE, com.xenowarriors.character.CharacterType.ZANE, com.xenowarriors.character.CharacterType.STEVIE}) {
+                var b = com.xenowarriors.bot.PartyBots.spawn(p, t, null);
+                if (b != null) kb6.add(b.getId());
+            }
+        }), 80));
+        l.add(new Step(null, () -> com.xenowarriors.client.compat.kk.KkMenus.screen("menu.MenuScreen"), 30));
+        l.add(new Step("dec21_kk_menu_party_big", () -> PackTests.check("dec21: a party bigger than four - all shown in Kingdom Keys' menu", com.xenowarriors.client.compat.kk.KkMenuParty.drawn >= 6,
+                "drawn " + com.xenowarriors.client.compat.kk.KkMenuParty.drawn + " models " + com.xenowarriors.client.compat.kk.KkMenuParty.modelled + " bots spawned " + kb6.size()), 2));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
+            for (int id : kb6) { var e = p.serverLevel().getEntity(id); if (e != null) e.discard(); }
+            com.xenowarriors.bot.OffDuty.setPartyLimit(p.server, 4);
+        }); }, 10));
         // a story mission lending a character never played: their DragonMineZ character made, no race picker
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.lendAs(p, com.xenowarriors.character.CharacterType.LOGAN, "test")), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {
