@@ -243,7 +243,19 @@ final class PackDec21Tests {
         // each character has their own Kingdom Hearts level
         final int[] kl = new int[2];
         l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.MIKIKO); com.xenowarriors.compat.kk.Kk.setLevel(p, 12); }), 20));
-        l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.ZANE); kl[0] = com.xenowarriors.compat.kk.Kk.level(p); }), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.ZANE); kl[0] = com.xenowarriors.compat.kk.Kk.level(p); }), 30));
+        l.add(new Step("dec21_kk_path_picker", () -> PackTests.server(p -> {           // (Zane, new to Kingdom Keys: the staff path at once, and asked once)
+            Object cap = com.xenowarriors.compat.kk.Kk.cap(p);
+            Object ch = com.xenowarriors.compat.kk.Kk.call(cap, "getChosen", new Class<?>[0]);
+            PackTests.check("dec21: a new character gets their own Kingdom Hearts path (Zane: staff) and is asked once", String.valueOf(ch).equals("MYSTIC")
+                    && com.xenowarriors.client.compat.kk.KkPathScreen.opened > 0 && mc.screen instanceof com.xenowarriors.client.compat.kk.KkPathScreen,
+                    "chosen " + ch + " pickers " + com.xenowarriors.client.compat.kk.KkPathScreen.opened + " screen " + mc.screen);
+        }), 2));
+        l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.compat.kk.KkPaths.picked(p, "WARRIOR", "GUARDIAN")), 5));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
+            Object ch = com.xenowarriors.compat.kk.Kk.call(com.xenowarriors.compat.kk.Kk.cap(p), "getChosen", new Class<?>[0]);
+            PackTests.check("dec21: the picked path sticks (sword)", String.valueOf(ch).equals("WARRIOR"), "chosen " + ch);
+        }); }, 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
             com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.MIKIKO);
             kl[1] = com.xenowarriors.compat.kk.Kk.level(p);

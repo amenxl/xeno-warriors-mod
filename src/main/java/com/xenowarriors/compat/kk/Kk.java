@@ -86,6 +86,9 @@ public final class Kk {
     }
 
     /** Calls a method of the player data (or global data); null on failure. */
+    /** Kingdom Keys' player capability interface (null without it). */
+    static Class<?> capClass() { return init() ? capClass : null; }
+
     public static Object call(Object target, String name, Class<?>[] types, Object... args) {
         if (target == null || !init()) return null;
         try {

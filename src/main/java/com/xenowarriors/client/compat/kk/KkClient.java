@@ -40,6 +40,10 @@ public final class KkClient {
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !Kk.loaded()) return;
+        if (KkPathScreen.pending != null && net.minecraft.client.Minecraft.getInstance().screen == null && !com.xenowarriors.client.CutsceneGuardHud.showing() && !com.xenowarriors.client.XenoCutscene.active()) {   // (a path to pick, waiting for the screen to be free)
+            net.minecraft.client.Minecraft.getInstance().setScreen(KkPathScreen.pending);
+            KkPathScreen.pending = null;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         if (mc.player.getAbilities().mayfly && Kk.gliding(mc.player)) Kk.setGliding(mc.player, false);   // (the server stops it too)

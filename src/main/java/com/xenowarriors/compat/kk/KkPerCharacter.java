@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Player;
 public final class KkPerCharacter {
     private KkPerCharacter() {}
 
-    private static final String ROOT = "xw_kk_chars", LIVE = "xw_kk_live";
+    private static final String ROOT = "xw_kk_chars", LIVE = "xw_kk_live", PICKED = "xw_kk_path_picked";
     /** (Tests) switches done, characters started fresh. */
     public static int switches, fresh;
 
@@ -24,6 +24,10 @@ public final class KkPerCharacter {
         if (!pd.contains(Player.PERSISTED_NBT_TAG)) pd.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
         return pd.getCompound(Player.PERSISTED_NBT_TAG);
     }
+
+    /** May the player still pick the path of the character they're playing (once)? */
+    static boolean mayPick(Player p) { return !persisted(p).getBoolean(PICKED); }
+    static void pickedPath(Player p) { persisted(p).putBoolean(PICKED, true); }
 
     /** The stored characters' levels (not the live one's). */
     static CompoundTag root(Player p) { return persisted(p).getCompound(ROOT); }
@@ -42,6 +46,9 @@ public final class KkPerCharacter {
         t.putInt("hp", Kk.i(Kk.call(c, "getMaxHP", new Class<?>[0])));
         t.putDouble("mp", Kk.d(Kk.call(c, "getMaxMP", new Class<?>[0])));
         t.putInt("ap", Kk.i(Kk.call(c, "getMaxAP", new Class<?>[]{boolean.class}, false)));
+        t.putString("soa", KkPaths.name(Kk.call(c, "getSoAState", new Class<?>[0])));     // (their Dive to the Heart path: KkPaths)
+        t.putString("chosen", KkPaths.name(Kk.call(c, "getChosen", new Class<?>[0])));
+        t.putString("given", KkPaths.name(Kk.call(c, "getSacrificed", new Class<?>[0])));
         return t;
     }
 
@@ -82,12 +89,22 @@ public final class KkPerCharacter {
             if (live.isEmpty()) { keep.putString(LIVE, to); return; }               // (the first character: what they have goes with them)
             if (live.equals(to)) return;
             CompoundTag all = keep.getCompound(ROOT);
-            all.put(live, read(c));
+            CompoundTag was = read(c);
+            if (keep.getBoolean(PICKED)) was.putBoolean("picked", true);
+            all.put(live, was);
+            KkPaths.strip(p, c);                                                   // (the last one's path bonuses off)
             CompoundTag next = all.contains(to) ? all.getCompound(to) : null;
-            if (next == null) { next = starting(); fresh++; }
+            boolean isNew = next == null;
+            if (isNew) { next = starting(); fresh++; }
             write(c, next);
+            String chosen = next.getString("chosen"), given = next.getString("given");
+            boolean hasPath = "COMPLETE".equals(next.getString("soa")) && !chosen.isEmpty() && !given.isEmpty() && !chosen.equals("NONE");
+            if (!hasPath) { String[] sp = KkPaths.suits(to); chosen = sp[0]; given = sp[1]; }   // (new to Kingdom Keys: the path that suits them, at once)
+            KkPaths.apply(p, c, chosen, given);
             keep.put(ROOT, all);
             keep.putString(LIVE, to);
+            keep.putBoolean(PICKED, next.getBoolean("picked") || (!isNew && hasPath));
+            if (!hasPath && !com.xenowarriors.character.CharacterManager.storyLend) KkPaths.ask(p, to, chosen, given);   // (and asked once, unless a story mission's lending them)
             if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
             Kk.sync(p);
             switches++;

@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String VERSION = "115";      // (bump whenever packets are added or moved)
+    private static final String VERSION = "116";      // (bump whenever packets are added or moved)
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             XenoWarriors.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -648,6 +648,8 @@ public final class ModNetwork {
                 .encoder(AirChasePacket::encode).decoder(AirChasePacket::decode).consumerMainThread(AirChasePacket::handle).add();
         CHANNEL.messageBuilder(KarmaTracerPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(KarmaTracerPacket::encode).decoder(KarmaTracerPacket::decode).consumerMainThread(KarmaTracerPacket::handle).add();
+        CHANNEL.messageBuilder(KkPathPacket.class, id++)
+                .encoder(KkPathPacket::encode).decoder(KkPathPacket::decode).consumerMainThread(KkPathPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {
