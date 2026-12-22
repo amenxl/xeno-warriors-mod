@@ -218,6 +218,9 @@ final class PackDec21Tests {
             com.xenowarriors.compat.kk.KkBotLevels.give(b, 5000);
             int after = com.xenowarriors.compat.kk.KkBotLevels.level(p, b.charKey());
             PackTests.check("dec21: bots get Kingdom Hearts EXP and level up", after > before, b.charKey() + " " + before + " -> " + after);
+            com.xenowarriors.compat.kk.KkBots.drive(b, "valor");
+            PackTests.check("dec21: a bot Drives (Valor)", b.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST), "drives " + com.xenowarriors.compat.kk.KkBots.drives);
+            PackTests.check("dec21: bots mine Kingdom Keys ore", com.xenowarriors.bot.PartyBots.isOre(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("kingdomkeys", "blazing_ore")).defaultBlockState()), "");
             var pot = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kingdomkeys", "potion"));
             if (pot != null && pot != Items.AIR) {
                 b.inventory.addItem(new ItemStack(pot));

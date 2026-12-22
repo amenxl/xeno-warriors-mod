@@ -650,6 +650,8 @@ public final class ModNetwork {
                 .encoder(KarmaTracerPacket::encode).decoder(KarmaTracerPacket::decode).consumerMainThread(KarmaTracerPacket::handle).add();
         CHANNEL.messageBuilder(KkPathPacket.class, id++)
                 .encoder(KkPathPacket::encode).decoder(KkPathPacket::decode).consumerMainThread(KkPathPacket::handle).add();
+        CHANNEL.messageBuilder(KkBotDrivePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(KkBotDrivePacket::encode).decoder(KkBotDrivePacket::decode).consumerMainThread(KkBotDrivePacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

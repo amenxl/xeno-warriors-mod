@@ -18,6 +18,9 @@ import net.minecraftforge.fml.common.Mod;
  *   <li><b>Potions</b>: hurt below 40% health, a bot drinks a Kingdom Hearts healing potion from its bag (Potion a
  *   third of its health, Hi-Potion two thirds, Mega-Potion / Elixir all of it); low on Karma (under 25), an Ether.</li>
  *   <li><b>Keyblades</b>: with no weapon in hand - or its weapon about to break - it takes a Keyblade from its bag.</li>
+ *   <li><b>Drive Forms</b>: hurt below half, or fighting a boss, it Drives into one of the forms you've unlocked (30 s, then 3 min before
+ *   another): the form's boosts and its outfit colours.</li>
+ *   <li>(Shotlocks: not for bots - Kingdom Keys' Shotlocks need a player's own aim and focus.)</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -33,6 +36,59 @@ public final class KkBots {
         if (b.getHealth() < b.getMaxHealth() * 0.4F) drink(b, "HP");
         else if (b.karma < 25F) drink(b, "MP");
         keyblade(b);
+        if (b.getTarget() != null && b.getTarget().isAlive() && (b.getHealth() < b.getMaxHealth() * 0.5F || com.xenowarriors.karma.KarmaSensing.boss(b.getTarget()))) tryDrive(b);
+    }
+
+    // ---------------------------------------------------------------- Drive Forms for bots
+
+    /** A bot's Drive lasts this long; then it can't again for DRIVE_COOLDOWN. */
+    public static final int DRIVE_TICKS = 30 * 20, DRIVE_COOLDOWN = 3 * 60 * 20;
+    public static int drives;
+    private static final String NEXT_DRIVE = "xw_kk_bot_next_drive";
+
+    /** Forms its owner has unlocked (a bot goes into one of those - your party shares your Drive Forms). */
+    static java.util.List<String> unlocked(net.minecraft.server.level.ServerPlayer o) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        Object cap = Kk.cap(o);
+        if (cap == null) return out;
+        for (String f : new String[]{"valor", "wisdom", "limit", "master", "final"}) {
+            Object lv = Kk.call(cap, "getDriveFormLevel", new Class<?>[]{String.class}, Kk.MOD + ":form_" + f);
+            if (Kk.i(lv) >= 1) out.add(f);
+        }
+        return out;
+    }
+
+    /** In a hard fight (hurt, or a boss), now and then a bot Drives into a form you've unlocked. */
+    public static boolean tryDrive(PartyBotEntity b) {
+        long now = b.level().getGameTime();
+        if (now < b.getPersistentData().getLong(NEXT_DRIVE) || b.owner() == null) return false;
+        java.util.List<String> forms = unlocked(b.owner());
+        if (forms.isEmpty()) return false;
+        return drive(b, forms.get(b.getRandom().nextInt(forms.size())));
+    }
+
+    /** A bot Drives: its form's boosts for 30 s, a burst in the form's colour, and its outfit takes the colour. */
+    public static boolean drive(PartyBotEntity b, String form) {
+        int t = DRIVE_TICKS;
+        switch (form) {
+            case "valor" -> { b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST, t, 1)); b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, t, 0)); }
+            case "wisdom" -> { b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, t, 0)); b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, t, 1)); b.karma = 100F; }
+            case "limit" -> { b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, t, 1)); b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, t, 0)); }
+            case "master" -> { b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST, t, 1)); b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, t, 0)); b.karma = 100F; }
+            default -> { b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST, t, 2)); b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, t, 1)); b.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, t, 0)); }
+        }
+        b.getPersistentData().putLong(NEXT_DRIVE, b.level().getGameTime() + t + DRIVE_COOLDOWN);
+        b.getPersistentData().putString("xw_kk_bot_form", Kk.MOD + ":form_" + form);
+        b.getPersistentData().putLong("xw_kk_bot_form_until", b.level().getGameTime() + t);
+        com.xenowarriors.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY.with(() -> b),
+                new com.xenowarriors.network.KkBotDrivePacket(b.getId(), Kk.MOD + ":form_" + form, t));
+        if (b.level() instanceof ServerLevel l) {
+            l.sendParticles(ParticleTypes.END_ROD, b.getX(), b.getY() + 1, b.getZ(), 40, 0.4, 0.6, 0.4, 0.15);
+            l.sendParticles(ParticleTypes.FLASH, b.getX(), b.getY() + 1, b.getZ(), 1, 0, 0, 0, 0);
+            l.playSound(null, b.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 1F, 1.2F);
+        }
+        drives++;
+        return true;
     }
 
     /** How much of its health a healing potion gives back. */

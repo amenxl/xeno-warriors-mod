@@ -1148,7 +1148,8 @@ public final class PartyBots {
     // ---------------------------------------------------------------- mining mode
 
     public static boolean isOre(BlockState s) {
-        return s.is(Tags.Blocks.ORES) || s.is(com.xenowarriors.sky.ModBlocks.SKY_ORE.get()) || s.is(com.xenowarriors.sky.ModBlocks.DATA_ORE.get());
+        return s.is(Tags.Blocks.ORES) || s.is(com.xenowarriors.sky.ModBlocks.SKY_ORE.get()) || s.is(com.xenowarriors.sky.ModBlocks.DATA_ORE.get())
+                || com.xenowarriors.compat.VeinMinerOres.ore(s.getBlock());          // (Kingdom Keys' / Re:Mind's ores too - Blazing, Frost, Lucid... - and ours)
     }
 
     static BlockPos findOre(PartyBotEntity b, ServerPlayer o) {

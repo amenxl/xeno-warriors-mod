@@ -38,8 +38,21 @@ public final class DriveLook {
         return -1;
     }
 
+    private static final Map<Integer, Object[]> BOTS = new HashMap<>();
+
+    /** (KkBotDrivePacket) A bot Drove: its avatar wears the form's colours till it ends. */
+    public static void botDrove(int id, String form, int ticks) {
+        var mc = Minecraft.getInstance();
+        if (mc.level != null) BOTS.put(id, new Object[]{form, mc.level.getGameTime() + ticks});
+    }
+
     public static String form(AbstractClientPlayer p) {
         if (testForm != null) return testForm;
+        if (p instanceof com.xenowarriors.client.bot.BotAvatar av && av.bot() != null) {       // (a bot's avatar: its own Drive, if any)
+            Object[] d = BOTS.get(av.bot().getId());
+            var mc = Minecraft.getInstance();
+            return d != null && mc.level != null && mc.level.getGameTime() < (Long) d[1] ? (String) d[0] : null;
+        }
         if (!com.xenowarriors.compat.kk.Kk.loaded()) return null;
         try { return com.xenowarriors.compat.kk.Kk.drive(p); } catch (Throwable t) { return null; }
     }
