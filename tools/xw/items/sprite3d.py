@@ -70,4 +70,5 @@ def build(name):
     print(name, N, 'elements', len(els))
 
 
-for n in sys.argv[1:]: build(n)
+if __name__ == '__main__':
+    for n in sys.argv[1:]: build(n)

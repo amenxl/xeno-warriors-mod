@@ -1,1 +1,32 @@
-{"parent": "minecraft:item/generated", "textures": {"layer0": "xenowarriors:item/xeno_dragon_scale"}}
+{
+ "credit": "Xeno Warriors",
+ "loader": "forge:separate_transforms",
+ "gui_light": "front",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "xenowarriors:item/xeno_dragon_scale"
+ },
+ "base": {
+  "parent": "xenowarriors:item/3d/xeno_dragon_scale"
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/xeno_dragon_scale"
+   }
+  },
+  "fixed": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/xeno_dragon_scale"
+   }
+  },
+  "ground": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/xeno_dragon_scale"
+   }
+  }
+ }
+}

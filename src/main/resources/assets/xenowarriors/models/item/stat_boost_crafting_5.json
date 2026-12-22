@@ -1,1 +1,35 @@
-{"parent": "minecraft:item/generated", "textures": {"layer0": "xenowarriors:item/stat_boost/tier_5", "layer1": "xenowarriors:item/stat_boost/icon_crafting"}}
+{
+ "credit": "Xeno Warriors",
+ "loader": "forge:separate_transforms",
+ "gui_light": "front",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "xenowarriors:item/stat_boost/tier_5"
+ },
+ "base": {
+  "parent": "xenowarriors:item/3d/stat_boost_crafting_5"
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/stat_boost/tier_5",
+    "layer1": "xenowarriors:item/stat_boost/icon_crafting"
+   }
+  },
+  "fixed": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/stat_boost/tier_5",
+    "layer1": "xenowarriors:item/stat_boost/icon_crafting"
+   }
+  },
+  "ground": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/stat_boost/tier_5",
+    "layer1": "xenowarriors:item/stat_boost/icon_crafting"
+   }
+  }
+ }
+}

@@ -1,1 +1,32 @@
-{"parent": "item/generated", "textures": {"layer0": "xenowarriors:item/demon_essence"}}
+{
+ "credit": "Xeno Warriors",
+ "loader": "forge:separate_transforms",
+ "gui_light": "front",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "xenowarriors:item/demon_essence"
+ },
+ "base": {
+  "parent": "xenowarriors:item/3d/demon_essence"
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/demon_essence"
+   }
+  },
+  "fixed": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/demon_essence"
+   }
+  },
+  "ground": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/demon_essence"
+   }
+  }
+ }
+}

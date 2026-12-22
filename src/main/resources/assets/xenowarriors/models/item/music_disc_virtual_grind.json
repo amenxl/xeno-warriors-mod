@@ -1,6 +1,32 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
+ "credit": "Xeno Warriors",
+ "loader": "forge:separate_transforms",
+ "gui_light": "front",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "xenowarriors:item/music_disc_virtual_grind"
+ },
+ "base": {
+  "parent": "xenowarriors:item/3d/music_disc_virtual_grind"
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/generated",
+   "textures": {
     "layer0": "xenowarriors:item/music_disc_virtual_grind"
+   }
+  },
+  "fixed": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/music_disc_virtual_grind"
+   }
+  },
+  "ground": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/music_disc_virtual_grind"
+   }
   }
+ }
 }

@@ -1,1 +1,32 @@
-{"parent": "minecraft:item/generated", "textures": {"layer0": "xenowarriors:item/boost_bag"}}
+{
+ "credit": "Xeno Warriors",
+ "loader": "forge:separate_transforms",
+ "gui_light": "front",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "xenowarriors:item/boost_bag"
+ },
+ "base": {
+  "parent": "xenowarriors:item/3d/boost_bag"
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/boost_bag"
+   }
+  },
+  "fixed": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/boost_bag"
+   }
+  },
+  "ground": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/boost_bag"
+   }
+  }
+ }
+}

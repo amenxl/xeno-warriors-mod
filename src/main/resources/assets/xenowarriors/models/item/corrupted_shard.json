@@ -1,1 +1,32 @@
-{"parent": "minecraft:item/generated", "textures": {"layer0": "xenowarriors:item/corrupted_shard"}}
+{
+ "credit": "Xeno Warriors",
+ "loader": "forge:separate_transforms",
+ "gui_light": "front",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "xenowarriors:item/corrupted_shard"
+ },
+ "base": {
+  "parent": "xenowarriors:item/3d/corrupted_shard"
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/corrupted_shard"
+   }
+  },
+  "fixed": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/corrupted_shard"
+   }
+  },
+  "ground": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/corrupted_shard"
+   }
+  }
+ }
+}

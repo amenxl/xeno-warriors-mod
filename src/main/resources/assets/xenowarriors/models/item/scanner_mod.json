@@ -1,1 +1,32 @@
-{"parent": "item/generated", "textures": {"layer0": "xenowarriors:item/scanner_mod"}}
+{
+ "credit": "Xeno Warriors",
+ "loader": "forge:separate_transforms",
+ "gui_light": "front",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "xenowarriors:item/scanner_mod"
+ },
+ "base": {
+  "parent": "xenowarriors:item/3d/scanner_mod"
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/scanner_mod"
+   }
+  },
+  "fixed": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/scanner_mod"
+   }
+  },
+  "ground": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/scanner_mod"
+   }
+  }
+ }
+}

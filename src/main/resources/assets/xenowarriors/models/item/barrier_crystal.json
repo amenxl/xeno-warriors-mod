@@ -1,6 +1,32 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
+ "credit": "Xeno Warriors",
+ "loader": "forge:separate_transforms",
+ "gui_light": "front",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "xenowarriors:item/barrier_crystal"
+ },
+ "base": {
+  "parent": "xenowarriors:item/3d/barrier_crystal"
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/generated",
+   "textures": {
     "layer0": "xenowarriors:item/barrier_crystal"
+   }
+  },
+  "fixed": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/barrier_crystal"
+   }
+  },
+  "ground": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/barrier_crystal"
+   }
   }
+ }
 }

@@ -1,1 +1,32 @@
-{"parent": "item/generated", "textures": {"layer0": "xenowarriors:item/element_crystal"}}
+{
+ "credit": "Xeno Warriors",
+ "loader": "forge:separate_transforms",
+ "gui_light": "front",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "xenowarriors:item/element_crystal"
+ },
+ "base": {
+  "parent": "xenowarriors:item/3d/element_crystal"
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/element_crystal"
+   }
+  },
+  "fixed": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/element_crystal"
+   }
+  },
+  "ground": {
+   "parent": "minecraft:item/generated",
+   "textures": {
+    "layer0": "xenowarriors:item/element_crystal"
+   }
+  }
+ }
+}
