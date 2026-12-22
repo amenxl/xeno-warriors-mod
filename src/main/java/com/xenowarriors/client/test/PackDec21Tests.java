@@ -251,9 +251,11 @@ final class PackDec21Tests {
             Object cap = com.xenowarriors.compat.kk.Kk.cap(p);
             Object ch = com.xenowarriors.compat.kk.Kk.call(cap, "getChosen", new Class<?>[0]);
             PackTests.check("dec21: a new character gets their own Kingdom Hearts path (Zane: staff) and is asked once", String.valueOf(ch).equals("MYSTIC")
-                    && com.xenowarriors.client.compat.kk.KkPathScreen.opened > 0 && mc.screen instanceof com.xenowarriors.client.compat.kk.KkPathScreen,
-                    "chosen " + ch + " pickers " + com.xenowarriors.client.compat.kk.KkPathScreen.opened + " screen " + mc.screen);
+                    && com.xenowarriors.client.compat.kk.KkPathScreen.opened > 0 && (mc.screen instanceof com.xenowarriors.client.compat.kk.KkPathScreen || com.xenowarriors.client.compat.kk.KkPathScreen.pending != null),
+                    "chosen " + ch + " pickers " + com.xenowarriors.client.compat.kk.KkPathScreen.opened + " screen " + mc.screen + " pending " + com.xenowarriors.client.compat.kk.KkPathScreen.pending);
         }), 2));
+        l.add(new Step(null, () -> { if (!(mc.screen instanceof com.xenowarriors.client.compat.kk.KkPathScreen)) mc.setScreen(null); }, 10));
+        l.add(new Step("dec21_kk_path_picker_back", () -> PackTests.check("dec21: the path picker comes back after another screen pushed it away", mc.screen instanceof com.xenowarriors.client.compat.kk.KkPathScreen, "screen " + mc.screen), 2));
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.compat.kk.KkPaths.picked(p, "WARRIOR", "GUARDIAN")), 5));
         l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> {
             Object ch = com.xenowarriors.compat.kk.Kk.call(com.xenowarriors.compat.kk.Kk.cap(p), "getChosen", new Class<?>[0]);

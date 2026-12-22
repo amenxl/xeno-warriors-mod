@@ -37,6 +37,19 @@ public class KkPathScreen extends Screen {
     /** One waiting for the screen to be free. */
     public static KkPathScreen pending;
 
+    /** Answered (Done, or Escape - which keeps the path already set). */
+    private boolean answered;
+
+    @Override
+    public void onClose() { answered = true; super.onClose(); }
+
+    /** Another screen (DragonMineZ's race picker, say) pushed it away unanswered: it comes back once that one is closed. */
+    @Override
+    public void removed() {
+        super.removed();
+        if (!answered && pending == null) pending = this;
+    }
+
     @Override
     protected void init() {
         int cx = width / 2, y = height / 2 - 40;
