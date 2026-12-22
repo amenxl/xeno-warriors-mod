@@ -293,6 +293,7 @@ public final class BonusQuests {
             ServerLevel l = (ServerLevel) ps.get(0).level();
             r.alive.removeIf(id -> {                                                 // (gone without being beaten: made again)
                 Entity en = l.getEntity(id);
+                if (en instanceof com.xenowarriors.bot.PartyBotEntity pb && pb.downed()) { pb.discard(); en = null; }   // (a Parallel character knocked out: beaten - it doesn't get back up)
                 if (en == null || !en.isAlive()) { if (r.finale) r.finaleLeft = Math.max(0, r.finaleLeft - 1); else r.spawned = Math.max(0, r.spawned - 1); return true; }
                 return false;
             });
