@@ -40,7 +40,7 @@ public final class StoryClient {
     /** Why, for the select screen. */
     public static String lockText(CharacterType t) {
         if (t == CharacterType.DEMON_BARRY && !state.getBoolean("barry")) return "Beat the story on Hard (or harder) to unlock Demon Barry";
-        if (t.kid() && !state.getBoolean("kids")) return "Finish DragonMineZ's Classic saga (the original Dragon Ball) to unlock " + t.getDisplayName().getString();
+        if (t.kid() && !state.getBoolean("kids")) return "Finish DragonMineZ's Classic saga to unlock";
         CompoundTag c = ch(t);
         if (!c.getBoolean("met")) return "Story mode: not met yet";
         return "Story mode: bond " + c.getInt("bond") + "/" + c.getInt("need") + (com.xenowarriors.story.Story.BIG.contains(t) ? " (or finish their storyline)" : "");
