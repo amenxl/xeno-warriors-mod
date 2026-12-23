@@ -96,7 +96,7 @@ public final class XenoDragons {
     static void note(String s) {
         if (LOG.size() > 120) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW xeno dragon: {}", s);
+        com.xenowarriors.util.Dev.log("XW xeno dragon: {}", s);
     }
 
     @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)

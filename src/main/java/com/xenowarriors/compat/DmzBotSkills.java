@@ -40,7 +40,7 @@ public final class DmzBotSkills {
     private static void note(String s) {
         if (LOG.size() > 60) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW dmz bot skills: {}", s);
+        com.xenowarriors.util.Dev.log("XW dmz bot skills: {}", s);
     }
 
     private static boolean on() {

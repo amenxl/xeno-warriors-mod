@@ -17,7 +17,7 @@ public final class DmzQuests {
     /** (from the mixin) a "you must be in dimension X" check was answered yes. */
     public static void noteDimensionWaived(Level level, String dimension) {
         if (waived++ < 3 || waived % 500 == 0)
-            XenoWarriors.LOGGER.info("XW dmz quests: dimension {} counted as met in {} ({} so far)", dimension, level.dimension().location(), waived);
+            com.xenowarriors.util.Dev.log("XW dmz quests: dimension {} counted as met in {} ({} so far)", dimension, level.dimension().location(), waived);
     }
 
     /** (Tests) times DragonMineZ's quest-entity cleanup walked a copy of the entity list (DragonMineZQuestCleanupMixin). */
@@ -30,7 +30,7 @@ public final class DmzQuests {
     /** (from the mixins, missionsIgnoreBiomes) a "you must be in biome X" check was answered yes. */
     public static void noteBiomeWaived(String what, String biome) {
         if (biomesWaived++ < 3 || biomesWaived % 500 == 0)
-            XenoWarriors.LOGGER.info("XW dmz quests: {} biome {} counted as met ({} so far)", what, biome, biomesWaived);
+            com.xenowarriors.util.Dev.log("XW dmz quests: {} biome {} counted as met ({} so far)", what, biome, biomesWaived);
     }
 
     public static int biomeWaivedCount() { return biomesWaived; }

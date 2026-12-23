@@ -44,7 +44,7 @@ public final class DmzBotWeights {
     private static void note(String s) {
         if (LOG.size() > 40) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW dmz bot weights: {}", s);
+        com.xenowarriors.util.Dev.log("XW dmz bot weights: {}", s);
     }
 
     static boolean ready() {

@@ -76,7 +76,7 @@ public final class DmzFusion {
     private static void note(String s) {
         if (LOG.size() > 40) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW dmz fusion: {}", s);
+        com.xenowarriors.util.Dev.log("XW dmz fusion: {}", s);
     }
 
     private static Method priv(Class<?> c, String name, Class<?>... args) throws NoSuchMethodException {

@@ -87,7 +87,7 @@ public final class DmzSkylanders {
         String s = level.dimension().location() + " " + top.toShortString() + " " + net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(gun.getItem());
         if (LOG.size() > 30) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW dmz skylanders: spawned {}", s);
+        com.xenowarriors.util.Dev.log("XW dmz skylanders: spawned {}", s);
         return sk;
     }
 

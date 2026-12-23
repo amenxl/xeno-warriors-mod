@@ -23,7 +23,7 @@ public final class DmzRecarnetStructures {
     public static boolean blocked(Level l) { return l != null && com.xenowarriors.recarnet.Recarnet.is(l) && on(); }
 
     public static void note(String what) {
-        if (skipped++ < 3) com.xenowarriors.XenoWarriors.LOGGER.info("XW dmz structures: {} skipped in the Recarnet", what);
+        if (skipped++ < 3) com.xenowarriors.util.Dev.log("XW dmz structures: {} skipped in the Recarnet", what);
     }
 
     public static int skipped() { return skipped; }

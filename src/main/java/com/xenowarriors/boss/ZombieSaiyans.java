@@ -65,7 +65,7 @@ public final class ZombieSaiyans {
     static void note(String s) {
         if (LOG.size() > 80) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW zombie saiyan: {}", s);
+        com.xenowarriors.util.Dev.log("XW zombie saiyan: {}", s);
     }
 
     @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)

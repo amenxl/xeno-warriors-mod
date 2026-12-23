@@ -67,7 +67,7 @@ public final class DmzBotTechniques {
     private static void note(String s) {
         if (LOG.size() > 80) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW dmz bot techniques: {}", s);
+        com.xenowarriors.util.Dev.log("XW dmz bot techniques: {}", s);
     }
 
     private static Object m(Object o, String name, Object... a) throws Exception { return DmzBotQuests.m(o, name, a); }
@@ -109,7 +109,7 @@ public final class DmzBotTechniques {
             try {
                 alignmentBlocker = Class.forName("com.dragonminez.common.alignment.NpcDispositionService").getDeclaredMethod("masterAlignmentBlocker", sd, String.class);
                 alignmentBlocker.setAccessible(true);
-            } catch (Throwable t) { alignmentBlocker = null; XenoWarriors.LOGGER.info("XW dmz bot techniques: no master alignment rule in this DragonMineZ"); }
+            } catch (Throwable t) { alignmentBlocker = null; com.xenowarriors.util.Dev.log("XW dmz bot techniques: no master alignment rule in this DragonMineZ"); }
             purchase = up.getConstructor(act, String.class, int.class);
             return true;
         } catch (Throwable t) {

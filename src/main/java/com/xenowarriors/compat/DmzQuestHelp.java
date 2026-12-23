@@ -58,7 +58,7 @@ public final class DmzQuestHelp {
     private static void note(String s) {
         if (LOG.size() > 60) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW dmz quests: {}", s);
+        com.xenowarriors.util.Dev.log("XW dmz quests: {}", s);
     }
 
     private static boolean ready() {

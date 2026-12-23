@@ -169,6 +169,7 @@ public final class PackTests {
             return;
         }
         if (focus.startsWith("packdown")) { PackDownTests.build(mc, l); return; }      // (down: blade kneels, crawling, floating in water)
+        if (focus.startsWith("packlag")) { PackLagTests.build(mc, l); return; }      // (where the server's time goes with a big party)
         if (focus.startsWith("packraces")) { PackRaceTests2.build(mc, l); return; }      // (races, timed runs, parkour spots)
         if (focus.startsWith("packrace")) { PackRaceTests.build(mc, l); return; }      // (race passives, the Rebringer race, demon wings)
         if (focus.startsWith("packyouportrait")) { PackYouPortraitTests.build(mc, l); return; }      // (made warriors' HUD portrait, KA orb)

@@ -73,7 +73,7 @@ public final class BotForms {
     private static void note(String s) {
         if (LOG.size() > 60) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW bot forms: {}", s);
+        com.xenowarriors.util.Dev.log("XW bot forms: {}", s);
     }
 
     /** The XW form this character's bot can go into, or null. */

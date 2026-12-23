@@ -54,6 +54,13 @@ public final class PartyGameScreens {
         com.mojang.blaze3d.systems.RenderSystem.disableBlend();
     }
 
+    /** Anyone's 48 px picture: their drawn portrait, or - Kid Goku, Kid Krillin, your own warriors - their live face; nobody: a plain box. */
+    static void picture(GuiGraphics g, com.xenowarriors.character.CharacterType t, int x, int y) {
+        if (t == null || t == com.xenowarriors.character.CharacterType.NONE) g.fill(x, y, x + 48, y + 48, 0xFF3A4A5A);
+        else if (com.xenowarriors.client.HudFaces.hasArt(t)) g.blit(portrait(t.getId()), x, y, 0, 0, 48, 48, 48, 48);
+        else com.xenowarriors.client.journey.JourneyScreen.face(g, t, x, y, 48);
+    }
+
     /** A face-up character card: their portrait and name. */
     static void cardFace(GuiGraphics g, net.minecraft.client.gui.Font font, String who, int x, int y, int w, int h, int edge) {
         g.fill(x, y, x + w, y + h, 0xFFF6F2E8);
@@ -142,13 +149,10 @@ public final class PartyGameScreens {
             if (me == null || !com.xenowarriors.client.HudPortrait.draw(g, me, com.xenowarriors.client.ClientCharacterData.get(me), x + 10, y + 40, 48, false))
             {
                 var t = me == null ? com.xenowarriors.character.CharacterType.NONE : com.xenowarriors.client.ClientCharacterData.get(me);
-                if (t != com.xenowarriors.character.CharacterType.NONE && t != com.xenowarriors.character.CharacterType.YOU) g.blit(portrait(t.getId()), x + 10, y + 40, 0, 0, 48, 48, 48, 48);
-                else g.fill(x + 10, y + 40, x + 58, y + 88, 0xFF3A4A5A);
+                picture(g, t, x + 10, y + 40);
             }
             g.drawCenteredString(font, "You", x + 34, y + 92, 0xFFFFFF);
-            if (Arrays.asList(com.xenowarriors.bot.BotPartyGames.FACES).contains(who) || who.equals("sam") || who.equals("stevie") || who.equals("zane") || who.equals("technica") || who.equals("yuri") || who.equals("ultima"))
-                g.blit(portrait(who), x + W - 58, y + 40, 0, 0, 48, 48, 48, 48);
-            else g.fill(x + W - 58, y + 40, x + W - 10, y + 88, 0xFF3A4A5A);
+            picture(g, com.xenowarriors.character.CharacterType.byId(who), x + W - 58, y + 40);
             g.drawCenteredString(font, name, x + W - 34, y + 92, 0xFFFFFF);
             // the arms: two forearms clasped over the table, tilted toward whoever's losing
             int cx = width / 2, cy = y + 100;

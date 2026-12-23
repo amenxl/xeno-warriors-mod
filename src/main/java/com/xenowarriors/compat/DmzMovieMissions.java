@@ -30,7 +30,7 @@ public final class DmzMovieMissions {
     private static void note(String s) {
         if (LOG.size() > 40) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW dmz movies: {}", s);
+        com.xenowarriors.util.Dev.log("XW dmz movies: {}", s);
     }
 
     private static boolean on() { return XwConfig.get(XwConfig.DMZ_MOVIES_ANYWHERE); }

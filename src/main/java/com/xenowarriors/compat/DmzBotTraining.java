@@ -77,7 +77,7 @@ public final class DmzBotTraining {
     private static void note(String s) {
         if (LOG.size() > 80) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW dmz bot training: {}", s);
+        com.xenowarriors.util.Dev.log("XW dmz bot training: {}", s);
     }
 
     private static Object m(Object o, String name, Object... a) throws Exception { return DmzBotQuests.m(o, name, a); }

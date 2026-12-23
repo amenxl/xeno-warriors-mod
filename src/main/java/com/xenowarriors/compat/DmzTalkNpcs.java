@@ -55,7 +55,7 @@ public final class DmzTalkNpcs {
     private static void note(String s) {
         if (LOG.size() > 60) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW dmz talk npcs: {}", s);
+        com.xenowarriors.util.Dev.log("XW dmz talk npcs: {}", s);
     }
 
     // ------------------------------------------------------------------ who's waiting to be talked to

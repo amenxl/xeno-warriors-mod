@@ -205,7 +205,8 @@ public class StoryScreen extends Screen {
             g.fill(cx - 1, cy - 1, cx + CHIP + 1, cy + CHIP + 1, on ? 0xFFFFD24A : ok ? 0xFF4A5068 : 0xFF2A2A34);
             if (id.equals("you")) {
                 if (minecraft.player != null) net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, minecraft.player.getSkinTextureLocation(), cx, cy, CHIP);
-            } else g.blit(portrait(id), cx, cy, CHIP, CHIP, 0, 0, 128, 128, 128, 128);
+            } else if (!CharacterType.byId(id).kid()) g.blit(portrait(id), cx, cy, CHIP, CHIP, 0, 0, 128, 128, 128, 128);
+            else com.xenowarriors.client.journey.JourneyScreen.face(g, CharacterType.byId(id), cx, cy, CHIP);     // (no drawn portrait: their live face)
             if (!ok && !on) g.fill(cx, cy, cx + CHIP, cy + CHIP, 0xA0101018);
             boolean hov = mx >= cx - 1 && mx < cx + CHIP + 1 && my >= cy - 1 && my < cy + CHIP + 1;
             if (hov && ok && !on && !as) g.fill(cx, cy, cx + CHIP, cy + CHIP, 0x40FFFFFF);
@@ -424,7 +425,8 @@ public class StoryScreen extends Screen {
             CharacterType t = CharacterType.byId(c.getString("id"));
             int cx = gx + (n % 2) * 82, cy = gy + (n / 2) * 20;
             if (cy > height - 52 || (ky > height / 2 && cy + 16 > ky - 2)) break;                // (never under the Karma Level chip)
-            g.blit(portrait(t.getId()), cx, cy, 16, 16, 0, 0, 128, 128, 128, 128);
+            if (com.xenowarriors.client.HudFaces.hasArt(t)) g.blit(portrait(t.getId()), cx, cy, 16, 16, 0, 0, 128, 128, 128, 128);
+            else com.xenowarriors.client.journey.JourneyScreen.face(g, t, cx, cy, 16);
             boolean play = c.getBoolean("play");
             g.drawString(font, font.plainSubstrByWidth(t.getDisplayName().getString(), 58), cx + 19, cy, play ? 0xFF88DD88 : 0xFFD0D0D8, false);
             int need = Math.max(1, c.getInt("need"));

@@ -270,7 +270,7 @@ public final class DmzPerCharacter {
             load.invoke(data, tpFixed(all.getCompound(key).copy()));
             VIEWING.put(p.getUUID(), p.level().getGameTime());
             sync(p);
-            XenoWarriors.LOGGER.info("XW dmz bot menu: {} opened {}'s DragonMineZ character", p.getGameProfile().getName(), key);
+            com.xenowarriors.util.Dev.log("XW dmz bot menu: {} opened {}'s DragonMineZ character", p.getGameProfile().getName(), key);
             return true;
         } catch (Throwable t) {
             XenoWarriors.LOGGER.warn("Couldn't open a bot's DragonMineZ character", t);
@@ -300,7 +300,7 @@ public final class DmzPerCharacter {
             p.setHealth(Math.min(p.getMaxHealth(), Math.max(1F, view.getFloat("hp"))));
             if (!why.equals("menu closed") && !why.equals("logged out") && !why.equals("server stopping") && p.connection != null)   // (its screen would show - and spend - your own now)
                 com.xenowarriors.network.ModNetwork.sendToPlayer(new com.xenowarriors.network.BotDmzPacket(com.xenowarriors.network.BotDmzPacket.CLOSED, key), p);
-            XenoWarriors.LOGGER.info("XW dmz bot menu: {} back to their own DragonMineZ character ({})", p.getGameProfile().getName(), why);
+            com.xenowarriors.util.Dev.log("XW dmz bot menu: {} back to their own DragonMineZ character ({})", p.getGameProfile().getName(), why);
         } catch (Throwable t) {
             XenoWarriors.LOGGER.warn("Couldn't put a bot's DragonMineZ character back", t);
         }

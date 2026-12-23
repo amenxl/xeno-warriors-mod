@@ -56,7 +56,7 @@ public final class DmzBots {
     private static void note(String s) {
         if (LOG.size() > 60) LOG.remove(0);
         LOG.add(s);
-        XenoWarriors.LOGGER.info("XW dmz bots: {}", s);
+        com.xenowarriors.util.Dev.log("XW dmz bots: {}", s);
     }
 
     static boolean ready() {

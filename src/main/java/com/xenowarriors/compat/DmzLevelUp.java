@@ -121,7 +121,7 @@ public final class DmzLevelUp {
                     DmzPerCharacter.syncStats(p);
                     p.displayClientMessage(Component.literal("DragonMineZ level " + lvl + "! +" + give + " bonus stat points to spend")
                             .withStyle(ChatFormatting.GOLD), true);
-                    XenoWarriors.LOGGER.info("XW dmz level up: {} level {} -> {}, +{} free points (x{} stats)", p.getGameProfile().getName(), r.getInt("l"), lvl, give, mult);
+                    com.xenowarriors.util.Dev.log("XW dmz level up: {} level {} -> {}, +{} free points (x{} stats)", p.getGameProfile().getName(), r.getInt("l"), lvl, give, mult);
                 } catch (Throwable t) { XenoWarriors.LOGGER.warn("DragonMineZ bonus points failed", t); }
             }
         }
