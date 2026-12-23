@@ -41,17 +41,17 @@ public class BonusQuestScreen extends Screen {
         int on = st().getInt("bonusOn");
         int bx = width - 132, by = height - 30;
         if (on > 0) {
-            addRenderableWidget(Button.builder(Component.literal("Leave bonus mission"), b -> { StoryClient.act(StoryActionPacket.BONUS, "", -1); onClose(); }).bounds(bx - 40, by, 160, 20).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Leave bonus mission"), b -> { StoryClient.act(StoryActionPacket.BONUS, "", -1); onClose(); }).bounds(bx - 40, by, 160, 20).build());
         } else {
             BonusQuests.Quest q = BonusQuests.quest(sel);
             boolean can = q != null && (karma() >= q.need() || creative());
-            Button start = Button.builder(Component.literal("Start Bonus " + sel), b -> { StoryClient.act(StoryActionPacket.BONUS, "", sel); minecraft.setScreen(null); })
+            Button start = com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Start Bonus " + sel), b -> { StoryClient.act(StoryActionPacket.BONUS, "", sel); minecraft.setScreen(null); })
                     .bounds(bx - 40, by, 160, 20).build();
             start.active = can;
             if (!can && q != null) start.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Needs Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(q.need()))));
             addRenderableWidget(start);
         }
-        addRenderableWidget(Button.builder(Component.literal("Back"), b -> onClose()).bounds(LIST_X, by, 60, 20).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Back"), b -> onClose()).bounds(LIST_X, by, 60, 20).build());
     }
 
     @Override

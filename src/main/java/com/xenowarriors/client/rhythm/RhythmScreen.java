@@ -384,13 +384,13 @@ public class RhythmScreen extends Screen {
         int cx = width / 2, y = height / 2 - 10;
         for (int i = 0; i < 4; i++) {
             int lane = i;
-            addRenderableWidget(Button.builder(Component.literal(LANE[i] + ": " + (assigning == i ? "press a key..." : keyName(keys[i]))), b -> { assigning = lane; init(); })
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal(LANE[i] + ": " + (assigning == i ? "press a key..." : keyName(keys[i]))), b -> { assigning = lane; init(); })
                     .bounds(cx - 160 + i * 80, y, 76, 20).build());
         }
-        addRenderableWidget(Button.builder(Component.literal("Arrow keys"), b -> { System.arraycopy(DEFAULT_KEYS, 0, keys, 0, 4); assigning = -1; init(); }).bounds(cx - 160, y + 26, 100, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("D F J K"), b -> { keys[0] = InputConstants.KEY_D; keys[1] = InputConstants.KEY_F; keys[2] = InputConstants.KEY_J; keys[3] = InputConstants.KEY_K; assigning = -1; init(); }).bounds(cx - 56, y + 26, 100, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("START"), b -> begin()).bounds(cx + 48, y + 26, 112, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Give up"), b -> finish(true)).bounds(cx - 40, y + 60, 80, 16).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Arrow keys"), b -> { System.arraycopy(DEFAULT_KEYS, 0, keys, 0, 4); assigning = -1; init(); }).bounds(cx - 160, y + 26, 100, 20).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("D F J K"), b -> { keys[0] = InputConstants.KEY_D; keys[1] = InputConstants.KEY_F; keys[2] = InputConstants.KEY_J; keys[3] = InputConstants.KEY_K; assigning = -1; init(); }).bounds(cx - 56, y + 26, 100, 20).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("START"), b -> begin()).bounds(cx + 48, y + 26, 112, 20).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Give up"), b -> finish(true)).bounds(cx - 40, y + 60, 80, 16).build());
     }
 
     void begin() {

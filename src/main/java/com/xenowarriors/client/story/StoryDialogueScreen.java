@@ -88,7 +88,7 @@ public class StoryDialogueScreen extends Screen {
             int bw = Math.min(360, width - 40), y = height - 96 - ch.size() * 24;
             for (int k = 0; k < ch.size(); k++) {
                 int kk = k;
-                addRenderableWidget(Button.builder(Component.literal((k + 1) + ". " + ch.getString(k)), b -> finish(kk)).bounds((width - bw) / 2, y + k * 24, bw, 20).build());
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal((k + 1) + ". " + ch.getString(k)), b -> finish(kk)).bounds((width - bw) / 2, y + k * 24, bw, 20).build());
             }
         }
     }

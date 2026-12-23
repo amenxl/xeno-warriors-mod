@@ -35,17 +35,17 @@ public class DojoPracticeScreen extends Screen {
             if (keys == null) keys = RhythmScreen.load();
             for (int i = 0; i < 4; i++) {
                 int lane = i;
-                addRenderableWidget(Button.builder(Component.literal(RhythmScreen.LANE[i] + ": " + (assigning == i ? "press a key..." : RhythmScreen.keyName(keys[i]))),
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal(RhythmScreen.LANE[i] + ": " + (assigning == i ? "press a key..." : RhythmScreen.keyName(keys[i]))),
                         b -> { assigning = lane; init(); }).bounds(cx - 100, top + 40 + i * 22, 200, 20).build());
             }
-            addRenderableWidget(Button.builder(Component.literal("Arrow keys"), b -> { keys = RhythmScreen.DEFAULT_KEYS.clone(); RhythmScreen.save(keys); assigning = -1; init(); })
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Arrow keys"), b -> { keys = RhythmScreen.DEFAULT_KEYS.clone(); RhythmScreen.save(keys); assigning = -1; init(); })
                     .bounds(cx - 100, top + 134, 98, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("D F J K"), b -> {
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("D F J K"), b -> {
                 keys = new int[]{com.mojang.blaze3d.platform.InputConstants.KEY_D, com.mojang.blaze3d.platform.InputConstants.KEY_F,
                         com.mojang.blaze3d.platform.InputConstants.KEY_J, com.mojang.blaze3d.platform.InputConstants.KEY_K};
                 RhythmScreen.save(keys); assigning = -1; init();
             }).bounds(cx + 2, top + 134, 98, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Back"), b -> { keysMode = false; assigning = -1; init(); }).bounds(cx - 40, top + 192, 80, 16).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Back"), b -> { keysMode = false; assigning = -1; init(); }).bounds(cx - 40, top + 192, 80, 16).build());
             return;
         }
         if (unlocked()) {
@@ -54,19 +54,19 @@ public class DojoPracticeScreen extends Screen {
             page = Math.max(0, Math.min(page, pages - 1));
             for (int i = page * PER_PAGE, k = 0; i < Math.min(songs.size(), (page + 1) * PER_PAGE); i++, k++) {
                 String id = songs.get(i);
-                addRenderableWidget(Button.builder(Component.literal(KamatsuNorio.songName(id)), b -> start(id)).bounds(cx - 100, top + 28 + k * 17, 200, 16).build());
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal(KamatsuNorio.songName(id)), b -> start(id)).bounds(cx - 100, top + 28 + k * 17, 200, 16).build());
             }
             int by = top + 30 + PER_PAGE * 17;
-            if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(cx - 100, by, 20, 16).build());
-            if (page < pages - 1) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(cx + 80, by, 20, 16).build());
+            if (page > 0) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("<"), b -> { page--; init(); }).bounds(cx - 100, by, 20, 16).build());
+            if (page < pages - 1) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal(">"), b -> { page++; init(); }).bounds(cx + 80, by, 20, 16).build());
             for (int lv = 1; lv <= 5; lv++) {
                 int l = lv;
-                addRenderableWidget(Button.builder(Component.literal(lv == level ? "[" + lv + "]" : String.valueOf(lv)), b -> { level = l; init(); })
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal(lv == level ? "[" + lv + "]" : String.valueOf(lv)), b -> { level = l; init(); })
                         .bounds(cx - 54 + (lv - 1) * 22, by + 20, 20, 16).build());
             }
         }
-        addRenderableWidget(Button.builder(Component.literal("Rhythm keys"), b -> { keysMode = true; keys = RhythmScreen.load(); assigning = -1; init(); }).bounds(cx - 100, top + 192, 96, 16).build());
-        addRenderableWidget(Button.builder(Component.literal("Close"), b -> onClose()).bounds(cx + 4, top + 192, 96, 16).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Rhythm keys"), b -> { keysMode = true; keys = RhythmScreen.load(); assigning = -1; init(); }).bounds(cx - 100, top + 192, 96, 16).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Close"), b -> onClose()).bounds(cx + 4, top + 192, 96, 16).build());
     }
 
     @Override

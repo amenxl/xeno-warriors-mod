@@ -60,12 +60,12 @@ public class KkPathScreen extends Screen {
         int cx = width / 2, y = height / 2 - 40;
         for (int i = 0; i < 3; i++) {
             final int k = i;
-            addRenderableWidget(Button.builder(Component.literal((chosen == k ? "> " : "") + KkPaths.NAMES[k]), b -> { chosen = k; if (given == k) given = (k + 1) % 3; rebuildWidgets(); })
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal((chosen == k ? "> " : "") + KkPaths.NAMES[k]), b -> { chosen = k; if (given == k) given = (k + 1) % 3; rebuildWidgets(); })
                     .bounds(cx - 160, y + i * 22, 150, 20).build());
-            addRenderableWidget(Button.builder(Component.literal((given == k ? "> " : "") + KkPaths.NAMES[k]), b -> { if (chosen != k) given = k; rebuildWidgets(); })
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal((given == k ? "> " : "") + KkPaths.NAMES[k]), b -> { if (chosen != k) given = k; rebuildWidgets(); })
                     .bounds(cx + 10, y + i * 22, 150, 20).build());
         }
-        addRenderableWidget(Button.builder(Component.literal("Done"), b -> {
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Done"), b -> {
             ModNetwork.sendToServer(new KkPathPacket(who, KkPaths.PATHS[chosen], KkPaths.PATHS[given]));
             onClose();
         }).bounds(cx - 60, y + 74, 120, 20).build());

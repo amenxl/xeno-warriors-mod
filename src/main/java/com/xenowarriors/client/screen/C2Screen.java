@@ -43,24 +43,24 @@ public class C2Screen extends Screen {
             C2Packet.Row r = data.rows().get(confirming);
             int cy = y0 + 70;
             if (r.id() == com.xenowarriors.you.YouSlot.PATH_SKYLANDER) {
-                addRenderableWidget(Button.builder(Component.literal((form == 1 ? "> " : "") + "Lunar form"), b -> { form = 1; rebuildWidgets(); }).bounds(width / 2 - 104, cy, 100, 20).build());
-                addRenderableWidget(Button.builder(Component.literal((form == 2 ? "> " : "") + "Solar form"), b -> { form = 2; rebuildWidgets(); }).bounds(width / 2 + 4, cy, 100, 20).build());
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal((form == 1 ? "> " : "") + "Lunar form"), b -> { form = 1; rebuildWidgets(); }).bounds(width / 2 - 104, cy, 100, 20).build());
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal((form == 2 ? "> " : "") + "Solar form"), b -> { form = 2; rebuildWidgets(); }).bounds(width / 2 + 4, cy, 100, 20).build());
                 cy += 28;
             }
-            addRenderableWidget(Button.builder(Component.literal("Sign and begin"), b -> ModNetwork.sendToServer(new C2Packet(List.of(), 0, "", r.id(), form))).bounds(width / 2 - 104, cy, 100, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Back"), b -> { confirming = -1; rebuildWidgets(); }).bounds(width / 2 + 4, cy, 100, 20).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Sign and begin"), b -> ModNetwork.sendToServer(new C2Packet(List.of(), 0, "", r.id(), form))).bounds(width / 2 - 104, cy, 100, 20).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Back"), b -> { confirming = -1; rebuildWidgets(); }).bounds(width / 2 + 4, cy, 100, 20).build());
             return;
         }
         for (int i = 0; i < data.rows().size(); i++) {
             int idx = i;
             C2Packet.Row r = data.rows().get(i);
             int y = y0 + i * (CARD_H + 4);
-            Button b = addRenderableWidget(Button.builder(Component.literal("Undergo"), bt -> { confirming = idx; rebuildWidgets(); }).bounds(x0 + w - 70, y + CARD_H - 24, 64, 20).build());
+            Button b = addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Undergo"), bt -> { confirming = idx; rebuildWidgets(); }).bounds(x0 + w - 70, y + CARD_H - 24, 64, 20).build());
             b.active = r.why().isEmpty();
         }
         int by = y0 + 3 * (CARD_H + 4) + 6;
-        if (by + 20 <= height - 2) addRenderableWidget(Button.builder(Component.literal("Back to the terminal"), b -> onClose()).bounds(width / 2 - 70, by, 140, 20).build());
-        else addRenderableWidget(Button.builder(Component.literal("Back"), b -> onClose()).bounds(x0 + w - 60, 1, 60, 14).build());   // (a small window: up in the corner, off the cards)
+        if (by + 20 <= height - 2) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Back to the terminal"), b -> onClose()).bounds(width / 2 - 70, by, 140, 20).build());
+        else addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Back"), b -> onClose()).bounds(x0 + w - 60, 1, 60, 14).build());   // (a small window: up in the corner, off the cards)
     }
 
     @Override

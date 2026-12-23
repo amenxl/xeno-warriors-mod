@@ -27,9 +27,9 @@ public final class PvpScreens {
             String[] k = {"Arm wrestle", "Rap battle", "Dance-off"};
             for (int i = 0; i < 3; i++) {
                 int kind = i + 1;
-                addRenderableWidget(Button.builder(Component.literal(k[i]), b -> { ModNetwork.sendToServer(new PvpChoicePacket(target, kind)); onClose(); }).bounds(cx - 60, y + i * 24, 120, 20).build());
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal(k[i]), b -> { ModNetwork.sendToServer(new PvpChoicePacket(target, kind)); onClose(); }).bounds(cx - 60, y + i * 24, 120, 20).build());
             }
-            addRenderableWidget(Button.builder(Component.literal("Never mind"), b -> onClose()).bounds(cx - 40, y + 76, 80, 16).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Never mind"), b -> onClose()).bounds(cx - 40, y + 76, 80, 16).build());
         }
         @Override public void render(GuiGraphics g, int mx, int my, float pt) {
             g.fill(width / 2 - 90, height / 2 - 56, width / 2 + 90, height / 2 + 66, 0xE0141420);

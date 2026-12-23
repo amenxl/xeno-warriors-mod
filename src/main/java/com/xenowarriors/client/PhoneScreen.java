@@ -147,7 +147,7 @@ public class PhoneScreen extends Screen {
     protected void init() {
         clearWidgets();
         if (!home())                                                              // every app: a back arrow, top left, to the home screen
-            addRenderableWidget(Button.builder(Component.literal("<"), b -> minecraft.setScreen(new PhoneScreen()))
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("<"), b -> minecraft.setScreen(new PhoneScreen()))
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Back"))).bounds(left() + 4, top() + 10, 14, 13).build());
         if (settings) { initSettings(); return; }
         if (music) { initMusic(); return; }
@@ -169,16 +169,16 @@ public class PhoneScreen extends Screen {
         for (int i = start; i < Math.min(people.size(), start + perPage); i++) {
             var info = people.get(i);
             UUID id = info.getProfile().getId();
-            addRenderableWidget(Button.builder(Component.literal("📞 " + info.getProfile().getName()), b -> {
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("📞 " + info.getProfile().getName()), b -> {
                 ModNetwork.sendToServer(new PhoneActionPacket(0, id));
                 onClose();
             }).bounds(x, y, W - 24, 18).build());
             y += 21;
         }
         if (people.isEmpty()) addRenderableOnly((g, mx, my, pt) -> g.drawCenteredString(font, "Nobody else online", left() + W / 2, top() + 60, 0x9090A0));
-        if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
-        if (start + perPage < people.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 32, top() + 180, 20, 16).build());
-        addRenderableWidget(Button.builder(Component.literal("Pretend call"), b -> {
+        if (page > 0) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
+        if (start + perPage < people.size()) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 32, top() + 180, 20, 16).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Pretend call"), b -> {
             ModNetwork.sendToServer(new PhoneActionPacket(2, new UUID(0, 0)));
             onClose();
         }).bounds(x + 24, top() + 180, W - 72, 16).build());
@@ -388,7 +388,7 @@ public class PhoneScreen extends Screen {
             int yy = y0 + (i - start) * 26, idx = i;
             boolean fac = e.ch().startsWith("fac:");
             String label = e.status() == 0 ? (fac ? "Take" : "Go") : e.status() == 1 ? Math.max(1, e.waitTicks() / 1200 + 1) + "m" : e.status() == 3 ? "On" : e.status() == 4 ? "\u2714" : "?";
-            Button b = addRenderableWidget(Button.builder(Component.literal(label), btn -> {
+            Button b = addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(label), btn -> {
                 ModNetwork.sendToServer(new PhoneActionPacket(7, new UUID(0, idx)));
                 onClose();
             }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(fac && e.status() == 0 ? "Take the job - beat them out in the world (not on missions); the standing comes when it's done"
@@ -397,9 +397,9 @@ public class PhoneScreen extends Screen {
                     .bounds(x + bw - 22, yy + 4, 22, 14).build());
             b.active = e.status() == 0 && (fac || sides.current().isEmpty());
         }
-        if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
-        if (start + SIDE_PER_PAGE < list.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 28, top() + 180, 20, 16).build());
-        addRenderableWidget(Button.builder(Component.literal("Home"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 64, 16).build());
+        if (page > 0) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
+        if (start + SIDE_PER_PAGE < list.size()) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 28, top() + 180, 20, 16).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Home"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 64, 16).build());
     }
 
     private void renderSides(GuiGraphics g) {
@@ -449,7 +449,7 @@ public class PhoneScreen extends Screen {
         for (int i = 0; i < all.length; i++) {
             var f = all[i];
             int yy = y + i * 36;
-            Button b = addRenderableWidget(Button.builder(Component.literal("📞 Backup"), btn -> {
+            Button b = addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("📞 Backup"), btn -> {
                 ModNetwork.sendToServer(new PhoneActionPacket(5, new UUID(0, f.ordinal())));
                 onClose();
             }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("About 10 of their people come and fight with you (Friendly or better; every 10 minutes)")))
@@ -457,7 +457,7 @@ public class PhoneScreen extends Screen {
             int[] v = com.xenowarriors.network.RepPacket.CLIENT;
             b.active = v.length > i && com.xenowarriors.faction.Reputation.Tier.of(v[i]).atLeast(com.xenowarriors.faction.Reputation.Tier.FRIENDLY);
         }
-        addRenderableWidget(Button.builder(Component.literal("Home"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Home"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
     }
 
     private void renderFactions(GuiGraphics g) {
@@ -503,7 +503,7 @@ public class PhoneScreen extends Screen {
             if (e.minutes() >= 0) continue;                                       // (waiting: nothing to press)
             int yy = y + (i - start) * 36;
             if (e.key().startsWith(com.xenowarriors.bot.SkyRoundOrders.PREFIX)) {   // Yuri / Technica: Sky Rounds
-                Button ask = addRenderableWidget(Button.builder(Component.literal("Ask"), btn -> ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(1, e.key())))
+                Button ask = addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Ask"), btn -> ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(1, e.key())))
                         .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Hands over " + e.n() + " of your rounds; they come back as Sky Rounds in " + com.xenowarriors.bot.SkyRoundOrders.MINUTES + " minutes")))
                         .bounds(x + bw - 30, yy + 2, 30, 13).build());
                 ask.active = !e.item().isEmpty() && e.have() >= e.n();
@@ -511,39 +511,39 @@ public class PhoneScreen extends Screen {
             }
             if (e.key().startsWith("zane:")) {                                    // Zane's crystal work: pick the element, ask
                 boolean pick = !e.key().equals(com.xenowarriors.bot.ZaneCrystals.REMOVE);
-                Button ask = addRenderableWidget(Button.builder(Component.literal("Ask"), btn -> ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(1,
+                Button ask = addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Ask"), btn -> ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(1,
                                 pick ? e.key() + ":" + com.xenowarriors.bot.ZaneCrystals.CHOICES[zanePick].id() : e.key())))
                         .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Gives Zane the materials and he does it")))
                         .bounds(x + bw - 30, yy + 2, 30, 13).build());
                 ask.active = e.have() > 0;
                 if (pick) {
-                    addRenderableWidget(Button.builder(Component.literal("<"), btn -> { zanePick = (zanePick + com.xenowarriors.bot.ZaneCrystals.CHOICES.length - 1) % com.xenowarriors.bot.ZaneCrystals.CHOICES.length; })
+                    addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("<"), btn -> { zanePick = (zanePick + com.xenowarriors.bot.ZaneCrystals.CHOICES.length - 1) % com.xenowarriors.bot.ZaneCrystals.CHOICES.length; })
                             .bounds(x + bw - 74, yy + 19, 11, 11).build());
-                    addRenderableWidget(Button.builder(Component.literal(">"), btn -> { zanePick = (zanePick + 1) % com.xenowarriors.bot.ZaneCrystals.CHOICES.length; })
+                    addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(">"), btn -> { zanePick = (zanePick + 1) % com.xenowarriors.bot.ZaneCrystals.CHOICES.length; })
                             .bounds(x + bw - 11, yy + 19, 11, 11).build());
                 }
                 continue;
             }
             if (e.have() < 0) continue;                                             // (a bot's on it)
             if (facOf(e.key()) == null)                                             // (a bot's request: hand it to a bot you're close to)
-                addRenderableWidget(Button.builder(Component.literal("Bot"), btn -> ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(3, e.key())))
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Bot"), btn -> ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(3, e.key())))
                         .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Hand it to a bot you're close to (bond " + com.xenowarriors.bot.BotItemRequests.HANDOFF_BOND
                                 + "+): they get it done in a few minutes, and the bond is split - half to you, half to them")))
                         .bounds(x + bw - 74, yy + 2, 26, 13).build());
-            Button give = addRenderableWidget(Button.builder(Component.literal("Give"), btn ->
+            Button give = addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Give"), btn ->
                     ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(1, e.key())))
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Takes " + e.n() + " from your inventory and gives them to " + e.name())))
                     .bounds(x + bw - 46, yy + 2, 34, 13).build());
             give.active = e.have() >= e.n();
-            addRenderableWidget(Button.builder(Component.literal("✕"), btn ->
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("✕"), btn ->
                     ModNetwork.sendToServer(new com.xenowarriors.network.RequestActionPacket(2, e.key())))
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Say no - they'll ask for something else in a few minutes")))
                     .bounds(x + bw - 11, yy + 2, 11, 13).build());
         }
         if (list.isEmpty()) addRenderableOnly((g, mx, my, pt) -> g.drawCenteredString(font, "No requests right now", left() + W / 2, top() + 60, 0x9090A0));
-        if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
-        if (start + REQ_PER_PAGE < list.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 30, top() + 180, 20, 16).build());
-        addRenderableWidget(Button.builder(Component.literal("Home"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
+        if (page > 0) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
+        if (start + REQ_PER_PAGE < list.size()) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 30, top() + 180, 20, 16).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Home"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
     }
 
     private void renderRequests(GuiGraphics g) {
@@ -614,15 +614,15 @@ public class PhoneScreen extends Screen {
             var e = list.get(i);
             var t = com.xenowarriors.character.CharacterType.byId(e.id());
             int yy = y + (i - start) * 36;
-            Button b = addRenderableWidget(Button.builder(Component.literal(e.minutes() == -2 ? "No number" : e.called() ? "✔ Called" : e.ordered() ? "On your job" : "📞 Call"), btn ->
+            Button b = addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(e.minutes() == -2 ? "No number" : e.called() ? "✔ Called" : e.ordered() ? "On your job" : "📞 Call"), btn ->
                     ModNetwork.sendToServer(new PhoneActionPacket(4, new UUID(0, t.ordinal()))))
                     .bounds(x + bw - 52, yy + 9, 52, 14).build());
             b.active = !e.called() && !e.ordered() && e.minutes() != -2;   // (-2: you don't have their number yet)
         }
         if (list.isEmpty()) addRenderableOnly((g, mx, my, pt) -> g.drawCenteredString(font, "Nobody's busy right now", left() + W / 2, top() + 60, 0x9090A0));
-        if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
-        if (start + TEAM_PER_PAGE < list.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 30, top() + 180, 20, 16).build());
-        addRenderableWidget(Button.builder(Component.literal("Home"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
+        if (page > 0) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + 180, 20, 16).build());
+        if (start + TEAM_PER_PAGE < list.size()) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 30, top() + 180, 20, 16).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Home"), b -> minecraft.setScreen(new PhoneScreen())).bounds(x + 24, top() + 180, W - 68, 16).build());
     }
 
     private void renderTeam(GuiGraphics g) {
@@ -768,19 +768,19 @@ public class PhoneScreen extends Screen {
             var r = list.get(i);
             String id = String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(r));
             int y = y0 + (i - start) * 22;
-            addRenderableWidget(Button.builder(Component.literal((id.equals(playingId) && phonePlaying() ? "\u25A0 " : "\u25B6 ") + songName(r)), b -> {
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal((id.equals(playingId) && phonePlaying() ? "\u25A0 " : "\u25B6 ") + songName(r)), b -> {
                 if (id.equals(playingId) && phonePlaying()) playOnPhone(null); else playOnPhone(r);
                 init();
             }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Play it on your phone (only you hear it)"))).bounds(x, y, speaker ? bw - 22 : bw, 19).build());
-            if (speaker) addRenderableWidget(Button.builder(Component.literal("\uD83D\uDD0A"), b -> {
+            if (speaker) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("\uD83D\uDD0A"), b -> {
                 playOnPhone(null);
                 ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.SPEAKER, id));
             }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Play it on the Bluetooth speaker - everyone near hears it"))).bounds(x + bw - 20, y, 20, 19).build());
         }
         int by = top() + H - 30;
-        if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, by, 18, 16).build());
-        if (start + SONGS_PER_PAGE < list.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(x + bw - 18, by, 18, 16).build());
-        if (speaker) addRenderableWidget(Button.builder(Component.literal("Stop speaker"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.SPEAKER, "")))
+        if (page > 0) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("<"), b -> { page--; init(); }).bounds(x, by, 18, 16).build());
+        if (start + SONGS_PER_PAGE < list.size()) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(">"), b -> { page++; init(); }).bounds(x + bw - 18, by, 18, 16).build());
+        if (speaker) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Stop speaker"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.SPEAKER, "")))
                 .bounds(x + 22, by, bw - 44, 16).build());
     }
 
@@ -808,13 +808,13 @@ public class PhoneScreen extends Screen {
             for (var t : st.getList("shop", 10)) {
                 var o = (net.minecraft.nbt.CompoundTag) t;
                 String id = o.getString("id");
-                Button b = Button.builder(Component.literal(o.getString("title") + " - " + com.xenowarriors.economy.Money.fmt(o.getLong("price"))), bb -> { garageSend(com.xenowarriors.network.PhoneAppPacket.GARAGE_BUY, id); garageShop = false; })
+                Button b = com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(o.getString("title") + " - " + com.xenowarriors.economy.Money.fmt(o.getLong("price"))), bb -> { garageSend(com.xenowarriors.network.PhoneAppPacket.GARAGE_BUY, id); garageShop = false; })
                         .bounds(x, y, bw, 17).build();
                 b.active = st.getList("cars", 10).size() < st.getInt("max") && (st.getLong("money") >= o.getLong("price") || creative());
                 addRenderableWidget(b);
                 y += 20;
             }
-            addRenderableWidget(Button.builder(Component.literal("Back to your garage"), b -> { garageShop = false; init(); }).bounds(x, top() + H - 30, bw, 16).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Back to your garage"), b -> { garageShop = false; init(); }).bounds(x, top() + H - 30, bw, 16).build());
             return;
         }
         var car = garageSel < 0 ? null : garageCar(st, garageSel);
@@ -825,10 +825,10 @@ public class PhoneScreen extends Screen {
                 var o = (net.minecraft.nbt.CompoundTag) t;
                 int slot = o.getInt("slot");
                 String state = o.getInt("fix") > 0 ? "  (repairs " + o.getInt("fix") + "s)" : o.getBoolean("out") ? "  (out)" : "";
-                addRenderableWidget(Button.builder(Component.literal(o.getString("title") + state), b -> { garageSel = slot; init(); }).bounds(x, y, bw, 17).build());
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(o.getString("title") + state), b -> { garageSel = slot; init(); }).bounds(x, y, bw, 17).build());
                 y += 20;
             }
-            Button buy = Button.builder(Component.literal("Buy a vehicle"), b -> { garageShop = true; init(); }).bounds(x, top() + H - 30, bw, 16).build();
+            Button buy = com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Buy a vehicle"), b -> { garageShop = true; init(); }).bounds(x, top() + H - 30, bw, 16).build();
             buy.active = st.getList("cars", 10).size() < st.getInt("max");
             addRenderableWidget(buy);
             return;
@@ -839,7 +839,7 @@ public class PhoneScreen extends Screen {
             long price = car.getLong("p_" + ups[i][0]);
             String what = ups[i][0];
             String tail = price >= 0 ? " " + com.xenowarriors.economy.Money.fmt(price) : what.equals("nitro") && !car.getBoolean("nitro") ? " -" : " \u2714";   // (maxed / fitted: a tick; not for this one: a dash)
-            Button b = Button.builder(Component.literal(ups[i][1] + tail),
+            Button b = com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(ups[i][1] + tail),
                     bb -> garageSend(com.xenowarriors.network.PhoneAppPacket.GARAGE_UPGRADE, slot + "|" + what)).bounds(x + (i % 2) * (hw + 4), y + (i / 2) * 19, hw, 17).build();
             b.active = price >= 0 && (st.getLong("money") >= price || creative());
             b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(switch (what) {
@@ -853,15 +853,15 @@ public class PhoneScreen extends Screen {
             addRenderableWidget(b);
         }
         int by = top() + H - 30;
-        Button call = Button.builder(Component.literal("Call it"), b -> garageSend(com.xenowarriors.network.PhoneAppPacket.GARAGE_SUMMON, String.valueOf(slot))).bounds(x, by, bw / 3 - 2, 16).build();
+        Button call = com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Call it"), b -> garageSend(com.xenowarriors.network.PhoneAppPacket.GARAGE_SUMMON, String.valueOf(slot))).bounds(x, by, bw / 3 - 2, 16).build();
         call.active = car.getInt("fix") <= 0;
         call.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Bring it to where you are")));
         addRenderableWidget(call);
-        Button park = Button.builder(Component.literal("Park"), b -> garageSend(com.xenowarriors.network.PhoneAppPacket.GARAGE_PARK, String.valueOf(slot))).bounds(x + bw / 3 + 1, by, bw / 3 - 2, 16).build();
+        Button park = com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Park"), b -> garageSend(com.xenowarriors.network.PhoneAppPacket.GARAGE_PARK, String.valueOf(slot))).bounds(x + bw / 3 + 1, by, bw / 3 - 2, 16).build();
         park.active = car.getBoolean("out");
         park.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Send it back to your garage")));
         addRenderableWidget(park);
-        addRenderableWidget(Button.builder(Component.literal("All"), b -> { garageSel = -1; init(); }).bounds(x + 2 * bw / 3 + 2, by, bw / 3 - 2, 16).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("All"), b -> { garageSel = -1; init(); }).bounds(x + 2 * bw / 3 + 2, by, bw / 3 - 2, 16).build());
     }
 
     private boolean creative() { return minecraft != null && minecraft.player != null && minecraft.player.isCreative(); }
@@ -900,14 +900,14 @@ public class PhoneScreen extends Screen {
         for (int i = page * DELIVERY_PER_PAGE; i < Math.min(items.size(), (page + 1) * DELIVERY_PER_PAGE); i++) {
             var o = items.getCompound(i);
             int idx = i;
-            Button b = Button.builder(Component.literal(o.getInt("n") + " " + o.getString("name") + " - " + com.xenowarriors.economy.Money.fmt(o.getLong("price"))),
+            Button b = com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(o.getInt("n") + " " + o.getString("name") + " - " + com.xenowarriors.economy.Money.fmt(o.getLong("price"))),
                     bb -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.DELIVERY_ORDER, String.valueOf(idx)))).bounds(x, y, bw, 15).build();
             b.active = st.getBoolean("chest") && st.getInt("pending") < st.getInt("maxPending") && (st.getLong("money") >= o.getLong("price") || creative());
             addRenderableWidget(b);
             y += 17;
         }
-        if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + H - 28, 20, 14).build());
-        if (page < pages - 1) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 28, top() + H - 28, 20, 14).build());
+        if (page > 0) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("<"), b -> { page--; init(); }).bounds(x, top() + H - 28, 20, 14).build());
+        if (page < pages - 1) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(">"), b -> { page++; init(); }).bounds(left() + W - 28, top() + H - 28, 20, 14).build());
     }
 
     private void renderDelivery(GuiGraphics g) {
@@ -925,16 +925,16 @@ public class PhoneScreen extends Screen {
         var st = com.xenowarriors.network.KfStatePacket.CLIENT;
         int x = left() + 8, bw = W - 16, by = top() + H - 54;
         if (st.contains("offer")) {
-            addRenderableWidget(Button.builder(Component.literal("Take it"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.KF_ACCEPT, "")))
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Take it"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.KF_ACCEPT, "")))
                     .bounds(x, by, bw / 2 - 2, 18).build());
-            addRenderableWidget(Button.builder(Component.literal("Pass"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.KF_DECLINE, "")))
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Pass"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.KF_DECLINE, "")))
                     .bounds(x + bw / 2 + 2, by, bw / 2 - 2, 18).build());
         } else if (st.contains("job")) {
-            addRenderableWidget(Button.builder(Component.literal("Hand it off"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.KF_DECLINE, "")))
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Hand it off"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.KF_DECLINE, "")))
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Fox Girl gives it to someone else - or takes it out of your pay if there's nobody")))
                     .bounds(x, by, bw, 18).build());
         } else {
-            Button ask = Button.builder(Component.literal(st.getInt("wait") > 0 ? "Ask again in " + (st.getInt("wait") / 60 + 1) + "m" : "Any deliveries?"),
+            Button ask = com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(st.getInt("wait") > 0 ? "Ask again in " + (st.getInt("wait") / 60 + 1) + "m" : "Any deliveries?"),
                     b -> ModNetwork.sendToServer(new com.xenowarriors.network.PhoneAppPacket(com.xenowarriors.network.PhoneAppPacket.KF_ASK, ""))).bounds(x, by, bw, 18).build();
             ask.active = st.getInt("wait") <= 0;
             addRenderableWidget(ask);
@@ -1129,9 +1129,9 @@ public class PhoneScreen extends Screen {
         for (int k = 0; k < com.xenowarriors.item.PhoneSettings.COUNT; k++) {
             final int key = k;
             int yy = top() + 30 + k * 26;
-            addRenderableWidget(Button.builder(Component.literal("<"), b -> { change(key, -1); if (key == com.xenowarriors.item.PhoneSettings.RINGTONE) preview = 0; }).bounds(x, yy + 10, 14, 13).build());
-            addRenderableWidget(Button.builder(Component.literal(">"), b -> { change(key, 1); if (key == com.xenowarriors.item.PhoneSettings.RINGTONE) preview = 0; }).bounds(x + bw - 14, yy + 10, 14, 13).build());
-            if (key == com.xenowarriors.item.PhoneSettings.RINGTONE) addRenderableWidget(Button.builder(Component.literal("▶"), b -> preview = 0)
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("<"), b -> { change(key, -1); if (key == com.xenowarriors.item.PhoneSettings.RINGTONE) preview = 0; }).bounds(x, yy + 10, 14, 13).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(">"), b -> { change(key, 1); if (key == com.xenowarriors.item.PhoneSettings.RINGTONE) preview = 0; }).bounds(x + bw - 14, yy + 10, 14, 13).build());
+            if (key == com.xenowarriors.item.PhoneSettings.RINGTONE) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("▶"), b -> preview = 0)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Play it"))).bounds(x + bw - 30, yy + 10, 14, 13).build());
         }
     }

@@ -128,8 +128,8 @@ public final class KkSummonClient {
 
         @Override protected void init() {
             int cx = width / 2, cy = height / 2;
-            addRenderableWidget(Button.builder(Component.literal((keyblade() ? "" : "> ") + "Xeno Warriors weapon"), b -> pick(false)).bounds(cx - 130, cy - 10, 125, 20).build());
-            addRenderableWidget(Button.builder(Component.literal((keyblade() ? "> " : "") + "Keyblade"), b -> pick(true)).bounds(cx + 5, cy - 10, 125, 20).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal((keyblade() ? "" : "> ") + "Xeno Warriors weapon"), b -> pick(false)).bounds(cx - 130, cy - 10, 125, 20).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal((keyblade() ? "> " : "") + "Keyblade"), b -> pick(true)).bounds(cx + 5, cy - 10, 125, 20).build());
         }
 
         private void pick(boolean k) {
