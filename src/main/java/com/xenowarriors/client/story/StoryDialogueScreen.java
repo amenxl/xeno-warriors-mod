@@ -22,6 +22,8 @@ import java.util.List;
  * everyone else reads along. Lines by "you" are your own character's (they don't say much).
  */
 public class StoryDialogueScreen extends Screen {
+    /** How much of the screen's foot the dialogue box takes. */
+    static final int BOX = 74 + 12;
     private final CompoundTag tag;
     private final List<CompoundTag> lines = new ArrayList<>();
     private final boolean host;

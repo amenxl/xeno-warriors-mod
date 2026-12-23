@@ -142,6 +142,8 @@ public final class PopupFeed implements IGuiOverlay {
         if (party > 0) baseY = Math.max(h + gap + 4, Math.min(baseY, party - 2));   // (and above the classic party frames)
         boolean journey = com.xenowarriors.client.journey.JourneyClient.active() && com.xenowarriors.client.journey.JourneyClient.phase() != 0;
         if (journey) { baseY = Math.max(baseY, 140F); while (POPS.size() > 1) POPS.remove(0); }   // (on a Journey: one at a time, under its info)
+        int floor = com.xenowarriors.client.story.StoryHud.bottom;                   // (a mission's objective, top left: never over it)
+        if (floor > 0) baseY = Math.max(baseY, floor + 8 + POPS.size() * (h + gap));
         int n = POPS.size();
         for (int i = n - 1; i >= 0; i--) {
             Pop p = POPS.get(i);
@@ -169,7 +171,7 @@ public final class PopupFeed implements IGuiOverlay {
             float slide = ease(Mth.clamp(age / (float) SLIDE, 0F, 1F));
             int x = Math.round(4 - (1F - slide) * (cw + 10));
             y -= nh + ngap;
-            if (y < 2) continue;
+            if (y < Math.max(2, floor)) continue;
             drawNews(g, font, p, x, y, cw, nh, alpha);
         }
     }

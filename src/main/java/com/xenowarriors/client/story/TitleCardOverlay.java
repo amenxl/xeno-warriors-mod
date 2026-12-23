@@ -58,10 +58,14 @@ public final class TitleCardOverlay {
         int sw = g.guiWidth(), sh = g.guiHeight();
         int w = Math.min(sw - 20, Math.max(200, sw * 3 / 5)), h = w * 9 / 16;
         if (h > sh - 20) { h = sh - 20; w = h * 16 / 9; }
+        // someone's talking: smaller, all of it above the dialogue box (it used to cover what they said)
+        boolean talk = mc.screen instanceof StoryDialogueScreen;
+        int room = sh - StoryDialogueScreen.BOX - 26;
+        if (talk && h > room) { h = Math.max(60, room); w = h * 16 / 9; }
         float slide = a < IN ? 1F - Mth.clamp(a / IN, 0F, 1F) : 0F;
         float alpha = a > IN + HOLD ? 1F - Mth.clamp((a - IN - HOLD) / OUT, 0F, 1F) : 1F;
         float ease = slide * slide;
-        int x = (sw - w) / 2 - Math.round(ease * (sw + w) / 2F), y = (sh - h) / 2 - sh / 10;
+        int x = (sw - w) / 2 - Math.round(ease * (sw + w) / 2F), y = talk ? Math.max(4, (room - h) / 2 + 4) : (sh - h) / 2 - sh / 10;
         ResourceLocation tex = XenoWarriors.id("textures/gui/titlecard/" + now + ".png");
         g.pose().pushPose();
         g.pose().translate(0, 0, 900);                                              // (over the dialogue box)
@@ -72,11 +76,12 @@ public final class TitleCardOverlay {
         g.setColor(1F, 1F, 1F, 1F);
         int ta = Math.max(4, (int) (alpha * 255)) << 24;                           // (what it is: unlocked, and that a click skips it)
         String un = "TITLE CARD UNLOCKED: " + name(now);
+        if (talk) un += "  -  click to skip";
         int lw = mc.font.width(un) + 12;
         int ly = Math.min(y + h + 4, sh - 32);                                       // (a small window: over the card's foot)
-        g.fill(x + (w - lw) / 2, ly, x + (w + lw) / 2, ly + 28, ((int) (alpha * 190) << 24));
+        g.fill(x + (w - lw) / 2, ly, x + (w + lw) / 2, ly + (talk ? 15 : 28), ((int) (alpha * 190) << 24));
         g.drawCenteredString(mc.font, un, x + w / 2, ly + 3, ta | 0xFFD84A);
-        g.drawCenteredString(mc.font, "Click to skip", x + w / 2, ly + 16, ta | 0xC8C8C8);
+        if (!talk) g.drawCenteredString(mc.font, "Click to skip", x + w / 2, ly + 16, ta | 0xC8C8C8);
         com.mojang.blaze3d.systems.RenderSystem.disableBlend();
         g.pose().popPose();
     }
