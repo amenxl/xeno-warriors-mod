@@ -131,10 +131,16 @@ public class ToggleWheelScreen extends Screen {
             String state = !r.locked().isEmpty() ? "locked" : r.kind() == 2 ? (r.enabled() ? "ON" : "OFF") : !r.enabled() ? "disabled" : r.active() ? (r.kind() == 4 ? "tracking" : "active") : "";
             if (!state.isEmpty()) fit(g, state, ix, iy + 16, 60, r.active() ? 0x7CFF7C : !r.locked().isEmpty() || !r.enabled() ? 0xC08080 : 0xC0C0C0);
         }
-        g.drawCenteredString(font, n > 0 ? "let go" : "", 0, -10, 0x909090);
-        g.drawCenteredString(font, n > 0 ? "here: cancel" : "", 0, 1, 0x909090);
+        boolean fresh = NewLook.on(NewLook.WHEELS);
+        if (fresh && n > 0) {
+            arc(g, 0, INNER - 3, 0, (float) Math.PI * 2, 0xD8101018);
+            arc(g, INNER - 3, INNER - 1, 0, (float) Math.PI * 2, hovered != null ? 0xFF000000 | hovered.color() : 0xFF50505C);
+        }
+        g.drawCenteredString(font, n > 0 ? (fresh ? "Let go here" : "let go") : "", 0, -10, fresh ? 0xFFFFFF : 0x909090);
+        g.drawCenteredString(font, n > 0 ? (fresh ? "to cancel" : "here: cancel") : "", 0, 1, fresh ? 0xB8B8C8 : 0x909090);
         g.pose().popPose();
-        g.drawCenteredString(font, "Transformations, buffs & passives", cx, Math.round(cy - (OUTER + 20) * scale), 0xFFE070);
+        if (fresh) NewLook.pill(g, font, "Transformations, buffs & passives", cx, Math.round(cy - (OUTER + 20) * scale), 0xFFE070);
+        else g.drawCenteredString(font, "Transformations, buffs & passives", cx, Math.round(cy - (OUTER + 20) * scale), 0xFFE070);
         String line;
         int lc = 0xFFFFFF;
         if (hovered == null) { line = n > 0 ? "Point at one and let go of the key" : "Hold the transform key to open this wheel"; lc = 0xA0A0A0; }
@@ -144,7 +150,8 @@ public class ToggleWheelScreen extends Screen {
         else if (hovered.kind() == 1) line = "Buff - let go to " + (hovered.active() ? "put it out" : "light it");
         else if (hovered.kind() == 4) line = "Tracking - let go to pick a scent to follow";
         else line = "Transformation - let go to transform  (mastery " + Math.round(hovered.mastery()) + ")";
-        g.drawCenteredString(font, line, cx, Math.round(cy + (OUTER + 10) * scale), lc);
+        if (fresh) NewLook.pill(g, font, line, cx, Math.round(cy + (OUTER + 11) * scale), lc == 0xA0A0A0 ? 0xD0D0DC : lc);
+        else g.drawCenteredString(font, line, cx, Math.round(cy + (OUTER + 10) * scale), lc);
     }
 
     /** A small emblem per entry, drawn from fills (no textures). */

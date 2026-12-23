@@ -41,6 +41,12 @@ public class BountyScreen extends Screen {
         g.fill(x, y, x + W, y + H, 0xFF7A5230);
         for (int k = 0; k < H; k += 12) g.fill(x, y + k, x + W, y + k + 1, 0xFF6A4424);     // planks
         g.drawCenteredString(font, "BOUNTY BOARD", x + W / 2, y + 6, 0xFFFFE6B0);
+        if (com.xenowarriors.client.NewLook.on(com.xenowarriors.client.NewLook.BOUNTY)) {
+            for (int i = 0; i < m.ids().length; i++) poster(g, i, x + 10 + i * 96, y + 20, mx, my);
+            g.drawCenteredString(font, "New bounties in " + m.refreshIn() / 60 + " min", x + W / 2, y + H - 12, 0xFFE8D2A8);
+            super.render(g, mx, my, pt);
+            return;
+        }
         for (int i = 0; i < m.ids().length; i++) {
             int px = x + 10 + i * 96, py = y + 20;
             g.fill(px, py, px + 88, py + 108, m.claimed()[i] ? 0xFFB8B0A0 : 0xFFEADFC4);    // poster
@@ -69,6 +75,59 @@ public class BountyScreen extends Screen {
         int mins = m.refreshIn() / 60;
         g.drawCenteredString(font, "New bounties in " + mins + " min", x + W / 2, y + H - 12, 0xFFE8D2A8);
         super.render(g, mx, my, pt);
+    }
+
+    /** The wanted, once each (null: can't be drawn - the poster shows a question mark). */
+    private final java.util.Map<String, net.minecraft.world.entity.LivingEntity> wanted = new java.util.HashMap<>();
+
+    private net.minecraft.world.entity.LivingEntity wanted(String id) {
+        if (!wanted.containsKey(id)) {
+            net.minecraft.world.entity.LivingEntity le = null;
+            try {
+                if (EntityType.byString(id).map(t -> t.create(minecraft.level)).orElse(null) instanceof net.minecraft.world.entity.LivingEntity e) le = e;
+            } catch (Throwable ignored) {}
+            wanted.put(id, le);
+        }
+        return wanted.get(id);
+    }
+
+    /** (New look) A wanted poster: WANTED, their picture, name, how many, how hard, how far along. */
+    private void poster(GuiGraphics g, int i, int px, int py, int mx, int my) {
+        boolean claimed = m.claimed()[i];
+        int t = Math.max(1, Math.min(3, m.tier()[i])), have = Math.min(m.have()[i], m.need()[i]), need = Math.max(1, m.need()[i]);
+        g.fill(px + 2, py + 2, px + 90, py + 110, 0x60000000);                                             // its shadow on the board
+        g.fill(px, py, px + 88, py + 108, claimed ? 0xFFB8B0A0 : 0xFFEADFC4);
+        com.xenowarriors.client.menu.Flat.box(g, px + 2, py + 2, px + 86, py + 106, 0xFFC8B58E);
+        g.fill(px + 41, py - 3, px + 47, py + 3, 0xFFAA2A2A); g.fill(px + 42, py - 2, px + 44, py, 0xFFE88080);   // pin
+        com.xenowarriors.client.NewLook.print(g, font, "WANTED", px + 44, py + 5, 1.35F, 0xFF7A1A12);
+        int bx0 = px + 12, by0 = py + 19, bx1 = px + 76, by1 = py + 62;
+        g.fillGradient(bx0, by0, bx1, by1, 0xFF8A7A60, 0xFF5E5140);
+        var e = wanted(m.ids()[i]);
+        boolean drawn = false;
+        if (e != null) {
+            g.enableScissor(bx0, by0, bx1, by1);
+            try {
+                int size = Math.max(4, (int) Math.min(52F / Math.max(0.6F, e.getBbHeight()), 46F / Math.max(0.6F, e.getBbWidth())));
+                e.tickCount = minecraft.player == null ? 0 : minecraft.player.tickCount;
+                net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(g, px + 44, by1 + 10, size, px + 44 - mx, by0 + 12 - my, e);
+                drawn = true;
+            } catch (Throwable ex) { wanted.put(m.ids()[i], null); }
+            g.disableScissor();
+        }
+        if (!drawn) com.xenowarriors.client.NewLook.print(g, font, "?", px + 44, by0 + 11, 2.4F, 0xFFD8C8A8);
+        com.xenowarriors.client.menu.Flat.box(g, bx0 - 1, by0 - 1, bx1 + 1, by1 + 1, 0xFF4A3A2A);
+        String name = EntityType.byString(m.ids()[i]).map(ty -> ty.getDescription().getString()).orElse(m.ids()[i]);
+        float k = Math.min(1F, 80F / Math.max(1, font.width(name)));
+        com.xenowarriors.client.NewLook.print(g, font, name, px + 44, py + 66 + (1 - k) * 4, k, 0xFF2A2A2A);
+        com.xenowarriors.client.NewLook.print(g, font, "Defeat " + need, px + 28, py + 79, 0.85F, 0xFF5A4632);
+        String tier = TIER[t];
+        int tw = Math.round(font.width(tier) * 0.85F);
+        g.fill(px + 80 - tw - 6, py + 77, px + 80, py + 88, TIER_COL[t]);
+        com.xenowarriors.client.NewLook.print(g, font, tier, px + 80 - tw / 2F - 3, py + 79, 0.85F, 0xFFFFFFFF);
+        float f = have / (float) need;
+        g.fill(px + 8, py + 92, px + 80, py + 102, 0xFFC8BCA0);
+        g.fill(px + 8, py + 92, px + 8 + Math.round(72 * f), py + 102, f >= 1 ? 0xFF5CB84A : 0xFFE0A040);
+        com.xenowarriors.client.NewLook.print(g, font, claimed ? "Claimed" : have + " / " + need, px + 44, py + 93.5F, 0.85F, 0xFF3A2A1A);
     }
 
     @Override public boolean isPauseScreen() { return false; }

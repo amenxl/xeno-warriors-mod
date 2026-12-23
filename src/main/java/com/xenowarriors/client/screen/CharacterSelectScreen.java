@@ -143,13 +143,13 @@ public class CharacterSelectScreen extends Screen {
         if (testFocus != null) focus = testFocus;
         // (on this tab? - not "is this tab their first team": Kaeru on the Orenji Clan tab kept flipping back to Mikiko)
         if (focus == null || !group.has(focus)) focus = group.shown().length > 0 ? group.shown()[0] : null;
-        sel = addRenderableWidget(Button.builder(Component.literal(selectLabel()), b -> { if (pickable(focus)) choose(focus); })
+        sel = addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> focus == null ? 0x6A7A8C : focus.getColor(), Component.literal(selectLabel()), b -> { if (pickable(focus)) choose(focus); })
                 .bounds(width - 76, height - 30, 68, 22).build());
         sel.active = pickable(focus);
         // your own warriors: the You character slots
-        addRenderableWidget(Button.builder(Component.literal("YOUR OWN \u2605"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.YouActionPacket(com.xenowarriors.network.YouActionPacket.OPEN, 0, null)))
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> focus == null ? 0x6A7A8C : focus.getColor(), Component.literal("YOUR OWN \u2605"), b -> ModNetwork.sendToServer(new com.xenowarriors.network.YouActionPacket(com.xenowarriors.network.YouActionPacket.OPEN, 0, null)))
                 .bounds(width - 76 - 96, height - 30, 90, 22).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Make your own warrior with your Minecraft skin: pick a name, race and element. 10 slots."))).build());
-        if (canClose) addRenderableWidget(Button.builder(Component.literal("<"), b -> onClose()).bounds(8, 6, 20, th).build());
+        if (canClose) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> focus == null ? 0x6A7A8C : focus.getColor(), Component.literal("<"), b -> onClose()).bounds(8, 6, 20, th).build());
     }
 
     private Button sel;

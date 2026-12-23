@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class ModFont {
     private ModFont() {}
 
-    public static final ResourceLocation ID = XenoWarriors.id("refontnet");
+    public static final ResourceLocation ID = XenoWarriors.id(NewLook.on(NewLook.FONT) ? "refontnet_level" : "refontnet");
     /** Drawing something of ours right now. */
     public static boolean active;
     /** (Tests / a setting) off: the game's own font everywhere. */

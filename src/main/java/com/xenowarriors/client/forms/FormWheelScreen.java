@@ -157,20 +157,26 @@ public class FormWheelScreen extends Screen {
             else if (!FormsClient.unlocked(f)) padlock(g, ix + 8, iy - 18);       // (a padlock in the corner, not "locked" written over the icon)
         }
         String mid = ch >= 1F ? "POWERED" : "charging";
-        g.drawCenteredString(font, mid, 0, -4, ch >= 1F ? 0xFFD040 : 0xC0C0C0);
+        boolean fresh = com.xenowarriors.client.NewLook.on(com.xenowarriors.client.NewLook.WHEELS);
+        if (fresh) { arc(g, 0, 0, 0, INNER - 11, 0, (float) Math.PI * 2, 0xD8101018); mid = ch >= 1F ? "Powered up" : "Charging"; }
+        g.drawCenteredString(font, mid, 0, -4, ch >= 1F ? 0xFFD040 : fresh ? 0xFFFFFF : 0xC0C0C0);
         g.pose().popPose();
         // what's pointed at
         String name = heku ? "Hekublade" : "Wires";
-        g.drawCenteredString(font, name + " Lv " + FormsClient.weaponLevel(), cx, Math.round(cy - (OUTER + 22) * scale), accent);
+        text(g, fresh, name + " Lv " + FormsClient.weaponLevel(), cx, Math.round(cy - (OUTER + 22) * scale), accent);
         if (hovered != null) {
             boolean un = FormsClient.unlocked(hovered);
             String line = un ? (hovered.gun() && gunCd > 0 ? "Your last gun broke - a new one in " + (gunCd + 19) / 20 + "s"
                     : "Let go to summon" + (ch >= 1F ? " (powered up)" : "") + (hovered.gun() ? " - infinite ammo" : ""))
                     : "Locked - needs " + hovered.requirement(style);
-            g.drawCenteredString(font, line, cx, Math.round(cy + (OUTER + 12) * scale), un ? 0xFFFFFF : 0xFF8080);
+            text(g, fresh, line, cx, Math.round(cy + (OUTER + 12) * scale), un ? 0xFFFFFF : 0xFF8080);
         } else {
-            g.drawCenteredString(font, "Point at a form and let go of the key - let go here to cancel", cx, Math.round(cy + (OUTER + 12) * scale), 0xA0A0A0);
+            text(g, fresh, "Point at a form and let go of the key - let go here to cancel", cx, Math.round(cy + (OUTER + 12) * scale), 0xA0A0A0);
         }
+    }
+
+    private void text(GuiGraphics g, boolean fresh, String s, int x, int y, int c) {
+        if (fresh) com.xenowarriors.client.NewLook.pill(g, font, s, x, y, c); else g.drawCenteredString(font, s, x, y, c);
     }
 
     /** A ring segment from angle a0 to a1 between radii r0 and r1. */

@@ -137,6 +137,7 @@ public class FactionsScreen extends Screen {
             g.fill(8, y, 11, y + 44, 0xFF000000 | f.color);
             // logo, or an emblem with the initial
             if (f.logo != null) g.blit(new ResourceLocation(com.xenowarriors.XenoWarriors.MOD_ID, "textures/gui/" + f.logo + ".png"), 15, y + 4, 64, 32, 0, 0, 256, 128, 256, 128);
+            else if (com.xenowarriors.client.NewLook.on(com.xenowarriors.client.NewLook.TOWN)) g.blit(new ResourceLocation(com.xenowarriors.XenoWarriors.MOD_ID, "textures/gui/townsfolk_logo.png"), 15, y + 4, 64, 32, 0, 0, 256, 128, 256, 128);
             else { g.fill(31, y + 6, 61, y + 36, 0xFF000000 | f.color); sc(g, "T", 40, y + 11, 2.4F, 0x101010); }
             g.drawString(font, f.title, 84, y + 4, 0xFFFFFF, false);
             String tt = t.title + "  (" + val + ")";

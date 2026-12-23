@@ -82,6 +82,7 @@ echo "PACK installing the Forge client"
 $PMC start --dry "forge:$MC-$FORGE" > "$OUT/forge-install-client.log" 2>&1 || { tail -40 "$OUT/forge-install-client.log"; $PMC start --help; echo "PACK client install failed"; exit 1; }
 SCREEN="1280x720x24"
 echo "PACK starting the client"
+case "${XW_UITEST_FOCUS:-pack}" in *uinew*) export XW_NEWLOOK=all;; esac   # (client/NewLook: the looks not picked yet, on)
 XW_UITEST=1 XW_UITEST_FOCUS=${XW_UITEST_FOCUS:-pack} XW_UITEST_WORLD=uitest XW_PACKTEST=1 LIBGL_ALWAYS_SOFTWARE=1 \
   timeout 2400 xvfb-run -a -s "-screen 0 $SCREEN" $PMC start "forge:$MC-$FORGE" --jvm "$JAVA" --jvm-args="-Xmx4G -XX:+UseG1GC" \
   --resolution 1280x720 -u XwTester > "$ROOT/client.log" 2>&1 &

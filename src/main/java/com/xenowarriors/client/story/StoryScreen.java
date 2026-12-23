@@ -67,7 +67,7 @@ public class StoryScreen extends Screen {
             for (int sn = 1; sn <= tabs; sn++) {
                 final int k = sn;
                 int tx = tabX(), step = tabStep();                                  // (never over the title on a narrow window)
-                addRenderableWidget(Button.builder(Component.literal((season == k ? "▶ " : "") + tabName(k)), b -> { season = k; sel = null; init(); })
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal((season == k ? "▶ " : "") + tabName(k)), b -> { season = k; sel = null; init(); })
                         .bounds(tx + (k - 1) * step, 5, step - 4, 18).build());
             }
         }
@@ -78,12 +78,12 @@ public class StoryScreen extends Screen {
             int tabsEnd = st.getBoolean("s2") && st.getBoolean("active") ? tabX() + tabCount() * tabStep() - 4 : 12 + font.width(title());
             boolean klLow = (st.getInt("diffMax") > 0 && st.getBoolean("active") && !st.contains("obj")) || width - 12 - klw0 <= tabsEnd + 6;   // (as render() places it)
             int bxl = LIST_X + (klLow ? font.width(kl) + 18 : 0);
-            addRenderableWidget(Button.builder(Component.literal("Bonus Missions"), b -> minecraft.setScreen(new BonusQuestScreen(this)))
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Bonus Missions"), b -> minecraft.setScreen(new BonusQuestScreen(this)))
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("200 optional missions to grind Money and XP - random enemies, bosses and Parallel versions of characters. They need high Karma Levels.")))
                     .bounds(bxl, by, 110, 20).build());
         }
         if (!st.getBoolean("active")) {
-            addRenderableWidget(Button.builder(Component.literal("Start Story Mode"), b -> StoryClient.act(StoryActionPacket.START, "", 0)).bounds(bx - 120, by, 240, 20).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Start Story Mode"), b -> StoryClient.act(StoryActionPacket.START, "", 0)).bounds(bx - 120, by, 240, 20).build());
             return;
         }
         boolean inRun = st.contains("obj");
@@ -91,29 +91,29 @@ public class StoryScreen extends Screen {
         if (dMax > 0 && !inRun) {                                                   // the Season 1 story beaten: harder modes
             if (diffSel < 0 || diffSel > dMax) diffSel = dNow;
             String[] names = com.xenowarriors.story.Story.DIFFS;
-            addRenderableWidget(Button.builder(Component.literal("Mode: " + names[diffSel] + (diffSel == dNow ? " ✔" : "")), b -> { diffSel = (diffSel + 1) % (dMax + 1); init(); })
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Mode: " + names[diffSel] + (diffSel == dNow ? " ✔" : "")), b -> { diffSel = (diffSel + 1) % (dMax + 1); init(); })
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Beat the Season 1 story on a mode to unlock the next: Normal, Hard, Very Hard, then Xeno (a big jump)")))
                     .bounds(width - 132, 6, 120, 18).build());
             if (diffSel != dNow)
-                addRenderableWidget(Button.builder(Component.literal("Restart on " + names[diffSel]), b -> { StoryClient.act(StoryActionPacket.DIFF, "", diffSel); })
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Restart on " + names[diffSel]), b -> { StoryClient.act(StoryActionPacket.DIFF, "", diffSel); })
                         .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("The storylines start over on this mode - who you've met, your bonds and characters stay")))
                         .bounds(width - 258, 6, 122, 18).build());
         }
         if (inRun) {
-            addRenderableWidget(Button.builder(Component.literal(st.getBoolean("inHub") ? "Leave" : "Leave mission"), b -> StoryClient.act(StoryActionPacket.QUIT, "", 0)).bounds(bx, by, 120, 20).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal(st.getBoolean("inHub") ? "Leave" : "Leave mission"), b -> StoryClient.act(StoryActionPacket.QUIT, "", 0)).bounds(bx, by, 120, 20).build());
             if (st.getBoolean("host") && !st.getBoolean("inHub"))
-                addRenderableWidget(Button.builder(Component.literal("Resume scene"), b -> { StoryClient.act(StoryActionPacket.BEGIN, "", 0); onClose(); }).bounds(bx - 126, by, 120, 20).build());
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Resume scene"), b -> { StoryClient.act(StoryActionPacket.BEGIN, "", 0); onClose(); }).bounds(bx - 126, by, 120, 20).build());
             return;
         }
         CompoundTag p = sel == null ? null : path(sel);
         if (p != null && p.getInt("status") == 1)
-            addRenderableWidget(Button.builder(Component.literal("Begin this storyline"), b -> StoryClient.act(StoryActionPacket.PICK, sel, 0)).bounds(bx - 126, by, 246, 20).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Begin this storyline"), b -> StoryClient.act(StoryActionPacket.PICK, sel, 0)).bounds(bx - 126, by, 246, 20).build());
         if (p != null && p.getInt("status") == 2) {
-            addRenderableWidget(Button.builder(Component.literal("Start mission"), b -> { StoryClient.act(StoryActionPacket.BEGIN, "", 0); onClose(); }).bounds(bx, by, 120, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Visit (talk / sides)"), b -> { StoryClient.act(StoryActionPacket.HUB, sel, 0); onClose(); }).bounds(bx - 126, by, 120, 20).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Start mission"), b -> { StoryClient.act(StoryActionPacket.BEGIN, "", 0); onClose(); }).bounds(bx, by, 120, 20).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Visit (talk / sides)"), b -> { StoryClient.act(StoryActionPacket.HUB, sel, 0); onClose(); }).bounds(bx - 126, by, 120, 20).build());
         }
         if (p != null && p.getInt("status") == 3)                              // (a storyline you've finished: its people still have side missions)
-            addRenderableWidget(Button.builder(Component.literal("Visit (talk / sides)"), b -> { StoryClient.act(StoryActionPacket.HUB, sel, 0); onClose(); }).bounds(bx, by, 120, 20).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Visit (talk / sides)"), b -> { StoryClient.act(StoryActionPacket.HUB, sel, 0); onClose(); }).bounds(bx, by, 120, 20).build());
     }
 
     // ------------------------------------------------------------------ looks

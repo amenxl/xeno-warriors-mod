@@ -114,10 +114,10 @@ public class MainMenuScreen extends Screen {
     /** Row height: 9% of the screen, but smaller when that many rows would run into the help bar (9 rows didn't fit at 854x480). */
     private float step() {
         float helpTop = height - 26 * Math.max(1F, height / 300F) - 12 * Math.max(1F, height / 300F);
-        return Math.min(height * 0.09F, (helpTop - listY()) / Math.max(1, entries.size()));
+        return Math.min(height * 0.09F, (helpTop - listY() - (com.xenowarriors.client.NewLook.on(com.xenowarriors.client.NewLook.MENU) ? height * 0.02F : 0F)) / Math.max(1, entries.size()));
     }
     private float listX() { return width * 0.40F; }
-    private float listY() { return height * 0.21F; }
+    private float listY() { return height * (com.xenowarriors.client.NewLook.on(com.xenowarriors.client.NewLook.MENU) ? 0.165F : 0.21F); }
     private float bigScale() { return step() * 0.92F / 9F; }
 
     private int entryAt(double mx, double my) {
@@ -200,6 +200,8 @@ public class MainMenuScreen extends Screen {
         // darken the world on the right a little so the text reads
         BufferBuilder bb = begin();
         quad(bb, m, 0, 0, w, 0, w, h, 0, h, 0F, 0F, 0F, 0.7F, 0F, 0F, 0F, 0.25F);
+        // (new look) a dark band behind the list, fading out before the Collection Book: the white words were lost on a bright sky
+        if (com.xenowarriors.client.NewLook.on(com.xenowarriors.client.NewLook.MENU)) quadP(bb, m, panelBot, 0, w * 0.80F, 0, w * 0.74F, h, panelBot, h, 0.03F, 0.03F, 0.06F, 0.82F * in, 0.03F, 0.03F, 0.06F, 0F);
         // the character panel (slanted right edge) in their colour, with a white edge
         float cx = w * 0.19F + slide, cy = h * 0.46F;
         quadP(bb, m, slide, 0, panelTop + slide, 0, panelBot + slide, h, slide, h, mix(r, 1F, 0.12F), mix(gr, 1F, 0.12F), mix(b, 1F, 0.12F), 1F, r * 0.55F, gr * 0.55F, b * 0.55F, 1F);
