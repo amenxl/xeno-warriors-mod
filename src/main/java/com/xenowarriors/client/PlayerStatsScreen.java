@@ -475,12 +475,19 @@ public class PlayerStatsScreen extends Screen {
         int content = 34 + 12 + statRows * 12 + 10 + 12 + gridRows * 22 + 8;
         int availTop = 28, availBottom = (realm.visible || plea.visible) ? height - 52 : height - 18;
         float scale = Math.min(1F, (availBottom - availTop) / (float) content);
-        int w = Math.round(cardW() / scale) > width - 20 ? cardW() : cardW();
+        int w = cardW();
+        // a low window: the status goes beside the stats instead of under them (it was all shrunk to half size, too small to read)
+        boolean wide = scale < 0.85F && width >= 360;
+        if (wide) {
+            content = 34 + Math.max(10 + statRows * 12, 12 + gridRows * 22) + 6;
+            scale = Math.min(1F, (availBottom - availTop) / (float) content);
+            w = Math.min(520, Math.round((width - 16) / scale));
+        }
         g.pose().pushPose();
         g.pose().translate(width / 2F, availTop, 0);
         g.pose().scale(scale, scale, 1);
         g.pose().translate(-width / 2F, -availTop, 0);
-        int x = cardX(), y = availTop, right = x + w - PAD;
+        int x = wide ? width / 2 - w / 2 : cardX(), y = availTop, right = x + w - PAD;
         g.fill(x, y, x + w, y + content, BG);
         g.fill(x, y, x + w, y + 1, color);
 
@@ -497,6 +504,8 @@ public class PlayerStatsScreen extends Screen {
         int cy = y + 34;
 
         // stats and skills
+        int all = right;
+        if (wide) right = x + PAD + Math.round((w - PAD * 3) * 0.55F);             // (the left part; the status has the rest)
         small(g, "STATS", x + PAD, cy, SECTION);
         cy += 10;
         int labelW = font.width("Hekublade") + 6, lvColW = font.width("Lv 30,000") + 6, pctW = font.width("MAX") + 4;
@@ -540,14 +549,21 @@ public class PlayerStatsScreen extends Screen {
         }
 
         // status grid: two columns of label over value
-        cy += 8;
-        g.fill(x + PAD, cy - 4, right, cy - 3, 0x30FFFFFF);
-        small(g, "STATUS", x + PAD, cy, SECTION);
+        int sx = x + PAD;
+        if (wide) {
+            sx = right + PAD * 2;
+            g.fill(right + PAD, y + 34, right + PAD + 1, y + content - 6, 0x30FFFFFF);
+            cy = y + 34;
+        } else {
+            cy += 8;
+            g.fill(x + PAD, cy - 4, right, cy - 3, 0x30FFFFFF);
+        }
+        small(g, "STATUS", sx, cy, SECTION);
         cy += 12;
-        int colW = (w - PAD * 3) / 2;
+        int colW = (all - sx - PAD) / 2;
         for (int i = 0; i < items.size(); i++) {
             String[] it = items.get(i);
-            int cx = x + PAD + (i % 2) * (colW + PAD), ry = cy + (i / 2) * 22;
+            int cx = sx + (i % 2) * (colW + PAD), ry = cy + (i / 2) * 22;
             small(g, it[0], cx, ry, LABEL);
             text(g, it[1], cx, ry + 9, colW, 0xFF000000 | Integer.parseInt(it[2], 16));
         }
