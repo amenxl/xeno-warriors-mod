@@ -54,7 +54,12 @@ public final class EntityPoses {
         return p == null ? 0 : (e.tickCount - p.start + partial) / Math.max(1, p.ticks);
     }
 
+    /** (Tests) what ended the last action early, and what's stored now. */
+    public static String lastEnd = "-";
+    public static String debug(Entity e) { return "action " + ACTION.get(e.getId()) + " state " + STATE.get(e.getId()) + " tick " + e.tickCount + " last end " + lastEnd; }
+
     public static void apply(HumanoidModel<?> m, LivingEntity e, float age) {
+        if (Math.abs(age - e.tickCount) > 3F) age = e.tickCount;                  // (drawn with a clock of its own - a face on the HUD, a menu's model: that threw a dance or a pose away halfway)
         P s = STATE.get(e.getId());
         if (s != null) {
             float t = age - s.start;
@@ -64,7 +69,7 @@ public final class EntityPoses {
         P a = ACTION.get(e.getId());
         if (a != null) {
             float t = age - a.start;
-            if (t > a.ticks || t < -2) ACTION.remove(e.getId());
+            if (t > a.ticks || t < -2) { lastEnd = a + " at " + age; ACTION.remove(e.getId()); }
             else action(m, a.pose, Math.max(0, t), a.ticks);
         }
     }

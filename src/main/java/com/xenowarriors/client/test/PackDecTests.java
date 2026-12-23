@@ -563,15 +563,12 @@ final class PackDecTests {
             com.xenowarriors.network.FoxKingTogglePacket.press(p);
             boolean lunar = com.xenowarriors.you.YouSkyForms.on(p, true) && com.xenowarriors.toggle.Toggles.active(p, com.xenowarriors.toggle.Toggles.Entry.YOU_LUNAR)
                     && com.xenowarriors.you.YouRaces.form(p).equals("lunar");
-            p.setShiftKeyDown(true);
-            com.xenowarriors.network.FoxKingTogglePacket.press(p);
-            boolean solar = com.xenowarriors.you.YouSkyForms.on(p, false);
-            p.setShiftKeyDown(false);
+            boolean solar = com.xenowarriors.you.YouSkyForms.has(p, false);                // (a Skylander keeps to their own path: never both)
             com.xenowarriors.network.FoxKingTogglePacket.press(p);
             boolean back = com.xenowarriors.you.YouSkyForms.on(p).isEmpty();
             com.xenowarriors.XenoWarriors.LOGGER.info("XW state at sky forms: {} lunar why {} solar why {} pool {}", PackDownTests.state(p), com.xenowarriors.you.YouSkyForms.why(p, true), com.xenowarriors.you.YouSkyForms.why(p, false), pool.stream().map(e -> e.skill().getId()).toList());
-            PackTests.check("your own Skylander: Lunar / Solar Form are transformations - off the skill bar, on the wheel; tap: Lunar, sneak + tap: Solar, tap: back",
-                    offBar && onWheel && lunar && solar && back, "off bar " + offBar + " wheel " + onWheel + " lunar " + lunar + " solar " + solar + " back " + back);
+            PackTests.check("your own Skylander: Lunar / Solar Form are transformations - off the skill bar, on the wheel; tap: in, tap: back; only their own path's",
+                    offBar && onWheel && lunar && !solar && back, "off bar " + offBar + " wheel " + onWheel + " lunar " + lunar + " solar " + solar + " back " + back);
         }), 5));
         l.add(new Step(null, () -> PackTests.server(p -> {
             var d = p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).orElse(null);
@@ -708,7 +705,7 @@ final class PackDecTests {
             int pose = com.xenowarriors.client.EntityPoses.action(mc.player);
             boolean dancing = pose == com.xenowarriors.anim.Poses.DANCE_WALK;
             for (int dn : com.xenowarriors.anim.Poses.DANCES) dancing |= pose == dn;
-            PackTests.check("style of life: you dance (one of the dances, or dancing over to them)", dancing, "pose " + pose);
+            PackTests.check("style of life: you dance (one of the dances, or dancing over to them)", dancing, "pose " + pose + " | " + com.xenowarriors.client.EntityPoses.debug(mc.player));
             com.xenowarriors.skill.ffr.KamatsuNorio.traceListeners = true;
             if (sc != null) sc.skullForTest(true);
         }, 8));
