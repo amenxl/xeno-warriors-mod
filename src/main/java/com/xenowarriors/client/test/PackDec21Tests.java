@@ -368,10 +368,10 @@ final class PackDec21Tests {
             try { com.xenowarriors.character.CharacterManager.setCharacter(p, t); } finally { com.xenowarriors.character.CharacterManager.storyLend = false; }
         });
         l.add(new Step(null, () -> be.accept(com.xenowarriors.character.CharacterType.SAM), 20));
-        l.add(new Step(null, () -> PackTests.server(p -> { mk[0] = com.xenowarriors.karma.Karma.max(p); com.xenowarriors.karma.Karma.set(p, mk[0]); }), 10));
+        l.add(new Step(null, () -> PackTests.server(p -> { mk[0] = com.xenowarriors.karma.Karma.max(p); com.xenowarriors.karma.Karma.add(p, 100000F); }), 10));
         for (int k = 0; k < 3; k++) {
             l.add(new Step(null, () -> be.accept(com.xenowarriors.character.CharacterType.STEVIE), 12));
-            l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.karma.Karma.set(p, com.xenowarriors.karma.Karma.max(p))), 6));
+            l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.karma.Karma.add(p, 100000F)), 6));
             l.add(new Step(null, () -> be.accept(com.xenowarriors.character.CharacterType.SAM), 12));
         }
         l.add(new Step(null, () -> PackTests.server(p -> {
