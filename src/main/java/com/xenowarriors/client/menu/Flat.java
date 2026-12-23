@@ -113,8 +113,9 @@ public final class Flat {
             g.pose().pushPose();
             g.pose().translate(getX() + width / 2F, getY() + height / 2F - 4 * k, 0);
             g.pose().scale(k, k, 1F);
-            int tc = !active ? light(c) : over ? 0x101010 : 0xFFFFFF;
-            g.drawString(font, getMessage(), -font.width(getMessage()) / 2, 0, tc, !over || !active);   // (no shadow on the light hover colour: it smudged the dark text)
+            boolean dark = over || deep && (((c >> 16) & 255) * 3 + ((c >> 8) & 255) * 6 + (c & 255)) > 1750;   // (white letters got lost on a gold, pale or yellow button)
+            int tc = !active ? light(c) : dark ? 0x101010 : 0xFFFFFF;
+            g.drawString(font, getMessage(), -font.width(getMessage()) / 2, 0, tc, !dark || !active);   // (no shadow on the light hover colour: it smudged the dark text)
             g.pose().popPose();
         }
     }

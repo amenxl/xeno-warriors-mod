@@ -2279,6 +2279,8 @@ final class PackDownTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             double d = ship[0] == null ? -1 : Math.sqrt(ship[0].distanceToSqr(p));
             int boarded = com.xenowarriors.vehicle.PirateRaids.boarded - before[0];
+            if (ship[0] != null) com.xenowarriors.XenoWarriors.LOGGER.info("XW pirate raid: ship {} yaw {} to {} speed {} driver {} afloat {} water {} hit {} | player {} riding {}", ship[0].position(), ship[0].getYRot(), ship[0].npcDestination(),
+                    ship[0].getDeltaMovement(), ship[0].driver(), ship[0].afloat(), ship[0].waterTop(), ship[0].horizontalCollision, p.position(), p.getVehicle());
             PackTests.check("pirate raid: it sails alongside and its pirates board", ship[0] != null && ship[0].isAlive() && boarded > 0,
                     "distance " + String.format("%.1f", d) + " boarded " + boarded + " fired " + com.xenowarriors.vehicle.PirateRaids.fired);
             // beat the crew

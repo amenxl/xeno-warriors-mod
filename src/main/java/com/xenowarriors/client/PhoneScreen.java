@@ -211,8 +211,9 @@ public class PhoneScreen extends Screen {
     }
 
     /** Where app i's bubble sits (its middle): three across, two rows, under the notification. */
-    private int appX(int i) { return left() + W / 6 + (i % 3) * (W / 3); }
-    private int appY(int i) { return top() + 74 + (i / 3) * (apps().size() > 9 ? 38 : 52); }   // (four rows: closer together)
+    private int appCols() { return apps().size() > 9 ? 4 : 3; }                     // (ten or more: four across - a fourth row sat on the names above it)
+    private int appX(int i) { return left() + W / appCols() / 2 + (i % appCols()) * W / appCols(); }
+    private int appY(int i) { return top() + 74 + (i / appCols()) * 52; }
     static final int BUBBLE = 15;
 
     private static final java.util.Map<String, java.util.Optional<net.minecraft.resources.ResourceLocation>> ICONS = new java.util.HashMap<>();
@@ -248,7 +249,7 @@ public class PhoneScreen extends Screen {
                 g.drawCenteredString(font, app.icon(), 0, 0, 0xFFFFFFFF);
                 g.pose().popPose();
             }
-            float k = Math.min(0.7F, (W / 3F - 4) / Math.max(1, font.width(app.label())));
+            float k = Math.min(0.7F, (W / (float) appCols() - 3) / Math.max(1, font.width(app.label())));
             g.pose().pushPose(); g.pose().translate(cx, cy + BUBBLE + 3, 0); g.pose().scale(k, k, 1F);
             g.drawCenteredString(font, app.label(), 0, 0, 0xFFFFFFFF);
             g.pose().popPose();
@@ -804,15 +805,15 @@ public class PhoneScreen extends Screen {
         var st = com.xenowarriors.network.PhoneDataPacket.client("garage");
         int x = left() + 8, bw = W - 16;
         if (garageShop) {
-            int y = top() + 40;
+            int y = top() + 45, step = Math.min(20, (H - 30 - 45) / Math.max(1, st.getList("shop", 10).size()));
             for (var t : st.getList("shop", 10)) {
                 var o = (net.minecraft.nbt.CompoundTag) t;
                 String id = o.getString("id");
                 Button b = com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal(o.getString("title") + " - " + com.xenowarriors.economy.Money.fmt(o.getLong("price"))), bb -> { garageSend(com.xenowarriors.network.PhoneAppPacket.GARAGE_BUY, id); garageShop = false; })
-                        .bounds(x, y, bw, 17).build();
+                        .bounds(x, y, bw, Math.min(17, step - 1)).build();
                 b.active = st.getList("cars", 10).size() < st.getInt("max") && (st.getLong("money") >= o.getLong("price") || creative());
                 addRenderableWidget(b);
-                y += 20;
+                y += step;
             }
             addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(PhoneScreen::accent, Component.literal("Back to your garage"), b -> { garageShop = false; init(); }).bounds(x, top() + H - 30, bw, 16).build());
             return;
@@ -820,7 +821,7 @@ public class PhoneScreen extends Screen {
         var car = garageSel < 0 ? null : garageCar(st, garageSel);
         if (car == null) {
             garageSel = -1;
-            int y = top() + 40;
+            int y = top() + 45;                                                   // (under the "Your vehicles" line)
             for (var t : st.getList("cars", 10)) {
                 var o = (net.minecraft.nbt.CompoundTag) t;
                 int slot = o.getInt("slot");
