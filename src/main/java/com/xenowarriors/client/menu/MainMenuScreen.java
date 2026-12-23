@@ -278,7 +278,7 @@ public class MainMenuScreen extends Screen {
             int main = sel ? 0xFFFFFF : 0xF2F2F2, firstCol = sel ? 0xFFFFFF : light(col);
             int ink = dark(col);
             outlined(g, first, x, y, sc, firstCol, ink);
-            outlined(g, rest, x + font.width(first) * sc + sc, y + (9 * sc - 9 * restScale) * (com.xenowarriors.client.NewLook.on(com.xenowarriors.client.NewLook.FONT) ? 0.56F : 0.85F), restScale, main, ink);
+            outlined(g, rest, x + font.width(first) * sc + (com.xenowarriors.client.NewLook.on(com.xenowarriors.client.NewLook.MENU) ? -0.4F : 1F) * sc, y + (9 * sc - 9 * restScale) * (com.xenowarriors.client.NewLook.on(com.xenowarriors.client.NewLook.FONT) ? 0.56F : 0.85F), restScale, main, ink);
         }
 
         // top right: Money and stats

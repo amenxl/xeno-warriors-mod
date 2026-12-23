@@ -107,9 +107,13 @@ public class BountyScreen extends Screen {
         if (e != null) {
             g.enableScissor(bx0, by0, bx1, by1);
             try {
-                int size = Math.max(4, (int) Math.min(52F / Math.max(0.6F, e.getBbHeight()), 46F / Math.max(0.6F, e.getBbWidth())));
+                // tall ones: head and shoulders, the head just under the frame; wide ones (a Spider): all of it, in the middle
+                float bh = Math.max(0.5F, e.getBbHeight()), bw = Math.max(0.5F, e.getBbWidth());
+                boolean tall = bh > bw * 1.4F;
+                int size = Math.max(4, Math.round(tall ? Math.min(38F / (bh * 0.68F), 52F / (bw * 1.4F)) : Math.min(34F / bh, 50F / (bw * 1.35F))));
+                int feet = Math.round(tall ? by0 + 6 + size * bh * 1.06F : (by0 + by1) / 2F + size * bh * 0.5F);
                 e.tickCount = minecraft.player == null ? 0 : minecraft.player.tickCount;
-                net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(g, px + 44, by1 + 10, size, px + 44 - mx, by0 + 12 - my, e);
+                net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(g, px + 44, feet, size, 14F, tall ? -2F : -16F, e);
                 drawn = true;
             } catch (Throwable ex) { wanted.put(m.ids()[i], null); }
             g.disableScissor();
