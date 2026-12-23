@@ -186,21 +186,21 @@ public final class Garage {
         CompoundTag c = find(l, slotOf(arg));
         if (c == null) return;
         VehicleKind k = VehicleKind.byId(c.getString("kind"));
-        if (com.xenowarriors.modes.ModeRules.arena(p.level()) && !p.isCreative()) { tell(p, "Vehicles can't be brought here.", ChatFormatting.RED); return; }
+        if ((com.xenowarriors.modes.ModeRules.arena(p.level()) || com.xenowarriors.defense.Defense.is(p.level())) && !p.isCreative()) { tell(p, "Vehicles can't be brought here.", ChatFormatting.RED); return; }
         if (p.isPassenger()) { tell(p, "Get out of what you're riding first.", ChatFormatting.GRAY); return; }
         long fix = c.getLong("fix") - now(p);
         if (fix > 0) { tell(p, "Your " + k.title.toLowerCase() + " is being repaired - " + (fix / 20 + 1) + "s.", ChatFormatting.GOLD); return; }
-        if (!com.xenowarriors.item.PhoneBattery.use(p, com.xenowarriors.item.PhoneBattery.OPEN)) { tell(p, "Your phone's battery is dead.", ChatFormatting.RED); return; }
         VehicleEntity old = out(p, c);
         if (old != null) {
             if (!old.getPassengers().isEmpty()) { tell(p, "Someone's using your " + k.title.toLowerCase() + ".", ChatFormatting.GRAY); return; }
-            old.discard();
         }
         ServerLevel lv = p.serverLevel();
         VehicleEntity v = Vehicles.TYPES.get(k).get().create(lv);
         if (v == null) return;
         Vec3 at = spot(lv, v, p);
         if (at == null) { tell(p, "No room to bring your " + k.title.toLowerCase() + " here.", ChatFormatting.GRAY); return; }
+        if (!com.xenowarriors.item.PhoneBattery.use(p, com.xenowarriors.item.PhoneBattery.OPEN)) { tell(p, "Your phone's battery is dead.", ChatFormatting.RED); return; }
+        if (old != null) old.discard();                                             // (only now there's room for it: it used to vanish from where it stood when there wasn't)
         float yaw = p.getYRot();
         v.moveTo(at.x, at.y, at.z, yaw, 0);
         v.yBodyRot = yaw; v.yHeadRot = yaw;
