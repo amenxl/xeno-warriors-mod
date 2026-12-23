@@ -96,7 +96,7 @@ public final class Defense {
     }
 
     public static final class Run {
-        int slot, level, gates, phase = BUILD, wave = 1, timer, mana, toSpawn, spawnCd, gateTurn, kills, end = -1;
+        int slot, level, gates, phase = BUILD, wave = 1, timer, mana, toSpawn, spawnCd, gateTurn, kills, end = -1, lostSight;
         boolean bossDue;
         long score;
         BlockPos center;
@@ -350,17 +350,50 @@ public final class Defense {
         inv.add(new ItemStack(DefenseItems.SPIKE_TRAP.get(), 16));
         inv.add(new ItemStack(DefenseItems.FIRE_TRAP.get(), 16));
         inv.add(new ItemStack(DefenseItems.FROST_TRAP.get(), 16));
+        boolean all = true;
+        for (ItemStack token : tokens(p, r)) if (inv.getFreeSlot() < 0) all = false; else inv.add(token);
+        if (!all) p.sendSystemMessage(msg("You have more characters than fit in your inventory: sneak and right-click a Statue Token to change who it is.", ChatFormatting.GRAY));
+    }
+
+    /** A Statue Token for each character they can play that isn't standing yet - their own characters too. */
+    static List<ItemStack> tokens(ServerPlayer p, Run r) {
+        List<ItemStack> l = new ArrayList<>();
         Set<String> standing = new java.util.HashSet<>();
         for (Statue s : r.statues) if (s.owner.equals(p.getUUID())) standing.add(s.key);
         for (CharacterType t : CharacterType.PLAYABLE) {
             if (!com.xenowarriors.character.Seasons.unlocked(p.server, t.season()) || !com.xenowarriors.story.Story.playable(p, t) || standing.contains(t.getId())) continue;
-            inv.add(DefenseItems.token(t.getId(), t.getDisplayName()));
+            l.add(DefenseItems.token(t.getId(), t.getDisplayName()));
         }
         for (int i = 0; i < com.xenowarriors.you.YouSlot.SLOTS; i++) {
             String k = PlayerCharacter.key(CharacterType.YOU, i);
             var s = com.xenowarriors.bot.PartyBots.ownSlot(p, k);
-            if (s != null && !standing.contains(k)) inv.add(DefenseItems.token(k, Component.literal(s.name == null || s.name.isEmpty() ? "You" : s.name)));
+            if (s != null && !standing.contains(k)) l.add(DefenseItems.token(k, Component.literal(s.name == null || s.name.isEmpty() ? "You" : s.name)));
         }
+        return l;
+    }
+
+    /** Sneak + right-click with a token: it becomes the next character that has no token in the inventory. */
+    static ItemStack nextToken(ServerPlayer p, ItemStack held) {
+        Run r = runOf(p);
+        if (r == null || r.phase != BUILD) return held;
+        Set<String> have = new java.util.HashSet<>();
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            ItemStack s = p.getInventory().getItem(i);
+            if (DefenseItems.is(s) && s.hasTag()) have.add(s.getTag().getString("char"));
+        }
+        String cur = held.getOrCreateTag().getString("char");
+        List<ItemStack> all = tokens(p, r);
+        int at = 0;
+        for (int i = 0; i < all.size(); i++) if (all.get(i).getTag().getString("char").equals(cur)) at = i;
+        for (int n = 1; n < all.size(); n++) {
+            ItemStack s = all.get((at + n) % all.size());
+            if (!have.contains(s.getTag().getString("char"))) {
+                p.displayClientMessage(s.getHoverName(), true);
+                return s;
+            }
+        }
+        p.displayClientMessage(msg("You have a token for everyone already", ChatFormatting.GRAY), true);
+        return held;
     }
 
     /** How many statues each player may have standing. */
@@ -581,7 +614,10 @@ public final class Defense {
             bars(r, c);
             return;
         }
+        // (only just made, or its chunk isn't loaded this moment - a low render distance: it isn't gone)
+        if (c == null && (!l.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(r.center)) || ++r.lostSight < 60)) { bars(r, null); return; }
         if (c == null || !c.isAlive()) { lose(r, server); return; }
+        r.lostSight = 0;
         if (r.phase == BUILD) {
             if (--r.timer <= 0) startWave(r, server);
             if (now % 6 == 0) arrows(l, r, now);
@@ -833,6 +869,19 @@ public final class Defense {
         }
     }
 
+    /** After a crash: what was left standing in an arena (an old crystal, statues, enemies) doesn't come back with it. */
+    @SubscribeEvent
+    public static void onJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
+        if (e.getLevel().isClientSide || !e.loadedFromDisk() || !is(e.getLevel())) return;
+        Entity en = e.getEntity();
+        if (!(en instanceof DefenseCrystalEntity) && !en.getTags().contains(ENEMY_TAG) && !en.getTags().contains(STATUE_TAG)) return;
+        for (Run r : RUNS.values()) {                                                  // (one of a defense going on now, its chunk back: that stays)
+            if (en.getUUID().equals(r.crystal) || r.enemies.contains(en.getUUID())) return;
+            for (Statue s : r.statues) if (s.id.equals(en.getUUID())) return;
+        }
+        e.setCanceled(true);
+    }
+
     /** The arena stays as it is: no breaking or placing blocks there (but for creative), and explosions break nothing. */
     @SubscribeEvent
     public static void onBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
@@ -863,6 +912,25 @@ public final class Defense {
         if (r == null) return;
         r.toSpawn = 0; r.bossDue = false;
         for (UUID id : r.enemies) { Entity e = p.serverLevel().getEntity(id); if (e != null) e.kill(); }
+    }
+    /** (Tests) every character has a token, or can be reached by changing one. */
+    public static boolean testTokens(ServerPlayer p) {
+        Run r = runOf(p);
+        if (r == null) return false;
+        int held = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(DefenseItems.TOKEN.get())) held++;
+        List<ItemStack> all = tokens(p, r);
+        if (held == all.size()) return true;
+        Set<String> seen = new java.util.HashSet<>();
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            if (!p.getInventory().getItem(i).is(DefenseItems.TOKEN.get())) continue;
+            for (int n = 0; n < all.size(); n++) {
+                seen.add(p.getInventory().getItem(i).getTag().getString("char"));
+                p.getInventory().setItem(i, nextToken(p, p.getInventory().getItem(i)));
+            }
+        }
+        XenoWarriors.LOGGER.info("XW defense tokens: {} held, {} characters, {} reached", held, all.size(), seen.size());
+        return seen.size() == all.size();
     }
     public static void testBeaten(ServerPlayer p, int n) { data(p).putInt("beaten", n); }
     public static int testBuilt(ServerPlayer p) { Run r = runOf(p); return r == null ? 0 : r.traps.size() + r.walls.size(); }

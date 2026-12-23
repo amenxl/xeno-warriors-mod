@@ -197,6 +197,7 @@ final class PackDefenseTests {
             }
             n[0] = placed;
             PackTests.check("defense: statues placed (tokens for your characters)", placed >= 2 && Defense.testStatues(p) == placed, "tokens " + tokens.size() + " placed " + placed);
+            PackTests.check("defense: every character has a Statue Token or can be reached by changing one", Defense.testTokens(p), "");
             PackTests.check("defense: barricades and traps built", Defense.testBuilt(p) >= 6, "built " + Defense.testBuilt(p));
             // the picture: from high behind the crystal, over the statues
             DefenseMaps.P g = m.gate(0);

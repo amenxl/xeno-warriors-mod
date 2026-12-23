@@ -65,6 +65,7 @@ public final class DefenseItems {
         public InteractionResult useOn(UseOnContext c) {
             if (c.getLevel().isClientSide || !(c.getPlayer() instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
             if (kind == Kind.HORN) { Defense.ready(p); return InteractionResult.SUCCESS; }
+            if (kind == Kind.STATUE && p.isShiftKeyDown()) { p.setItemInHand(c.getHand(), Defense.nextToken(p, c.getItemInHand())); return InteractionResult.SUCCESS; }
             Defense.place(p, kind, c.getClickedPos(), c.getItemInHand(), c.getHorizontalDirection());
             return InteractionResult.SUCCESS;
         }
@@ -73,12 +74,14 @@ public final class DefenseItems {
         public InteractionResultHolder<ItemStack> use(Level l, net.minecraft.world.entity.player.Player pl, InteractionHand hand) {
             ItemStack s = pl.getItemInHand(hand);
             if (!l.isClientSide && kind == Kind.HORN && pl instanceof ServerPlayer p) Defense.ready(p);
+            if (!l.isClientSide && kind == Kind.STATUE && pl.isShiftKeyDown() && pl instanceof ServerPlayer p) s = Defense.nextToken(p, s);
             return InteractionResultHolder.sidedSuccess(s, l.isClientSide);
         }
 
         @Override
         public void appendHoverText(ItemStack s, Level l, List<Component> tip, TooltipFlag f) {
             tip.add(Component.literal(kind.what).withStyle(ChatFormatting.GRAY));
+            if (kind == Kind.STATUE) tip.add(Component.literal("Sneak + right-click: change to a character you have no token for").withStyle(ChatFormatting.GRAY));
             if (kind == Kind.STATUE) tip.add(Component.literal("Costs " + Defense.STATUE_MANA + " Mana").withStyle(ChatFormatting.BLUE));
             if (kind.mana > 0) tip.add(Component.literal("Costs " + kind.mana + " Mana (from beating enemies)").withStyle(ChatFormatting.BLUE));
             tip.add(Component.literal("Defense mode only").withStyle(ChatFormatting.DARK_GRAY));
