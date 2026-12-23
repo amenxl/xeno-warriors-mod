@@ -168,6 +168,7 @@ public final class PackTests {
             PackDecTests.run(mc, l);
             return;
         }
+        if (focus.startsWith("packdownb")) { PackDownTests.buildB(mc, l); return; }    // (only the ones that failed last time, on their own)
         if (focus.startsWith("packdown")) { PackDownTests.build(mc, l); return; }      // (down: blade kneels, crawling, floating in water)
         if (focus.startsWith("packlag")) { PackLagTests.build(mc, l); return; }      // (where the server's time goes with a big party)
         if (focus.startsWith("packraces")) { PackRaceTests2.build(mc, l); return; }      // (races, timed runs, parkour spots)

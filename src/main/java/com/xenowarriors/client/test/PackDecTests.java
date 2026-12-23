@@ -569,6 +569,7 @@ final class PackDecTests {
             p.setShiftKeyDown(false);
             com.xenowarriors.network.FoxKingTogglePacket.press(p);
             boolean back = com.xenowarriors.you.YouSkyForms.on(p).isEmpty();
+            com.xenowarriors.XenoWarriors.LOGGER.info("XW state at sky forms: {} lunar why {} solar why {} pool {}", PackDownTests.state(p), com.xenowarriors.you.YouSkyForms.why(p, true), com.xenowarriors.you.YouSkyForms.why(p, false), pool.stream().map(e -> e.skill().getId()).toList());
             PackTests.check("your own Skylander: Lunar / Solar Form are transformations - off the skill bar, on the wheel; tap: Lunar, sneak + tap: Solar, tap: back",
                     offBar && onWheel && lunar && solar && back, "off bar " + offBar + " wheel " + onWheel + " lunar " + lunar + " solar " + solar + " back " + back);
         }), 5));
@@ -942,11 +943,14 @@ final class PackDecTests {
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             com.xenowarriors.karma.Karma.add(p, 300F);
             n0[0] = com.xenowarriors.apl.Apl.autoFoxHeals;
+        }), 20));                                                                     // (its own max health settles first: the last character's was still on)
+        l.add(new Step(null, () -> PackTests.server(p -> {
             p.setHealth(p.getMaxHealth() * 0.3F);
             hp[0] = p.getHealth();
         }), 50));
         l.add(new Step(null, () -> PackTests.server(p -> {
             var fh = com.xenowarriors.apl.Apl.foxHeal(p);
+            com.xenowarriors.XenoWarriors.LOGGER.info("XW state at {}: {}", "fox heal", PackDownTests.state(p));
             PackTests.check("auto fox heal: hurt, Fox Heal goes off by itself (not slotted) and starts its cooldown", com.xenowarriors.apl.Apl.autoFoxHeals > n0[0] && p.getHealth() > hp[0] + 2
                     && fh != null && com.xenowarriors.skill.SkillManager.freeCooldownLeft(p, fh) > 20 * 15,
                     "heals " + (com.xenowarriors.apl.Apl.autoFoxHeals - n0[0]) + " hp " + PackTests.f(hp[0]) + " -> " + PackTests.f(p.getHealth()) + " cd " + (fh == null ? -1 : com.xenowarriors.skill.SkillManager.freeCooldownLeft(p, fh)));
@@ -1080,6 +1084,7 @@ final class PackDecTests {
             int beef = 0, steak = 0;
             if (at[1] != null && p.serverLevel().getBlockEntity(at[1]) instanceof net.minecraft.world.Container c)
                 for (int i = 0; i < c.getContainerSize(); i++) { if (c.getItem(i).is(Items.BEEF)) beef += c.getItem(i).getCount(); if (c.getItem(i).is(Items.COOKED_BEEF)) steak += c.getItem(i).getCount(); }
+            com.xenowarriors.XenoWarriors.LOGGER.info("XW state at {}: {}", "cooking", PackDownTests.state(p));
             PackTests.check("bots at base: raw food in a chest there - a bot cooks it (at the furnace) and puts it back",
                     beef == 0 && steak == 10 && com.xenowarriors.bot.BotCooking.cooked - cooked0[0] == 10,
                     "raw " + beef + " cooked " + steak + " stage " + com.xenowarriors.bot.BotCooking.stageForTest(p));
@@ -1125,6 +1130,7 @@ final class PackDecTests {
             boolean cool = p.getCooldowns().isOnCooldown(com.xenowarriors.item.ModItems.HOME_KEY.get());
             int t1 = com.xenowarriors.home.HomeKeys.trips;
             com.xenowarriors.home.HomeKeys.go(p, key[0]);                              // (recharging: no second trip)
+            com.xenowarriors.XenoWarriors.LOGGER.info("XW state at {}: {}", "home key", PackDownTests.state(p));
             PackTests.check("home key: Go takes you to the base's Home Chest (not without a key; then it recharges)",
                     stayed && t1 == t0 + 1 && d < 6 && room && cool && com.xenowarriors.home.HomeKeys.trips == t1,
                     "stayed " + stayed + " trips " + (t1 - t0) + " dist " + String.format("%.1f", d) + " room " + room + " cool " + cool);

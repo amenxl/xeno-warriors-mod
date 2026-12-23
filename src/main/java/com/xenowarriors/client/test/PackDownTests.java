@@ -22,6 +22,20 @@ final class PackDownTests {
 
     private static void hold(ItemStack s) { PackTests.server(p -> p.getInventory().setItem(p.getInventory().selected, s)); }
 
+    static void buildB(Minecraft mc, List<Step> l) {
+        pirateRaid(mc, l);
+        splitHelp(mc, l);
+        PackDecTests.run(mc, l);
+    }
+
+    /** What might be stopping them from doing things right now (for a check that failed). */
+    static String state(net.minecraft.server.level.ServerPlayer p) {
+        var r = com.xenowarriors.story.StoryRun.runOf(p);
+        return "why " + com.xenowarriors.home.HomeKeys.why(p) + " cantAct " + com.xenowarriors.party.Duels.cantAct(p) + " danger " + com.xenowarriors.bot.PartyBotEntity.ownerInDanger(p) + " run " + (r == null ? "-" : r.hub ? "hub" : "mission")
+                + " hp " + PackTests.f(p.getHealth()) + "/" + PackTests.f(p.getMaxHealth()) + " " + p.gameMode.getGameModeForPlayer().getName() + " riding " + (p.getVehicle() != null) + " type " + com.xenowarriors.character.ModCapabilities.getType(p)
+                + " lv " + com.xenowarriors.stats.Stats.characterLevel(p) + " effects " + p.getActiveEffects().stream().map(e -> e.getDescriptionId().replace("effect.", "")).toList();
+    }
+
     static void build(Minecraft mc, List<Step> l) {
         buildMain(mc, l);
         // (the newest checks last, so they never change what the ones above start from)
@@ -2274,6 +2288,8 @@ final class PackDownTests {
                     "onWater " + water + " ship " + ship[0] + " crew " + crew);
             p.setYRot(0); p.setXRot(10);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            for (int k = 1; k <= 9; k++) com.xenowarriors.skill.ServerScheduler.later(k * 20, () -> { if (ship[0] != null) com.xenowarriors.XenoWarriors.LOGGER.info("XW pirate raid: {} yaw {} to {} v {} age {} hit {} me {}", ship[0].position(), Math.round(ship[0].getYRot()),
+                    ship[0].npcDestination(), ship[0].getDeltaMovement(), ship[0].tickCount, ship[0].horizontalCollision, p.position()); });
         }), 200));
         l.add(new Step("down_pirate_raid", () -> {}, 2));
         l.add(new Step(null, () -> PackTests.server(p -> {
