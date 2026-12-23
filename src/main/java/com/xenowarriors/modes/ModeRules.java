@@ -65,7 +65,7 @@ public final class ModeRules {
 
     public static boolean canGrief(LevelAccessor level) {
         return !(arena(level) || (level instanceof Level l && (l.dimension() == com.xenowarriors.mikiko.HekubladeRealm.KEY
-                || com.xenowarriors.story.SideArenas.is(l))));   // (side missions' arenas: the ground stays)
+                || com.xenowarriors.story.SideArenas.is(l) || com.xenowarriors.defense.Defense.is(l))));   // (side missions' arenas and Defense's maps: the ground stays - ki attacks blew holes in it)
     }
 
     private static boolean builder(Player p) { return p.isCreative() && p.hasPermissions(2); }
@@ -139,6 +139,6 @@ public final class ModeRules {
     public static void onBucket(net.minecraftforge.event.entity.player.FillBucketEvent e) {
         Player p = e.getEntity();
         if (builder(p)) return;
-        if (arena(p.level()) || inMode(p)) e.setCanceled(true);
+        if (arena(p.level()) || inMode(p) || com.xenowarriors.defense.Defense.is(p.level())) e.setCanceled(true);
     }
 }
