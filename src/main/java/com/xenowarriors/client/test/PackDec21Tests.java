@@ -361,6 +361,25 @@ final class PackDec21Tests {
             PackTests.check("dec21: switching away and back doesn't add stats again", str2 == str, str + " -> " + str2);
             com.xenowarriors.character.CharacterManager.setCharacter(p, now);
         }), 30));
+        // to a stronger character, away and back again: the max Karma stays theirs, and their Karma isn't spent
+        final float[] mk = new float[4];
+        java.util.function.Consumer<com.xenowarriors.character.CharacterType> be = t -> PackTests.server(p -> {
+            com.xenowarriors.character.CharacterManager.storyLend = true;
+            try { com.xenowarriors.character.CharacterManager.setCharacter(p, t); } finally { com.xenowarriors.character.CharacterManager.storyLend = false; }
+        });
+        l.add(new Step(null, () -> be.accept(com.xenowarriors.character.CharacterType.SAM), 20));
+        l.add(new Step(null, () -> PackTests.server(p -> { mk[0] = com.xenowarriors.karma.Karma.max(p); com.xenowarriors.karma.Karma.set(p, mk[0]); }), 10));
+        for (int k = 0; k < 3; k++) {
+            l.add(new Step(null, () -> be.accept(com.xenowarriors.character.CharacterType.STEVIE), 12));
+            l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.karma.Karma.set(p, com.xenowarriors.karma.Karma.max(p))), 6));
+            l.add(new Step(null, () -> be.accept(com.xenowarriors.character.CharacterType.SAM), 12));
+        }
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            mk[1] = com.xenowarriors.karma.Karma.max(p); mk[2] = com.xenowarriors.karma.Karma.get(p);
+            PackTests.check("dec21: max Karma doesn't grow from switching characters", Math.abs(mk[1] - mk[0]) < 1F, mk[0] + " -> " + mk[1] + " (KH level " + com.xenowarriors.compat.kk.Kk.level(p) + ")");
+            PackTests.check("dec21: switching characters doesn't spend their Karma", mk[2] > mk[0] * 0.5F, "Karma " + mk[2] + " of " + mk[1]);
+        }), 5));
+        l.add(new Step(null, () -> be.accept(com.xenowarriors.character.CharacterType.MIKIKO), 20));
         // a story mission lending a character never played: their DragonMineZ character made, no race picker
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.lendAs(p, com.xenowarriors.character.CharacterType.LOGAN, "test")), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {

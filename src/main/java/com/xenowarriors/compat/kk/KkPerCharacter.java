@@ -127,6 +127,7 @@ public final class KkPerCharacter {
             if (!hasPath) { String[] sp = KkPaths.suits(to); chosen = sp[0]; given = sp[1]; }   // (new to Kingdom Keys: the path that suits them, at once)
             KkPaths.apply(p, c, chosen, given);
             catchUp(p, c, statsReach(next), Math.max(1, next.getInt("level")));
+            KkMerge.switched(p);
             keep.put(ROOT, all);
             keep.putString(LIVE, to);
             keep.putBoolean(PICKED, next.getBoolean("picked") || (!isNew && hasPath));

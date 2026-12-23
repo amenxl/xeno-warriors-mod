@@ -57,6 +57,48 @@ public final class KkMerge {
     /** The max Karma Kingdom Keys' levels add (the max MP they'd have given). */
     public static float karmaBonus(Player p) { return Kk.loaded() ? keep(p).getFloat(MP_GAIN) : 0F; }
 
+    private static final Map<String, Float> LEVEL_MP = new HashMap<>();
+
+    /**
+     * The max MP this character's Kingdom Keys level gives (its start, every level's on their path, and Re:Mind's MP
+     * Boost) - from Kingdom Keys' own level tables. It used to be added up from changes to the max MP, and switching
+     * from a weaker character to a stronger one (or putting MP Boost on again) counted as levelling up each time: the
+     * max Karma grew for good. -1: not known (Re:Mind's Prestige adds its own; no table) - then changes are counted.
+     */
+    static float levelMp(Player p) {
+        Object c = Kk.cap(p);
+        if (c == null) return -1F;
+        if (Kk.i(Kk.call(Kk.remind(p), "getPrestigeLvl", new Class<?>[0])) > 0) return -1F;
+        String path = KkPaths.name(Kk.call(c, "getSoAState", new Class<?>[0])).equals("COMPLETE") ? KkPaths.name(Kk.call(c, "getChosen", new Class<?>[0])) : "";
+        int level = Math.max(1, Kk.level(p));
+        Float v = LEVEL_MP.get(path + level);
+        if (v == null) {
+            v = -1F;
+            try {
+                float sum = (float) KkPerCharacter.starting().getDouble("mp");
+                if (!path.isEmpty()) {
+                    var reg = ((java.util.function.Supplier<net.minecraftforge.registries.IForgeRegistry<?>>) Class.forName("online.kingdomkeys.kingdomkeys.leveling.ModLevels").getField("registry").get(null)).get();
+                    Object table = reg.getValue(new net.minecraft.resources.ResourceLocation(Kk.MOD, path.toLowerCase(java.util.Locale.ROOT)));
+                    if (table == null) return -1F;
+                    var m = table.getClass().getMethod("getMaxMp", int.class);
+                    for (int l = 1; l <= level; l++) sum += Math.max(0, (Integer) m.invoke(table, l));
+                }
+                v = sum;
+            } catch (Throwable x) { com.xenowarriors.XenoWarriors.LOGGER.debug("Kingdom Keys level tables", x); }
+            LEVEL_MP.put(path + level, v);
+        }
+        return v < 0F ? v : v + 12.5F * Kk.i(Kk.call(c, "getNumberOfAbilitiesEquipped", new Class<?>[]{String.class}, Kk.REMIND + ":ability_mp_boost"));
+    }
+
+    /** Another character's Kingdom Hearts stats were just put in: nothing they brought counts as MP spent or gained. */
+    static void switched(ServerPlayer p) {
+        CompoundTag t = keep(p);
+        t.remove(MP);
+        t.remove(FOCUS);
+        t.putDouble(MP_SET, Kk.maxMp(p));
+        SYNCED_MP.remove(p.getUUID());
+    }
+
     /**
      * How much Karma a spell's MP costs: the ones that can be cast again quickly (a short cooldown, like Fire and
      * Magnet) cost twice their MP, the middle ones a bit more, the slow ones what they say.
@@ -83,8 +125,9 @@ public final class KkMerge {
         // ---- MP and Focus are Karma (once they're playing a character: Karma is theirs from then)
         if (com.xenowarriors.character.ModCapabilities.getType(p) != CharacterType.NONE && p.isAlive()) {
             double mx = Kk.maxMp(p);
-            float gain = t.getFloat(MP_GAIN);
-            if (t.contains(MP_SET)) { double set = t.getDouble(MP_SET); if (mx > set + 0.01) gain += (float) (mx - set); }   // (a Kingdom Keys level up gave max MP)
+            float gain = t.getFloat(MP_GAIN), due = levelMp(p);
+            if (due >= 0F) gain = due;                                                      // (worked out afresh from their level: it can't creep up)
+            else if (t.contains(MP_SET)) { double set = t.getDouble(MP_SET); if (mx > set + 0.01) gain += (float) (mx - set); }   // (a Kingdom Keys level up gave max MP)
             else gain = (float) Math.max(0, mx);                                           // (the first time: the max MP they had)
             t.putFloat(MP_GAIN, gain);
             boolean rc = Kk.recharge(p);

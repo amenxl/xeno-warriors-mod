@@ -37,6 +37,13 @@ public final class Kk {
 
     public static boolean remind() { return loaded() && ModList.get().isLoaded(REMIND); }
 
+    /** Re:Mind's own data of this one (Prestige and such); null without it. */
+    static Object remind(LivingEntity e) {
+        if (e == null || !remind()) return null;
+        try { return Class.forName("online.remind.remind.capabilities.ModCapabilitiesRM").getMethod("getGlobal", LivingEntity.class).invoke(null, e); }
+        catch (Throwable t) { warn("Re:Mind data", t); return null; }
+    }
+
     private static void warn(String what, Throwable t) {
         if (WARNED.add(what)) XenoWarriors.LOGGER.warn("Kingdom Keys compat: {} failed ({})", what, t.toString());
     }
