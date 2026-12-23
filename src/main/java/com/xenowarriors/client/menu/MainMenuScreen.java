@@ -248,7 +248,7 @@ public class MainMenuScreen extends Screen {
         g.fill((int) bx, (int) by, (int) (bx + tw + 34 * bs / 1.5F), (int) (by + 13 * bs), 0xE0101018);
         g.fill((int) bx, (int) (by + 13 * bs), (int) (bx + tw + 34 * bs / 1.5F), (int) (by + 13 * bs + 2), 0xFF000000 | col);
         star(g, bx + 9 * bs / 1.5F, by + 6.5F * bs, 5.5F * bs / 1.5F, 1F, 1F, 1F, 1F);
-        outlined(g, title, bx + 18 * bs / 1.5F, by + 0.1F * bs, bs, light(col), 0x000000);   // (the font's letters sit low in their line: up, so they're centred in the banner)
+        outlined(g, title, bx + 18 * bs / 1.5F, by + (com.xenowarriors.client.NewLook.on(com.xenowarriors.client.NewLook.FONT) ? 2.6F : 0.1F) * bs, bs, light(col), 0x000000);   // (the font's letters sit low in their line: up, so they're centred in the banner)
 
         // the menu
         float s = step(), sc = bigScale(), lx = listX();
@@ -278,7 +278,7 @@ public class MainMenuScreen extends Screen {
             int main = sel ? 0xFFFFFF : 0xF2F2F2, firstCol = sel ? 0xFFFFFF : light(col);
             int ink = dark(col);
             outlined(g, first, x, y, sc, firstCol, ink);
-            outlined(g, rest, x + font.width(first) * sc + sc, y + (9 * sc - 9 * restScale) * 0.85F, restScale, main, ink);
+            outlined(g, rest, x + font.width(first) * sc + sc, y + (9 * sc - 9 * restScale) * (com.xenowarriors.client.NewLook.on(com.xenowarriors.client.NewLook.FONT) ? 0.56F : 0.85F), restScale, main, ink);
         }
 
         // top right: Money and stats
