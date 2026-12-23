@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * New looks for some menus that the user hasn't picked yet: each is off until its name is in {@link #PICKED}.
+ * Newer looks for some menus, shown to the user first: each is off until its name is in {@link #PICKED}.
  * (Tests: the env variable XW_NEWLOOK, "all" or a list, turns them on to photograph the "after".)
  */
 public final class NewLook {
@@ -27,7 +27,7 @@ public final class NewLook {
     /** Factions: an emblem for the Townsfolk instead of a "T". */
     public static final String TOWN = "town";
 
-    private static final Set<String> PICKED = new HashSet<>();
+    private static final Set<String> PICKED = new HashSet<>(Set.of(FONT, BUTTONS, BOUNTY, WHEELS, MENU, TOWN));   // (all picked by the user, Dec 22 2026)
     private static final Set<String> TEST = new HashSet<>();
     private static final boolean ALL;
 

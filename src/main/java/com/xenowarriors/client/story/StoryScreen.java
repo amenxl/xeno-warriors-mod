@@ -159,6 +159,9 @@ public class StoryScreen extends Screen {
         return Math.max(22, Math.min(paths().size() > 6 ? 27 : 30, fit));
     }
 
+    /** Between the cards: less when even the smallest ones would run into the footer. */
+    private int gap() { return LIST_Y + paths().size() * (cardH() + 4) > height - 32 ? 2 : 4; }
+
     /** Who each storyline is about (the face on its card). */
     private static String face(String path) {
         return switch (path) { case "rhalix" -> "rhalix"; case "mikiko" -> "mikiko"; case "sr" -> "senju"; case "gov" -> "kyle"; case "finale" -> "ultima";
@@ -262,7 +265,7 @@ public class StoryScreen extends Screen {
                 init();
                 return true;
             }
-            y += cardH() + 4;
+            y += cardH() + gap();
         }
         return super.mouseClicked(mx, my, button);
     }
@@ -293,7 +296,7 @@ public class StoryScreen extends Screen {
             int done = 0; for (int i = 0; i < ms.size(); i++) if (ms.getCompound(i).getBoolean("done")) done++;
             String sub = status == 3 ? "Complete" : status == 2 ? "Playing - " + done + "/" + ms.size() : status == 1 ? "Available" : "Locked";
             g.drawString(font, sub, LIST_X + 34, y + cardH() - 11, status == 3 ? 0xFF88CC88 : status == 2 ? 0xFFFFE080 : status == 1 ? 0xFF9ACCFF : 0xFFAA6666, false);
-            y += cardH() + 4;
+            y += cardH() + gap();
         }
     }
 
@@ -417,7 +420,9 @@ public class StoryScreen extends Screen {
                     y += 12;
                     if (m.contains("foeLv")) {                                    // (the enemies' average level: a level to aim for)
                         int fl = m.getInt("foeLv");
-                        g.drawString(font, "Enemies: about Lv " + fl + " (Karma Level ~" + com.xenowarriors.karma.KarmaLevel.fmt(Math.round(com.xenowarriors.karma.KarmaLevel.curve(fl))) + ") - recommended Lv " + fl + "+",
+                        String foes = "Enemies: about Lv " + fl + " (Karma Level ~" + com.xenowarriors.karma.KarmaLevel.fmt(Math.round(com.xenowarriors.karma.KarmaLevel.curve(fl))) + ") - recommended Lv " + fl + "+";
+                        if (font.width(foes) > width - x - 24) foes = "Enemies: about Lv " + fl + " - recommended Lv " + fl + "+";   // (a small window: it ran off the side)
+                        g.drawString(font, foes,
                                 x + 12, y, 0xFFE0C070, false);
                         y += 12;
                     }
@@ -428,7 +433,7 @@ public class StoryScreen extends Screen {
         if (st.contains("obj")) g.drawString(font, "Now: " + st.getString("obj"), x, height - 52, 0xFFFFE080, true);
         if (st.contains("sideObj")) g.drawString(font, st.getString("sideObj"), x, height - 64, 0xFF80D0FF, true);
         // who you've met
-        int gy = LIST_Y + paths().size() * (cardH() + 4) + 8, gx = LIST_X, n = 0;
+        int gy = LIST_Y + paths().size() * (cardH() + gap()) + 8, gx = LIST_X, n = 0;
         boolean room = gy + 12 + 16 <= height - 34;                                          // (a season with a lot of storylines leaves none on a small window)
         if (room) g.drawString(font, "People you've met", gx, gy, 0xFFE8B030, false);
         gy += 12;
