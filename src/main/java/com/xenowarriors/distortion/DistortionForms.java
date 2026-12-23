@@ -138,6 +138,7 @@ public final class DistortionForms {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p.tickCount % 10 != 0) return;
         YouSlot s = You.slot(p);
         if (s == null) { speed(p, false); return; }
+        if (s.dform != WHITE || !s.distortion()) speed(p, false);                  // (switched from a White Skin Vessel to another of your own: its speed stayed on)
         if (s.dform == NONE || !s.distortion()) { if (s.dform != NONE) { s.dform = NONE; CharacterManager.syncToTrackingAndSelf(p); } return; }
         if (s.dform == MIND && p.level() instanceof ServerLevel l)                         // (the glowing purple aura)
             l.sendParticles(new DustParticleOptions(new Vector3f(0.7F, 0.35F, 1F), 1.3F), p.getX(), p.getY() + 0.2 + p.getRandom().nextDouble() * 1.8, p.getZ(), 6, 0.45, 0.2, 0.45, 0);

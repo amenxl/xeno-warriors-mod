@@ -86,6 +86,7 @@ public final class Possession {
     public static boolean start(ServerPlayer p, LivingEntity t) {
         YouSlot s = You.slot(p);
         if (s == null || why(p, t) != null) return false;
+        letGo(p);
         CompoundTag d = new CompoundTag();
         int[] st = new int[Stat.values().length];
         String name;
@@ -143,6 +144,25 @@ public final class Possession {
         s.possessing = ""; s.possEl = null; s.possLook = "";
         putData(p, null);
         ends++;
+        release(p, d);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1F, 1.2F);
+        if (why != null) p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.GRAY), true);
+        refresh(p);
+    }
+
+    /** Someone another of your Corrupted Souls was still in comes back first: they were lost for good when a second one possessed somebody. */
+    private static void letGo(ServerPlayer p) {
+        CompoundTag d = data(p);
+        if (d.isEmpty()) return;
+        p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(c -> {
+            for (YouSlot o : c.youSlots) if (o != null && !o.possessing.isEmpty()) { o.possessing = ""; o.possEl = null; o.possLook = ""; }
+        });
+        putData(p, null);
+        release(p, d);
+    }
+
+    /** The person or the bot, back beside them. */
+    private static void release(ServerPlayer p, CompoundTag d) {
         if ("bot".equals(d.getString("kind"))) PartyBots.unstash(p, STASH, null);
         else if (d.contains("npc")) {
             ServerLevel l = p.serverLevel();
@@ -153,9 +173,6 @@ public final class Possession {
                 l.sendParticles(ParticleTypes.LARGE_SMOKE, e.getX(), e.getY() + 1, e.getZ(), 20, 0.3, 0.6, 0.3, 0.02);
             });
         }
-        p.level().playSound(null, p.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1F, 1.2F);
-        if (why != null) p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.GRAY), true);
-        refresh(p);
     }
 
     private static void refresh(ServerPlayer p) {
