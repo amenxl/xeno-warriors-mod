@@ -16,6 +16,8 @@
     "FurnaceSpeedMixin",
     "compat.DragonMineZQuestBiomeMixin",
     "compat.KkMagicMixin",
+    "compat.DragonMineZVolleyTwiceMixin",
+    "compat.ReMindNoAbilityMixin",
     "compat.DragonMineZPartyPvpMixin",
     "compat.EpicFightCapabilityItemWomMixin",
     "compat.EpicFightAttackSpeedMixin",
@@ -59,6 +61,7 @@
     "compat.TaczMagazineMixin"
   ],
   "client": [
+    "compat.ReMindDreamEaterMenuMixin",
     "compat.GeckoBufferGuardMixin",
     "AbstractClientPlayerMixin",
     "HumanoidModelMixin",

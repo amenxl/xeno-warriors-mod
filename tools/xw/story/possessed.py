@@ -1,6 +1,6 @@
 """Possessed hosts' red eyes: Lexy with Persephone inside, Kyrie with Ava inside.
 Faces (every expression) -> <host>_possessed_face*.png, the dialogue portrait -> portrait_<host>_possessed_normal.png,
-and the SR boss look sr_kyrie_ava (Kyrie's body, skin, hair and details, red eyes)."""
+and the SR boss looks sr_kyrie_ava and sr_lexy_persephone (the host's body, skin, hair and details, red eyes)."""
 import colorsys, glob, json, os, shutil
 from PIL import Image
 R = '/home/claude/xeno-warriors-mod/src/main/resources/assets/xenowarriors/'
@@ -31,10 +31,9 @@ for host in IRIS:
     for f in sorted(glob.glob(CH + host + '_face*.png')):
         recolor(f, f.replace(host + '_face', host + '_possessed_face'), host, (8, 24)); n += 1
     recolor(HUD + 'portrait_%s_normal.png' % host, HUD + 'portrait_%s_possessed_normal.png' % host, host, (60, 86), (38, 92))
-# the SR boss: Kyrie's body with Ava inside
-for a, b in (('kyrie.png', 'sr_kyrie_ava.png'), ('kyrie_cel.png', 'sr_kyrie_ava_cel.png'),
-             ('kyrie_details.png', 'sr_kyrie_ava_details.png'), ('kyrie_details_cel.png', 'sr_kyrie_ava_details_cel.png'),
-             ('kyrie_possessed_face.png', 'sr_kyrie_ava_face.png')):
-    shutil.copy(CH + a, NPC + b)
-shutil.copy(R + 'models/detail/kyrie.json', R + 'models/detail/npc/sr_kyrie_ava.json')
+# the SR bosses: Kyrie's body with Ava inside, Lexy's with Persephone inside
+for h, soul in (('kyrie', 'ava'), ('lexy', 'persephone')):
+    for a, b in (('.png', '.png'), ('_cel.png', '_cel.png'), ('_details.png', '_details.png'), ('_details_cel.png', '_details_cel.png'), ('_possessed_face.png', '_face.png')):
+        shutil.copy(CH + h + a, NPC + f'sr_{h}_{soul}' + b)
+    shutil.copy(R + f'models/detail/{h}.json', R + f'models/detail/npc/sr_{h}_{soul}.json')
 print(n, 'faces')
