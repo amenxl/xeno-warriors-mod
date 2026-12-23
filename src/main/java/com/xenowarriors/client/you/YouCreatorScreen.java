@@ -53,7 +53,8 @@ public class YouCreatorScreen extends JourneyScreen {
         g.fill(17, 29, 101, 41, 0xFF000000 | col); box(g, 17, 29, 101, 41, ch ? 0xFFFFFFFF : 0xFF000000);
         String cl = colour < 0 ? "COLOUR: ELEMENT'S" : "COLOUR";
         int lum = ((col >> 16) & 255) * 3 + ((col >> 8) & 255) * 6 + (col & 255);
-        sc(g, cl, 59 - font.width(cl) * 0.55F / 2F, 33, 0.55F, lum > 1400 ? 0x101418 : 0xFFFFFF);
+        if (lum > 1400) com.xenowarriors.client.NewLook.print(g, font, cl, 59, 32.8F, 0.6F, 0xFF101418);   // (dark letters: no shadow - it smudged them)
+        else sc(g, cl, 59 - font.width(cl) * 0.6F / 2F, 32.8F, 0.6F, 0xFFFFFF);
         area(17, 29, 101, 41, () -> minecraft.setScreen(new YouColourScreen(name.isBlank() ? "your warrior" : name.trim(), colour, element.color, this,
                 c -> { colour = c; minecraft.setScreen(this); })));
         // its skin (a Distortion: its look instead)
