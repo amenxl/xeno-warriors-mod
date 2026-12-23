@@ -47,6 +47,7 @@ public class StatToasts implements IGuiOverlay {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || UltimateCutscene.active()) return;
         long now = Util.getMillis();
+        if (com.xenowarriors.client.rhythm.RhythmScreen.quiet()) { for (long[] t : TOASTS) t[2] = now; return; }   // (your note lanes are there: they wait till the song's over)
         TOASTS.removeIf(t -> now - t[2] > SHOW_MS);
         Font font = mc.font;
         int y = HudLayout.topRight();               // (under the status effects and any request card)

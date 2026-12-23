@@ -32,6 +32,7 @@ public final class KkClient {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onOverlay(RenderGuiOverlayEvent.Pre e) {
         var id = e.getOverlay().id();
+        if (id.getNamespace().equals(Kk.MOD) && com.xenowarriors.client.rhythm.RhythmScreen.quiet()) { e.setCanceled(true); return; }   // (a Style of Life: the command menu was over its score and "Esc: stop")
         if (!id.getNamespace().equals(Kk.MOD) || !HIDDEN.contains(id.getPath()) || !com.xenowarriors.client.KhHud.active()) return;
         e.setCanceled(true);
         hidden++;

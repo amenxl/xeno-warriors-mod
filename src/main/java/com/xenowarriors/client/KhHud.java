@@ -46,6 +46,10 @@ public final class KhHud implements IGuiOverlay {
     /** Hide what this HUD replaces: vanilla hearts/armor/food (unless asked for), effect icons, DragonMineZ's stat bars. */
     @SubscribeEvent
     public static void onOverlay(RenderGuiOverlayEvent.Pre event) {
+        if (com.xenowarriors.client.rhythm.RhythmScreen.quiet()) {               // (a Style of Life: its health bar and score are where the hotbar is)
+            var v = event.getOverlay().id();
+            if (v.equals(VanillaGuiOverlay.HOTBAR.id()) || v.equals(VanillaGuiOverlay.EXPERIENCE_BAR.id()) || v.equals(VanillaGuiOverlay.ITEM_NAME.id())) { event.setCanceled(true); return; }
+        }
         if (!active()) return;
         var id = event.getOverlay().id();
         boolean bars = id.equals(VanillaGuiOverlay.PLAYER_HEALTH.id()) || id.equals(VanillaGuiOverlay.ARMOR_LEVEL.id()) || id.equals(VanillaGuiOverlay.FOOD_LEVEL.id());

@@ -109,7 +109,7 @@ public class PartySetupScreen extends Screen {
     private int feetY(int i) {
         if (!grid()) return feetY();
         int top = (int) (height * 0.24), bottom = height - 34, rowH = (bottom - top) / 2;
-        return top + rowH * (row(i) + 1) - 24;
+        return top + rowH * (row(i) + 1) - 19;                                       // (their names clear of the Synergy button on a small window)
     }
     /** How big they're drawn. */
     private int size() {
