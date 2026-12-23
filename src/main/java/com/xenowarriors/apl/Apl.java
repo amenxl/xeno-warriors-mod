@@ -68,7 +68,7 @@ public final class Apl {
         CRAWL("crawl", "Crawl", new int[]{10, 15}, null,
                 "Downed, you can crawl along the ground (no jumping) - to cover, or to your team", new String[]{"at a quarter of walking speed", "at 40% of walking speed"}),
         AUTO_RELOAD("auto_reload", "Auto Reload", new int[]{8}, "auto_reload",
-                "Your gun reloads by itself the moment its magazine runs dry - if you're carrying more ammo for it (client/AutoReload)", new String[]{"on"}),
+                "Your gun reloads by itself the moment its magazine runs dry - if you're carrying more ammo for it", new String[]{"on"}),
         AUTO_FOX_HEAL("auto_fox_heal", "Auto Fox Heal", new int[]{50}, "auto_fox_heal",
                 "Fox Heal goes off by itself when you or a teammate near you is hurt or down - even when it isn't in your skill slots (its usual cooldown and Karma, and it still levels up). Only characters who have Fox Heal",
                 new String[]{"under half health, or someone down within 8 blocks"}),
@@ -204,7 +204,7 @@ public final class Apl {
 
     /** Buys the next rank. Returns a message (null = done). */
     public static String buy(ServerPlayer p, Ability a) {
-        if (!availableTo(p, a)) return "Only characters who have Fox Heal can learn " + a.title + ".";
+        if (!availableTo(p, a)) return "This character can't learn " + a.title + ".";
         int r = rank(p, a);
         if (r >= a.max()) return a.title + " is at its top rank.";
         int cost = a.costs[r];
