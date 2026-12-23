@@ -106,12 +106,12 @@ public final class KkSpellBonus {
 
     /** A spell's stronger casts are entities of their own (Fire: fira, firaga, firaza...) - all of them are that spell. */
     static String family(String path) {
-        for (String[] f : new String[][]{{"fir", "fire"}, {"blizz", "blizzard"}, {"water", "water"}, {"thund", "thunder"}, {"magne", "magnet"}, {"gravi", "gravity"}})
+        for (String[] f : new String[][]{{"fir", "fire"}, {"blizz", "blizzard"}, {"water", "water"}, {"thund", "thunder"}, {"magne", "magnet"}, {"gravi", "gravity"}, {"balloon", "balloon"}})
             if (path.startsWith(f[0]) && !path.contains("trail")) return f[1];
         return path;
     }
 
-    @SubscribeEvent(priority = EventPriority.LOW)
+    @SubscribeEvent(priority = EventPriority.LOWEST)                             // (after XW's own stats, which set the amount anew)
     public static void onHurt(LivingHurtEvent e) {
         if (!(e.getSource().getEntity() instanceof ServerPlayer p)) return;
         String magic = magicOfEntity(e.getSource().getDirectEntity());

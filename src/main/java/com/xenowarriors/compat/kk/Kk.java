@@ -100,7 +100,7 @@ public final class Kk {
     private static final Class<?>[] NONE = {};
     private static final Class<?>[] BOOL = {boolean.class}, INT = {int.class}, DOUBLE = {double.class}, STRING = {String.class};
 
-    static int i(Object o) { return o instanceof Number n ? n.intValue() : 0; }
+    public static int i(Object o) { return o instanceof Number n ? n.intValue() : 0; }
     static double d(Object o) { return o instanceof Number n ? n.doubleValue() : 0; }
 
     // ------------------------------------------------------------------ player data
