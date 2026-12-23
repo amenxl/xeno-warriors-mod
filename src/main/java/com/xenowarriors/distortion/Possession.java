@@ -209,6 +209,10 @@ public final class Possession {
         if (e.phase != net.minecraftforge.event.TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p.tickCount % 40 != 0) return;
         YouSlot s = You.slot(p);
         if (s != null && !s.possessing.isEmpty() && Distortion.kind(s) != Distortion.Kind.SOUL) end(p, null);
+        else if (!data(p).isEmpty() && p.isAlive() && p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).map(c -> {
+            for (YouSlot o : c.youSlots) if (o != null && !o.possessing.isEmpty()) return false;
+            return true;
+        }).orElse(false)) letGo(p);                                              // (the Soul that was in them was deleted or remade: they come back)
     }
 
     /** A story mission failed: out of the body. */
