@@ -1070,6 +1070,7 @@ final class PackDecTests {
                 c.setItem(0, ItemStack.EMPTY);
                 c.setItem(4, new ItemStack(Items.BEEF, 10));
             }
+            p.setHealth(p.getMaxHealth());                                             // (hurt from the checks before: "owner in danger", nobody cooks)
             for (int i = 0; i < b.inventory.getContainerSize(); i++) b.inventory.setItem(i, ItemStack.EMPTY);
             cooked0[0] = com.xenowarriors.bot.BotCooking.cooked;
             com.xenowarriors.bot.BotCooking.readyForTest(p);
@@ -1116,6 +1117,7 @@ final class PackDecTests {
             p.getInventory().clearOrCountMatchingItems(s -> s.is(com.xenowarriors.item.ModItems.HOME_KEY.get()), -1, p.inventoryMenu.getCraftSlots());
             p.getCooldowns().removeCooldown(com.xenowarriors.item.ModItems.HOME_KEY.get());
             p.teleportTo(lv, chest[0].getX() + 120.5, chest[0].getY() + 30, chest[0].getZ() + 0.5, 0F, 0F);
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);                  // (the arena's in Aurora City: no leaving it by key otherwise)
             int t0 = com.xenowarriors.home.HomeKeys.trips;
             com.xenowarriors.home.HomeKeys.go(p, key[0]);
             boolean stayed = com.xenowarriors.home.HomeKeys.trips == t0 && p.distanceToSqr(chest[0].getCenter()) > 100 * 100;
