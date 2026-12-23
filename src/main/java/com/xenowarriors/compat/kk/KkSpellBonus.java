@@ -59,6 +59,12 @@ public final class KkSpellBonus {
         } catch (Throwable t) { return -1; }
     }
 
+    /** Spells that do no damage: healing, shields, helping and hindering ones. */
+    static boolean harmless(String magic) {
+        String m = magic.substring(magic.indexOf(':') + 1).replaceFirst("^magic_", "");
+        return java.util.Set.of("cure", "reflect", "esuna", "haste", "slow", "berserk", "auto_life", "autolife", "faith", "warp", "silence", "blind", "osmose", "dispel").contains(m);
+    }
+
     /** Uses a maxed spell's item for extra damage. True if it did. */
     public static boolean overcharge(ServerPlayer p, net.minecraft.world.item.ItemStack stack) {
         String magic = magicOf(stack);
@@ -69,6 +75,10 @@ public final class KkSpellBonus {
         int lv = Kk.i(Kk.call(cap, "getMagicLevel", new Class<?>[]{ResourceLocation.class}, new ResourceLocation(magic)));
         boolean known = Boolean.TRUE.equals(Kk.call(Kk.call(cap, "getMagicsMap", new Class<?>[0]), "containsKey", new Class<?>[]{Object.class}, magic));
         if (!known || lv < max) return false;                                   // (not maxed yet: Kingdom Keys levels it as usual)
+        if (harmless(magic)) {                                                  // (nothing to add to: the item isn't used up)
+            p.displayClientMessage(Component.literal("That spell is at its best already - it does no damage to add to").withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
         CompoundTag t = all(p);
         int n = t.getInt(magic) + 1;
         t.putInt(magic, n);
@@ -85,20 +95,30 @@ public final class KkSpellBonus {
         if (overcharge(p, e.getItemStack())) { e.setCanceled(true); e.setCancellationResult(net.minecraft.world.InteractionResult.CONSUME); }
     }
 
-    /** The spell a Kingdom Keys spell entity is ("entity_thunderbolt" -> "kingdomkeys:thunder"), or null. */
+    /** The spell a Kingdom Keys spell entity is ("entity_thunderbolt" -> "kingdomkeys:magic_thunder", as its magics map calls it), or null. */
     static String magicOfEntity(net.minecraft.world.entity.Entity d) {
         if (d == null) return null;
         var id = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(d.getType());
         if (id == null || !(id.getNamespace().equals(Kk.MOD) || id.getNamespace().equals(Kk.REMIND))) return null;
         String path = id.getPath().replaceFirst("^entity_", "");
-        if (path.equals("thunderbolt")) path = "thunder";
-        return id.getNamespace() + ":" + path;
+        return id.getNamespace() + ":magic_" + family(path);
+    }
+
+    /** A spell's stronger casts are entities of their own (Fire: fira, firaga, firaza...) - all of them are that spell. */
+    static String family(String path) {
+        for (String[] f : new String[][]{{"fir", "fire"}, {"blizz", "blizzard"}, {"water", "water"}, {"thund", "thunder"}, {"magne", "magnet"}, {"gravi", "gravity"}})
+            if (path.startsWith(f[0]) && !path.contains("trail")) return f[1];
+        return path;
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onHurt(LivingHurtEvent e) {
         if (!(e.getSource().getEntity() instanceof ServerPlayer p)) return;
         String magic = magicOfEntity(e.getSource().getDirectEntity());
+        if (magic == null) {                                                    // (Aero and Stop have no entity of their own: known by their kind of damage)
+            var type = e.getSource().typeHolder().unwrapKey().map(k -> k.location()).orElse(null);
+            if (type != null && type.getNamespace().equals(Kk.MOD)) magic = type.getPath().equals("air") ? Kk.MOD + ":magic_aero" : type.getPath().equals("stop") ? Kk.MOD + ":magic_stop" : null;
+        }
         if (magic == null) return;
         int n = extra(p, magic);
         if (n <= 0) return;

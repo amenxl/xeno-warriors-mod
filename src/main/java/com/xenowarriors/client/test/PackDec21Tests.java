@@ -279,7 +279,18 @@ final class PackDec21Tests {
             var st = new ItemStack(it);
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, st);
             boolean took = com.xenowarriors.compat.kk.KkSpellBonus.overcharge(p, p.getMainHandItem());
-            PackTests.check("dec21: a maxed spell's item adds damage", took && com.xenowarriors.compat.kk.KkSpellBonus.taken > before, "took " + took + " extra " + com.xenowarriors.compat.kk.KkSpellBonus.extra(p, "kingdomkeys:fire"));
+            PackTests.check("dec21: a maxed spell's item adds damage", took && com.xenowarriors.compat.kk.KkSpellBonus.taken > before, "took " + took + " extra " + com.xenowarriors.compat.kk.KkSpellBonus.extra(p, "kingdomkeys:magic_fire"));
+            // its strongest cast (Firaza, an entity of its own) really hits harder
+            var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.serverLevel());
+            var ft = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation("kingdomkeys", "entity_firaza"));
+            var fz = ft == null ? null : ft.create(p.serverLevel());
+            if (z != null && fz != null) {
+                z.moveTo(p.getX() + 3, p.getY(), p.getZ()); p.serverLevel().addFreshEntity(z);
+                int b0 = com.xenowarriors.compat.kk.KkSpellBonus.boosted;
+                z.hurt(p.damageSources().indirectMagic(fz, p), 2F);
+                PackTests.check("dec21: the extra damage counts for the spell's strongest cast", com.xenowarriors.compat.kk.KkSpellBonus.boosted > b0, "boosted " + b0 + " -> " + com.xenowarriors.compat.kk.KkSpellBonus.boosted);
+                z.discard();
+            } else PackTests.check("dec21: the extra damage counts for the spell's strongest cast", false, "no firaza entity " + ft);
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         }), 5));
         // a Keyblade Soul: a corrupted soul with a Keyblade, tougher, and its Drive
@@ -330,6 +341,26 @@ final class PackDec21Tests {
             for (int id : kb6) { var e = p.serverLevel().getEntity(id); if (e != null) e.discard(); }
             com.xenowarriors.bot.OffDuty.setPartyLimit(p.server, 4);
         }); }, 10));
+        // playing a character a bot levelled: the stats of those levels come with them
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            int was = com.xenowarriors.compat.kk.KkPerCharacter.caughtUp;
+            var now = com.xenowarriors.character.ModCapabilities.getType(p);
+            com.xenowarriors.character.CharacterManager.storyLend = true;
+            try { com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.SAM); }
+            finally { com.xenowarriors.character.CharacterManager.storyLend = false; }
+            Object c = com.xenowarriors.compat.kk.Kk.cap(p);
+            int lv = com.xenowarriors.compat.kk.Kk.level(p), str = com.xenowarriors.compat.kk.Kk.i(com.xenowarriors.compat.kk.Kk.call(c, "getStrength", new Class<?>[]{boolean.class}, false)),
+                    def = com.xenowarriors.compat.kk.Kk.i(com.xenowarriors.compat.kk.Kk.call(c, "getDefense", new Class<?>[]{boolean.class}, false));
+            int got = com.xenowarriors.compat.kk.KkPerCharacter.caughtUp - was;
+            PackTests.check("dec21: a character levelled as a bot has those levels' stats when played", lv > 1 && got == lv - 1 && str + def > 4, "level " + lv + " caught up " + got + " str " + str + " def " + def);
+            // away and back: nothing is added a second time
+            com.xenowarriors.character.CharacterManager.storyLend = true;
+            try { com.xenowarriors.character.CharacterManager.setCharacter(p, now); com.xenowarriors.character.CharacterManager.setCharacter(p, com.xenowarriors.character.CharacterType.SAM); }
+            finally { com.xenowarriors.character.CharacterManager.storyLend = false; }
+            int str2 = com.xenowarriors.compat.kk.Kk.i(com.xenowarriors.compat.kk.Kk.call(com.xenowarriors.compat.kk.Kk.cap(p), "getStrength", new Class<?>[]{boolean.class}, false));
+            PackTests.check("dec21: switching away and back doesn't add stats again", str2 == str, str + " -> " + str2);
+            com.xenowarriors.character.CharacterManager.setCharacter(p, now);
+        }), 30));
         // a story mission lending a character never played: their DragonMineZ character made, no race picker
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.story.StoryRun.lendAs(p, com.xenowarriors.character.CharacterType.LOGAN, "test")), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {

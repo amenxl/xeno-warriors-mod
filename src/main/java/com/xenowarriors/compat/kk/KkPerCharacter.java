@@ -52,6 +52,31 @@ public final class KkPerCharacter {
         return t;
     }
 
+    /** The level a stored character's stats go up to (lower than its level when a bot earned some). */
+    static final String STATS_TO = "stats_to";
+
+    /** Up to which level these stored stats are: all of it - or only level 1, if it was levelled as a bot before that was kept track of. */
+    static int statsReach(CompoundTag t) {
+        int lv = Math.max(1, t.getInt("level"));
+        if (t.contains(STATS_TO)) return Math.min(lv, Math.max(1, t.getInt(STATS_TO)));
+        CompoundTag s = starting();
+        boolean untouched = t.getInt("str") == s.getInt("str") && t.getInt("mag") == s.getInt("mag") && t.getInt("def") == s.getInt("def") && t.getInt("hp") == s.getInt("hp");
+        return lv >= 5 && untouched ? 1 : lv;                                   // (by level 5 every path has raised one of them)
+    }
+
+    /** (Tests) levels whose stats were handed over. */
+    public static int caughtUp;
+
+    /** The stats, abilities and slots of the levels this character gained as a bot, from Kingdom Keys' own level tables. */
+    static void catchUp(ServerPlayer p, Object c, int from, int to) {
+        if (from >= to) return;
+        try {
+            var m = Class.forName("online.kingdomkeys.kingdomkeys.lib.LevelStats").getMethod("applyStatsForLevel", int.class, Player.class, Kk.capClass());
+            for (int lv = from + 1; lv <= to; lv++) { m.invoke(null, lv, p, c); caughtUp++; }
+            p.displayClientMessage(net.minecraft.network.chat.Component.literal("Kingdom Hearts level " + to + ": the stats they earned as a bot are theirs now").withStyle(net.minecraft.ChatFormatting.AQUA), true);
+        } catch (Throwable t) { XenoWarriors.LOGGER.warn("Couldn't hand over the Kingdom Hearts levels a bot earned", t); }
+    }
+
     static void write(Object c, CompoundTag t) {
         Kk.call(c, "setLevel", new Class<?>[]{int.class}, Math.max(1, t.getInt("level")));
         Kk.call(c, "setExperience", new Class<?>[]{int.class}, Math.max(0, t.getInt("exp")));
@@ -101,6 +126,7 @@ public final class KkPerCharacter {
             boolean hasPath = "COMPLETE".equals(next.getString("soa")) && !chosen.isEmpty() && !given.isEmpty() && !chosen.equals("NONE");
             if (!hasPath) { String[] sp = KkPaths.suits(to); chosen = sp[0]; given = sp[1]; }   // (new to Kingdom Keys: the path that suits them, at once)
             KkPaths.apply(p, c, chosen, given);
+            catchUp(p, c, statsReach(next), Math.max(1, next.getInt("level")));
             keep.put(ROOT, all);
             keep.putString(LIVE, to);
             keep.putBoolean(PICKED, next.getBoolean("picked") || (!isNew && hasPath));

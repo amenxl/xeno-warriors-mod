@@ -30,8 +30,9 @@ public final class KkBotLevels {
     /** This character's Kingdom Hearts level (the live one if they're playing it; 1 if never). */
     public static int level(ServerPlayer owner, String key) {
         if (!Kk.loaded() || owner == null) return 0;
+        if (key.equals(KkPerCharacter.live(owner))) return Kk.level(owner);     // (being played: theirs right now, not the one last put away)
         CompoundTag t = tag(owner, key);
-        if (t == null) return key.equals(KkPerCharacter.live(owner)) ? Kk.level(owner) : 1;
+        if (t == null) return 1;
         return Math.max(1, t.getInt("level"));
     }
 
@@ -49,6 +50,7 @@ public final class KkBotLevels {
         CompoundTag all = KkPerCharacter.root(o);
         CompoundTag t = all.contains(key) ? all.getCompound(key) : KkPerCharacter.starting();
         int lv = Math.max(1, t.getInt("level")), xp = t.getInt("exp") + exp, before = lv;
+        if (!t.contains(KkPerCharacter.STATS_TO)) t.putInt(KkPerCharacter.STATS_TO, KkPerCharacter.statsReach(t));   // (levels gained as a bot: the stats come when they're next played)
         while (lv < 100 && xp >= totalFor(lv)) lv++;
         t.putInt("level", lv); t.putInt("exp", xp);
         all.put(key, t);

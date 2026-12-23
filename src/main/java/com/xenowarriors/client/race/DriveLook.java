@@ -38,7 +38,7 @@ public final class DriveLook {
         return -1;
     }
 
-    private static final Map<Integer, Object[]> BOTS = new HashMap<>();
+    private static final Map<Integer, Object[]> BOTS = com.xenowarriors.client.ClientReset.track(new HashMap<>());   // (forgotten on logout: entity ids start over in the next world)
 
     /** (KkBotDrivePacket) A bot Drove: its avatar wears the form's colours till it ends. */
     public static void botDrove(int id, String form, int ticks) {
