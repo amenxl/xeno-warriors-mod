@@ -70,7 +70,7 @@ public final class KkWielders {
         boolean soul = m instanceof com.xenowarriors.corrupted.CorruptedSoulEntity;
         boolean person = (m instanceof com.xenowarriors.npc.HumanNpcEntity h && h.fighter() && !h.possessed() && !com.xenowarriors.npc.Seedlings.trader(h))
                 || m instanceof com.xenowarriors.npc.SkylanderEntity;
-        if (!soul && !person) return;
+        if (!soul && !person || soul && m.hasCustomName()) return;              // (a soul with a name is somebody's boss: it keeps its health and name; story people: HumanNpcEntity.makeStoryFighter)
         if (m.getPersistentData().getBoolean(TAG)) return;
         m.getPersistentData().putBoolean(TAG, true);
         boolean roll = testRoll != null ? testRoll : m.getRandom().nextInt(soul ? SOUL_ODDS : NPC_ODDS) == 0;

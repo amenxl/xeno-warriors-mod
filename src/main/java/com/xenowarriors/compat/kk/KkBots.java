@@ -34,7 +34,7 @@ public final class KkBots {
     public static void onTick(LivingEvent.LivingTickEvent e) {
         if (!(e.getEntity() instanceof PartyBotEntity b) || b.level().isClientSide || (b.tickCount + b.getId()) % 20 != 0 || !b.isAlive() || b.statue() || b.downed() || !Kk.loaded()) return;
         if (b.getHealth() < b.getMaxHealth() * 0.4F) drink(b, "HP");
-        else if (b.karma < 25F) drink(b, "MP");
+        else if (b.karma < 25F && b.getTarget() != null) drink(b, "MP");       // (only in a fight: standing about, Karma comes back by itself)
         keyblade(b);
         if (b.getTarget() != null && b.getTarget().isAlive() && (b.getHealth() < b.getMaxHealth() * 0.5F || com.xenowarriors.karma.KarmaSensing.boss(b.getTarget()))) tryDrive(b);
     }

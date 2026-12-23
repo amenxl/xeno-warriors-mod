@@ -34,11 +34,16 @@ public final class EnemySensing {
 
     /** One of ours, hostile, and strong enough to sense Karma. */
     public static boolean senser(Mob m) {
-        if (m instanceof com.xenowarriors.bot.PartyBotEntity) return false;
+        if (m instanceof com.xenowarriors.bot.PartyBotEntity || m instanceof com.xenowarriors.foes.SleepingDogEntity d && d.asleep()) return false;
         var id = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(m.getType());
         if (id == null || !id.getNamespace().equals(XenoWarriors.MOD_ID)) return false;
         boolean boss = KarmaSensing.boss(m);
         return boss || (m instanceof Enemy && KarmaSensing.strength(m) >= STRONG);
+    }
+
+    /** It has no quarrel with them: the Sky Rebellion leaves its friends alone. */
+    static boolean peaceful(Mob m, ServerPlayer p) {
+        return m instanceof com.xenowarriors.sr.SrMemberEntity && m.getTarget() != p && com.xenowarriors.faction.Reputation.friendly(p, com.xenowarriors.faction.Faction.SR);
     }
 
     @SubscribeEvent
@@ -58,7 +63,7 @@ public final class EnemySensing {
         int found = 0;
         for (var pl : m.level().players()) {
             if (!(pl instanceof ServerPlayer p) || p.isSpectator() || p.isCreative() || p.distanceToSqr(m) > RADIUS * RADIUS) continue;
-            if (HoodieItem.wearing(p) || com.xenowarriors.you.YouDevil.masked(p)) continue;
+            if (HoodieItem.wearing(p) || com.xenowarriors.you.YouDevil.masked(p) || peaceful(m, p)) continue;
             found++;
             ModNetwork.sendToPlayer(new KarmaTracerPacket(m.getId(), SHOW), p);
             p.displayClientMessage(Component.literal("Something strong is tracing your Karma... (").append(m.getDisplayName()).append(")").withStyle(ChatFormatting.LIGHT_PURPLE), true);

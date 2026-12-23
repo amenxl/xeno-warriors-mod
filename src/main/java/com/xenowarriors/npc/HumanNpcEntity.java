@@ -236,6 +236,8 @@ public class HumanNpcEntity extends PathfinderMob {
         var d = getAttribute(Attributes.ATTACK_DAMAGE); if (d != null) d.setBaseValue(dmg);
         setHealth(getMaxHealth());
         setPersistenceRequired();
+        getPersistentData().putBoolean("xw_kk_wield", true);                 // (they keep the weapon the story gives them: no chance Keyblade...
+        getPersistentData().putBoolean("xw_simplyswords", true);             //  ... or Simply Swords blade - KkWielders, SimplySwordsGear)
     }
 
     public void makeRaider(boolean captain) {

@@ -38,7 +38,7 @@ public final class SimplySwordsGear {
         if (event.getLevel().isClientSide() || event.loadedFromDisk() || !loaded() || !(event.getEntity() instanceof Mob m)) return;
         float chance;
         if (m instanceof com.xenowarriors.npc.HumanNpcEntity h) chance = h.fighter() && !h.possessed() ? HUMAN_CHANCE : 0F;
-        else if (m instanceof com.xenowarriors.corrupted.CorruptedSoulEntity) chance = SOUL_CHANCE;
+        else if (m instanceof com.xenowarriors.corrupted.CorruptedSoulEntity && !m.hasCustomName()) chance = SOUL_CHANCE;
         else return;
         if (m.getPersistentData().getBoolean(TAG)) return;
         m.getPersistentData().putBoolean(TAG, true);
