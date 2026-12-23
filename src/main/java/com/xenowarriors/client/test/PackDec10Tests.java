@@ -321,6 +321,8 @@ final class PackDec10Tests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.arena(p);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            PackTests.husk(p, 0, 6);                                                   // (a Room only opens with an enemy to pull in)
+            com.xenowarriors.karma.Karma.add(p, 1000F);
             boolean in = com.xenowarriors.room.RoomTech.use(p, 1);
             PackTests.check("travel: into a Room (to test from)", in, "");
         }), 40));
