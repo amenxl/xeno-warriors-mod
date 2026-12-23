@@ -37,8 +37,8 @@ public class ShopScreen extends Screen {
     protected void init() {
         clearWidgets();
         int x = left(), y = top();
-        addRenderableWidget(Button.builder(Component.literal("Buy"), b -> { tasksTab = false; page = 0; init(); }).bounds(x + 8, y + 22, 60, 16).build()).active = tasksTab;
-        if (!shop.tasks().isEmpty()) addRenderableWidget(Button.builder(Component.literal("Tasks"), b -> { tasksTab = true; page = 0; init(); })   // (an Aurora Trader has none)
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xB07820, Component.literal("Buy"), b -> { tasksTab = false; page = 0; init(); }).bounds(x + 8, y + 22, 60, 16).build()).active = tasksTab;
+        if (!shop.tasks().isEmpty()) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xB07820, Component.literal("Tasks"), b -> { tasksTab = true; page = 0; init(); })   // (an Aurora Trader has none)
                 .tooltip(Tooltip.create(Component.literal("Three jobs a day - each pays with something you can't craft"))).bounds(x + 70, y + 22, 60, 16).build()).active = !tasksTab;
         var list = tasksTab ? shop.tasks() : shop.buy();
         int start = page * ROWS;
@@ -46,17 +46,17 @@ public class ShopScreen extends Screen {
             var l = list.get(i);
             int yy = y + 44 + (i - start) * ROW, idx = i;
             if (tasksTab) {
-                Button b = addRenderableWidget(Button.builder(Component.literal(l.done() ? "Done" : "Hand in"), btn -> ModNetwork.sendToServer(new ShopActionPacket(shop.shop(), 1, idx)))
+                Button b = addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xB07820, Component.literal(l.done() ? "Done" : "Hand in"), btn -> ModNetwork.sendToServer(new ShopActionPacket(shop.shop(), 1, idx)))
                         .bounds(x + W - 58, yy + 5, 50, 16).build());
                 b.active = !l.done() && l.have() >= l.need();
             } else {
-                Button b = addRenderableWidget(Button.builder(Component.literal(l.price() == 0 ? "Open" : "Buy"), btn -> ModNetwork.sendToServer(new ShopActionPacket(shop.shop(), 0, idx)))
+                Button b = addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xB07820, Component.literal(l.price() == 0 ? "Open" : "Buy"), btn -> ModNetwork.sendToServer(new ShopActionPacket(shop.shop(), 0, idx)))
                         .tooltip(Tooltip.create(Component.literal(l.price() + " Money"))).bounds(x + W - 50, yy + 5, 42, 16).build());
                 b.active = ClientMoney.get() >= l.price() || (minecraft != null && minecraft.player != null && minecraft.player.isCreative());
             }
         }
-        if (page > 0) addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; init(); }).bounds(x + 8, y + H - 22, 20, 16).build());
-        if (start + ROWS < list.size()) addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; init(); }).bounds(x + W - 28, y + H - 22, 20, 16).build());
+        if (page > 0) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xB07820, Component.literal("<"), b -> { page--; init(); }).bounds(x + 8, y + H - 22, 20, 16).build());
+        if (start + ROWS < list.size()) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xB07820, Component.literal(">"), b -> { page++; init(); }).bounds(x + W - 28, y + H - 22, 20, 16).build());
     }
 
     @Override
@@ -67,7 +67,8 @@ public class ShopScreen extends Screen {
         g.fill(x, y, x + W, y + H, 0xF0221A12);
         var who = minecraft != null && minecraft.level != null ? minecraft.level.getEntity(shop.shop()) : null;   // (a Shopkeeper, or an Aurora Trader)
         boolean aurora = who != null && who.hasCustomName() && who.getCustomName().getString().equals("Aurora Trader");
-        g.drawCenteredString(font, aurora ? "Aurora Trader" : "Shopkeeper", x + W / 2, y + 6, aurora ? 0xFFFF80FF : 0xFFFFD040);
+        String title = who != null && who.hasCustomName() ? who.getCustomName().getString() : "Shopkeeper";      // (a Keyblade Merchant too, by their own name)
+        g.drawCenteredString(font, title, x + W / 2, y + 6, aurora ? 0xFFFF80FF : title.contains("Keyblade") ? 0xFF80E8FF : 0xFFFFD040);
         String money = "Money: " + com.xenowarriors.economy.Money.fmt(ClientMoney.get());
         g.drawString(font, money, x + W - 8 - font.width(money), y + 26, 0xFF80E080);
         var list = tasksTab ? shop.tasks() : shop.buy();

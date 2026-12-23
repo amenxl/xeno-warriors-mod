@@ -197,12 +197,12 @@ public final class PartyGameScreens {
      * always). Most pairs when they're all found wins.
      */
     public static class Memory extends Screen {
-        static final int COLS = 4, ROWS = 4, CW = 40, CH = 50, GAP = 6;
+        static final int CARDS = 16, CW = 40, CH = 50, GAP = 6;
         final int botId; final String name; final float skill;
-        final String[] faces = new String[COLS * ROWS];
-        final boolean[] up = new boolean[COLS * ROWS], taken = new boolean[COLS * ROWS];
-        final int[] owner = new int[COLS * ROWS];          // 1 you, 2 the bot
-        final long[] flipAt = new long[COLS * ROWS];        // (when each card last turned: the flip animation)
+        final String[] faces = new String[CARDS];
+        final boolean[] up = new boolean[CARDS], taken = new boolean[CARDS];
+        final int[] owner = new int[CARDS];          // 1 you, 2 the bot
+        final long[] flipAt = new long[CARDS];        // (when each card last turned: the flip animation)
         final Set<Integer> seenByBot = new HashSet<>();
         final Random rnd;
         int first = -1, second = -1, wait, mine, theirs, closeIn = -1;
@@ -228,14 +228,18 @@ public final class PartyGameScreens {
 
         @Override public boolean isPauseScreen() { return false; }
 
-        int x0() { return (width - (COLS * CW + (COLS - 1) * GAP)) / 2; }
-        int y0() { return (height - (ROWS * CH + (ROWS - 1) * GAP)) / 2 + 10; }
+        /** Four rows of four - two rows of eight on a low window, where the bottom row was cut off. */
+        int cols() { return height < 4 * (CH + GAP) + 66 && width >= 8 * (CW + GAP) + 20 ? 8 : 4; }
+        int rows() { return CARDS / cols(); }
+
+        int x0() { return (width - (cols() * CW + (cols() - 1) * GAP)) / 2; }
+        int y0() { return (height - (rows() * CH + (rows() - 1) * GAP)) / 2 + 10; }
 
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
             if (button != 0 || botTurn || wait > 0 || done) return true;
             for (int i = 0; i < faces.length; i++) {
-                int cx = x0() + (i % COLS) * (CW + GAP), cy = y0() + (i / COLS) * (CH + GAP);
+                int cx = x0() + (i % cols()) * (CW + GAP), cy = y0() + (i / cols()) * (CH + GAP);
                 if (mx >= cx && mx < cx + CW && my >= cy && my < cy + CH) { flip(i); break; }
             }
             return true;
@@ -298,7 +302,7 @@ public final class PartyGameScreens {
         @Override
         public void render(GuiGraphics g, int mx, int my, float pt) {
             com.xenowarriors.client.menu.Flat.background(this, g);
-            int gw = COLS * CW + (COLS - 1) * GAP, gh = ROWS * CH + (ROWS - 1) * GAP;
+            int gw = cols() * CW + (cols() - 1) * GAP, gh = rows() * CH + (rows() - 1) * GAP;
             felt(g, x0() - 12, y0() - 40, gw + 24, gh + 52);
             g.drawCenteredString(font, "MEMORY", width / 2, y0() - 34, 0xFFFFE8A0);
             // the score: you on the left, them on the right; the one whose turn it is lit up
@@ -310,7 +314,7 @@ public final class PartyGameScreens {
             g.drawString(font, them, x0() + gw + 2 - font.width(them), y0() - 19, 0xFFFFFFFF, false);
             long now = net.minecraft.Util.getMillis();
             for (int i = 0; i < faces.length; i++) {
-                int cx = x0() + (i % COLS) * (CW + GAP), cy = y0() + (i / COLS) * (CH + GAP);
+                int cx = x0() + (i % cols()) * (CW + GAP), cy = y0() + (i / cols()) * (CH + GAP);
                 boolean show = up[i] || taken[i];
                 float age = (now - flipAt[i]) / 160F;                                // (turning over: it narrows, then widens showing the other side)
                 float sx = age >= 1F ? 1F : Math.abs(1F - 2F * age);

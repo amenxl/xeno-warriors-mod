@@ -67,20 +67,18 @@ public class StoryScreen extends Screen {
             for (int sn = 1; sn <= tabs; sn++) {
                 final int k = sn;
                 int tx = tabX(), step = tabStep();                                  // (never over the title on a narrow window)
-                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal((season == k ? "▶ " : "") + tabName(k)), b -> { season = k; sel = null; init(); })
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal((season == k ? "▶ " : "") + (narrow() && k >= 3 ? k == 3 ? "SP" : "FF" : tabName(k))), b -> { season = k; sel = null; init(); })
+                        .tooltip(k < 3 ? null : net.minecraft.client.gui.components.Tooltip.create(Component.literal(k == 3 ? "Sky Patrol Recarnet" : "Freedom Fighters Recarnet")))
                         .bounds(tx + (k - 1) * step, 5, step - 4, 18).build());
             }
         }
         int bx = width - 132, by = height - 30;
         {                                                                           // Bonus Missions: any time, story mode on or off (in the footer's left corner - right of the Karma Level when that's there)
-            String kl = "Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(st.getLong("karma"));
-            int klw0 = font.width(kl) + 12;
-            int tabsEnd = st.getBoolean("s2") && st.getBoolean("active") ? tabX() + tabCount() * tabStep() - 4 : 12 + font.width(title());
-            boolean klLow = (st.getInt("diffMax") > 0 && st.getBoolean("active") && !st.contains("obj")) || width - 12 - klw0 <= tabsEnd + 6;   // (as render() places it)
-            int bxl = LIST_X + (klLow ? font.width(kl) + 18 : 0);
-            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Bonus Missions"), b -> minecraft.setScreen(new BonusQuestScreen(this)))
+            int bxl = LIST_X + (karmaLow() ? font.width(karmaText()) + 18 : 0);                               // (as render() places it)
+            int bonusW = Math.max(60, Math.min(110, (st.getBoolean("active") ? bx - 126 : bx - 120) - 6 - bxl));   // (never into the buttons on the right)
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal(bonusW < font.width("Bonus Missions") + 6 ? "Bonus" : "Bonus Missions"), b -> minecraft.setScreen(new BonusQuestScreen(this)))
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("200 optional missions to grind Money and XP - random enemies, bosses and Parallel versions of characters. They need high Karma Levels.")))
-                    .bounds(bxl, by, 110, 20).build());
+                    .bounds(bxl, by, bonusW, 20).build());
         }
         if (!st.getBoolean("active")) {
             addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Start Story Mode"), b -> StoryClient.act(StoryActionPacket.START, "", 0)).bounds(bx - 120, by, 240, 20).build());
@@ -91,13 +89,13 @@ public class StoryScreen extends Screen {
         if (dMax > 0 && !inRun) {                                                   // the Season 1 story beaten: harder modes
             if (diffSel < 0 || diffSel > dMax) diffSel = dNow;
             String[] names = com.xenowarriors.story.Story.DIFFS;
-            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Mode: " + names[diffSel] + (diffSel == dNow ? " ✔" : "")), b -> { diffSel = (diffSel + 1) % (dMax + 1); init(); })
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal((narrow() && diffSel != dNow ? "" : "Mode: ") + names[diffSel] + (diffSel == dNow ? " ✔" : "")), b -> { diffSel = (diffSel + 1) % (dMax + 1); init(); })
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Beat the Season 1 story on a mode to unlock the next: Normal, Hard, Very Hard, then Xeno (a big jump)")))
-                    .bounds(width - 132, 6, 120, 18).build());
+                    .bounds(width - 12 - modeW(), 5, narrow() && diffSel != dNow ? modeW() / 2 - 2 : modeW(), 18).build());
             if (diffSel != dNow)
-                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Restart on " + names[diffSel]), b -> { StoryClient.act(StoryActionPacket.DIFF, "", diffSel); })
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal(narrow() ? "Restart" : "Restart on " + names[diffSel]), b -> { StoryClient.act(StoryActionPacket.DIFF, "", diffSel); })
                         .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("The storylines start over on this mode - who you've met, your bonds and characters stay")))
-                        .bounds(width - 258, 6, 122, 18).build());
+                        .bounds(narrow() ? width - 12 - modeW() / 2 + 2 : width - 258, 5, narrow() ? modeW() / 2 - 2 : 122, 18).build());
         }
         if (inRun) {
             addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal(st.getBoolean("inHub") ? "Leave" : "Leave mission"), b -> StoryClient.act(StoryActionPacket.QUIT, "", 0)).bounds(bx, by, 120, 20).build());
@@ -122,14 +120,31 @@ public class StoryScreen extends Screen {
     private static final String TITLE = "STORY MODE - SEASON ";
     /** Tab 3 is Sky Patrol Recarnet, tab 4 Freedom Fighters Recarnet - each a season of its own. */
     static String tabName(int k) { return k == 3 ? "SP Recarnet" : k == 4 ? "FF Recarnet" : "Season " + k; }
+    /** A small window (or a big GUI scale): the header and footer hold more than fits at full length. */
+    private boolean narrow() { return width < 560; }
+    private boolean tabsShown() { return StoryClient.state.getBoolean("s2") && StoryClient.state.getBoolean("active"); }
+    /** The Mode button's there (the Season 1 story beaten, not in a mission). */
+    private boolean modeShown() { return StoryClient.state.getInt("diffMax") > 0 && StoryClient.state.getBoolean("active") && !StoryClient.state.contains("obj"); }
+    private int modeW() { return narrow() ? 108 : 120; }
+    private String karmaText() { return (narrow() && karmaLow() ? "KL " : "Karma Level ") + com.xenowarriors.karma.KarmaLevel.fmt(StoryClient.state.getLong("karma")); }
+    /** Your Karma Level goes in the footer's left corner (the header has no room for it). */
+    private boolean karmaLow() {
+        int w = font.width("Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(StoryClient.state.getLong("karma"))) + 12;
+        int tabsEnd = tabsShown() ? tabX() + tabCount() * tabStep() - 4 : 12 + font.width(title());
+        return modeShown() || width - 12 - w <= tabsEnd + 6;
+    }
     private String title() {
+        if (narrow() && tabsShown()) return "STORY MODE";                         // (the tabs say which season)
         if (season == 4) return width < 560 ? "STORY MODE - FF RECARNET" : "STORY MODE - FREEDOM FIGHTERS RECARNET";   // (short on a narrow window: room for the tabs)
         return season == 3 ? "STORY MODE - SKY PATROL RECARNET" : TITLE + season;
     }
     /** Where the season tabs start: centred-ish, never over the title. */
-    private int tabX() { return Math.max(width / 2 - 64 - (tabCount() - 2) * 40, 12 + font.width(title()) + 10); }
+    private int tabX() {
+        int least = 12 + font.width(title()) + 10;
+        return narrow() ? least : Math.max(width / 2 - 64 - (tabCount() - 2) * 40, least);
+    }
     /** Each tab's room (66 normally; narrower on a narrow window so they all fit). */
-    private int tabStep() { return Math.max(46, Math.min(66, (width - 6 - tabX()) / tabCount())); }
+    private int tabStep() { return Math.max(46, Math.min(66, (width - 6 - (modeShown() ? modeW() + 8 : 0) - tabX()) / tabCount())); }
     /** How many season tabs there are (Season 1, 2, then the spin-offs that are in). */
     private static int tabCount() { return hasSeason(4) ? 4 : hasSeason(3) ? 3 : 2; }
     private static boolean hasSeason(int k) {
@@ -318,13 +333,10 @@ public class StoryScreen extends Screen {
         CompoundTag st = StoryClient.state;
         g.drawString(font, title(), 12, 10, 0xFFE8B030, true);
         // your Karma Level: in the header's right end - or, where the Mode buttons are, in the footer's left corner
-        String kl = "Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(st.getLong("karma"));
-        int klw = font.width(kl) + 12;
-        boolean modeBtns = st.getInt("diffMax") > 0 && st.getBoolean("active") && !st.contains("obj");
-        int tabsEnd = st.getBoolean("s2") && st.getBoolean("active") ? tabX() + tabCount() * tabStep() - 4 : 12 + font.width(title());
-        int kx, ky;
-        if (!modeBtns && width - 12 - klw > tabsEnd + 6) { kx = width - 12 - klw; ky = 6; }
-        else { kx = LIST_X; ky = height - 24; }
+        String kl = karmaText();
+        int klw = font.width(kl) + 12, kx, ky;
+        if (!karmaLow()) { kx = width - 12 - klw; ky = 6; }
+        else { kx = LIST_X; ky = height - 28; }
         g.fill(kx, ky, kx + klw, ky + 16, 0xC0283048); outline(g, kx, ky, kx + klw, ky + 16, 0xFF4A5A88);
         g.drawString(font, kl, kx + 6, ky + 4, 0xFFB0C8FF, false);
         cards(g, mx, my);
@@ -417,14 +429,15 @@ public class StoryScreen extends Screen {
         if (st.contains("sideObj")) g.drawString(font, st.getString("sideObj"), x, height - 64, 0xFF80D0FF, true);
         // who you've met
         int gy = LIST_Y + paths().size() * (cardH() + 4) + 8, gx = LIST_X, n = 0;
-        g.drawString(font, "People you've met", gx, gy, 0xFFE8B030, false);
+        boolean room = gy + 12 + 16 <= height - 34;                                          // (a season with a lot of storylines leaves none on a small window)
+        if (room) g.drawString(font, "People you've met", gx, gy, 0xFFE8B030, false);
         gy += 12;
-        for (Tag tt : st.getList("chars", Tag.TAG_COMPOUND)) {
+        if (room) for (Tag tt : st.getList("chars", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) tt;
             if (!c.getBoolean("met")) continue;
             CharacterType t = CharacterType.byId(c.getString("id"));
             int cx = gx + (n % 2) * 82, cy = gy + (n / 2) * 20;
-            if (cy > height - 52 || (ky > height / 2 && cy + 16 > ky - 2)) break;                // (never under the Karma Level chip)
+            if (cy + 16 > height - 32) break;                                                    // (never into the footer)
             if (com.xenowarriors.client.HudFaces.hasArt(t)) g.blit(portrait(t.getId()), cx, cy, 16, 16, 0, 0, 128, 128, 128, 128);
             else com.xenowarriors.client.journey.JourneyScreen.face(g, t, cx, cy, 16);
             boolean play = c.getBoolean("play");
@@ -436,7 +449,7 @@ public class StoryScreen extends Screen {
                 g.renderTooltip(font, Component.literal(t.getDisplayName().getString() + (play ? " - playable" : " - bond " + c.getInt("bond") + "/" + need + " to play")), mx, my);
             n++;
         }
-        if (n == 0) g.drawString(font, "Nobody yet - start a storyline.", gx, gy, 0xFF9098A8, false);
+        if (room && n == 0) g.drawString(font, "Nobody yet - start a storyline.", gx, gy, 0xFF9098A8, false);
         super.render(g, mx, my, pt);
         if (whoTip != null) g.renderTooltip(font, font.split(whoTip, 220), mx, my);
     }

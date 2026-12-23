@@ -101,6 +101,15 @@ public final class KhMaterials {
 
     // ------------------------------------------------------------------ the merchants
 
+    /** One of that tier that isn't on the list yet (the same shard used to be listed twice). */
+    private static Item fresh(int tier, RandomSource r, List<ItemStack> have) {
+        for (int k = 0; k < 12; k++) {
+            Item it = pick(tier, r);
+            if (it == null || have.stream().noneMatch(s -> s.is(it))) return it;
+        }
+        return null;
+    }
+
     /** Today's stock at this merchant: {tier, item} per line. */
     public static List<ItemStack> stock(Entity m) {
         long day = m.level().getDayTime() / 24000L;
@@ -108,10 +117,10 @@ public final class KhMaterials {
         boolean sky = m.getPersistentData().getBoolean(SKY);
         int[] plan = sky ? new int[]{1, 2, 2, 3, 3, 4, 4} : new int[]{1, 1, 1, 2, 2, 3, 4};
         List<ItemStack> l = new ArrayList<>();
-        for (int t : plan) { Item it = pick(t, r); if (it != null) l.add(new ItemStack(it)); }
+        for (int t : plan) { Item it = fresh(t, r, l); if (it != null) l.add(new ItemStack(it)); }
         float roll = r.nextFloat();                                                       // the rare slot
         int rare = roll < (sky ? 0.10F : 0.04F) ? 6 : roll < (sky ? 0.45F : 0.25F) ? 5 : 4;
-        Item it = pick(rare, r);
+        Item it = fresh(rare, r, l);
         if (it != null) l.add(new ItemStack(it));
         l.add(KhCrystals.crystal(KhCrystals.KINDS[r.nextInt(KhCrystals.KINDS.length)]));   // (a Spell Crystal: one a day, any element)
         return l;
