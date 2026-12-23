@@ -176,7 +176,8 @@ public final class KhCrystals {
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p.tickCount % 100 != 63) return;
-        List<PartyBotEntity> bots = com.xenowarriors.bot.PartyBots.bots(p);
+        List<PartyBotEntity> bots = new ArrayList<>(com.xenowarriors.bot.PartyBots.bots(p));
+        bots.removeIf(b -> b.storyAlly() || b.journey());                        // (what they carry is a copy, or the Journey's: a crystal out of nothing)
         if (bots.isEmpty()) return;
         for (PartyBotEntity b : bots) {
             var inv = b.inventory;
