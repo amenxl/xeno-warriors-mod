@@ -1311,7 +1311,7 @@ public class CharacterCustomScreen extends Screen {
         var tp = com.xenowarriors.network.TogglesPacket.CLIENT;
         scaled(g, com.xenowarriors.client.TransformKeyClient.buttonName().toUpperCase(java.util.Locale.ROOT) + " DOES THIS MOVE", 6, 56, 0.75F, light(col));
         scaled(g, "(the middle mouse button - your Pick Block key)", 6, 65, 0.7F, 0xA0A0B0);
-        scaled(g, "Its cooldown is " + Math.round((1F - com.xenowarriors.toggle.Toggles.RL_COOLDOWN) * 100) + "% shorter than from a skill slot (a Dragon Ball technique's stays its own).", 6, 73, 0.7F, 0xA0A0B0);
+        scaled(g, "Its cooldown is " + Math.round((1F - com.xenowarriors.toggle.Toggles.RL_COOLDOWN) * 100) + "% shorter than in a skill slot (Dragon Ball techniques keep theirs).", 6, 73, 0.7F, 0xA0A0B0);
         var xw = rlOurs(tp);
         var db = rlDb(tp);
         if (xw.isEmpty() && db.isEmpty()) {

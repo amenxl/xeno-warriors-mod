@@ -54,6 +54,8 @@ public final class Uno {
     public static int value(int card) { return card % 16; }
 
     static final class Seat {
+        /** (Bots) ticks in a row it hasn't been there. */
+        int gone;
         UUID player; int botId = -1; String name, charId;
         final List<Integer> hand = new ArrayList<>();
         boolean human() { return player != null; }
@@ -377,7 +379,8 @@ public final class Uno {
                 if (st.human()) {
                     ServerPlayer p = s.getPlayerList().getPlayer(st.player);
                     if (p == null || p.level() != t.level || !p.isAlive()) leave(s, t, i, "left the table");
-                } else if (!(t.level.getEntity(st.botId) instanceof PartyBotEntity b) || !b.isAlive()) leave(s, t, i, "left the table");
+                } else if (t.level.getEntity(st.botId) instanceof PartyBotEntity b && b.isAlive()) st.gone = 0;
+                else if (++st.gone > 40) leave(s, t, i, "left the table");              // (two seconds: its chunk may only be loading)
             }
             if (t.over) continue;
             if (now - t.startedAt > GAME_TICKS) {

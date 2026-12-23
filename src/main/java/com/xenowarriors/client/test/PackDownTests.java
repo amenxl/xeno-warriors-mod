@@ -2494,7 +2494,7 @@ final class PackDownTests {
         l.add(new Step(null, () -> {
             var rm = mc.getResourceManager();
             StringBuilder miss = new StringBuilder();
-            for (CharacterType t : CharacterType.PLAYABLE) for (String e : ex)
+            for (CharacterType t : CharacterType.PLAYABLE) if (t != CharacterType.KID_GOKU && t != CharacterType.KID_KRILLIN) for (String e : ex)   // (the kids wear DragonMineZ's skins: no faces of ours)
                 if (rm.getResource(com.xenowarriors.XenoWarriors.id("textures/entity/character/" + t.getId() + "_face_" + e + ".png")).isEmpty()) miss.append(t.getId()).append(':').append(e).append(' ');
             PackTests.check("faces: the extra expressions and alternates for every character", miss.length() == 0, miss.toString());
             UiTest.character(CharacterType.KYRIE);
