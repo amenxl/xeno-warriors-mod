@@ -1373,7 +1373,7 @@ public class CharacterCustomScreen extends Screen {
             if (over && e != null && tip == null) {
                 Skill sk = null;
                 for (SkillPool.Entry en : SkillPool.of(minecraft.player)) if (en.skill().getId().equals(e.id())) sk = en.skill();
-                tip = sk == null ? List.of(e.name()) : lines(e.name() + " (" + com.xenowarriors.client.TransformKeyClient.buttonName() + ")", SkillLoadoutScreen.desc(sk) + (locked && e.locked().startsWith("Unlocks") ? com.xenowarriors.skill.ffr.DiscoTraining.hint(e.id()) : ""));
+                tip = sk == null ? List.of(e.name()) : lines(e.name() + " (" + com.xenowarriors.client.TransformKeyClient.buttonName() + ")", SkillLoadoutScreen.desc(sk) + (locked && e.locked().startsWith("Unlocks") ? com.xenowarriors.skill.ffr.DiscoTraining.hint(e.id()) : "") + com.xenowarriors.skill.ffr.DiscoTraining.bonus(e.id()));
             }
         }
         return tip;

@@ -98,6 +98,43 @@ final class PackDiscoTests {
             var pool = SkillPool.of(mc.player); int i = kick(pool);
             PackTests.check("disco: your menus know it's unlocked too", i >= 0 && pool.get(i).unlockLevel() == 0, "unlock " + (i < 0 ? "-" : pool.get(i).unlockLevel()));
         }, 10));
+        // Komatsu's Encore: only from Level 15, harder and with a second kick on someone else
+        final net.minecraft.world.entity.LivingEntity[] h = new net.minecraft.world.entity.LivingEntity[2];
+        final float[] plain = new float[1];
+        final int[] enc = new int[1];
+        for (int round = 0; round < 2; round++) {
+            final boolean up = round == 1;
+            l.add(new Step(null, () -> { mc.setScreen(null); mc.options.hideGui = false; PackTests.server(p -> {
+                PackTests.clear(p); PackTests.arena(p);
+                PackTests.check("disco: Encore " + (up ? "at Level 15 and up" : "not below Level 15"), DiscoTraining.encore(p) == up, "lv " + com.xenowarriors.stats.Stats.characterLevel(p));
+                for (int i = 0; i < 2; i++) {
+                    h[i] = PackTests.husk(p, i * 5, i == 0 ? 3 : 7);
+                    h[i].getPersistentData().putInt("xw_lvl", 1);
+                    h[i].getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1024); h[i].setHealth(1024);
+                }
+                p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0F, 5F);
+                enc[0] = com.xenowarriors.skill.mikiko.DanceKickSkill.encores;
+            }); }, 12));
+            l.add(new Step(null, () -> PackTests.server(p -> new com.xenowarriors.skill.mikiko.DanceKickSkill().use(p)), 27));
+            l.add(new Step("disco_encore_" + round, () -> {}, 10));
+            l.add(new Step(null, () -> PackTests.server(p -> {
+                float a = 1024 - h[0].getHealth(), b = 1024 - h[1].getHealth();
+                int n = com.xenowarriors.skill.mikiko.DanceKickSkill.encores - enc[0];
+                if (!up) { plain[0] = a; PackTests.check("disco: the plain kick: no second one", n == 0 && a > 0, "first " + a + " other " + b + " encores " + n); }
+                else PackTests.check("disco: the Encore: a second kick, into the other enemy", n == 1 && b > 0 && a > 0, "first " + a + " (plain " + plain[0] + ") other " + b + " encores " + n);
+                if (!up) p.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> { for (int i = 0; i < 3; i++) d.statLevel[i] = 40; });
+            }), 15));
+        }
+        // finishing the lessons as a Mikiko who has the kick already
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            p.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.discoLessons = 3);
+            PackTests.check("disco: three lessons - no Encore yet", !DiscoTraining.encore(p), "");
+            DiscoTraining.finish(p, 3, 80F);
+            PackTests.check("disco: passed at a high level - the Encore's his", DiscoTraining.encore(p), "lv " + com.xenowarriors.stats.Stats.characterLevel(p));
+        }), 25));
+        l.add(new Step("disco_encore_learned", () -> PackTests.check("disco: the move's details say so", DiscoTraining.bonus("dance_kick").contains("Encore"), ""), 5));
+        l.add(new Step(null, () -> PackTests.server(p -> DiscoTraining.sync(p, true)), 10));
+        l.add(new Step("disco_lessons_encore", () -> {}, 5));
         l.add(new Step(null, () -> mc.setScreen(new DojoPracticeScreen()), 10));
         l.add(new Step("disco_songs", () -> {}, 5));
         l.add(new Step(null, () -> { mc.setScreen(null); DiscoTraining.testAnywhere = false; }, 5));

@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * Komatsu Norio's disco training (Season 3): talk to him in his Disco Dojo and dance through his four lessons, one after
  * the other, each harder than the last. Pass them all and Mikiko knows the Dance Kick, whatever his level (it's
- * otherwise a Character Level 15 skill). Any character can take the lessons; how far you are is the player's own.
+ * otherwise a Character Level 15 skill); a Mikiko at Level 15 and up, who has it anyway, gets Komatsu's Encore on it. Any character can take the lessons; how far you are is the player's own.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class DiscoTraining {
@@ -67,6 +67,21 @@ public final class DiscoTraining {
             if (e.skill().getId().equals("dance_kick")) l.set(i, new SkillPool.Entry(e.skill(), 0, e.season(), e.hideAt()));
         }
         return l;
+    }
+
+    /** Komatsu's Encore: every lesson passed and a Mikiko of this level (the kick was his already) - it hits harder, and a second flying kick follows. */
+    public static final int ENCORE_LEVEL = 15;
+    public static final float ENCORE_DAMAGE = 1.3F;
+
+    public static boolean encore(ServerPlayer p) {
+        com.xenowarriors.bot.PartyBotEntity b = com.xenowarriors.bot.PartyBots.botOf(p);
+        if (b != null) return learned(b.owner()) && b.botLevel() >= ENCORE_LEVEL;    // (your Mikiko bot too)
+        return learned(p) && com.xenowarriors.stats.Stats.characterLevel(p) >= ENCORE_LEVEL;
+    }
+
+    /** What the lessons added to a move, for its details (client). */
+    public static String bonus(String skill) {
+        return skill.equals("dance_kick") && clientDone >= LESSONS.size() ? "\nKomatsu's Encore (from Level " + ENCORE_LEVEL + "): 30% more damage, and a second flying kick into the next enemy." : "";
     }
 
     /** For the locked move's details (Character Customization > Middle Click): the other way to get it. */
@@ -126,10 +141,14 @@ public final class DiscoTraining {
         ModNetwork.sendToTrackingAndSelf(new SkillAnimPacket(p.getId(), SkillAnimPacket.DANCE_KICK, false), p);
         p.level().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8F, 1.1F);
         boolean mikiko = com.xenowarriors.you.You.slot(p) == null && ModCapabilities.getType(p) == CharacterType.MIKIKO;
+        boolean encore = mikiko && encore(p);
         String how = mikiko ? "Pick it in Character Customization > Middle Click." : "Play as Mikiko and pick it in Character Customization > Middle Click.";
-        PopupPacket.send(p, PopupPacket.GOOD, p.getUUID(), ModCapabilities.getType(p).ordinal(), -1, "Dance Kick learned!", "Mikiko can use it at any level now. " + how, "happy");
-        p.sendSystemMessage(Component.literal("Dance Kick learned! ").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal("Mikiko can use it at any level now. " + how).withStyle(ChatFormatting.GRAY)));
+        String title = encore ? "Komatsu's Encore learned!" : "Dance Kick learned!";
+        String what = encore ? "Mikiko's Dance Kick hits 30% harder now, and a second flying kick goes into the next enemy."
+                : "Mikiko can use it at any level now, and from Level " + ENCORE_LEVEL + " it gets Komatsu's Encore: more damage and a second flying kick. " + how;
+        PopupPacket.send(p, PopupPacket.GOOD, p.getUUID(), ModCapabilities.getType(p).ordinal(), -1, title, what, "happy");
+        p.sendSystemMessage(Component.literal(title + " ").withStyle(ChatFormatting.GOLD).append(Component.literal(what).withStyle(ChatFormatting.GRAY)));
+        if (encore) say(p, "You had the kick already? Then take my Encore. Leave 'em wanting more, ya know!");
     }
 
     public static void sync(ServerPlayer p, boolean open) { ModNetwork.sendToPlayer(new DiscoTrainingPacket(done(p), open), p); }

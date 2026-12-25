@@ -141,7 +141,7 @@ public class DojoPracticeScreen extends Screen {
             }
             boolean all = done >= ls.size();
             g.drawCenteredString(font, all ? "Mikiko knows the Dance Kick" : "Pass all four: Mikiko learns the", cx, top + 169, all ? 0x77DD88 : 0xFFD75A);
-            g.drawCenteredString(font, all ? "at any level now" : "Dance Kick, at any level", cx, top + 180, all ? 0x77DD88 : 0xFFD75A);
+            g.drawCenteredString(font, all ? "at any level - and its Encore from Lv 15" : "Dance Kick (Lv 15+: its Encore)", cx, top + 180, all ? 0x77DD88 : 0xFFD75A);
         } else if (!unlocked()) {
             g.drawCenteredString(font, "Komatsu Norio's songs are Season 7 content", cx, top + 40, 0xC8C8D0);
             g.drawCenteredString(font, "(locked in this world)", cx, top + 52, 0x9AA0B0);
