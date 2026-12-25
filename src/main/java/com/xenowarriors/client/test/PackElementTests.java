@@ -33,7 +33,7 @@ final class PackElementTests {
             PackTests.arena(p); PackTests.clear(p); p.setGameMode(GameType.SURVIVAL);
             YouSlot s = new YouSlot(); s.name = "Ember"; s.race = Race.HUMAN; s.element = Element.FIRE;
             PackDistortionTests.become(p, 7, s, 120);
-            p.serverLevel().setDayTime(13500);
+            p.serverLevel().setDayTime(6000);
         }), 60));
         l.add(new Step(null, () -> { mc.setScreen(null); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); }, 10));
         // each shape in front of you
@@ -43,19 +43,21 @@ final class PackElementTests {
                 {ElementFxPacket.SPIKES, Element.CRYSTAL, 1.3F, 40, 12}, {ElementFxPacket.BLAST, Element.SHADOW, 4F, 24, 8}};
         for (Object[] o : show) {
             int kind = (int) o[0]; Element el = (Element) o[1];
+            int photo = (int) o[4];
             l.add(new Step(null, () -> PackTests.server(p -> {
                 p.setYRot(0); p.setXRot(8); p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0F, 8F);
                 Vec3 at = p.position().add(0, 0, 8), b = switch (kind) { case ElementFxPacket.METEOR -> at.add(3, 0, 0); case ElementFxPacket.SLASH -> new Vec3(0, 0.4, 1); case ElementFxPacket.BEAM -> new Vec3(12, 0, 4); case ElementFxPacket.SPIKES -> new Vec3(10, 0, 3); default -> Vec3.ZERO; };
                 Vec3 a = switch (kind) { case ElementFxPacket.METEOR -> at.add(-6, 9, 2); case ElementFxPacket.BEAM -> at.add(-6, 1.5, 0); case ElementFxPacket.SPIKES -> at.add(-5, 0, 0); case ElementFxPacket.SLASH -> at.add(0, 1.2, -3); default -> at; };
                 ElementFxPacket.to(p.serverLevel(), kind, el, a, b, (float) o[2], (int) o[3]);
-            }), (int) o[4]));
-            l.add(new Step("elem_" + kind + "_" + el.id(), () -> {}, 50));
+            }), Math.max(1, photo - 4)));
+            l.add(new Step("elem_" + kind + "_" + el.id(), () -> {}, 2));
+            l.add(new Step(null, () -> {}, 60));
         }
         // the real thing: skills and ultimates on dummies
         Skill[] kit = {new YouSkillSet.Bolt(Element.ICE), new YouSkillSet.Wave(Element.FIRE), new YouElementSkills.Nova(Element.WATER), new YouElementSkills.Eruption(Element.EARTH), new YouElementSkills.Mantle(Element.FIRE),
                 new YouSkillSet.Storm(Element.LIGHTNING, 1F), new YouUltimates.Meteor(Element.FIRE), new YouUltimates.Prison(Element.SHADOW), new YouUltimates.Dragon(Element.WATER), new YouUltimates.Avatar(Element.LIGHTNING), new YouUltimates.Cataclysm(Element.FIRE),
                 new com.xenowarriors.distortion.DistortionSkills.SoulRend(), new YouSkillSet.KarmaStrike()};
-        int[] at = {8, 7, 8, 24, 20, 24, 36, 45, 24, 45, 50, 8, 6}, more = {0, 0, 0, 0, 0, 0, 0, 44, 16, 0, 22, 0, 0};
+        int[] at = {3, 3, 3, 18, 8, 8, 10, 20, 8, 20, 30, 3, 2}, more = {0, 0, 0, 0, 0, 12, 16, 30, 12, 0, 30, 6, 0};
         float[] hp = new float[1];
         for (int i = 0; i < kit.length; i++) {
             Skill s = kit[i];
@@ -64,6 +66,7 @@ final class PackElementTests {
                 PackTests.clear(p);
                 for (int h = 0; h < 3; h++) {
                     HUSK[h] = PackTests.husk(p, (h - 1) * 2.2, s instanceof YouSkillSet.KarmaStrike ? 3 : 5);
+                    HUSK[h].getPersistentData().putInt("xw_lvl", 1);                 // (no level from EnemyScaling after we set its health)
                     var a = HUSK[h].getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
                     if (a != null) a.setBaseValue(1024); HUSK[h].setHealth(1024);
                 }
@@ -104,6 +107,7 @@ final class PackElementTests {
             l.add(new Step(null, () -> PackTests.server(p -> {
                 for (int h = 0; h < 3; h++) {
                     HUSK[h] = PackTests.husk(p, (h - 1) * 2, 4.5);
+                    HUSK[h].getPersistentData().putInt("xw_lvl", 1);                 // (no level from EnemyScaling after we set its health)
                     var a = HUSK[h].getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
                     if (a != null) a.setBaseValue(1024); HUSK[h].setHealth(1024);
                 }

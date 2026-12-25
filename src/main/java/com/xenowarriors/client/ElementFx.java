@@ -95,7 +95,10 @@ public final class ElementFx {
         if (LIVE.size() >= MAX) LIVE.remove(0);
         LIVE.add(new Fx(m, mc.level.getGameTime()));
         if (m.kind() == BLAST && com.xenowarriors.compat.DmzFx.on() && com.xenowarriors.client.compat.DmzKiParticles.available())
-            com.xenowarriors.client.compat.DmzKiParticles.burst(m.a().add(0, 0.6, 0), look(m.element(), m.color()).body, Math.min(3F, m.size() * 0.4F), mc.level.random);   // (DragonMineZ: its ki sparks off it)
+            for (int i = 0; i < Math.min(16, 4 + m.size() * 2); i++) {               // (DragonMineZ: its ki sparks thrown off it)
+                var r = mc.level.random;
+                com.xenowarriors.client.compat.DmzKiParticles.spawn(i % 3 == 0 ? "ki_shedding" : "ki_splash", m.a().x, m.a().y + 0.6, m.a().z, r.nextGaussian() * 0.12 * m.size(), r.nextDouble() * 0.12 * m.size(), r.nextGaussian() * 0.12 * m.size(), look(m.element(), m.color()).body, 1.4F);
+            }
     }
 
     /** One made here, on this client only (an ultimate's show). */
@@ -210,7 +213,7 @@ public final class ElementFx {
                 p.ball(c, size * (0.25F + 0.6F * o), k, fade * fade);
                 p.wall(m.a(), size * (0.3F + 1.1F * o), size * 0.35F * fade, k.body, k.glow, 0.7F * fade);
                 p.flatRing(m.a().add(0, 0.1, 0), size * (0.3F + 1.35F * o), size * 0.1F * fade, k.core == 0 || k.dark ? k.body : k.core, 0.8F * fade);
-                if (t < 0.45F) { float q = 1 - t / 0.45F; p.tube(m.a(), m.a().add(0, size * (1.5 + 2.5 * o), 0), size * 0.4F * q, size * 0.12F * q, k.body, 0.55F * q, 12, 0.1F); }
+                if (t < 0.45F && p.glow) { float q = 1 - t / 0.45F; p.tube(m.a(), m.a().add(0, size * (1.5 + 2.5 * o), 0), size * 0.4F * q, size * 0.12F * q, k.body, 0.55F * q, 12, 0.1F); }
                 for (int i = 0; i < 16; i++) {
                     double a = i * Math.PI / 8 + rnd(f.seed, i) * 0.4, sp = size * (0.7 + rnd(f.seed, i + 40) * 0.8);
                     float up = 0.6F + rnd(f.seed, i + 80);
@@ -393,7 +396,11 @@ public final class ElementFx {
         /** A ball in layers: a white-hot (or black) heart, its body, its glow. */
         void ball(Vec3 c, float r, Look k, float a) {
             if (a <= 0.01F || r <= 0.01F) return;
-            if (!glow) { if (k.dark) egg(c, r * 0.66F, r * 0.66F, k.core, 0.96F * a, 0.05F); return; }
+            if (!glow) {                                                           // (its colour laid on as well: light alone washes out by day)
+                egg(c, r * 0.95F, r * 0.95F, k.body, 0.22F * a, 0.08F);
+                if (k.dark) egg(c, r * 0.66F, r * 0.66F, k.core, 0.96F * a, 0.05F);
+                return;
+            }
             if (!k.dark) egg(c, r * 0.55F, r * 0.55F, k.core, 0.95F * a, 0F);
             egg(c, r * 0.82F, r * 0.82F, k.body, (k.dark ? 0.4F : 0.55F) * a, 0.07F);
             egg(c, r, r, k.glow, 0.4F * a, 0.11F);
@@ -401,7 +408,8 @@ public final class ElementFx {
         }
 
         void egg(Vec3 c, float r, float ry, int rgb, float a, float wob) {
-            int lat = r < 0.4F ? 5 : 9, lon = r < 0.4F ? 8 : 16;
+            int lat = r < 0.4F ? 5 : r > 4F ? 16 : 9, lon = r < 0.4F ? 8 : r > 4F ? 32 : 16;
+            if (r > 4F) wob *= 0.4F;
             for (int i = 0; i < lat; i++) for (int j = 0; j < lon; j++) {
                 double t0 = Math.PI * i / lat - Math.PI / 2, t1 = Math.PI * (i + 1) / lat - Math.PI / 2, p0 = Math.PI * 2 * j / lon, p1 = Math.PI * 2 * (j + 1) / lon;
                 sv(c, r, ry, t0, p0, wob, rgb, a); sv(c, r, ry, t0, p1, wob, rgb, a); sv(c, r, ry, t1, p1, wob, rgb, a); sv(c, r, ry, t1, p0, wob, rgb, a);
@@ -450,7 +458,7 @@ public final class ElementFx {
 
         /** A beam in layers. */
         void beam(Vec3 s, Vec3 e, float r0, float r1, Look k, float a) {
-            if (!glow) { if (k.dark) tube(s, e, r0 * 0.55F, r1 * 0.55F, k.core, 0.95F * a, 10, 0.04F); return; }
+            if (!glow) { tube(s, e, r0 * 0.95F, r1 * 0.95F, k.body, 0.24F * a, 10, 0.06F); if (k.dark) tube(s, e, r0 * 0.55F, r1 * 0.55F, k.core, 0.95F * a, 10, 0.04F); return; }
             if (!k.dark) tube(s, e, r0 * 0.45F, r1 * 0.45F, k.core, 0.95F * a, 10, 0F);
             tube(s, e, r0 * 0.8F, r1 * 0.8F, k.body, 0.6F * a, 12, 0.06F);
             tube(s, e, r0, r1, k.glow, 0.4F * a, 12, 0.1F);
@@ -469,7 +477,7 @@ public final class ElementFx {
             }
         }
 
-        void flatRing(Vec3 c, float r, float th, int rgb, float a) { if (glow) ring(c, new Vec3(0, 1, 0), r, th, rgb, a); }
+        void flatRing(Vec3 c, float r, float th, int rgb, float a) { ring(c, new Vec3(0, 1, 0), r, th, rgb, glow ? a : a * 0.35F); }
 
         void ring(Vec3 c, Vec3 axis, float r, float th, int rgb, float a) {
             if (a <= 0.01F || r <= 0.01F) return;
@@ -486,7 +494,8 @@ public final class ElementFx {
 
         /** A ring standing up like a wall of flame: bright at the foot, fading out at the ragged top. */
         void wall(Vec3 c, float r, float h, int foot, int top, float a) {
-            if (!glow || a <= 0.01F || r <= 0.01F || h <= 0.01F) return;
+            if (a <= 0.01F || r <= 0.01F || h <= 0.01F) return;
+            if (!glow) a *= 0.4F;
             int n = Math.max(24, Math.min(96, Math.round(r * 9)));
             for (int j = 0; j < n; j++) {
                 double p0 = Math.PI * 2 * j / n, p1 = Math.PI * 2 * (j + 1) / n;
@@ -518,7 +527,8 @@ public final class ElementFx {
 
         /** A magic circle on the ground: two rings, a star in them, marks between. */
         void circle(Vec3 at, float r, Look k, float a, float turn) {
-            if (!glow || r <= 0.05F || a <= 0.01F) return;
+            if (r <= 0.05F || a <= 0.01F) return;
+            if (!glow) a *= 0.45F;
             Vec3 c = at.add(0, 0.07, 0);
             int bright = k.dark ? k.body : mix(k.core, k.body, 0.35F);
             ring(c, new Vec3(0, 1, 0), r, 0.1F + r * 0.02F, k.body, a);
