@@ -136,7 +136,7 @@ public final class UltShowClient {
         }
         // the release
         if (age == RELEASE) {
-            if (near < 24 * 24) { flash = s.entity == mc.player.getId() ? 0.85F : 0.45F; flashColor = s.color; }
+            if (near < 24 * 24) { flash = s.entity == mc.player.getId() ? 0.5F : 0.3F; flashColor = s.color; }
             l.playLocalSound(at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.4F, 0.65F, false);
             l.playLocalSound(at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 0.7F, 1.4F, false);
             if (lode) {

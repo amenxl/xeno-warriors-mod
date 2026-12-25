@@ -143,7 +143,8 @@ public final class ElementFx {
 
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || LIVE.isEmpty()) return;
+        // (after the clouds, or they'd be drawn over a tall column; "Fabulous" graphics keep their own order)
+        if (LIVE.isEmpty() || event.getStage() != (Minecraft.useShaderTransparency() ? RenderLevelStageEvent.Stage.AFTER_PARTICLES : RenderLevelStageEvent.Stage.AFTER_WEATHER)) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         float pt = event.getPartialTick();
@@ -273,11 +274,11 @@ public final class ElementFx {
                 boolean mine = who == mc.player && mc.options.getCameraType().isFirstPerson();
                 float h = who.getBbHeight();
                 if (!mine) {
-                    p.egg(at.add(0, h * 0.52, 0), 0.75F * size, h * 0.72F * size, k.glow, 0.16F * a, 0.12F);
-                    p.egg(at.add(0, h * 0.5, 0), 0.6F * size, h * 0.62F * size, k.body, 0.14F * a, 0.1F);
-                    for (int i = 0; i < 9; i++) {
+                    p.egg(at.add(0, h * 0.52, 0), 0.75F * size, h * 0.72F * size, k.glow, 0.045F * a, 0.12F);
+                    p.egg(at.add(0, h * 0.5, 0), 0.6F * size, h * 0.62F * size, k.body, 0.04F * a, 0.1F);
+                    for (int i = 0; i < 14; i++) {
                         float ph = (now * 0.05F + rnd(f.seed, i)) % 1F;
-                        double q = i * 0.7 + now * 0.07;
+                        double q = i * 0.45 + now * 0.07;
                         Vec3 b = at.add(Math.cos(q) * 0.62 * size, ph * h * 0.9, Math.sin(q) * 0.62 * size);
                         p.tongue(b, new Vec3(0, 1, 0), 0.13F * size, 0.85F * size * (1 - ph * 0.5F), k.body, k.glow, 0.7F * a * (1 - ph));
                     }
@@ -388,7 +389,9 @@ public final class ElementFx {
         Pen(BufferBuilder bb, Matrix4f m, Vec3 cam, float now, boolean glow) { this.bb = bb; this.m = m; this.cam = cam; this.now = now; this.glow = glow; }
 
         void v(double x, double y, double z, int rgb, float a) {
-            bb.vertex(m, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z)).color((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, Math.round(Mth.clamp(a, 0F, 1F) * 255)).endVertex();
+            float dx = (float) (x - cam.x), dy = (float) (y - cam.y), dz = (float) (z - cam.z), near = dx * dx + dy * dy + dz * dz;
+            if (near < 6.25F) a *= Math.max(0.15F, Mth.sqrt(near) / 2.5F);           // (right in front of the camera: thinner, so it never fills the screen)
+            bb.vertex(m, dx, dy, dz).color((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, Math.round(Mth.clamp(a, 0F, 1F) * 255)).endVertex();
         }
         void v(Vec3 q, int rgb, float a) { v(q.x, q.y, q.z, rgb, a); }
         void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int rgb, float al) { v(a, rgb, al); v(b, rgb, al); v(c, rgb, al); v(d, rgb, al); }
@@ -396,15 +399,17 @@ public final class ElementFx {
         /** A ball in layers: a white-hot (or black) heart, its body, its glow. */
         void ball(Vec3 c, float r, Look k, float a) {
             if (a <= 0.01F || r <= 0.01F) return;
+            if (r > 1.5F) a *= Math.max(0.45F, (float) Math.sqrt(1.5F / r));          // (a big one is seen through: its layers would add up to plain white)
+            if (c.distanceToSqr(cam) < r * r * 2.1) a *= 0.4F;                        // (the camera's inside it)
             if (!glow) {                                                           // (its colour laid on as well: light alone washes out by day)
-                egg(c, r * 0.95F, r * 0.95F, k.body, 0.22F * a, 0.08F);
+                egg(c, r * 0.95F, r * 0.95F, k.body, 0.34F * a, 0.08F);
                 if (k.dark) egg(c, r * 0.66F, r * 0.66F, k.core, 0.96F * a, 0.05F);
                 return;
             }
-            if (!k.dark) egg(c, r * 0.55F, r * 0.55F, k.core, 0.95F * a, 0F);
-            egg(c, r * 0.82F, r * 0.82F, k.body, (k.dark ? 0.4F : 0.55F) * a, 0.07F);
-            egg(c, r, r, k.glow, 0.4F * a, 0.11F);
-            egg(c, r * 1.45F, r * 1.45F, k.glow, 0.13F * a, 0.16F);
+            if (!k.dark) egg(c, r * 0.5F, r * 0.5F, k.core, 0.6F * a, 0F);
+            egg(c, r * 0.82F, r * 0.82F, k.body, (k.dark ? 0.4F : 0.32F) * a, 0.07F);
+            egg(c, r, r, k.glow, 0.26F * a, 0.11F);
+            if (r < 3F) egg(c, r * 1.35F, r * 1.35F, k.glow, 0.08F * a, 0.12F);
         }
 
         void egg(Vec3 c, float r, float ry, int rgb, float a, float wob) {
@@ -458,11 +463,11 @@ public final class ElementFx {
 
         /** A beam in layers. */
         void beam(Vec3 s, Vec3 e, float r0, float r1, Look k, float a) {
-            if (!glow) { tube(s, e, r0 * 0.95F, r1 * 0.95F, k.body, 0.24F * a, 10, 0.06F); if (k.dark) tube(s, e, r0 * 0.55F, r1 * 0.55F, k.core, 0.95F * a, 10, 0.04F); return; }
-            if (!k.dark) tube(s, e, r0 * 0.45F, r1 * 0.45F, k.core, 0.95F * a, 10, 0F);
-            tube(s, e, r0 * 0.8F, r1 * 0.8F, k.body, 0.6F * a, 12, 0.06F);
-            tube(s, e, r0, r1, k.glow, 0.4F * a, 12, 0.1F);
-            tube(s, e, r0 * 1.5F, r1 * 1.5F, k.glow, 0.13F * a, 12, 0.14F);
+            if (!glow) { tube(s, e, r0 * 0.95F, r1 * 0.95F, k.body, 0.32F * a, 12, 0.06F); if (k.dark) tube(s, e, r0 * 0.55F, r1 * 0.55F, k.core, 0.95F * a, 10, 0.04F); return; }
+            if (!k.dark) tube(s, e, r0 * 0.4F, r1 * 0.4F, k.core, 0.7F * a, 10, 0F);
+            tube(s, e, r0 * 0.8F, r1 * 0.8F, k.body, 0.38F * a, 14, 0.06F);
+            tube(s, e, r0, r1, k.glow, 0.28F * a, 16, 0.08F);
+            tube(s, e, r0 * 1.4F, r1 * 1.4F, k.glow, 0.08F * a, 16, 0.1F);
         }
 
         /** A column standing on the ground, two ribbons winding up it. */
@@ -473,7 +478,7 @@ public final class ElementFx {
             for (int s = 0; s < 2; s++) for (int i = 0; i < 18; i++) {
                 double y0 = h * i / 18.0, y1 = h * (i + 1) / 18.0, a0 = i * 0.6 + s * Math.PI - now * 0.5, a1 = a0 + 0.6, r = w * 1.35;
                 Vec3 q0 = at.add(Math.cos(a0) * r, y0, Math.sin(a0) * r), q1 = at.add(Math.cos(a1) * r, y1, Math.sin(a1) * r);
-                quad(q0, q1, q1.add(0, 0.35, 0), q0.add(0, 0.35, 0), k.dark ? k.body : k.core, 0.7F * a);
+                quad(q0, q1, q1.add(0, 0.35, 0), q0.add(0, 0.35, 0), k.dark ? k.body : mix(k.core, k.body, 0.45F), 0.5F * a);
             }
         }
 
@@ -495,7 +500,7 @@ public final class ElementFx {
         /** A ring standing up like a wall of flame: bright at the foot, fading out at the ragged top. */
         void wall(Vec3 c, float r, float h, int foot, int top, float a) {
             if (a <= 0.01F || r <= 0.01F || h <= 0.01F) return;
-            if (!glow) a *= 0.4F;
+            a *= glow ? 0.7F : 0.45F;
             int n = Math.max(24, Math.min(96, Math.round(r * 9)));
             for (int j = 0; j < n; j++) {
                 double p0 = Math.PI * 2 * j / n, p1 = Math.PI * 2 * (j + 1) / n;
