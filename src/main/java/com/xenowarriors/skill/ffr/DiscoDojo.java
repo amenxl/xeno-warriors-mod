@@ -80,7 +80,8 @@ public final class DiscoDojo {
         if (s != null && !s.knows(com.xenowarriors.you.YouLearn.STYLE_OF_LIFE)) {
             p.sendSystemMessage(who.copy().append(Component.literal("\"We fight with our words! Feel the beat - every step a strike. Here... let me show you.\"").withStyle(ChatFormatting.WHITE)));
             com.xenowarriors.you.YouLearn.teach(p, com.xenowarriors.you.YouLearn.STYLE_OF_LIFE, "Kamatsu Norio Style of Life", "Komatsu Norio");
-        } else if (s != null) p.sendSystemMessage(who.copy().append(Component.literal("\"Keep that rhythm sharp! The jukebox is yours any time.\"").withStyle(ChatFormatting.WHITE)));
+        } else if (DiscoTraining.open(p)) return;                          // (Season 3: his lessons - the Dance Kick)
+        else if (s != null) p.sendSystemMessage(who.copy().append(Component.literal("\"Keep that rhythm sharp! The jukebox is yours any time.\"").withStyle(ChatFormatting.WHITE)));
         else p.sendSystemMessage(who.copy().append(Component.literal("\"Garry and Stevie are my students. Want to practise? Use the jukebox in the DJ booth.\"").withStyle(ChatFormatting.WHITE)));
     }
 
@@ -91,7 +92,7 @@ public final class DiscoDojo {
         boolean in = inside(p);
         if (in) komatsu(p);
         if (in && INSIDE.add(p.getUUID()))
-            p.sendSystemMessage(Component.literal("Disco Dojo: use the DJ booth's jukebox to practise Style of Life songs").withStyle(ChatFormatting.LIGHT_PURPLE));
+            p.sendSystemMessage(Component.literal("Disco Dojo: use the DJ booth's jukebox to practise Style of Life songs" + (DiscoTraining.seasonOpen(p) && !DiscoTraining.learned(p) ? ", or talk to Komatsu Norio for his lessons" : "")).withStyle(ChatFormatting.LIGHT_PURPLE));
         else if (!in) INSIDE.remove(p.getUUID());
     }
 

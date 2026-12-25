@@ -936,6 +936,8 @@ public final class PartyBots {
 
     public static boolean botMay(PartyBotEntity b, int poolIndex) {
         SkillPool.Entry e = b.ownCharacter() ? SkillPool.entry(fake(b), poolIndex) : SkillPool.entry(b.character(), poolIndex);
+        if (e != null && e.skill().getId().equals("dance_kick") && b.character() == CharacterType.MIKIKO && com.xenowarriors.skill.ffr.DiscoTraining.learned(b.owner()))
+            return com.xenowarriors.character.Seasons.highest(b.getServer()) >= e.season();   // (learned at the Disco Dojo: your Mikiko bot has it too)
         return e != null && SkillPool.available(e, b.botLevel(), false, com.xenowarriors.character.Seasons.highest(b.getServer()));
     }
 

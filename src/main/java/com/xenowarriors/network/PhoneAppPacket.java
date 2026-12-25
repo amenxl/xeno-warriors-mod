@@ -18,6 +18,8 @@ public record PhoneAppPacket(int action, String arg) {
     public static final int DELIVERY_REQUEST = 11, DELIVERY_ORDER = 12;
     /** The Home Key: its list; go to a base ("<base key>"); name one ("<base key>|<name>"). */
     public static final int HOMEKEY_REQUEST = 13, HOMEKEY_GO = 14, HOMEKEY_RENAME = 15;
+    /** One of Komatsu's lessons at the Disco Dojo ("<which, from 0>"). */
+    public static final int DOJO_LESSON = 16;
     public static void encode(PhoneAppPacket m, FriendlyByteBuf b) { b.writeVarInt(m.action); b.writeUtf(m.arg, 200); }
     public static PhoneAppPacket decode(FriendlyByteBuf b) { return new PhoneAppPacket(b.readVarInt(), b.readUtf(200)); }
     public static void handle(PhoneAppPacket m, Supplier<NetworkEvent.Context> ctx) {
@@ -39,6 +41,7 @@ public record PhoneAppPacket(int action, String arg) {
             case HOMEKEY_REQUEST -> com.xenowarriors.home.HomeKeys.sync(p);
             case HOMEKEY_GO -> com.xenowarriors.home.HomeKeys.go(p, m.arg);
             case HOMEKEY_RENAME -> com.xenowarriors.home.HomeKeys.rename(p, m.arg);
+            case DOJO_LESSON -> com.xenowarriors.skill.ffr.DiscoTraining.start(p, m.arg);
             default -> {}
         }
         ctx.get().setPacketHandled(true);

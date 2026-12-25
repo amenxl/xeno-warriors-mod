@@ -307,7 +307,7 @@ public final class SkillPool {
 
     public static List<Entry> of(net.minecraft.world.entity.player.Player p) {
         var s = com.xenowarriors.you.You.slot(p);
-        return com.xenowarriors.compat.kk.KkSpells.with(p, s != null ? com.xenowarriors.you.YouSkills.pool(s) : of(typeOf(p)));   // (Kingdom Keys: the spells they've learned, on the end)
+        return com.xenowarriors.compat.kk.KkSpells.with(p, s != null ? com.xenowarriors.you.YouSkills.pool(s) : com.xenowarriors.skill.ffr.DiscoTraining.with(p, typeOf(p), of(typeOf(p))));   // (Kingdom Keys: the spells they've learned, on the end)
     }
 
     private static CharacterType typeOf(net.minecraft.world.entity.player.Player p) {

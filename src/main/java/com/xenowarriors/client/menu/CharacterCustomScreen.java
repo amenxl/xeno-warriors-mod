@@ -942,7 +942,7 @@ public class CharacterCustomScreen extends Screen {
             boolean up = open && levelBadge(g, sid, x, y, mx, my);
             scaled(g, ell(line, (int) ((x + CARD_W - 3 - tx - (up ? UP_W : 0)) / 0.75F)), tx, y + 12.5F, 0.75F, !open ? 0xAA5555 : at >= 0 ? 0x77DD88 : 0x99AABB);
             if (over) tip = !seasonOk ? List.of("???", "Season " + e.season() + " content (locked, no spoilers)")
-                    : lines(e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString(), SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel()));
+                    : lines(e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString(), SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel() + com.xenowarriors.skill.ffr.DiscoTraining.hint(e)));
         }
         // a choice of ultimates: one card each (gold edge), click to put it in the ULT slot
         List<SkillPool.Entry> ults = ultChoices();
@@ -967,7 +967,7 @@ public class CharacterCustomScreen extends Screen {
             boolean up = open && levelBadge(g, e.skill().getId(), x, y, mx, my);
             scaled(g, ell(line, (int) ((x + CARD_W - 3 - tx - (up ? UP_W : 0)) / 0.75F)), tx, y + 12.5F, 0.75F, !open ? 0xAA5555 : on ? 0xFFD24A : 0x99AABB);
             if (over) tip = !seasonOk ? List.of("???", "Season " + e.season() + " content (locked, no spoilers)")
-                    : lines(e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString() + " (ultimate)", SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel()));
+                    : lines(e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString() + " (ultimate)", SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel() + com.xenowarriors.skill.ffr.DiscoTraining.hint(e)));
         }
         List<com.xenowarriors.compat.DbSkills.Tech> dbs = dbTechs();
         if (!dbs.isEmpty()) {

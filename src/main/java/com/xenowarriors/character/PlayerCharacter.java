@@ -29,6 +29,8 @@ public class PlayerCharacter {
     public int flightTicks;
     /** How many times they've used Karma Sensing (range and duration grow with practice). */
     public int senseUses;
+    /** Komatsu Norio's lessons passed at the Disco Dojo, 0-4 (skill.ffr.DiscoTraining). */
+    public int discoLessons;
     /** Everything Mikiko has sealed inside the Hekublade: {id, type, name, data, time}. */
     public net.minecraft.nbt.ListTag sealed = new net.minecraft.nbt.ListTag();
     /** Where to send him back to when he leaves the Hekublade realm {dim, x, y, z, yaw}. */
@@ -158,6 +160,7 @@ public class PlayerCharacter {
         System.arraycopy(other.statXp, 0, statXp, 0, 3);
         this.flightTicks = other.flightTicks;
         this.senseUses = other.senseUses;
+        this.discoLessons = other.discoLessons;
         this.sealed = other.sealed.copy();
         this.bladeReturn = other.bladeReturn.copy();
         this.nextSealId = other.nextSealId;
@@ -196,6 +199,7 @@ public class PlayerCharacter {
         tag.putIntArray("stat_levels", statLevel.clone());
         tag.putInt("flight_ticks", flightTicks);
         tag.putInt("sense_uses", senseUses);
+        tag.putInt("disco_lessons", discoLessons);
         tag.put("sealed", sealed.copy());
         tag.put("blade_return", bladeReturn.copy());
         tag.putInt("next_seal_id", nextSealId);
@@ -236,6 +240,7 @@ public class PlayerCharacter {
         this.type = CharacterType.byId(tag.getString("character"));
         this.flightTicks = tag.getInt("flight_ticks");
         this.senseUses = tag.getInt("sense_uses");
+        this.discoLessons = tag.getInt("disco_lessons");
         this.sealed = tag.getList("sealed", net.minecraft.nbt.Tag.TAG_COMPOUND);
         this.bladeReturn = tag.getCompound("blade_return");
         this.nextSealId = tag.getInt("next_seal_id");

@@ -19,12 +19,19 @@ public class DojoPracticeScreen extends Screen {
     int page;
     /** Setting the rhythm keys (instead of picking a song); the lane waiting for a key (-1: none). */
     boolean keysMode;
+    /** Komatsu's lessons (instead of picking a song). */
+    boolean lessonsMode;
     int assigning = -1;
     int[] keys;
 
     public DojoPracticeScreen() { super(Component.literal("Disco Dojo - Practice")); }
 
     public static void open() { Minecraft.getInstance().setScreen(new DojoPracticeScreen()); }
+
+    /** Talking to Komatsu: his lessons. */
+    public static void openLessons() { DojoPracticeScreen s = new DojoPracticeScreen(); s.lessonsMode = true; Minecraft.getInstance().setScreen(s); }
+
+    static boolean lessonsOpen() { return com.xenowarriors.client.ClientSkillState.season() >= com.xenowarriors.skill.ffr.DiscoTraining.SEASON; }
 
     static boolean unlocked() { return true; }   // (the Style of Life songs: always - they don't wait for Season 7)
 
@@ -48,6 +55,22 @@ public class DojoPracticeScreen extends Screen {
             addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Back"), b -> { keysMode = false; assigning = -1; init(); }).bounds(cx - 40, top + 192, 80, 16).build());
             return;
         }
+        if (lessonsMode) {
+            var ls = com.xenowarriors.skill.ffr.DiscoTraining.LESSONS;
+            int done = com.xenowarriors.skill.ffr.DiscoTraining.clientDone;
+            for (int i = 0; i < ls.size(); i++) {
+                int n = i;
+                Button b = com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal(i < done ? "Again" : i == done ? "Dance!" : "Locked"), x -> {
+                    ModNetwork.sendToServer(new PhoneAppPacket(PhoneAppPacket.DOJO_LESSON, String.valueOf(n)));
+                    onClose();
+                }).bounds(cx + 50, top + 34 + i * 34, 50, 18).build();
+                b.active = i <= done;
+                addRenderableWidget(b);
+            }
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Songs"), b -> { lessonsMode = false; init(); }).bounds(cx - 100, top + 192, 96, 16).build());
+            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Close"), b -> onClose()).bounds(cx + 4, top + 192, 96, 16).build());
+            return;
+        }
         if (unlocked()) {
             var songs = KamatsuNorio.SONGS;
             int pages = (songs.size() + PER_PAGE - 1) / PER_PAGE;
@@ -65,8 +88,11 @@ public class DojoPracticeScreen extends Screen {
                         .bounds(cx - 54 + (lv - 1) * 22, by + 20, 20, 16).build());
             }
         }
-        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Rhythm keys"), b -> { keysMode = true; keys = RhythmScreen.load(); assigning = -1; init(); }).bounds(cx - 100, top + 192, 96, 16).build());
-        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Close"), b -> onClose()).bounds(cx + 4, top + 192, 96, 16).build());
+        boolean les = lessonsOpen();                                             // (Season 3: Komatsu's lessons too)
+        int bw = les ? 64 : 96;
+        if (les) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Lessons"), b -> { lessonsMode = true; init(); }).bounds(cx - 100, top + 192, bw, 16).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Rhythm keys"), b -> { keysMode = true; keys = RhythmScreen.load(); assigning = -1; init(); }).bounds(les ? cx - 32 : cx - 100, top + 192, bw, 16).build());
+        addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Close"), b -> onClose()).bounds(cx + 100 - bw, top + 192, bw, 16).build());
     }
 
     @Override
@@ -102,6 +128,20 @@ public class DojoPracticeScreen extends Screen {
             g.drawCenteredString(font, "Rhythm game keys", cx, top + 14, 0xC8C8D0);
             g.drawCenteredString(font, "Click a lane, then press a key", cx, top + 26, 0x9AA0B0);
             g.drawCenteredString(font, "Saved for every rap battle and dance-off", cx, top + 162, 0x9AA0B0);
+        } else if (lessonsMode) {
+            var ls = com.xenowarriors.skill.ffr.DiscoTraining.LESSONS;
+            int done = com.xenowarriors.skill.ffr.DiscoTraining.clientDone;
+            g.drawCenteredString(font, "Komatsu's lessons", cx, top + 14, 0xC8C8D0);
+            for (int i = 0; i < ls.size(); i++) {
+                var x = ls.get(i);
+                int y = top + 30 + i * 34;
+                g.fill(cx - 104, y, cx + 104, y + 30, i < done ? 0x6028603A : i == done ? 0x60602850 : 0x40303038);
+                g.drawString(font, (i + 1) + ". " + x.name(), cx - 99, y + 5, i <= done ? 0xFFFFFF : 0x888890);
+                g.drawString(font, i < done ? "Passed" : "Level " + x.level() + "  -  " + x.pass() + "% to pass", cx - 99, y + 17, i < done ? 0x77DD88 : i == done ? 0xFF9AD8 : 0x707078);
+            }
+            boolean all = done >= ls.size();
+            g.drawCenteredString(font, all ? "Mikiko knows the Dance Kick" : "Pass all four: Mikiko learns the", cx, top + 169, all ? 0x77DD88 : 0xFFD75A);
+            g.drawCenteredString(font, all ? "at any level now" : "Dance Kick, at any level", cx, top + 180, all ? 0x77DD88 : 0xFFD75A);
         } else if (!unlocked()) {
             g.drawCenteredString(font, "Komatsu Norio's songs are Season 7 content", cx, top + 40, 0xC8C8D0);
             g.drawCenteredString(font, "(locked in this world)", cx, top + 52, 0x9AA0B0);
