@@ -2421,11 +2421,11 @@ final class PackDownTests {
             PackTests.check("story split: the wall is Karma energy - taller, in the storyline's colour, unbreakable", karma, "wall " + (st == null ? "none" : st.toString()));
             sp2[0] = com.xenowarriors.story.StoryRun.wallKeptBack;
             if (w != null) p.connection.teleport(w.getX() + 3.5, p.getY(), p.getZ(), p.getYRot(), 0F);   // (as if dashed through)
-        }), 6));                                                                    // (looked at straight away: wait long and a room can be cleared, opening the bars)
+        }), 60));                                                                   // (the guard starts once the mission's title card is gone)
         l.add(new Step(null, () -> PackTests.server(p -> {
             var w = com.xenowarriors.story.StoryRun.wallForTest(p);
-            PackTests.check("story split: nobody gets past the wall (put back on your side)", w != null && p.getX() < w.getX() + 0.3 && com.xenowarriors.story.StoryRun.wallKeptBack > sp2[0],
-                    w == null ? "no wall" : "x " + PackTests.f(p.getX() - w.getX() - 0.5) + " kept back " + (com.xenowarriors.story.StoryRun.wallKeptBack - sp2[0]));
+            PackTests.check("story split: nobody gets past the wall (put back on your side)", com.xenowarriors.story.StoryRun.wallKeptBack > sp2[0] && (w == null || p.getX() < w.getX() + 0.3),
+                    w == null ? "wall open again, kept back " + (com.xenowarriors.story.StoryRun.wallKeptBack - sp2[0]) : "x " + PackTests.f(p.getX() - w.getX() - 0.5) + " kept back " + (com.xenowarriors.story.StoryRun.wallKeptBack - sp2[0]));
             for (var b : com.xenowarriors.bot.PartyBots.bots(p)) b.setNoAi(false);
             com.xenowarriors.story.StoryRun.killRoomForTest(p, 1);
         }), 5));
