@@ -98,6 +98,7 @@ public final class YouDomains {
         com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_RAISE, CAST + 6);
         p.displayClientMessage(Component.literal(title(el).toUpperCase(Locale.ROOT) + "!").withStyle(s -> s.withColor(el.color).withBold(true)), true);
         l.playSound(null, p.blockPosition(), YouElementSkills.sound(el), SoundSource.PLAYERS, 1.2F, 0.7F);
+        com.xenowarriors.network.ElementFxPacket.on(l, com.xenowarriors.network.ElementFxPacket.GATHER, el, p, 1.4F, CAST);
         for (int t = 0; t < CAST; t += 2) {                                         // the cast: the element spiralling up round them
             int tt = t;
             ServerScheduler.later(t, () -> {
@@ -122,7 +123,10 @@ public final class YouDomains {
         int secs = seconds(el);
         l.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1F, 0.8F);
         l.playSound(null, c.x, c.y, c.z, YouElementSkills.sound(el), SoundSource.PLAYERS, 1.5F, 0.6F);
-        for (int r = 1; r <= 4; r++) { int rr = r; ServerScheduler.later(r * 2, () -> ring(l, el, c, RADIUS * rr / 4, 2F)); }   // (the ring rolling out)
+        com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.NOVA, el, c, (float) RADIUS, 22);   // (the ring rolling out, and the circle that marks it)
+        com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.PILLAR, el, c, 2F, 26);
+        com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.CIRCLE, el, c, (float) RADIUS, secs * 20 + 10);
+        YouElementSkills.impact(l, el, c, 8F);
         terrain(p, l, el, c, secs * 20 + 10);
         for (int s = 0; s < secs; s++) {
             int ss = s;
@@ -134,7 +138,7 @@ public final class YouDomains {
             for (int t = 0; t < secs * 20; t += 2) { int tt = t; ServerScheduler.later(10 + t, () -> motion(p, l, el, c, tt, caught)); }
             if (el == Element.WIND) ServerScheduler.later(10 + secs * 20, () -> fling(p, l, c, caught));
         }
-        ServerScheduler.later(10 + secs * 20, () -> ring(l, el, c, RADIUS, 1.4F));
+        ServerScheduler.later(10 + secs * 20, () -> com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.BLAST, el, c, (float) RADIUS * 0.8F, 24));
     }
 
     private static void ring(ServerLevel l, Element el, Vec3 c, double r, float size) {

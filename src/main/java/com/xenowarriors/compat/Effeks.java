@@ -21,6 +21,14 @@ public final class Effeks {
             SPARK = "efn:spark", SPARK2 = "efn:spark2", CHARGING = "efn:charging", MIST = "efn:mist", CLAW = "efn:claw", ROCK = "efn:rock1",
             DISORDER = "efn:disorder", DRAGON_FLASH = "efn:dragon_flash", BREAKOUT = "efn:breakout";
 
+    /** The one that suits an element's impact. */
+    public static String of(com.xenowarriors.ka.Element el) {
+        return switch (el) {
+            case FIRE -> BURST_RED; case WATER, ICE, CRYSTAL, MOON -> BURST_BLUE; case LIGHTNING -> SPARK2; case EARTH, METAL, GRAVITY -> ROCK;
+            case SMOKE, CLOUD, WIND -> MIST; case SHADOW, VOID, CORRUPTION -> DISORDER; default -> BURST;
+        };
+    }
+
     /** (Tests) effects started; switched off (to compare before / after). */
     public static int played;
     public static boolean off;

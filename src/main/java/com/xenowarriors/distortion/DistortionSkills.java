@@ -1,6 +1,7 @@
 package com.xenowarriors.distortion;
 
 import com.xenowarriors.character.CharacterType;
+import com.xenowarriors.ka.Element;
 import com.xenowarriors.skill.Skill;
 import com.xenowarriors.skill.SkillPool;
 import com.xenowarriors.skill.SkillTargeting;
@@ -16,6 +17,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -123,14 +125,20 @@ public final class DistortionSkills {
             ServerLevel l = p.serverLevel();
             List<LivingEntity> hit = com.xenowarriors.skill.sp.SpUtil.around(p, p.position(), 10);
             l.playSound(null, p.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1F, 0.6F);
-            for (int r = 1; r <= 5; r++) { int rr = r; com.xenowarriors.skill.ServerScheduler.later(r * 2, () -> {
-                for (int a = 0; a < 24; a++) { double ang = a * Math.PI / 12; l.sendParticles(a % 2 == 0 ? RED : BLACK, p.getX() + Math.cos(ang) * rr * 2, p.getY() + 0.3, p.getZ() + Math.sin(ang) * rr * 2, 1, 0, 0.1, 0, 0); }
-            }); }
+            Element dark = Element.CORRUPTION;
+            com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.NOVA, dark, p.position(), 10F, 26);
+            com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.BLAST, dark, p.position(), 5F, 24);
+            com.xenowarriors.network.ElementFxPacket.on(l, com.xenowarriors.network.ElementFxPacket.AVATAR, dark, p, 1.1F, 50);
+            com.xenowarriors.XwFx.send(l, com.xenowarriors.network.FxPacket.SHOCK, p.getX(), p.getY(), p.getZ(), 0x8A1040, 8F);
+            com.xenowarriors.compat.Effeks.play(l, com.xenowarriors.compat.Effeks.DISORDER, p.position().add(0, 1, 0), 2F, p.getYRot());
             float healed = 0;
             for (LivingEntity t : hit) {
                 if (com.xenowarriors.combat.Allies.isAlly(p, t)) continue;
                 t.invulnerableTime = 0;
                 if (t.hurt(p.damageSources().indirectMagic(p, p), DAMAGE)) healed += 2F;
+                Vec3 out = t.position().add(0, t.getBbHeight() * 0.6, 0);             // (what's torn out of them, drawn back into it)
+                com.xenowarriors.network.ElementFxPacket.to(l, com.xenowarriors.network.ElementFxPacket.BEAM, dark, out, p.position().add(0, 1.1, 0).subtract(out), 0.14F, 16);
+                com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.PILLAR, dark, t.position(), 0.8F, 18);
                 l.sendParticles(ParticleTypes.SOUL, t.getX(), t.getY() + 1, t.getZ(), 10, 0.3, 0.5, 0.3, 0.05);
             }
             if (healed > 0) p.heal(Math.min(10F, healed));

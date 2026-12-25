@@ -656,6 +656,8 @@ public final class ModNetwork {
                 .encoder(DiscoTrainingPacket::encode).decoder(DiscoTrainingPacket::decode).consumerMainThread(DiscoTrainingPacket::handle).add();
         CHANNEL.messageBuilder(YouDmzLookPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(YouDmzLookPacket::encode).decoder(YouDmzLookPacket::decode).consumerMainThread(YouDmzLookPacket::handle).add();
+        CHANNEL.messageBuilder(ElementFxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ElementFxPacket::encode).decoder(ElementFxPacket::decode).consumerMainThread(ElementFxPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

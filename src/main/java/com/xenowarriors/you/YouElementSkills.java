@@ -7,6 +7,7 @@ import com.xenowarriors.skill.ServerScheduler;
 import com.xenowarriors.skill.Skill;
 import com.xenowarriors.skill.SkillTargeting;
 import com.xenowarriors.skill.sp.SpUtil;
+import com.xenowarriors.network.ElementFxPacket;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -65,6 +66,12 @@ public final class YouElementSkills {
         };
     }
 
+    /** Something of this element landing hard here: the ground shakes for whoever's near (Lodestone), and the other mods' own burst of it (AAA Particles). */
+    static void impact(ServerLevel l, Element el, Vec3 at, float size) {
+        com.xenowarriors.XwFx.send(l, com.xenowarriors.network.FxPacket.SHOCK, at.x, at.y, at.z, el.color, size);
+        com.xenowarriors.compat.Effeks.play(l, com.xenowarriors.compat.Effeks.of(el), at.add(0, 0.6, 0), Math.min(2.4F, 0.35F * size), 0F);
+    }
+
     // ------------------------------------------------------------------ Nova
 
     /** Nova: a ring of your element bursts out from you (7 blocks). */
@@ -82,19 +89,21 @@ public final class YouElementSkills {
             Vec3 c = p.position();
             com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_RAISE, 12);
             l.playSound(null, p.blockPosition(), sound(el), SoundSource.PLAYERS, 1F, 0.8F);
+            ElementFxPacket.at(l, ElementFxPacket.NOVA, el, c, (float) RADIUS, 18);
+            impact(l, el, c, 3F);
             java.util.Set<LivingEntity> hit = new java.util.HashSet<>();
             for (int i = 0; i < 5; i++) {                                        // the ring grows over a quarter second
                 final double r = RADIUS * (i + 1) / 5.0;
                 ServerScheduler.later(i * 2, () -> {
-                    for (int a = 0; a < 36; a++) {
-                        double ang = a * Math.PI * 2 / 36;
-                        double x = c.x + Math.cos(ang) * r, z = c.z + Math.sin(ang) * r;
-                        l.sendParticles(dust(el, 1.6F), x, c.y + 0.4, z, 1, 0.05, 0.1, 0.05, 0);
-                        if (a % 3 == 0) l.sendParticles(spark(el), x, c.y + 0.6, z, 1, 0.05, 0.1, 0.05, 0.01);
+                    for (int a = 0; a < 12; a++) {
+                        double ang = a * Math.PI / 6 + r;
+                        l.sendParticles(spark(el), c.x + Math.cos(ang) * r, c.y + 0.6, c.z + Math.sin(ang) * r, 1, 0.05, 0.1, 0.05, 0.01);
                     }
                     for (LivingEntity t : SpUtil.around(p, c, r)) {
                         if (!hit.add(t)) continue;
                         Elements.strike(p, t, 6F);
+                        Vec3 away = t.position().subtract(c).multiply(1, 0, 1);         // (thrown back by it)
+                        if (away.lengthSqr() > 0.01) { away = away.normalize().scale(0.7); t.push(away.x, 0.3, away.z); t.hurtMarked = true; }
                         Elements.status(p, t, el, 1.5F);
                     }
                 });
@@ -136,19 +145,12 @@ public final class YouElementSkills {
             Vec3 at = aimPoint(p);
             if (at.distanceTo(p.position()) > 26) return YouSkillSet.noTarget(p);
             com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_STOMP, 12);
-            for (int i = 0; i < 15; i += 3) ServerScheduler.later(i, () -> {   // the warning: a glowing ring on the ground
-                for (int a = 0; a < 20; a++) {
-                    double ang = a * Math.PI * 2 / 20;
-                    l.sendParticles(dust(el, 1.2F), at.x + Math.cos(ang) * RADIUS, at.y + 0.15, at.z + Math.sin(ang) * RADIUS, 1, 0, 0, 0, 0);
-                }
-            });
+            ElementFxPacket.at(l, ElementFxPacket.ERUPT, el, at, (float) RADIUS, 42);     // (a magic circle first: the warning)
             l.playSound(null, net.minecraft.core.BlockPos.containing(at), SoundEvents.GRAVEL_BREAK, SoundSource.PLAYERS, 1F, 0.6F);
             ServerScheduler.later(15, () -> {
                 if (!p.isAlive()) return;
-                for (int h = 0; h < 6; h++) {
-                    l.sendParticles(dust(el, 2F), at.x, at.y + h * 0.7, at.z, 14, 0.6, 0.3, 0.6, 0.02);
-                    l.sendParticles(spark(el), at.x, at.y + h * 0.7, at.z, 5, 0.5, 0.3, 0.5, 0.05);
-                }
+                for (int h = 0; h < 4; h++) l.sendParticles(spark(el), at.x, at.y + h * 1.2, at.z, 6, 0.6, 0.4, 0.6, 0.08);
+                impact(l, el, at, 3F);
                 l.playSound(null, net.minecraft.core.BlockPos.containing(at), sound(el), SoundSource.PLAYERS, 1.2F, 0.7F);
                 l.playSound(null, net.minecraft.core.BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6F, 1.4F);
                 for (LivingEntity t : SpUtil.around(p, at, RADIUS + 0.5)) {
@@ -181,13 +183,14 @@ public final class YouElementSkills {
             p.getPersistentData().putLong(MANTLE, until);
             p.getPersistentData().putString(MANTLE_EL, el.id());
             gift(p, el);
-            l.sendParticles(dust(el, 1.8F), p.getX(), p.getY() + 1, p.getZ(), 50, 0.6, 0.9, 0.6, 0.03);
+            ElementFxPacket.on(l, ElementFxPacket.AVATAR, el, p, 0.8F, MANTLE_TICKS);
+            ElementFxPacket.at(l, ElementFxPacket.BLAST, el, p.position(), 2F, 14);
+            com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_CHARGE, 14);
             l.playSound(null, p.blockPosition(), sound(el), SoundSource.PLAYERS, 0.8F, 1.3F);
             l.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6F, 1.6F);
             for (int i = 10; i < MANTLE_TICKS; i += 10) ServerScheduler.later(i, () -> {   // swirling around you while it lasts
                 if (!p.isAlive() || !wearing(p)) return;
                 double a = l.getGameTime() * 0.4;
-                l.sendParticles(dust(el, 1F), p.getX() + Math.cos(a) * 0.8, p.getY() + 1, p.getZ() + Math.sin(a) * 0.8, 3, 0.05, 0.4, 0.05, 0);
                 l.sendParticles(spark(el), p.getX() - Math.cos(a) * 0.8, p.getY() + 0.6, p.getZ() - Math.sin(a) * 0.8, 1, 0.05, 0.3, 0.05, 0.01);
             });
             mantles++;

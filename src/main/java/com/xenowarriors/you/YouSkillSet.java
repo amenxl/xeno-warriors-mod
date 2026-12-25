@@ -59,6 +59,7 @@ public final class YouSkillSet {
             p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1F, 1.1F);
             SpUtil.dash(p, 1.3, dashTicks(tier), dust(rgb, 1.2F), e -> {
                 e.hurt(p.damageSources().playerAttack(p), 7F);
+                slash(p.serverLevel(), rgb, e.position().add(0, e.getBbHeight() * 0.55, 0).subtract(p.getLookAngle().scale(1.2)), p.getLookAngle(), 0.4, 1.8F, 10);
                 e.setDeltaMovement(p.getLookAngle().scale(0.8).add(0, 0.3, 0)); e.hurtMarked = true;
             });
             return true;
@@ -85,7 +86,9 @@ public final class YouSkillSet {
                     }
                     Vec3 dir = c.add(0, t.getBbHeight() * 0.5, 0).subtract(p.getEyePosition()).normalize();
                     Vec3 start = p.position();
-                    for (int q = 0; q <= 8; q++) { Vec3 at = start.add(dir.scale(q * 0.6)); l.sendParticles(dust(rgb, 1.3F), at.x, at.y + 1, at.z, 2, 0.1, 0.1, 0.1, 0); }
+                    for (int q = 0; q <= 4; q++) { Vec3 at = start.add(dir.scale(q * 1.1)); l.sendParticles(dust(rgb, 1.3F), at.x, at.y + 1, at.z, 1, 0.1, 0.1, 0.1, 0); }
+                    slash(l, rgb, t.position().add(0, t.getBbHeight() * 0.55, 0).subtract(dir.scale(1.2)), dir, k % 2 == 0 ? 0.55 : -0.55, 1.9F, 9);   // (a cut across them each time, one way and then the other)
+                    if (k == n - 1) com.xenowarriors.network.ElementFxPacket.coloured(l, com.xenowarriors.network.ElementFxPacket.BLAST, rgb, null, t.position(), Vec3.ZERO, 2.2F, 14);
                     p.setDeltaMovement(dir.scale(1.4)); p.hurtMarked = true; p.fallDistance = 0;
                     t.invulnerableTime = 0;
                     t.hurt(p.damageSources().playerAttack(p), 5F);
@@ -101,6 +104,11 @@ public final class YouSkillSet {
         }
     }
 
+    /** A crescent of light cut across something, facing dir. */
+    static void slash(ServerLevel l, int rgb, Vec3 at, Vec3 dir, double tilt, float size, int life) {
+        com.xenowarriors.network.ElementFxPacket.coloured(l, com.xenowarriors.network.ElementFxPacket.SLASH, rgb, null, at, new Vec3(dir.x, tilt, dir.z), size, life);
+    }
+
     /** Focus: steady yourself - cleanse, then regenerate for 8 seconds. */
     public static final class Focus implements Skill {
         @Override public String getId() { return "you_focus"; }
@@ -109,7 +117,9 @@ public final class YouSkillSet {
         @Override public boolean use(ServerPlayer p) {
             p.removeEffect(MobEffects.POISON); p.removeEffect(MobEffects.WITHER); p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN); p.removeEffect(MobEffects.WEAKNESS);
             p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 160, 1));
-            p.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER, p.getX(), p.getY() + 1, p.getZ(), 18, 0.5, 0.6, 0.5, 0.02);
+            p.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER, p.getX(), p.getY() + 1, p.getZ(), 12, 0.5, 0.6, 0.5, 0.02);
+            com.xenowarriors.network.ElementFxPacket.coloured(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.CIRCLE, You.color(p) & 0xFFFFFF, p, p.position(), Vec3.ZERO, 1.6F, 40);
+            com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_CHARGE, 14);
             p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1F, 1.2F);
             return true;
         }
@@ -126,6 +136,7 @@ public final class YouSkillSet {
             p.setDeltaMovement(dir.scale(1.4).add(0, 0.25, 0)); p.hurtMarked = true;
             p.getPersistentData().putLong(SkillEvents.ULT_UNTIL, p.level().getGameTime() + 14);
             p.serverLevel().sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.2, p.getZ(), 10, 0.3, 0.05, 0.3, 0.05);
+            com.xenowarriors.network.ElementFxPacket.coloured(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.NOVA, You.color(p) & 0xFFFFFF, null, p.position(), Vec3.ZERO, 1.8F, 9);   // (kicked off the ground)
             p.level().playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 0.5F, 1.9F);
             return true;
         }
@@ -148,7 +159,13 @@ public final class YouSkillSet {
         @Override public boolean use(ServerPlayer p) {
             LivingEntity t = SkillTargeting.aimed(p, 20, 12);
             if (t == null) return noTarget(p);
-            Elements.castFrom(p, t, second ? el : YouElements.boltElement(p, el));   // (the wheel can switch the first Bolt to your second element)
+            Element cast = second ? el : YouElements.boltElement(p, el);
+            Vec3 from = p.getEyePosition().add(p.getLookAngle().scale(0.8)).subtract(0, 0.35, 0), to = t.position().add(0, t.getBbHeight() * 0.5, 0);
+            if (cast != Element.FIRE) com.xenowarriors.network.ElementFxPacket.to(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.BEAM, cast, from, to.subtract(from), 0.2F, 10);   // (Fire's is a fireball that flies)
+            if (cast == Element.EARTH || cast == Element.ICE || cast == Element.CRYSTAL || cast == Element.PLANT || cast == Element.METAL)   // (the solid ones burst out of the ground on the way)
+                com.xenowarriors.network.ElementFxPacket.to(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.SPIKES, cast, p.position().add(p.getLookAngle().multiply(1.4, 0, 1.4)), t.position().subtract(p.position()).multiply(1, 0, 1), 0.9F, 34);
+            else ServerScheduler.later(3, () -> com.xenowarriors.network.ElementFxPacket.at(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.BLAST, cast, t.position(), 1.6F, 12));
+            Elements.castFrom(p, t, cast);   // (the wheel can switch the first Bolt to your second element)
             return true;
         }
     }
@@ -167,9 +184,11 @@ public final class YouSkillSet {
             List<LivingEntity> around = SpUtil.around(p, p.position(), 6);
             if (around.isEmpty()) return noTarget(p);
             ServerLevel l = p.serverLevel();
-            l.sendParticles(dust(el.color, 1.5F), p.getX(), p.getY() + 1, p.getZ(), 60, 2.5, 0.6, 2.5, 0.02);
+            com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.NOVA, el, p.position(), 6F, 16);
+            YouElementSkills.impact(l, el, p.position(), 2.5F);
+            l.sendParticles(YouElementSkills.spark(el), p.getX(), p.getY() + 1, p.getZ(), 14, 2.5, 0.6, 2.5, 0.02);
             l.playSound(null, p.blockPosition(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 1F, 0.9F);
-            for (LivingEntity t : around) Elements.castFrom(p, t, el);
+            for (LivingEntity t : around) { Elements.castFrom(p, t, el); if (around.size() <= 8) com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.PILLAR, el, t.position(), 0.6F, 16); }
             return true;
         }
     }
@@ -193,6 +212,7 @@ public final class YouSkillSet {
             l.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.6F, 1.6F);
             double top = 7;
             double wide = (5 + 2 * 2.5) * scale;
+            com.xenowarriors.network.ElementFxPacket.on(l, com.xenowarriors.network.ElementFxPacket.CIRCLE, el, p, (float) wide, 50);
             for (int t = 0; t < 44; t += 2) {                                       // the cloud: churning over you
                 int tt = t;
                 ServerScheduler.later(t, () -> {
@@ -201,7 +221,7 @@ public final class YouSkillSet {
                     for (int k = 0; k < 14; k++) {
                         double a = tt * 0.15 + k * Math.PI / 7, rr = cr * (0.35 + (k % 3) * 0.3);
                         l.sendParticles(ParticleTypes.LARGE_SMOKE, p.getX() + Math.cos(a) * rr, p.getY() + top, p.getZ() + Math.sin(a) * rr, 1, 0.3, 0.15, 0.3, 0);
-                        if (k % 2 == 0) l.sendParticles(dust(el.color, 2.4F), p.getX() + Math.cos(-a) * rr, p.getY() + top - 0.3, p.getZ() + Math.sin(-a) * rr, 1, 0.3, 0.1, 0.3, 0);
+                        if (k % 4 == 0) l.sendParticles(dust(el.color, 2.4F), p.getX() + Math.cos(-a) * rr, p.getY() + top - 0.3, p.getZ() + Math.sin(-a) * rr, 1, 0.3, 0.1, 0.3, 0);
                     }
                     if (tt % 10 == 0) l.playSound(null, p.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 0.25F, 1.6F);
                 });
@@ -212,13 +232,11 @@ public final class YouSkillSet {
                     if (!p.isAlive()) return;
                     l.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.7F, 1.5F);
                     for (LivingEntity t : SpUtil.around(p, p.position(), r)) {
-                        for (int k = 0; k <= 12; k++) {                             // a bolt from the cloud down onto them
-                            double y = p.getY() + top - (p.getY() + top - t.getY()) * k / 12.0;
-                            double jx = (k % 2 == 0 ? 0.2 : -0.2) * (12 - k) / 12.0;
-                            l.sendParticles(dust(el.color, 1.8F), t.getX() + jx, y, t.getZ() - jx, 2, 0.05, 0.1, 0.05, 0);
-                        }
                         l.sendParticles(ParticleTypes.FLASH, t.getX(), t.getY() + 0.5, t.getZ(), 1, 0, 0, 0, 0);
-                        l.sendParticles(dust(el.color, 2.2F), t.getX(), t.getY() + 0.3, t.getZ(), 16, 0.6, 0.1, 0.6, 0.05);
+                        Vec3 sky = new Vec3(t.getX() + p.getRandom().nextDouble() - 0.5, p.getY() + top, t.getZ() + p.getRandom().nextDouble() - 0.5);
+                        com.xenowarriors.network.ElementFxPacket.to(l, com.xenowarriors.network.ElementFxPacket.BEAM, el, sky, t.position().subtract(sky), 0.35F, 9);
+                        com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.BLAST, el, t.position(), 2.6F, 15);
+                        YouElementSkills.impact(l, el, t.position(), 2.5F);
                         if (el == Element.LIGHTNING) {
                             var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(l);
                             if (bolt != null) { bolt.moveTo(t.position()); bolt.setVisualOnly(true); l.addFreshEntity(bolt); }
@@ -293,6 +311,10 @@ public final class YouSkillSet {
             p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, len, 0));
             if (strong) p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, len, 0));
             YouRaces.form(p, lunar ? "lunar" : "solar", len);
+            Element sky = lunar ? Element.MOON : Element.FIRE;
+            com.xenowarriors.network.ElementFxPacket.on(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.AVATAR, sky, p, 0.9F, 60);
+            com.xenowarriors.network.ElementFxPacket.at(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.PILLAR, sky, p.position(), 1.1F, 26);
+            com.xenowarriors.network.ElementFxPacket.at(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.NOVA, sky, p.position(), 4F, 16);
             if (strong) YouAngel.formUsed(p, lunar);                                // (path mastery: the form at its own time of day)
             p.serverLevel().sendParticles(lunar ? ParticleTypes.END_ROD : ParticleTypes.FLAME, p.getX(), p.getY() + 1, p.getZ(), 40, 0.6, 0.8, 0.6, 0.03);
             p.level().playSound(null, p.blockPosition(), lunar ? SoundEvents.BEACON_POWER_SELECT : SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1F, lunar ? 1.4F : 0.8F);
@@ -314,6 +336,8 @@ public final class YouSkillSet {
             for (LivingEntity t : around) {
                 Vec3 at = t.position();
                 t.hurt(p.damageSources().playerAttack(p), 3F);
+                com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.CIRCLE, Element.PLANT, at, 1.2F, 60);
+                com.xenowarriors.network.ElementFxPacket.to(l, com.xenowarriors.network.ElementFxPacket.SPIKES, Element.PLANT, p.position(), at.subtract(p.position()).multiply(1, 0, 1).add(0.01, 0, 0), 0.8F, 34);
                 for (int i = 0; i < 60; i += 2) ServerScheduler.later(i, () -> { if (t.isAlive()) { com.xenowarriors.skill.Rooting.hold(t, at);
                     l.sendParticles(ParticleTypes.COMPOSTER, at.x, at.y + 0.3, at.z, 2, 0.3, 0.2, 0.3, 0); } });
             }
@@ -331,6 +355,8 @@ public final class YouSkillSet {
             float amt = sun ? 10F : 6F;
             p.heal(amt);
             for (ServerPlayer o : p.serverLevel().players()) if (o != p && o.distanceTo(p) < 8 && com.xenowarriors.party.Parties.sameParty(p, o)) o.heal(amt);
+            com.xenowarriors.network.ElementFxPacket.at(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.NOVA, Element.PLANT, p.position(), 8F, 24);
+            com.xenowarriors.network.ElementFxPacket.on(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.CIRCLE, Element.PLANT, p, 3F, 40);
             p.serverLevel().sendParticles(ParticleTypes.CHERRY_LEAVES, p.getX(), p.getY() + 1, p.getZ(), 40, 1.5, 0.8, 1.5, 0.02);
             p.level().playSound(null, p.blockPosition(), SoundEvents.AZALEA_LEAVES_PLACE, SoundSource.PLAYERS, 1F, 1F);
             return true;
@@ -347,7 +373,10 @@ public final class YouSkillSet {
             if (t == null) return noTarget(p);
             ServerLevel l = p.serverLevel();
             Vec3 at = t.position();
-            for (int y = 0; y < 12; y++) l.sendParticles(ParticleTypes.END_ROD, at.x, at.y + y, at.z, 4, 0.4, 0.2, 0.4, 0);
+            for (int y = 0; y < 12; y += 2) l.sendParticles(ParticleTypes.END_ROD, at.x, at.y + y, at.z, 3, 0.4, 0.4, 0.4, 0);
+            com.xenowarriors.network.ElementFxPacket.to(l, com.xenowarriors.network.ElementFxPacket.BEAM, Element.LIGHT, at.add(0, 16, 0), new Vec3(0, -16, 0), 0.9F, 18);
+            com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.BLAST, Element.LIGHT, at, 3F, 18);
+            YouElementSkills.impact(l, Element.LIGHT, at, 3F);
             l.playSound(null, t.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 0.5F, 1.8F);
             for (LivingEntity o : SpUtil.around(p, at, 3)) { o.hurt(p.damageSources().playerAttack(p), 12F); o.setSecondsOnFire(3); }
             return true;
@@ -363,6 +392,7 @@ public final class YouSkillSet {
             List<LivingEntity> around = SpUtil.around(p, p.position(), 24);
             if (around.isEmpty()) return noTarget(p);
             for (LivingEntity t : around) t.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0));
+            com.xenowarriors.network.ElementFxPacket.coloured(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.NOVA, You.color(p) & 0xFFFFFF, null, p.position(), Vec3.ZERO, 24F, 30);   // (the scan going out)
             p.level().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8F, 1.6F);
             p.displayClientMessage(Component.literal(around.size() + " signatures found"), true);
             return true;
@@ -380,7 +410,8 @@ public final class YouSkillSet {
             t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1));
             t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1));
             t.hurt(p.damageSources().playerAttack(p), 4F);
-            p.serverLevel().sendParticles(dust(0xC8A0FF, 1.4F), t.getX(), t.getY() + 1, t.getZ(), 30, 0.5, 0.7, 0.5, 0.02);
+            com.xenowarriors.network.ElementFxPacket.coloured(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.CIRCLE, 0xC8A0FF, t, t.position(), Vec3.ZERO, 1.3F, 60);
+            com.xenowarriors.network.ElementFxPacket.coloured(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.PILLAR, 0xC8A0FF, null, t.position(), Vec3.ZERO, 0.7F, 18);
             p.level().playSound(null, t.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 1F, 0.7F);
             return true;
         }
@@ -395,6 +426,7 @@ public final class YouSkillSet {
             boolean low = p.getHealth() <= p.getMaxHealth() * 0.4F;
             p.heal(low ? p.getMaxHealth() * 0.35F : 4F);
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 160, low ? 1 : 0));
+            com.xenowarriors.network.ElementFxPacket.coloured(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.AVATAR, 0x70FF90, p, p.position(), Vec3.ZERO, 0.85F, low ? 40 : 18);
             p.serverLevel().sendParticles(ParticleTypes.HEART, p.getX(), p.getY() + 1.2, p.getZ(), low ? 12 : 4, 0.4, 0.3, 0.4, 0);
             p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, low ? 1.4F : 1.8F);
             return true;

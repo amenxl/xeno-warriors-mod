@@ -2,6 +2,7 @@ package com.xenowarriors.you;
 
 import com.xenowarriors.ka.Element;
 import com.xenowarriors.ka.Elements;
+import com.xenowarriors.network.ElementFxPacket;
 import com.xenowarriors.skill.ServerScheduler;
 import com.xenowarriors.skill.Skill;
 import com.xenowarriors.skill.SkillEvents;
@@ -18,9 +19,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -54,13 +53,6 @@ public final class YouUltimates {
         p.getPersistentData().putLong(SkillEvents.ULT_UNTIL, p.level().getGameTime() + ticks);
     }
 
-    private static void ring(ServerLevel l, Element el, Vec3 c, double r, double y, int n, float size) {
-        for (int a = 0; a < n; a++) {
-            double ang = a * Math.PI * 2 / n;
-            l.sendParticles(YouElementSkills.dust(el, size), c.x + Math.cos(ang) * r, c.y + y, c.z + Math.sin(ang) * r, 1, 0.05, 0.05, 0.05, 0);
-        }
-    }
-
     // ------------------------------------------------------------------ Meteor Fall
 
     public static final class Meteor implements Skill {
@@ -77,6 +69,7 @@ public final class YouUltimates {
             Vec3 at = YouElementSkills.aimPoint(p);
             if (at.distanceTo(p.position()) > 28) return YouSkillSet.noTarget(p);
             shield(p, 60);
+            ElementFxPacket.at(l, ElementFxPacket.CIRCLE, el, at, 6.5F, 62);              // (the mark they all fall on)
             com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_RAISE, 40);
             l.playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.5F, 1.7F);
             double side = p.getRandom().nextDouble() * Math.PI * 2;                  // (they all come in from one side of the sky)
@@ -85,21 +78,19 @@ public final class YouUltimates {
                 final Vec3 hit = last ? at : at.add((p.getRandom().nextDouble() - 0.5) * 7, 0, (p.getRandom().nextDouble() - 0.5) * 7);
                 final Vec3 from = hit.add(Math.cos(side) * 9, 16, Math.sin(side) * 9);
                 int start = 8 + m * 9;
-                for (int f = 0; f <= 8; f++) {                                      // it streaks down at a slant, trailing fire and smoke
+                ServerScheduler.later(start, () -> ElementFxPacket.to(l, ElementFxPacket.METEOR, el, from, hit, last ? 1.9F : 1F, 9));   // it streaks down at a slant, burning
+                for (int f = 2; f <= 8; f += 3) {
                     final double k = f / 8.0;
                     ServerScheduler.later(start + f, () -> {
                         Vec3 now = from.add(hit.subtract(from).scale(k));
-                        l.sendParticles(YouElementSkills.dust(el, last ? 3.4F : 2.4F), now.x, now.y, now.z, last ? 22 : 12, last ? 0.5 : 0.3, last ? 0.5 : 0.3, last ? 0.5 : 0.3, 0.01);
-                        for (int q = 1; q <= 3; q++) {
-                            Vec3 tail = from.add(hit.subtract(from).scale(Math.max(0, k - q * 0.05)));
-                            l.sendParticles(q == 1 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, tail.x, tail.y, tail.z, 3, 0.15, 0.15, 0.15, 0.01);
-                        }
-                        l.sendParticles(YouElementSkills.spark(el), now.x, now.y, now.z, 3, 0.2, 0.2, 0.2, 0.02);
+                        l.sendParticles(ParticleTypes.LARGE_SMOKE, now.x, now.y, now.z, last ? 8 : 4, 0.4, 0.4, 0.4, 0.01);
+                        l.sendParticles(YouElementSkills.spark(el), now.x, now.y, now.z, 4, 0.3, 0.3, 0.3, 0.02);
                     });
                 }
                 ServerScheduler.later(start + 9, () -> {
                     double r = last ? 6 : 3;
-                    ring(l, el, hit, r, 0.2, 40, 2F);
+                    ElementFxPacket.at(l, ElementFxPacket.BLAST, el, hit, (float) r, last ? 24 : 16);
+                    YouElementSkills.impact(l, el, hit, last ? 6F : 3F);
                     l.sendParticles(ParticleTypes.EXPLOSION, hit.x, hit.y + 0.5, hit.z, last ? 4 : 1, r * 0.3, 0.3, r * 0.3, 0);
                     BlockPos g = BlockPos.containing(hit.x, hit.y - 0.5, hit.z);         // the ground it hits: debris and dust
                     var gs = l.getBlockState(g).isAir() ? net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState() : l.getBlockState(g);
@@ -140,22 +131,12 @@ public final class YouUltimates {
             shield(p, 30);
             com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_THRUST, 20);
             l.playSound(null, BlockPos.containing(c), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2F, 0.6F);
+            ElementFxPacket.at(l, ElementFxPacket.DOME, el, c, (float) RADIUS, 114);     // (82 ticks of it, then crushed)
             Set<LivingEntity> trapped = new HashSet<>(SpUtil.around(p, c, RADIUS));
             for (int t = 0; t < 80; t += 2) {
                 final int k = t;
                 ServerScheduler.later(t, () -> {
                     double R = RADIUS * (k < 50 ? 1 : 1 - (k - 50) / 30.0 * 0.6);    // (the last second and a half it closes in on them)
-                    for (int i = 0; i < 4; i++) {                                    // the dome: rings from the ground to the top...
-                        double y = (k / 2 % 8 + i * 2) % 8 / 8.0 * R;
-                        ring(l, el, c, Math.sqrt(Math.max(0, R * R - y * y)), y, 24, 1.4F);
-                    }
-                    if (k % 4 == 0) for (int m = 0; m < 8; m++) {                    // ...and ribs over it, so it reads as a cage
-                        double a = m * Math.PI / 4 + k * 0.02;
-                        for (int q = 0; q <= 8; q++) {
-                            double ph = q / 8.0 * Math.PI / 2;
-                            l.sendParticles(YouElementSkills.dust(el, 1.2F), c.x + Math.cos(a) * Math.cos(ph) * R, c.y + Math.sin(ph) * R, c.z + Math.sin(a) * Math.cos(ph) * R, 1, 0, 0, 0, 0);
-                        }
-                    }
                     trapped.addAll(SpUtil.around(p, c, R));
                     for (LivingEntity e : trapped) {                                 // nobody gets out: the wall throws them back in, and it drags them in
                         if (!e.isAlive() || e.level() != l) continue;
@@ -178,7 +159,9 @@ public final class YouUltimates {
             }
             ServerScheduler.later(82, () -> {
                 l.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
-                for (int i = 0; i < 6; i++) ring(l, el, c, RADIUS * (i + 1) / 6, 0.5 + i * 0.3, 30, 2.2F);
+                ElementFxPacket.at(l, ElementFxPacket.BLAST, el, c, (float) RADIUS + 1, 26);
+                ElementFxPacket.at(l, ElementFxPacket.PILLAR, el, c, 2.6F, 24);
+                YouElementSkills.impact(l, el, c, 7F);
                 l.playSound(null, BlockPos.containing(c), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.4F, 0.6F);
                 l.playSound(null, BlockPos.containing(c), YouElementSkills.sound(el), SoundSource.PLAYERS, 1.2F, 0.6F);
                 for (LivingEntity e : SpUtil.around(p, c, RADIUS + 1)) {
@@ -214,7 +197,9 @@ public final class YouUltimates {
             com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_THRUST, 30);
             l.playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 0.8F, 1.4F);
             Vec3[] head = {p.getEyePosition()};
-            Deque<Vec3> body = new ArrayDeque<>();                                   // (where the head's been: its body)
+            ElementFxPacket.send(l, new ElementFxPacket(ElementFxPacket.DRAGON, el.ordinal(), el.color, p.getId(), p.getEyePosition(), Vec3.ZERO, 1.3F, PASSES * 7 + 6,
+                    foes.stream().mapToInt(net.minecraft.world.entity.Entity::getId).toArray()));
+            ElementFxPacket.on(l, ElementFxPacket.CIRCLE, el, p, 3F, 40);
             final List<LivingEntity> order = foes;
             int at = 0;
             for (int pass = 0; pass < PASSES; pass++) {
@@ -229,19 +214,12 @@ public final class YouUltimates {
                         Vec3 now = from.add(to.subtract(from).scale(step / 6.0));
                         Vec3 side = to.subtract(from).cross(new Vec3(0, 1, 0)).normalize().scale(Math.sin(step * 1.2) * 0.8);
                         now = now.add(side);
-                        body.addFirst(now);
-                        while (body.size() > 20) body.removeLast();
-                        int seg = 0;
-                        for (Vec3 q : body) {                                        // the body: thick behind the head, thinning to the tail
-                            float sz = Math.max(0.8F, 2.6F - seg * 0.09F);
-                            l.sendParticles(YouElementSkills.dust(el, sz), q.x, q.y, q.z, 2, 0.1, 0.1, 0.1, 0);
-                            seg++;
-                        }
-                        l.sendParticles(YouElementSkills.dust(el, 3.2F), now.x, now.y, now.z, 6, 0.2, 0.2, 0.2, 0);   // the head
                         l.sendParticles(YouElementSkills.spark(el), now.x, now.y, now.z, 4, 0.2, 0.2, 0.2, 0.02);
                         if (step == 6) {
                             Vec3 dir = to.subtract(head[0]).multiply(1, 0, 1);
                             head[0] = to;
+                            ElementFxPacket.at(l, ElementFxPacket.BLAST, el, t.position(), 2.4F, 12);
+                            YouElementSkills.impact(l, el, t.position(), 2F);
                             Elements.strike(p, t, PASS);
                             Elements.status(p, t, el, 1.5F);
                             if (dir.lengthSqr() > 0.01) { Vec3 kb = dir.normalize().scale(0.8); t.push(kb.x, 0.35, kb.z); t.hurtMarked = true; }   // (knocked aside as it goes through)
@@ -253,7 +231,9 @@ public final class YouUltimates {
             }
             ServerScheduler.later(at + 4, () -> {                                    // it coils where it ended, and bursts
                 Vec3 c = head[0];
-                for (int i = 0; i < 3; i++) ring(l, el, c, 1 + i * 1.5, i * 0.6, 24, 2.4F);
+                ElementFxPacket.at(l, ElementFxPacket.BLAST, el, c.subtract(0, 1, 0), 6F, 24);
+                ElementFxPacket.at(l, ElementFxPacket.PILLAR, el, c.subtract(0, 1, 0), 1.8F, 22);
+                YouElementSkills.impact(l, el, c, 6F);
                 l.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 3, 1, 0.5, 1, 0);
                 l.playSound(null, BlockPos.containing(c), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2F, 0.9F);
                 for (LivingEntity e : SpUtil.around(p, c, 5)) { Elements.strike(p, e, BURST); Elements.status(p, e, el, 2F); }
@@ -282,15 +262,14 @@ public final class YouUltimates {
             p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, TICKS, 1));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, TICKS, 1, false, false));
             l.playSound(null, p.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8F, 1.2F);
-            l.sendParticles(YouElementSkills.dust(el, 2.5F), p.getX(), p.getY() + 1, p.getZ(), 80, 0.8, 1.2, 0.8, 0.05);
-            for (int t = 2; t < TICKS; t += 2) {                                    // it swirls round your body the whole time
+            ElementFxPacket.on(l, ElementFxPacket.AVATAR, el, p, 1.25F, TICKS);
+            ElementFxPacket.at(l, ElementFxPacket.BLAST, el, p.position(), 4F, 20);
+            ElementFxPacket.at(l, ElementFxPacket.PILLAR, el, p.position(), 1.4F, 24);
+            YouElementSkills.impact(l, el, p.position(), 4F);
+            for (int t = 6; t < TICKS; t += 6) {                                    // it swirls round your body the whole time
                 final int k = t;
                 ServerScheduler.later(t, () -> {
                     if (!p.isAlive()) return;
-                    for (int arm = 0; arm < 3; arm++) for (int q = 0; q < 4; q++) {
-                        double a = k * 0.4 + arm * Math.PI * 2 / 3 + q * 0.5, y = (q * 0.55 + k * 0.05) % 2.2;
-                        l.sendParticles(YouElementSkills.dust(el, 1.6F), p.getX() + Math.cos(a) * 0.85, p.getY() + y, p.getZ() + Math.sin(a) * 0.85, 1, 0, 0, 0, 0);
-                    }
                     if (k % 6 == 0) l.sendParticles(YouElementSkills.spark(el), p.getX(), p.getY() + 1, p.getZ(), 3, 0.4, 0.7, 0.4, 0.02);
                 });
             }
@@ -305,15 +284,14 @@ public final class YouUltimates {
                         Vec3 from = c.add(0, 1.2, 0);
                         for (LivingEntity t : near) {
                             Vec3 to = t.position().add(0, t.getBbHeight() * 0.5, 0);
-                            for (int q = 0; q <= 10; q++) {
-                                Vec3 at = from.add(to.subtract(from).scale(q / 10.0)).add(0, Math.sin(q / 10.0 * Math.PI) * 0.6, 0);
-                                l.sendParticles(YouElementSkills.dust(el, 1.4F), at.x, at.y, at.z, 1, 0.03, 0.03, 0.03, 0);
-                            }
+                            ElementFxPacket.to(l, ElementFxPacket.BEAM, el, from, to.subtract(from), 0.16F, 9);
                             l.sendParticles(YouElementSkills.spark(el), to.x, to.y, to.z, 6, 0.2, 0.2, 0.2, 0.05);
                             Elements.strike(p, t, PULSE); Elements.status(p, t, el, 1F);
                         }
                     } else {                                                          // the end: one great burst
-                        for (int i = 1; i <= 5; i++) ring(l, el, c, i * 2, 0.4, 40, 2.6F);
+                        ElementFxPacket.at(l, ElementFxPacket.BLAST, el, c, 9F, 28);
+                        ElementFxPacket.at(l, ElementFxPacket.NOVA, el, c, 10F, 22);
+                        YouElementSkills.impact(l, el, c, 9F);
                         l.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
                         l.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.5F, 0.7F);
                         for (LivingEntity t : SpUtil.around(p, c, 10)) { Elements.strike(p, t, END); Elements.status(p, t, el, 2.5F); }
@@ -344,19 +322,12 @@ public final class YouUltimates {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, false, false));
             com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_RAISE, 60);
             l.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.5F, 0.5F);
+            ElementFxPacket.on(l, ElementFxPacket.GATHER, el, p, 3.2F, 60);
             for (int t = 0; t < 60; t += 3) {                                       // gathering: it streams in to you
                 final int k = t;
                 ServerScheduler.later(t, () -> {
                     Vec3 c = p.position().add(0, 1, 0);
-                    double r = 8 - k / 60.0 * 7;
-                    for (int a = 0; a < 16; a++) {
-                        double ang = a * Math.PI / 8 + k * 0.2;
-                        l.sendParticles(YouElementSkills.dust(el, 1.6F), c.x + Math.cos(ang) * r, c.y + Math.sin(ang * 2) * 1.5, c.z + Math.sin(ang) * r, 1, 0, 0, 0, 0);
-                    }
-                    for (int q = 0; q < 6; q++) {                                  // (streams of it pouring in to you from all round)
-                        double a = q * Math.PI / 3 + k * 0.05, far = 14 - (k % 12);
-                        l.sendParticles(YouElementSkills.dust(el, 1.3F), c.x + Math.cos(a) * far, c.y - 0.5 + (k % 12) * 0.1, c.z + Math.sin(a) * far, 1, 0, 0, 0, 0);
-                    }
+                    l.sendParticles(YouElementSkills.spark(el), c.x, c.y + 0.5, c.z, 4, 3 - k * 0.04, 1.2, 3 - k * 0.04, 0.01);
                     if (k % 15 == 0) l.playSound(null, p.blockPosition(), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 1F, 0.6F + k / 100F);
                 });
             }
@@ -368,23 +339,18 @@ public final class YouUltimates {
                     Vec3 c = p.position();
                     if (k == 0) {
                         l.sendParticles(ParticleTypes.FLASH, c.x, c.y + 1, c.z, 3, 0, 0, 0, 0);
+                        ElementFxPacket.at(l, ElementFxPacket.NOVA, el, c, (float) RADIUS, 34);
+                        ElementFxPacket.at(l, ElementFxPacket.BLAST, el, c, 12F, 34);
+                        YouElementSkills.impact(l, el, c, 14F);
                         l.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2F, 0.5F);
                         l.playSound(null, p.blockPosition(), YouElementSkills.sound(el), SoundSource.PLAYERS, 2F, 0.5F);
                     }
-                    ring(l, el, c, r, 0.5, (int) (r * 6), 3F);
-                    ring(l, el, c, r * 0.97, 1.5, (int) (r * 3), 2F);
                     for (LivingEntity t : SpUtil.around(p, c, r)) {
                         if (!hit.add(t)) continue;
                         Elements.strike(p, t, HIT);
                         Elements.status(p, t, el, 3F);
                         Vec3 at = t.position();                                      // a pillar of it bursts up under them
-                        for (int q = 0; q < 6; q++) {
-                            int qq = q;
-                            ServerScheduler.later(2 + q, () -> {
-                                for (int y = 0; y <= qq * 2; y++) l.sendParticles(YouElementSkills.dust(el, 2.4F), at.x, at.y + y * 0.6, at.z, 2, 0.35, 0.15, 0.35, 0);
-                                l.sendParticles(YouElementSkills.spark(el), at.x, at.y + qq * 1.2, at.z, 4, 0.3, 0.3, 0.3, 0.05);
-                            });
-                        }
+                        if (hit.size() <= 12) ServerScheduler.later(2, () -> ElementFxPacket.at(l, ElementFxPacket.PILLAR, el, at, 1.1F, 26));
                         ServerScheduler.later(2, () -> { if (t.isAlive()) { t.push(0, 0.9, 0); t.hurtMarked = true; } });
                         if (el == Element.LIGHTNING) {                               // (lightning: real bolts come down on them - just the flash)
                             var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(l);
