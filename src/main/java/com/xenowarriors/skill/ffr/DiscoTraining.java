@@ -146,7 +146,7 @@ public final class DiscoTraining {
         String title = encore ? "Komatsu's Encore learned!" : "Dance Kick learned!";
         String what = encore ? "Mikiko's Dance Kick hits 30% harder now, and a second flying kick goes into the next enemy."
                 : "Mikiko can use it at any level now, and from Level " + ENCORE_LEVEL + " it gets Komatsu's Encore: more damage and a second flying kick. " + how;
-        PopupPacket.send(p, PopupPacket.GOOD, p.getUUID(), ModCapabilities.getType(p).ordinal(), -1, title, what, "happy");
+        PopupPacket.send(p, PopupPacket.GOOD, p.getUUID(), ModCapabilities.getType(p).ordinal(), -1, title, encore ? what : "Mikiko can use it at any level now. " + how, "happy");   // (a pop-up takes 160 letters at most: the rest is in the chat line)
         p.sendSystemMessage(Component.literal(title + " ").withStyle(ChatFormatting.GOLD).append(Component.literal(what).withStyle(ChatFormatting.GRAY)));
         if (encore) say(p, "You had the kick already? Then take my Encore. Leave 'em wanting more, ya know!");
     }
