@@ -1,5 +1,6 @@
 package com.xenowarriors.skill.sp;
 
+import com.xenowarriors.skill.UltFx;
 import com.xenowarriors.skill.ServerScheduler;
 import com.xenowarriors.skill.Skill;
 import net.minecraft.ChatFormatting;
@@ -132,7 +133,17 @@ public final class SamSkills {
             var targets = SpUtil.around(p, p.position(), 12);
             if (targets.isEmpty()) { p.displayClientMessage(Component.translatable("message.xenowarriors.no_target"), true); return false; }
             for (LivingEntity t : targets) {
-                SpState.plantBomb(p, t, 100, 20F);
+                SpState.plantBomb(p, t, 100, 34F);
+                com.xenowarriors.skill.UltFx.circle(p.serverLevel(), 0xFF3040, t, 1.5, 100);   // (ticking under each of them)
+                com.xenowarriors.skill.UltFx.beam(p.serverLevel(), 0xFF3040, p.getEyePosition().subtract(0, 0.4, 0), t.position().add(0, t.getBbHeight() * 0.6, 0), 0.1, 10);
+                Vec3[] last = {t.position()};
+                for (int k = 0; k < 5; k++) { int n = k; com.xenowarriors.skill.ServerScheduler.later(80 + k * 4, () -> { if (t.isAlive()) { last[0] = t.position(); p.level().playSound(null, t.blockPosition(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.PLAYERS, 1F, 1F + n * 0.2F); } }); }
+                com.xenowarriors.skill.ServerScheduler.later(100, () -> {
+                    Vec3 at = t.isAlive() ? t.position() : last[0];
+                    com.xenowarriors.skill.UltFx.blast(p.serverLevel(), 0xFF5020, at, 4.5);
+                    com.xenowarriors.skill.UltFx.pillar(p.serverLevel(), 0xFF3040, at, 1.3);
+                    com.xenowarriors.skill.UltFx.shake(p.serverLevel(), 0xFF5020, at, 5);
+                });
                 SpUtil.line(p.serverLevel(), p.getEyePosition(), t.getEyePosition(), CLEAR, 16);
             }
             p.level().playSound(null, p.blockPosition(), SoundEvents.TNT_PRIMED, SoundSource.PLAYERS, 1.5F, 0.8F);

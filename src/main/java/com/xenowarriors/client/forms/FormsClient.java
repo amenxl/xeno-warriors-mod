@@ -211,6 +211,8 @@ public final class FormsClient {
         }
     }
 
+    public static int heldForTest() { return held; }
+
     /** UI test: as if the summon key were held until the wheel opened. */
     public static void testOpenWheel() {
         Minecraft mc = Minecraft.getInstance();

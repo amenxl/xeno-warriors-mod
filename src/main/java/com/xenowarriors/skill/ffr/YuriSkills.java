@@ -1,5 +1,6 @@
 package com.xenowarriors.skill.ffr;
 
+import com.xenowarriors.skill.UltFx;
 import com.xenowarriors.skill.ServerScheduler;
 import com.xenowarriors.skill.Skill;
 import com.xenowarriors.skill.SkillTargeting;
@@ -182,8 +183,11 @@ public final class YuriSkills {
             List<LivingEntity> hit = around(p, p.position(), 16);
             for (LivingEntity e : hit) {
                 e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 50, 2, false, false));
-                l.sendParticles(CODE, e.getX(), e.getY(), e.getZ(), 30, 0.6, 0.1, 0.6, 0);
+                l.sendParticles(CODE, e.getX(), e.getY(), e.getZ(), 12, 0.6, 0.1, 0.6, 0);
+                com.xenowarriors.skill.UltFx.circle(l, 0x40FF80, e.position(), 1.8, 60);          // (the ground opening under them)
+                com.xenowarriors.skill.UltFx.pillar(l, 0x40FF80, e.position(), 1);
             }
+            com.xenowarriors.skill.UltFx.nova(l, 0x40FF80, p.position(), 16);
             for (ServerPlayer m : com.xenowarriors.party.Parties.members(p))
                 if (m.level() == l && m.distanceToSqr(p) < 16 * 16) m.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 1));
             ServerScheduler.later(55, () -> {
@@ -192,7 +196,9 @@ public final class YuriSkills {
                     e.removeEffect(MobEffects.LEVITATION);
                     e.setDeltaMovement(0, -2.5, 0); e.hurtMarked = true;
                     e.invulnerableTime = 0;
-                    e.hurt(p.damageSources().indirectMagic(p, p), 10F);
+                    e.hurt(p.damageSources().indirectMagic(p, p), 26F);
+                    com.xenowarriors.skill.UltFx.beam(l, 0x40FF80, e.position().add(0, 9, 0), e.position(), 0.8, 12);   // (a beam from the sky presses them down)
+                    ServerScheduler.later(4, () -> { com.xenowarriors.skill.UltFx.blast(l, 0x40FF80, e.position(), 3); com.xenowarriors.skill.UltFx.shake(l, 0x40FF80, e.position(), 3); });
                     l.sendParticles(ParticleTypes.EXPLOSION, e.getX(), e.getY(), e.getZ(), 1, 0, 0, 0, 0);
                 }
                 l.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8F, 1.2F);

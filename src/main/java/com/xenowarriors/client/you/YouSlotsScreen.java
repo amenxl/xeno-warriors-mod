@@ -52,7 +52,7 @@ public class YouSlotsScreen extends JourneyScreen {
                 var dk = com.xenowarriors.distortion.Distortion.kind(s);
                 String sub = dk != null ? dk.title + (dk == com.xenowarriors.distortion.Distortion.Kind.CASTER ? " • " + s.element.title() : "") : s.race.title + " • " + s.element.title();
                 float k2 = Math.min(0.55F, (cw - 6) / (float) Math.max(1, font.width(sub)) * 0.55F);
-                sc(g, sub, x + cw / 2F - font.width(sub) * k2 / 2F, y + 50, k2, 0xFF000000 | col);
+                sc(g, sub, x + cw / 2F - font.width(sub) * k2 / 2F, y + 50, k2, 0xFF000000 | readable(col));
                 // level in the top-right corner (it used to sit on top of the PLAY button)
                 String lv = "Lv " + Math.max(1, i < YouClient.levels.length ? YouClient.levels[i] : 1);
                 sc(g, lv, x + cw - 4 - font.width(lv) * 0.55F, y + 3, 0.55F, 0xFFD24A);
@@ -141,6 +141,14 @@ public class YouSlotsScreen extends JourneyScreen {
             g.disableScissor();
             e.yBodyRot = yb; e.yBodyRotO = ybo; e.setYRot(yr); e.setXRot(xr); e.yHeadRot = yh; e.yHeadRotO = yho;
         }
+    }
+
+    /** That colour, light enough to read on the dark cards (Shadow's and Void's were all but black). */
+    static int readable(int c) {
+        int r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255, l = (r * 3 + gg * 6 + b) / 10;
+        if (l >= 95) return c;
+        float t = (95 - l) / 160F + 0.15F;
+        return Math.round(r + (255 - r) * t) << 16 | Math.round(gg + (225 - gg) * t) << 8 | Math.round(b + (255 - b) * t);
     }
 
     static int mix(int c, float f) {

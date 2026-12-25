@@ -1,5 +1,6 @@
 package com.xenowarriors.skill.sp;
 
+import com.xenowarriors.skill.UltFx;
 import com.xenowarriors.skill.ServerScheduler;
 import com.xenowarriors.skill.Skill;
 import net.minecraft.ChatFormatting;
@@ -150,11 +151,25 @@ public final class TechSkills {
                     for (LivingEntity e : SpUtil.around(p, p.position(), 20)) {
                         Vec3 to = e.position().add(0, e.getBbHeight() / 2, 0).subtract(eye);
                         if (to.normalize().dot(look) < 0.6 || (ii + e.getId()) % 3 != 0) continue;
-                        shot(p, e, 2.0F, ii % 2 == 0);
+                        shot(p, e, 2.4F, ii % 2 == 0);
+                        if (ii % 4 == 0) com.xenowarriors.skill.UltFx.blast(p.serverLevel(), ii % 8 == 0 ? 0xFF60C0 : 0xA060FF, e.position().add(0, 0.7, 0), 1.3);
                         if (ii % 8 == 0) p.serverLevel().sendParticles(ParticleTypes.EXPLOSION, e.getX(), e.getY() + 1, e.getZ(), 1, 0, 0, 0, 0);
                     }
                 });
             }
+            com.xenowarriors.skill.UltFx.aura(p.serverLevel(), 0xFF60C0, p, 1, 82);
+            ServerScheduler.later(82, () -> {                                      // the last magazine: one gravity round that drags them together, and goes off
+                if (!p.isAlive()) return;
+                Vec3 mid = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(8));
+                LivingEntity near = com.xenowarriors.skill.SkillTargeting.aimed(p, 20, 20);
+                Vec3 at = near != null ? near.position() : mid;
+                com.xenowarriors.skill.UltFx.meteor(p.serverLevel(), 0xA060FF, p.getEyePosition(), at.add(0, 0.8, 0), 0.6, 8);
+                for (int k = 0; k < 4; k++) ServerScheduler.later(8 + k * 3, () -> {
+                    for (LivingEntity e : SpUtil.around(p, at, 7)) { Vec3 in = at.subtract(e.position()).multiply(1, 0, 1); if (in.lengthSqr() > 0.5) { e.setDeltaMovement(in.normalize().scale(0.55)); e.hurtMarked = true; } }
+                    com.xenowarriors.skill.UltFx.nova(p.serverLevel(), 0xA060FF, at, 5);
+                });
+                ServerScheduler.later(22, () -> { if (p.isAlive()) com.xenowarriors.skill.UltFx.finish(p, 0xFF60C0, at, 6, 14F); });
+            });
             p.displayClientMessage(Component.literal("Tech Barrage!").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), true);
             return true;
         }

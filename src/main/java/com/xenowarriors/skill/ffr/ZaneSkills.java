@@ -1,5 +1,6 @@
 package com.xenowarriors.skill.ffr;
 
+import com.xenowarriors.skill.UltFx;
 import com.xenowarriors.skill.ServerScheduler;
 import com.xenowarriors.skill.Skill;
 import com.xenowarriors.skill.SkillTargeting;
@@ -150,11 +151,22 @@ public final class ZaneSkills {
                     .append(Component.literal("ZANE THE MAGICAL MAGE!!!!").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
             for (ServerPlayer o : p.serverLevel().players()) if (o.distanceToSqr(p) < 40 * 40) o.displayClientMessage(c, true);
             p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 1, false, false));
+            com.xenowarriors.skill.UltFx.circle(p.serverLevel(), 0xB070FF, p, 6, 108);
+            com.xenowarriors.skill.UltFx.gather(p.serverLevel(), 0xB070FF, p, 1.6, 104);     // (the orb over him, swelling with every spell)
+            com.xenowarriors.skill.UltFx.finishLater(p, 106, 0xB070FF, 10, 16F);             // (and all of them at once)
             for (int i = 0; i < 10; i++) {
                 int ii = i;
                 ServerScheduler.later(i * 10, () -> {
                     if (!p.isAlive()) return;
-                    p.serverLevel().sendParticles(MANA, p.getX(), p.getY() + 2.2, p.getZ(), 20, 0.5, 0.3, 0.5, 0);
+                    p.serverLevel().sendParticles(MANA, p.getX(), p.getY() + 2.2, p.getZ(), 8, 0.5, 0.3, 0.5, 0);
+                    com.xenowarriors.ka.Element spell = ii % 3 == 0 ? com.xenowarriors.ka.Element.FIRE : ii % 3 == 1 ? com.xenowarriors.ka.Element.ICE : com.xenowarriors.ka.Element.LIGHTNING;
+                    com.xenowarriors.network.ElementFxPacket.at(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.NOVA, spell, p.position(), 5F, 12);
+                    int shown = 0;
+                    for (LivingEntity e : YuriSkills.around(p, p.position(), 14)) if (shown++ < 6) {
+                        if (ii % 3 == 0) com.xenowarriors.network.ElementFxPacket.to(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.METEOR, spell, e.position().add(3, 9, 3), e.position(), 0.8F, 8);
+                        else if (ii % 3 == 1) com.xenowarriors.network.ElementFxPacket.to(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.SPIKES, spell, e.position().subtract(1.5, 0, 0), new Vec3(3, 0, 0), 1F, 30);
+                        else com.xenowarriors.network.ElementFxPacket.to(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.BEAM, spell, e.position().add(0, 12, 0), new Vec3(0, -12, 0), 0.3F, 8);
+                    }
                     for (LivingEntity e : YuriSkills.around(p, p.position(), 14)) {
                         switch (ii % 3) {
                             case 0 -> fire(p, e, 3F);

@@ -1,5 +1,6 @@
 package com.xenowarriors.skill.ffr;
 
+import com.xenowarriors.skill.UltFx;
 import com.xenowarriors.XenoWarriors;
 import com.xenowarriors.skill.ServerScheduler;
 import com.xenowarriors.skill.Skill;
@@ -158,8 +159,29 @@ public final class SrSkills {
         @Override public int getCooldownTicks() { return 90 * 20; }
         @Override public int getKarmaCost() { return 60; }
         @Override public boolean use(ServerPlayer p) {
+            ServerLevel l = p.serverLevel();
+            com.xenowarriors.skill.UltFx.circle(l, 0xFFE040, p, 8, 84);
+            com.xenowarriors.skill.UltFx.aura(l, 0xFFE040, p, 1.2, 84);
+            com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_RAISE, 70);
             for (int i = 0; i < 6; i++) ServerScheduler.later(i * 12, () -> {
-                for (LivingEntity e : YuriSkills.around(p, p.position(), 16)) if ((e.getId() + p.tickCount) % 2 == 0) bolt(p, e.position(), 6F);
+                if (!p.isAlive()) return;
+                for (LivingEntity e : YuriSkills.around(p, p.position(), 16)) if ((e.getId() + p.tickCount) % 2 == 0) {
+                    com.xenowarriors.network.ElementFxPacket.to(l, com.xenowarriors.network.ElementFxPacket.BEAM, com.xenowarriors.ka.Element.LIGHTNING, e.position().add(0, 14, 0), new Vec3(0, -14, 0), 0.4F, 8);
+                    com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.BLAST, com.xenowarriors.ka.Element.LIGHTNING, e.position(), 2F, 12);
+                    bolt(p, e.position(), 6F);
+                }
+            });
+            ServerScheduler.later(78, () -> {                                       // the judgement itself: one on every one of them, all at once
+                if (!p.isAlive()) return;
+                com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_STOMP, 14);
+                com.xenowarriors.skill.UltFx.nova(l, 0xFFE040, p.position(), 16);
+                com.xenowarriors.skill.UltFx.shake(l, 0xFFE040, p.position(), 10);
+                for (LivingEntity e : YuriSkills.around(p, p.position(), 16)) {
+                    com.xenowarriors.network.ElementFxPacket.to(l, com.xenowarriors.network.ElementFxPacket.BEAM, com.xenowarriors.ka.Element.LIGHTNING, e.position().add(0, 18, 0), new Vec3(0, -18, 0), 1F, 16);
+                    com.xenowarriors.network.ElementFxPacket.at(l, com.xenowarriors.network.ElementFxPacket.BLAST, com.xenowarriors.ka.Element.LIGHTNING, e.position(), 3.5F, 18);
+                    e.invulnerableTime = 0;
+                    bolt(p, e.position(), 14F);
+                }
             });
             p.displayClientMessage(Component.literal("Thunder Judgement!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
             return true;
@@ -268,6 +290,8 @@ public final class SrSkills {
                 ServerScheduler.later(4 + i * 5, () -> {
                     if (!p.isAlive()) return;
                     double a = k * Math.PI / 3 + p.getYRot() * Math.PI / 180;
+                    Vec3 cut = new Vec3(Math.cos(a), 0, Math.sin(a));                 // three claws a swipe
+                    for (int j = -1; j <= 1; j++) com.xenowarriors.skill.UltFx.slash(l, j == 0 ? 0xE040FF : 0xA020C0, at.add(0, 1.1 + j * 0.45, 0).subtract(cut.scale(1.5)), cut, k % 2 == 0 ? 0.5 : -0.5, 3.6, 10);
                     for (int j = -3; j <= 3; j++) {                                  // a claw mark across the area
                         double off = j * 0.6;
                         l.sendParticles(DEVIL, at.x + Math.cos(a) * off, p.getY() + 1.2 + j * 0.15, at.z + Math.sin(a) * off, 2, 0.05, 0.05, 0.05, 0);
@@ -284,7 +308,12 @@ public final class SrSkills {
             }
             ServerScheduler.later(38, () -> {                                        // the claws close: the rend
                 if (!p.isAlive()) return;
-                l.sendParticles(DEVIL, at.x, p.getY() + 1, at.z, 80, 1.6, 0.8, 1.6, 0.05);
+                l.sendParticles(DEVIL, at.x, p.getY() + 1, at.z, 30, 1.6, 0.8, 1.6, 0.05);
+                com.xenowarriors.skill.UltFx.blast(l, 0xB030E0, at, 5.5);
+                com.xenowarriors.skill.UltFx.pillar(l, 0xE040FF, at, 1.6);
+                com.xenowarriors.skill.UltFx.spikesRound(l, 0x8020A0, at, 6, 5, 1.1);
+                com.xenowarriors.skill.UltFx.shake(l, 0xB030E0, at, 6);
+                com.xenowarriors.compat.Effeks.play(l, com.xenowarriors.compat.Effeks.CLAW, at.add(0, 1.1, 0), 2.4F, p.getYRot());
                 l.sendParticles(ParticleTypes.SONIC_BOOM, at.x, p.getY() + 1, at.z, 1, 0, 0, 0, 0);
                 for (LivingEntity e : YuriSkills.around(p, at, 5.5)) {
                     e.invulnerableTime = 0;
@@ -365,7 +394,27 @@ public final class SrSkills {
         @Override public int getKarmaCost() { return 60; }
         @Override public boolean use(ServerPlayer p) {
             ServerLevel l = p.serverLevel();
-            for (int k = 0; k < 24; k++) {
+            final Vec3 c = p.position();
+            for (int k = 0; k < 4; k++) {                                          // one cut, all the way round
+                double a = k * Math.PI / 2 + Math.toRadians(p.getYRot());
+                com.xenowarriors.skill.UltFx.slash(l, k % 2 == 0 ? 0x4060FF : 0xA0C0FF, c.add(0, 1.1, 0), new Vec3(Math.cos(a), 0, Math.sin(a)), 0.12, 8, 16);
+            }
+            com.xenowarriors.skill.UltFx.nova(l, 0x4060FF, c, 9);
+            List<LivingEntity> cut = YuriSkills.around(p, c, 9);
+            for (LivingEntity e : cut) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 24, 6));
+            ServerScheduler.later(18, () -> {                                       // a beat of nothing at all - then every cut opens
+                if (!p.isAlive()) return;
+                for (LivingEntity e : cut) {
+                    if (!e.isAlive()) continue;
+                    com.xenowarriors.skill.UltFx.cross(l, 0x4060FF, e, c, 2.4);
+                    com.xenowarriors.skill.UltFx.pillar(l, 0x4060FF, e.position(), 0.7);
+                    e.invulnerableTime = 0;
+                    e.hurt(p.damageSources().playerAttack(p), 20F);
+                }
+                com.xenowarriors.skill.UltFx.shake(l, 0x4060FF, c, 8);
+                l.playSound(null, p.blockPosition(), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.8F, 1.6F);
+            });
+            for (int k = 0; k < 24; k += 3) {
                 double a = k * Math.PI / 12;
                 l.sendParticles(ParticleTypes.SWEEP_ATTACK, p.getX() + Math.cos(a) * 4, p.getY() + 1, p.getZ() + Math.sin(a) * 4, 1, 0, 0, 0, 0);
             }

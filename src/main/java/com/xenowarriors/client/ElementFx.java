@@ -311,12 +311,21 @@ public final class ElementFx {
             }
             case BEAM -> {                                                         // from a, along b, out to its end
                 float grow = Mth.clamp(age / 5F, 0F, 1F), fade = Math.min(1F, (life - age) / 6F), w = size * (1 + 0.07F * Mth.sin(now * 2.1F)) * fade;
-                Vec3 e = m.a().add(m.b().scale(grow)), d = m.b().normalize();
-                p.beam(m.a(), e, w * 0.6F, w, k, fade);
-                p.ball(m.a(), w * 1.05F, k, fade);
+                Vec3 a = m.a(), b = m.b();
+                if (who != null) {                                                 // (out of someone's hands: it turns with them, and stops at a wall)
+                    Vec3 lk = Vec3.directionFromRotation(who.getViewXRot(pt), who.getViewYRot(pt));
+                    a = at.add(0, who.getEyeHeight() - 0.35, 0).add(lk.scale(0.9 + size * 0.5));
+                    b = lk.scale(m.b().length());
+                    var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(a, a.add(b), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, who));
+                    if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) b = hit.getLocation().subtract(a);
+                    if (b.lengthSqr() < 0.04) return;
+                }
+                Vec3 e = a.add(b.scale(grow)), d = b.normalize();
+                p.beam(a, e, w * 0.6F, w, k, fade);
+                p.ball(a, w * 1.05F, k, fade);
                 p.ball(e, w * 1.7F, k, fade);
-                for (int i = 0; i < 5; i++) { float ph = (now * 0.07F + i * 0.2F) % 1F; if (p.glow) p.ring(m.a().lerp(e, ph), d, w * (1.4F + ph), w * 0.14F, k.body, 0.5F * fade * (1 - ph)); }
-                for (int i = 0; i < 12; i++) { float ph = (now * 0.05F + rnd(f.seed, i)) % 1F; double q = i * 1.7 + now * 0.3; p.bit(k, m.a().lerp(e, ph).add(Math.cos(q) * w * 1.3, Math.sin(q) * w * 1.3, Math.sin(q + 1) * w), w * 0.25F, fade * 0.9F, i, d); }
+                for (int i = 0; i < 5; i++) { float ph = (now * 0.07F + i * 0.2F) % 1F; if (p.glow) p.ring(a.lerp(e, ph), d, w * (1.4F + ph), w * 0.14F, k.body, 0.5F * fade * (1 - ph)); }
+                for (int i = 0; i < 12; i++) { float ph = (now * 0.05F + rnd(f.seed, i)) % 1F; double q = i * 1.7 + now * 0.3; p.bit(k, a.lerp(e, ph).add(Math.cos(q) * w * 1.3, Math.sin(q) * w * 1.3, Math.sin(q + 1) * w), w * 0.25F, fade * 0.9F, i, d); }
             }
             case CIRCLE -> p.circle(at, size * out(age / 8F), k, Math.min(1F, (life - age) / 8F), now * 0.05F);
             case SPIKES -> {                                                       // a line of it bursting out of the ground, from a along b

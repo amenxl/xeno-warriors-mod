@@ -76,11 +76,11 @@ public final class KkMenus {
         if (!available() || !kkScreen(e.getScreen())) return;
         e.addListener(Button.builder(Component.literal(com.xenowarriors.client.menu.CameFrom.label(com.xenowarriors.client.menu.CameFrom.KK)),
                         b -> com.xenowarriors.client.menu.CameFrom.back(com.xenowarriors.client.menu.CameFrom.KK, new com.xenowarriors.client.menu.MainMenuScreen()))
-                .bounds(4, 4, 70, 16).build());
+                .bounds(left(e.getScreen()), 4, 64, 16).build());   // (right of its title - it used to sit on it)
         backs++;
         if (e.getScreen().getClass().getName().endsWith(".MenuEquipmentScreen"))              // its equipment: our Spell Crystals section
             e.addListener(Button.builder(Component.literal("Spell Crystals"), b -> com.xenowarriors.client.compat.kk.KhCrystalScreen.open(Minecraft.getInstance().screen))
-                    .bounds(78, 4, 84, 16).build());
+                    .bounds(left(e.getScreen()) + 68, 4, 84, 16).build());
         hideParty(e.getScreen());
     }
 
@@ -88,6 +88,9 @@ public final class KkMenus {
     public static void onRender(ScreenEvent.Render.Pre e) {
         if (available() && kkScreen(e.getScreen())) hideParty(e.getScreen());
     }
+
+    /** Where the bar beside the menu's title starts. */
+    private static int left(Screen s) { return Math.max(60, Math.round(s.width * 0.19F)); }
 
     private static void hideParty(Screen s) {
         if (!s.getClass().getName().equals(GUI + "menu.MenuScreen")) return;

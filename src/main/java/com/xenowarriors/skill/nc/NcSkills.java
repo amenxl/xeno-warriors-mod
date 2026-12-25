@@ -1,5 +1,6 @@
 package com.xenowarriors.skill.nc;
 
+import com.xenowarriors.skill.UltFx;
 import com.xenowarriors.XenoWarriors;
 import com.xenowarriors.bot.PartyBotEntity;
 import com.xenowarriors.character.CharacterType;
@@ -332,8 +333,23 @@ public final class NcSkills {
                 effect(e, MobEffects.MOVEMENT_SLOWDOWN, 160, 2);
                 WILL.put(e.getUUID(), now(p) + 160);
                 lose(e, p);
+                com.xenowarriors.skill.UltFx.beam(p.serverLevel(), 0xB060FF, e.position().add(0, 8, 0), e.position(), 0.7, 16);   // (forced to their knees)
+                com.xenowarriors.skill.UltFx.circle(p.serverLevel(), 0xB060FF, e, 1.4, 60);
             }
-            p.serverLevel().sendParticles(C2, p.getX(), p.getY() + 1, p.getZ(), 150, 5, 1, 5, 0);
+            com.xenowarriors.skill.UltFx.nova(p.serverLevel(), 0xB060FF, p.position(), 10);
+            com.xenowarriors.skill.UltFx.aura(p.serverLevel(), 0xB060FF, p, 1.4, 50);
+            ServerScheduler.later(30, () -> {                                       // and what's left of their will, broken
+                if (!p.isAlive()) return;
+                for (LivingEntity e : l) {
+                    if (!e.isAlive()) continue;
+                    hit(p, e, 24F, true);
+                    com.xenowarriors.skill.UltFx.blast(p.serverLevel(), 0xB060FF, e.position(), 2.6);
+                    com.xenowarriors.skill.UltFx.pillar(p.serverLevel(), 0xE0B0FF, e.position(), 0.8);
+                }
+                com.xenowarriors.skill.UltFx.shake(p.serverLevel(), 0xB060FF, p.position(), 8);
+                sound(p, SoundEvents.WARDEN_SONIC_BOOM, 1F, 0.6F);
+            });
+            p.serverLevel().sendParticles(C2, p.getX(), p.getY() + 1, p.getZ(), 40, 5, 1, 5, 0);
             p.serverLevel().sendParticles(ParticleTypes.SONIC_BOOM, p.getX(), p.getY() + 1, p.getZ(), 1, 0, 0, 0, 0);
             sound(p, SoundEvents.WARDEN_SONIC_BOOM, 1F, 0.9F);
             say(p, "Kneel. That's an order.", ChatFormatting.LIGHT_PURPLE);
@@ -446,22 +462,29 @@ public final class NcSkills {
             if (l.isEmpty()) { p.displayClientMessage(Component.translatable("message.xenowarriors.no_target"), true); return false; }
             l.sort(Comparator.comparingDouble(e -> e.distanceToSqr(p)));
             Vec3 home = p.position();
-            int n = Math.min(6, l.size());
+            int n = 6;                                                               // (always six cuts: fewer enemies, more each)
             effect(p, MobEffects.DAMAGE_RESISTANCE, 8 * n + 10, 3);
             for (int i = 0; i < n; i++) {
-                LivingEntity t = l.get(i);
+                LivingEntity t = l.get(i % l.size());
+                final int k = i;
                 ServerScheduler.later(i * 8, () -> {
                     if (!p.isAlive() || !t.isAlive()) return;
+                    com.xenowarriors.skill.UltFx.circle(p.serverLevel(), 0x8A40FF, p.position(), 1.3, 14);   // (the portal he leaves by)
                     Vec3 to = behind(p, t);
                     if (to == null) to = t.position().add(0.8, 0, 0.8);
                     blink(p, to, ParticleTypes.PORTAL);
                     faceTo(p, t);
                     p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+                    t.invulnerableTime = 0;
                     hit(p, t, 9F, false);
+                    com.xenowarriors.skill.UltFx.circle(p.serverLevel(), 0x8A40FF, to, 1.3, 14);
+                    if (k % 2 == 0) com.xenowarriors.skill.UltFx.cross(p.serverLevel(), 0x8A40FF, t, to, 2.2);
+                    else com.xenowarriors.skill.UltFx.slash(p.serverLevel(), 0xC090FF, to.add(0, 1, 0), t.position().subtract(to), 0.1, 2.6, 10);
                     p.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK, t.getX(), t.getY() + 1, t.getZ(), 2, 0.2, 0.2, 0.2, 0);
                 });
             }
-            ServerScheduler.later(n * 8 + 4, () -> { if (p.isAlive()) blink(p, home, ParticleTypes.PORTAL); });
+            ServerScheduler.later(n * 8 + 4, () -> { if (p.isAlive()) { blink(p, home, ParticleTypes.PORTAL); com.xenowarriors.skill.UltFx.nova(p.serverLevel(), 0x8A40FF, home, 5);
+                for (LivingEntity t : l) if (t.isAlive() && l.indexOf(t) < 6) { com.xenowarriors.skill.UltFx.blast(p.serverLevel(), 0x8A40FF, t.position(), 2.6); hit(p, t, 8F, true); } } });   // (home before they know it - and it catches up with them)
             say(p, "You didn't see me.", ChatFormatting.DARK_PURPLE);
             return true;
         }
@@ -616,11 +639,16 @@ public final class NcSkills {
         @Override public boolean use(ServerPlayer p) {
             effect(p, MobEffects.DAMAGE_RESISTANCE, 120, 1);
             say(p, "You want to see dark Karma? HERE!", ChatFormatting.DARK_PURPLE);
+            com.xenowarriors.network.ElementFxPacket.on(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.AVATAR, com.xenowarriors.ka.Element.SHADOW, p, 1.5F, 124);
+            com.xenowarriors.skill.UltFx.finishLater(p, 122, 0x8A30D0, 9, 16F);      // (the last of it, all at once)
             for (int i = 0; i < 6; i++) {
                 ServerScheduler.later(i * 20, () -> {
                     if (!p.isAlive()) return;
                     for (LivingEntity e : around(p, p.position(), 8)) { hit(p, e, 6F, true); effect(e, MobEffects.WITHER, 60, 1); push(e, p.position(), 0.6, 0.2); }
-                    p.serverLevel().sendParticles(DARK_KARMA, p.getX(), p.getY() + 1, p.getZ(), 120, 4, 1, 4, 0);
+                    com.xenowarriors.network.ElementFxPacket.at(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.NOVA, com.xenowarriors.ka.Element.SHADOW, p.position(), 8F, 18);
+                    com.xenowarriors.network.ElementFxPacket.at(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.BLAST, com.xenowarriors.ka.Element.SHADOW, p.position(), 3F, 16);
+                    com.xenowarriors.skill.UltFx.shake(p.serverLevel(), 0x6A20A0, p.position(), 3);
+                    p.serverLevel().sendParticles(DARK_KARMA, p.getX(), p.getY() + 1, p.getZ(), 30, 4, 1, 4, 0);
                     p.serverLevel().sendParticles(ParticleTypes.SQUID_INK, p.getX(), p.getY() + 1, p.getZ(), 40, 3, 0.5, 3, 0.05);
                     sound(p, SoundEvents.WITHER_SHOOT, 0.7F, 0.8F);
                 });
@@ -740,7 +768,9 @@ public final class NcSkills {
         @Override public boolean use(ServerPlayer p) {
             List<LivingEntity> l = around(p, p.position(), 12);
             if (l.isEmpty()) { p.displayClientMessage(Component.translatable("message.xenowarriors.no_target"), true); return false; }
-            for (LivingEntity e : l) { effect(e, MobEffects.GLOWING, 40, 0); root(e, 30, KEEPER, p); }
+            for (LivingEntity e : l) { effect(e, MobEffects.GLOWING, 50, 0); root(e, 40, KEEPER, p); com.xenowarriors.skill.UltFx.circle(p.serverLevel(), 0xD02030, e.position(), 1.6, 44); }
+            com.xenowarriors.skill.UltFx.circle(p.serverLevel(), 0xD02030, p, 5, 44);
+            com.xenowarriors.skill.UltFx.aura(p.serverLevel(), 0xD02030, p, 1.2, 46);
             say(p, "Judgement.", ChatFormatting.DARK_RED);
             sound(p, SoundEvents.BELL_BLOCK, 1F, 0.5F);
             ServerScheduler.later(30, () -> {
@@ -748,6 +778,15 @@ public final class NcSkills {
                 for (LivingEntity e : l) {
                     if (!e.isAlive()) continue;
                     hit(p, e, 16F, false);
+                    com.xenowarriors.skill.UltFx.cross(p.serverLevel(), 0xFF3040, e, p.position(), 2.8);
+                    ServerScheduler.later(9, () -> {                                 // then the sentence: a blade of light down through them
+                        if (!p.isAlive() || !e.isAlive()) return;
+                        com.xenowarriors.skill.UltFx.beam(p.serverLevel(), 0xFFB040, e.position().add(0, 12, 0), e.position(), 0.55, 14);
+                        com.xenowarriors.skill.UltFx.blast(p.serverLevel(), 0xFF3040, e.position(), 2.8);
+                        com.xenowarriors.skill.UltFx.shake(p.serverLevel(), 0xFF3040, e.position(), 3);
+                        e.invulnerableTime = 0;
+                        hit(p, e, 18F, false);
+                    });
                     p.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK, e.getX(), e.getY() + 1, e.getZ(), 3, 0.3, 0.3, 0.3, 0);
                     p.serverLevel().sendParticles(KEEPER, e.getX(), e.getY() + 1, e.getZ(), 30, 0.4, 0.8, 0.4, 0);
                 }
@@ -836,6 +875,9 @@ public final class NcSkills {
             p.setDeltaMovement(0, 1.6, 0); p.hurtMarked = true;
             say(p, "This is where your rebellion ends.", ChatFormatting.GOLD);
             sound(p, SoundEvents.ENDER_DRAGON_FLAP, 1.2F, 0.6F);
+            com.xenowarriors.skill.UltFx.pillar(p.serverLevel(), 0xFFD060, p.position(), 1.6);
+            com.xenowarriors.skill.UltFx.nova(p.serverLevel(), 0xFFD060, p.position(), 5);
+            com.xenowarriors.skill.UltFx.aura(p.serverLevel(), 0xFFB030, p, 1.8, 46);
             ServerScheduler.later(14, () -> { if (p.isAlive()) { p.setDeltaMovement(p.getLookAngle().multiply(0.6, 0, 0.6).add(0, -2.4, 0)); p.hurtMarked = true; } });
             for (int i = 15; i < 50; i++) {
                 int ii = i;
@@ -846,7 +888,13 @@ public final class NcSkills {
                         LANDED.add(p.getUUID());
                         p.fallDistance = 0;
                         ServerLevel l = p.serverLevel();
-                        for (LivingEntity e : around(p, p.position(), 7)) { hit(p, e, 18F, false); e.setSecondsOnFire(4); push(e, p.position(), 1.4, 0.6); }
+                        for (LivingEntity e : around(p, p.position(), 7)) { hit(p, e, 32F, false); e.setSecondsOnFire(4); push(e, p.position(), 1.4, 0.6); }
+                        com.xenowarriors.skill.UltFx.blast(l, 0xFFB030, p.position(), 8);
+                        com.xenowarriors.skill.UltFx.nova(l, 0xFFD060, p.position(), 10);
+                        com.xenowarriors.skill.UltFx.pillar(l, 0xFFE0A0, p.position(), 2.4);
+                        com.xenowarriors.skill.UltFx.spikesRound(l, 0xFF8020, p.position(), 8, 7, 1.3);
+                        com.xenowarriors.skill.UltFx.shake(l, 0xFFB030, p.position(), 10);
+                        com.xenowarriors.compat.Effeks.play(l, com.xenowarriors.compat.Effeks.BURST_RED, p.position().add(0, 1, 0), 2.6F, 0F);
                         l.sendParticles(ParticleTypes.EXPLOSION_EMITTER, p.getX(), p.getY(), p.getZ(), 1, 0, 0, 0, 0);
                         l.sendParticles(HEAVEN, p.getX(), p.getY() + 0.5, p.getZ(), 150, 4, 0.5, 4, 0);
                         l.sendParticles(ParticleTypes.FLAME, p.getX(), p.getY() + 0.3, p.getZ(), 80, 4, 0.2, 4, 0.05);
@@ -937,7 +985,22 @@ public final class NcSkills {
         @Override public int getCooldownTicks() { return 80 * 20; }
         @Override public int getKarmaCost() { return 55; }
         @Override public boolean use(ServerPlayer p) {
-            for (LivingEntity e : around(p, p.position(), 6)) { hit(p, e, 6F, true); push(e, p.position(), 1.6, 0.5); }
+            for (LivingEntity e : around(p, p.position(), 6)) { hit(p, e, 14F, true); push(e, p.position(), 1.6, 0.5); }
+            com.xenowarriors.skill.UltFx.nova(p.serverLevel(), 0xE02030, p.position(), 7);
+            com.xenowarriors.skill.UltFx.blast(p.serverLevel(), 0xE02030, p.position(), 4);
+            com.xenowarriors.skill.UltFx.aura(p.serverLevel(), 0xE02030, p, 1.4, 240);
+            com.xenowarriors.skill.UltFx.shake(p.serverLevel(), 0xE02030, p.position(), 6);
+            for (int k = 1; k <= 6; k++) {                                          // while it lasts, the demon lashes out by itself
+                final int n = k;
+                ServerScheduler.later(k * 38, () -> {
+                    if (!p.isAlive() || UNLEASHED.getOrDefault(p.getUUID(), 0L) < now(p)) return;
+                    List<LivingEntity> near = around(p, p.position(), 4.5);
+                    if (near.isEmpty()) return;
+                    for (int j = 0; j < 3; j++) { double a = j * Math.PI * 2 / 3 + n; com.xenowarriors.skill.UltFx.slash(p.serverLevel(), 0xFF4030, p.position().add(0, 1, 0), new Vec3(Math.cos(a), 0, Math.sin(a)), j - 1, 3.8, 11); }
+                    for (LivingEntity e : near) { e.invulnerableTime = 0; hit(p, e, 6F, true); }
+                    sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 1F, 0.7F);
+                });
+            }
             effect(p, MobEffects.DAMAGE_BOOST, 240, 2);
             effect(p, MobEffects.MOVEMENT_SPEED, 240, 1);
             effect(p, MobEffects.DAMAGE_RESISTANCE, 240, 0);
@@ -1060,6 +1123,22 @@ public final class NcSkills {
             ServerScheduler.later(8, () -> {
                 if (!p.isAlive()) return;
                 for (LivingEntity e : l) { if (!e.isAlive()) continue; hit(p, e, 14F, true); effect(e, MobEffects.BLINDNESS, 100, 0); p.heal(1.5F); }
+            });
+            com.xenowarriors.network.ElementFxPacket.at(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.NOVA, com.xenowarriors.ka.Element.SHADOW, p.position(), 14F, 24);
+            com.xenowarriors.network.ElementFxPacket.on(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.AVATAR, com.xenowarriors.ka.Element.SHADOW, p, 1.3F, 60);
+            ServerScheduler.later(28, () -> {                                       // for her sister: the shadow stands up behind each of them
+                if (!p.isAlive()) return;
+                for (LivingEntity e : l) {
+                    if (!e.isAlive()) continue;
+                    com.xenowarriors.network.ElementFxPacket.at(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.PILLAR, com.xenowarriors.ka.Element.SHADOW, e.position(), 1F, 24);
+                    com.xenowarriors.skill.UltFx.cross(p.serverLevel(), 0x9040E0, e, p.position(), 2.6);
+                    Vec3 out = e.position().add(0, 1, 0);
+                    com.xenowarriors.network.ElementFxPacket.to(p.serverLevel(), com.xenowarriors.network.ElementFxPacket.BEAM, com.xenowarriors.ka.Element.SHADOW, out, p.position().add(0, 1.1, 0).subtract(out), 0.12F, 14);
+                    e.invulnerableTime = 0;
+                    hit(p, e, 20F, true);
+                }
+                com.xenowarriors.skill.UltFx.shake(p.serverLevel(), 0x6A20A0, p.position(), 8);
+                sound(p, SoundEvents.WITHER_BREAK_BLOCK, 0.8F, 0.8F);
             });
             sound(p, SoundEvents.WITHER_SPAWN, 0.6F, 1.5F);
             return true;
@@ -1305,7 +1384,8 @@ public final class NcSkills {
                     for (LivingEntity e : l) {
                         if (!e.isAlive()) continue;
                         hit(p, e, n == 5 ? 18F : 5F, false);
-                        if (n == 5) push(e, p.position(), 2.4, 0.6);
+                        if (n == 5) { push(e, p.position(), 2.4, 0.6); com.xenowarriors.skill.UltFx.blast(p.serverLevel(), 0xFF60C0, e.position(), 4); com.xenowarriors.skill.UltFx.pillar(p.serverLevel(), 0xFFB0E0, e.position(), 1); com.xenowarriors.skill.UltFx.shake(p.serverLevel(), 0xFF60C0, e.position(), 5); }
+                        else com.xenowarriors.skill.UltFx.slash(p.serverLevel(), 0xFF60C0, e.position().add(0, 1, 0).subtract(e.position().subtract(p.position()).multiply(1, 0, 1).normalize()), e.position().subtract(p.position()), n % 2 == 0 ? 0.6 : -0.6, 2, 9);
                         p.serverLevel().sendParticles(FOX, e.getX(), e.getY() + 1, e.getZ(), n == 5 ? 30 : 8, 0.4, 0.6, 0.4, 0);
                     }
                     sound(p, n == 5 ? SoundEvents.GENERIC_EXPLODE : SoundEvents.PLAYER_ATTACK_STRONG, n == 5 ? 0.8F : 1F, 1.2F);
@@ -1403,12 +1483,14 @@ public final class NcSkills {
             Vec3 c = lookSpot(p, 16);
             say(p, "Athrea Mall - GRAND OPENING!", ChatFormatting.RED);
             ServerLevel l = p.serverLevel();
+            com.xenowarriors.skill.UltFx.circle(l, 0xFF4060, c, 6.5, 70);
             for (int k = 0; k < 12; k++) {
                 final int n = k;
                 ServerScheduler.later(10 + n * 4, () -> {
                     if (!p.isAlive()) return;
                     Vec3 at = c.add((l.random.nextDouble() - .5) * 10, 0, (l.random.nextDouble() - .5) * 10);
-                    for (int y = 0; y < 10; y++) l.sendParticles(n % 2 == 0 ? ROSE : PINKISH, at.x, at.y + y * 0.8, at.z, 2, 0.15, 0.1, 0.15, 0);
+                    com.xenowarriors.skill.UltFx.beam(l, n % 2 == 0 ? 0xFF4060 : 0xFFB0D0, at.add(0, 11, 0), at, 0.7, 14);   // (a spotlight)
+                    com.xenowarriors.skill.UltFx.blast(l, n % 2 == 0 ? 0xFF4060 : 0xFFB0D0, at, 2.4);
                     l.sendParticles(ParticleTypes.FIREWORK, at.x, at.y + 0.4, at.z, 10, 0.4, 0.2, 0.4, 0.05);
                     for (LivingEntity e : SpUtil.around(p, at, 2.6)) hit(p, e, 6F, false);
                     l.playSound(null, BlockPosOf(at), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 0.9F, 1F);
@@ -1417,7 +1499,12 @@ public final class NcSkills {
             ServerScheduler.later(64, () -> {
                 if (!p.isAlive()) return;
                 l.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
-                l.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 1, c.z, 80, 3, 2, 3, 0.1);
+                l.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 1, c.z, 40, 3, 2, 3, 0.1);
+                com.xenowarriors.skill.UltFx.blast(l, 0xFF4060, c, 7);
+                com.xenowarriors.skill.UltFx.nova(l, 0xFFD060, c, 9);
+                com.xenowarriors.skill.UltFx.pillar(l, 0xFFB0D0, c, 2.2);
+                com.xenowarriors.skill.UltFx.shake(l, 0xFF4060, c, 8);
+                com.xenowarriors.compat.Effeks.play(l, "efn:fireworks", c.add(0, 2, 0), 2F, 0F);
                 for (LivingEntity e : SpUtil.around(p, c, 6)) { hit(p, e, 16F, false); push(e, c, 2.0, 0.6); }
                 l.playSound(null, BlockPosOf(c), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1F, 1.1F);
             });
@@ -1500,6 +1587,8 @@ public final class NcSkills {
             List<LivingEntity> l = around(p, p.position(), 9);
             if (l.isEmpty()) { p.displayClientMessage(Component.translatable("message.xenowarriors.no_target"), true); return false; }
             say(p, "Sueño Real... buenas noches.", ChatFormatting.BLUE);
+            com.xenowarriors.skill.UltFx.nova(p.serverLevel(), 0x4070FF, p.position(), 9);
+            com.xenowarriors.skill.UltFx.circle(p.serverLevel(), 0x4070FF, p, 9, 96);
             for (LivingEntity e : l) {
                 root(e, 100, ROYAL_BLUE, p);
                 effect(e, MobEffects.BLINDNESS, 100, 0);
@@ -1513,6 +1602,8 @@ public final class NcSkills {
                     for (LivingEntity e : l) {
                         if (!e.isAlive()) continue;
                         hit(p, e, n == 4 ? 16F : 6F, false);
+                        com.xenowarriors.skill.UltFx.blast(p.serverLevel(), n == 4 ? 0xFFD060 : 0x4070FF, e.position().add(0, 0.8, 0), n == 4 ? 3.6 : 1.4);
+                        if (n == 4) { push(e, p.position(), 1.8, 0.7); com.xenowarriors.skill.UltFx.shake(p.serverLevel(), 0x4070FF, e.position(), 4); }
                         p.serverLevel().sendParticles(ParticleTypes.NOTE, e.getX(), e.getY() + 2, e.getZ(), 2, 0.3, 0.1, 0.3, 0.6);
                     }
                     sound(p, SoundEvents.PLAYER_ATTACK_STRONG, 1F, 1.3F);

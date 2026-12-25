@@ -99,9 +99,9 @@ final class PackFacesTests {
             com.xenowarriors.client.compat.kk.KhCrystalScreen.open(mc.screen);
         }, 10));
         l.add(new Step(null, () -> { mc.screen.onClose(); PackTests.check("back: crystals opened from Customization go back there", mc.screen == custom, "" + mc.screen); mc.screen.onClose(); }, 5));
-        l.add(new Step(null, () -> { PackTests.check("back: Customization back to the main menu", mc.screen == main, "" + mc.screen); com.xenowarriors.client.compat.DmzMenu.open(); }, 30));
-        l.add(new Step("faces_dmz_menu", () -> PackTests.check("back: DragonMineZ's menu knows too", CameFrom.from(CameFrom.DMZ) == main, "" + CameFrom.from(CameFrom.DMZ)), 5));
-        l.add(new Step(null, () -> { CameFrom.back(CameFrom.DMZ, null); boolean m = mc.screen == main; mc.setScreen(new CharacterSelectScreen()); mc.screen.onClose(); PackTests.check("back: character select's too", m && mc.screen == main, m + " " + mc.screen); mc.setScreen(null); }, 10));
+        l.add(new Step(null, () -> { PackTests.check("back: Customization back to the main menu", mc.screen == main, "" + mc.screen); PackTests.allowDmz = true; com.xenowarriors.client.compat.DmzMenu.open(); }, 30));
+        l.add(new Step("faces_dmz_menu", () -> PackTests.check("back: DragonMineZ's menu knows too", CameFrom.from(CameFrom.DMZ) == main, "" + CameFrom.from(CameFrom.DMZ) + " on " + mc.screen), 5));
+        l.add(new Step(null, () -> { CameFrom.back(CameFrom.DMZ, null); PackTests.allowDmz = false; boolean m = mc.screen == main; mc.setScreen(new CharacterSelectScreen()); mc.screen.onClose(); PackTests.check("back: character select's too", m && mc.screen == main, m + " " + mc.screen); mc.setScreen(null); }, 10));
         // the G wheel
         l.add(new Step(null, () -> { FormWheelScreen.testHover = null; com.xenowarriors.client.forms.FormsClient.testOpenWheel(); }, 20));
         l.add(new Step("faces_wheel_mikiko", () -> PackTests.check("wheel: Mikiko's has the Keyblade on it", mc.screen instanceof FormWheelScreen w && w.slicesForTest().contains(FormWheelScreen.KEYBLADE) && w.slicesForTest().size() > 5, "" + mc.screen), 5));
@@ -111,9 +111,9 @@ final class PackFacesTests {
         l.add(new Step(null, () -> { if (mc.screen instanceof FormWheelScreen w) w.release(); FormWheelScreen.testHover = null; }, 20));
         l.add(new Step(null, () -> PackTests.server(p -> PackTests.check("wheel: the Hekublade slice summons it", com.xenowarriors.mikiko.Hekublade.holding(p) || p.getInventory().contains(new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.HEKUBLADE.get())), "" + p.getMainHandItem())), 5));
         // held down for real: a press that stays opens it (it used to call the blade)
-        l.add(new Step(null, () -> com.xenowarriors.client.ModKeyMappings.SUMMON_BLADE.setDown(true), 7));
-        l.add(new Step(null, () -> {}, 5));
-        l.add(new Step(null, () -> { com.xenowarriors.client.ModKeyMappings.SUMMON_BLADE.setDown(false); PackTests.check("wheel: holding G as Mikiko opens it", com.xenowarriors.client.forms.FormsClient.wheels > 2, "opened " + com.xenowarriors.client.forms.FormsClient.wheels); mc.setScreen(null); }, 10));
+        l.add(new Step(null, () -> com.xenowarriors.client.ModKeyMappings.SUMMON_BLADE.setDown(true), 3));
+        for (int i = 0; i < 6; i++) l.add(new Step(null, () -> { if (mc.screen == null) com.xenowarriors.client.ModKeyMappings.SUMMON_BLADE.setDown(true); }, 2));
+        l.add(new Step(null, () -> { com.xenowarriors.client.ModKeyMappings.SUMMON_BLADE.setDown(false); PackTests.check("wheel: holding G as Mikiko opens it", com.xenowarriors.client.forms.FormsClient.wheels > 2, "opened " + com.xenowarriors.client.forms.FormsClient.wheels + " held " + com.xenowarriors.client.forms.FormsClient.heldForTest() + " screen " + mc.screen + " as " + com.xenowarriors.client.ClientCharacterData.getLocal()); mc.setScreen(null); }, 10));
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.MAX)), 40));
         l.add(new Step(null, () -> com.xenowarriors.client.forms.FormsClient.testOpenWheel(), 20));
         l.add(new Step("faces_wheel_max", () -> PackTests.check("wheel: Max's: his knife and the Keyblade", mc.screen instanceof FormWheelScreen w && w.slicesForTest().equals(List.of(FormWheelScreen.WEAPON, FormWheelScreen.KEYBLADE)), "" + mc.screen), 5));

@@ -1,5 +1,6 @@
 package com.xenowarriors.skill.kaeru;
 
+import com.xenowarriors.skill.UltFx;
 import com.xenowarriors.skill.ServerScheduler;
 import com.xenowarriors.skill.Skill;
 import net.minecraft.core.particles.ParticleTypes;
@@ -45,7 +46,11 @@ public class HekubeatsFinaleSkill implements Skill {
                 e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 0));
             }
         }
-        for (int i = 0; i < 40; i++) {
+        com.xenowarriors.skill.UltFx.nova(l, beat % 2 == 0 ? 0xE8701C : 0xFFD060, p.position(), r);
+        com.xenowarriors.skill.UltFx.blast(l, 0xE8701C, p.position(), 2 + beat);
+        com.xenowarriors.anim.Poses.play(p, beat % 2 == 0 ? com.xenowarriors.anim.Poses.EL_STOMP : com.xenowarriors.anim.Poses.EL_RAISE, 9);   // (stamping it out on the beat)
+        if (beat == 3) { com.xenowarriors.skill.UltFx.pillar(l, 0xFFD060, p.position(), 2); com.xenowarriors.skill.UltFx.spikesRound(l, 0xE8701C, p.position(), 8, r, 1); }
+        for (int i = 0; i < 40; i += 2) {
             double a = i * Math.PI * 2 / 40;
             l.sendParticles(i % 4 == 0 ? ParticleTypes.NOTE : ParticleTypes.SONIC_BOOM, p.getX() + Math.cos(a) * r, p.getY() + 0.8, p.getZ() + Math.sin(a) * r, 1, 0, 0, 0, i % 4 == 0 ? 0.6 : 0);
         }

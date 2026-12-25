@@ -1,5 +1,6 @@
 package com.xenowarriors.skill.sp;
 
+import com.xenowarriors.skill.UltFx;
 import com.xenowarriors.skill.ServerScheduler;
 import com.xenowarriors.skill.Skill;
 import net.minecraft.ChatFormatting;
@@ -182,6 +183,8 @@ public final class LexySkills {
                     p.setYRot((float) (Math.atan2(-dir.x, dir.z) * 180 / Math.PI)); p.hurtMarked = true;
                     t.invulnerableTime = 0;
                     t.hurt(p.damageSources().playerAttack(p), 11F);
+                    com.xenowarriors.skill.UltFx.blast(l, 0xE02020, t.position().add(0, 0.6, 0), 2);
+                    com.xenowarriors.skill.UltFx.slash(l, 0xFF5040, t.position().add(0, 1, 0).subtract(dir), dir, k % 2 == 0 ? 0.3 : -0.3, 2.2, 10);
                     t.setDeltaMovement(dir.scale(1.4).add(0, 0.45, 0)); t.hurtMarked = true;
                     p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
                     l.sendParticles(RED, t.getX(), t.getY() + 1, t.getZ(), 14, 0.3, 0.4, 0.3, 0);
@@ -196,6 +199,11 @@ public final class LexySkills {
                 if (!p.isAlive()) return;
                 p.fallDistance = 0;
                 Vec3 c = p.position();
+                com.xenowarriors.skill.UltFx.blast(l, 0xE02020, c, 7.5);
+                com.xenowarriors.skill.UltFx.nova(l, 0xE02020, c, 9);
+                com.xenowarriors.skill.UltFx.spikesRound(l, 0x7A2018, c, 8, 7, 1.3);
+                com.xenowarriors.skill.UltFx.shake(l, 0xE02020, c, 8);
+                com.xenowarriors.compat.Effeks.play(l, com.xenowarriors.compat.Effeks.ROCK, c, 2F, 0F);
                 for (int r = 1; r <= 7; r++) {                                      // the red shockwave ring
                     final int rr = r;
                     ServerScheduler.later(r, () -> {

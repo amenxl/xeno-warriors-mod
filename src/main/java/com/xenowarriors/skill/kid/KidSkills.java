@@ -26,9 +26,12 @@ public final class KidSkills {
         double reach = SpUtil.pathReach(p, p.position(), look, len);
         ServerLevel l = p.serverLevel();
         DustParticleOptions core = dust(0xE8FAFF, size), glow = dust(0x4AB4FF, size * 1.5F);
-        for (double d = 0; d < reach; d += 0.5) {
+        com.xenowarriors.skill.UltFx.beam(l, 0x4AB4FF, eye.add(look.scale(0.9)), eye.add(look.scale(reach)), width * 0.45, size > 2 ? 26 : 16);   // (solid, like DragonMineZ's)
+        com.xenowarriors.skill.UltFx.blast(l, 0x4AB4FF, eye.add(look.scale(reach)).subtract(0, 0.8, 0), width * 2.2);
+        com.xenowarriors.skill.UltFx.shake(l, 0x4AB4FF, p.position(), size * 1.5);
+        for (double d = 0; d < reach; d += 1.5) {
             Vec3 q = eye.add(look.scale(d));
-            l.sendParticles(glow, q.x, q.y, q.z, 2, width * 0.3, width * 0.3, width * 0.3, 0);
+            l.sendParticles(glow, q.x, q.y, q.z, 1, width * 0.3, width * 0.3, width * 0.3, 0);
             l.sendParticles(core, q.x, q.y, q.z, 1, 0.05, 0.05, 0.05, 0);
         }
         for (LivingEntity e : SpUtil.swept(p, p.position(), look, reach, width)) { e.invulnerableTime = 0; e.hurt(p.damageSources().indirectMagic(p, p), dmg); }
@@ -178,7 +181,8 @@ public final class KidSkills {
                 Vec3 eye = p.getEyePosition();
                 double reach = SpUtil.pathReach(p, p.position(), dir, 22);
                 ServerLevel l = p.serverLevel();
-                for (double d = 0; d < reach; d += 0.6) { Vec3 q = eye.add(dir.scale(d)); l.sendParticles(dust(0x8AD4FF, 1.4F), q.x, q.y, q.z, 1, 0.1, 0.1, 0.1, 0); }
+                com.xenowarriors.skill.UltFx.beam(l, 0x5AB8FF, eye.subtract(0, 0.35, 0).add(dir.scale(0.8)), eye.add(dir.scale(reach)), 0.4, 18);
+                if (k % 2 == 0) com.xenowarriors.skill.UltFx.blast(l, 0x5AB8FF, eye.add(dir.scale(reach)).subtract(0, 1, 0), 2.4);
                 for (LivingEntity e : SpUtil.swept(p, p.position(), dir, reach, 0.9)) { e.invulnerableTime = 0; e.hurt(p.damageSources().indirectMagic(p, p), 12F); }
             }
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.4F, 1.4F);

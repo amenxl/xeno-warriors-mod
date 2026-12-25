@@ -121,21 +121,37 @@ public final class KyrieSkills {
         @Override public int getKarmaCost() { return 60; }
         @Override public boolean use(ServerPlayer p) {
             ServerLevel l = p.serverLevel();
-            var targets = SpUtil.around(p, p.position(), 9);
-            for (LivingEntity e : targets) { e.setDeltaMovement(0, 1.2, 0); e.hurtMarked = true; }
-            l.playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.5F, 0.6F);
-            for (int r = 1; r <= 9; r++) { int rr = r; ServerScheduler.later(r, () -> {
-                for (int i = 0; i < 24; i++) { double a = i * Math.PI / 12; l.sendParticles(PURPLE, p.getX() + Math.cos(a) * rr, p.getY() + 0.2, p.getZ() + Math.sin(a) * rr, 1, 0, 0, 0, 0); } }); }
-            ServerScheduler.later(16, () -> {
-                for (LivingEntity e : targets) {
-                    if (!e.isAlive()) continue;
-                    e.setDeltaMovement(0, -2.5, 0); e.hurtMarked = true;
-                    e.hurt(p.damageSources().playerAttack(p), 18F);
-                    l.sendParticles(ParticleTypes.EXPLOSION, e.getX(), e.getY(), e.getZ(), 1, 0, 0, 0, 0);
-                }
-                l.playSound(null, p.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.2F, 0.5F);
-                com.xenowarriors.XwFx.send(l, com.xenowarriors.network.FxPacket.SHOCK, p.getX(), p.getY(), p.getZ(), 0x8A4AE8, 2.5F);
-            });
+            final int c = 0x8A4AE8;
+            Vec3 at = p.position();
+            var targets = SpUtil.around(p, at, 9);
+            com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_RAISE, 40);
+            com.xenowarriors.skill.UltFx.circle(l, c, at, 9, 56);
+            com.xenowarriors.skill.UltFx.aura(l, c, p, 1.1, 50);
+            // lifted and slammed, twice, harder the second time - then all of the weight in the room comes down at once
+            for (int k = 0; k < 2; k++) {
+                final int n = k;
+                ServerScheduler.later(k * 20, () -> {
+                    if (!p.isAlive()) return;
+                    for (LivingEntity e : targets) if (e.isAlive()) { e.setDeltaMovement(0, 1.1, 0); e.hurtMarked = true; com.xenowarriors.skill.UltFx.pillar(l, c, e.position(), 0.7); }
+                    com.xenowarriors.skill.UltFx.nova(l, c, p.position(), 9);
+                    l.playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.5F, 0.6F + n * 0.2F);
+                });
+                ServerScheduler.later(k * 20 + 14, () -> {
+                    if (!p.isAlive()) return;
+                    if (n == 0) com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_RAISE, 30);
+                    for (LivingEntity e : targets) {
+                        if (!e.isAlive()) continue;
+                        com.xenowarriors.skill.UltFx.beam(l, c, e.position().add(0, 7, 0), new Vec3(e.getX(), at.y, e.getZ()), 0.6, 9);
+                        e.setDeltaMovement(0, -2.5, 0); e.hurtMarked = true;
+                        e.invulnerableTime = 0;
+                        e.hurt(p.damageSources().playerAttack(p), n == 0 ? 9F : 13F);
+                        com.xenowarriors.skill.UltFx.blast(l, c, e.position(), 1.8);
+                    }
+                    l.playSound(null, p.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.2F, 0.5F);
+                    com.xenowarriors.XwFx.send(l, com.xenowarriors.network.FxPacket.SHOCK, p.getX(), p.getY(), p.getZ(), c, 2.5F);
+                });
+            }
+            ServerScheduler.later(48, () -> { if (p.isAlive()) { com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_STOMP, 14); com.xenowarriors.skill.UltFx.finish(p, c, at, 9, 14F); } });
             return true;
         }
     }

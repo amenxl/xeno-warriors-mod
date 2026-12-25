@@ -218,14 +218,25 @@ public final class DojoSkills {
         @Override public boolean use(ServerPlayer p) {
             boolean bro = com.xenowarriors.party.Synergy.has(p, com.xenowarriors.party.Synergy.BROTHERS);
             Vec3 look = p.getLookAngle(), eye = p.getEyePosition();
-            DustParticleOptions c = new DustParticleOptions(new Vector3f((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F), 2.6F);
             ServerLevel l = p.serverLevel();
-            for (int i = 0; i < 40; i++) { Vec3 q = eye.add(look.scale(i * 0.6)); l.sendParticles(c, q.x, q.y, q.z, 3, 0.3, 0.3, 0.3, 0); }
-            for (LivingEntity e : SpUtil.around(p, p.position(), 24)) {
-                Vec3 to = e.position().add(0, e.getBbHeight() / 2, 0).subtract(eye);
-                if (to.normalize().dot(look) < 0.94) continue;
-                e.hurt(p.damageSources().playerAttack(p), bro ? 30F : 18F);
-                e.setDeltaMovement(look.scale(2.0).add(0, 0.5, 0)); e.hurtMarked = true;
+            com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_THRUST, 30);
+            com.xenowarriors.skill.UltFx.beamFrom(l, rgb, p, 24, bro ? 1.5 : 1, 26);
+            if (bro) com.xenowarriors.skill.UltFx.aura(l, 0xFFD040, p, 1.4, 40);
+            com.xenowarriors.skill.UltFx.shake(l, rgb, p.position(), 4);
+            for (int k = 0; k < 5; k++) {                                          // it keeps pouring out of his hands: wherever he turns it
+                final int n = k;
+                ServerScheduler.later(k * 5, () -> {
+                    if (!p.isAlive()) return;
+                    Vec3 lk = p.getLookAngle(), ey = p.getEyePosition();
+                    for (LivingEntity e : SpUtil.around(p, p.position(), 24)) {
+                        Vec3 to = e.position().add(0, e.getBbHeight() / 2, 0).subtract(ey);
+                        if (to.normalize().dot(lk) < 0.94) continue;
+                        e.invulnerableTime = 0;
+                        e.hurt(p.damageSources().playerAttack(p), bro ? 10F : 6F);
+                        e.setDeltaMovement(lk.scale(n == 4 ? 2.0 : 0.35).add(0, n == 4 ? 0.5 : 0.05, 0)); e.hurtMarked = true;
+                        if (n == 4) com.xenowarriors.skill.UltFx.finish(p, rgb, e.position(), 3.5, bro ? 12F : 7F);
+                    }
+                });
             }
             l.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2F, 0.7F);
             p.displayClientMessage(Component.literal(bro ? "BROTHER BLAST!! (together!)" : "Brother Blast!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);

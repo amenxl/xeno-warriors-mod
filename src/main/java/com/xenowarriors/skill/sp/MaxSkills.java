@@ -1,5 +1,6 @@
 package com.xenowarriors.skill.sp;
 
+import com.xenowarriors.skill.UltFx;
 import com.xenowarriors.skill.ServerScheduler;
 import com.xenowarriors.skill.Skill;
 import net.minecraft.ChatFormatting;
@@ -124,12 +125,19 @@ public final class MaxSkills {
         @Override public boolean use(ServerPlayer p) {
             ServerLevel l = p.serverLevel();
             float dmg = night(p) ? 5F : 3.5F;
+            com.xenowarriors.skill.UltFx.circle(l, 0xBFE8FF, p, 5.5, 84);
+            com.xenowarriors.skill.UltFx.aura(l, 0xBFE8FF, p, 1.1, 84);
+            com.xenowarriors.skill.UltFx.finishLater(p, 84, night(p) ? 0xE8F0FF : 0xBFE8FF, 7, night(p) ? 16F : 12F);   // (it all lets go at once)
             for (int i = 0; i < 16; i++) {
                 int ii = i;
                 ServerScheduler.later(i * 5, () -> {
                     if (!p.isAlive()) return;
-                    for (int k = 0; k < 12; k++) {
-                        double a = ii * 0.8 + k * Math.PI / 6, r = 2 + (k % 3);
+                    for (int k = 0; k < 3; k++) {                                   // the blades: big crescents flying round him, high and low
+                        double a = ii * 0.9 + k * Math.PI * 2 / 3;
+                        com.xenowarriors.skill.UltFx.slash(l, k == 0 ? 0xFFFFFF : 0xA8DCFF, p.position().add(0, 0.6 + k * 0.6, 0), new Vec3(Math.cos(a), 0, Math.sin(a)), k == 1 ? 0.4 : -0.25, 4 + k * 0.5, 9);
+                    }
+                    for (int k = 0; k < 5; k++) {
+                        double a = ii * 0.8 + k * Math.PI / 2.5, r = 2 + (k % 3);
                         l.sendParticles(k % 2 == 0 ? ParticleTypes.SWEEP_ATTACK : ParticleTypes.CLOUD, p.getX() + Math.cos(a) * r, p.getY() + 0.5 + (k % 4) * 0.5, p.getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
                     }
                     for (LivingEntity e : SpUtil.around(p, p.position(), 5.5)) {

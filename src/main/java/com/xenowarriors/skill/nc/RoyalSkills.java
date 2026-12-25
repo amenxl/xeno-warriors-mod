@@ -1,5 +1,6 @@
 package com.xenowarriors.skill.nc;
 
+import com.xenowarriors.skill.UltFx;
 import com.xenowarriors.skill.ServerScheduler;
 import com.xenowarriors.skill.Skill;
 import com.xenowarriors.skill.sp.SpUtil;
@@ -133,11 +134,16 @@ public final class RoyalSkills {
             Vec3 c = lookSpot(p, 14);
             ServerLevel l = p.serverLevel();
             say(p, "Behold - the Majesty of Elegance.", ChatFormatting.DARK_RED);
+            com.xenowarriors.skill.UltFx.circle(l, 0xE02040, c, 6, 86);
             for (int k = 0; k < 16; k++) {
                 final int n = k;
                 ServerScheduler.later(n * 5, () -> {
                     if (!p.isAlive()) return;
-                    for (int j = 0; j < 40; j++) {
+                    for (int j = 0; j < 3; j++) {                                    // cuts of red light whirling through it
+                        double a = n * 1.1 + j * Math.PI * 2 / 3;
+                        com.xenowarriors.skill.UltFx.slash(l, j == 0 ? 0xFF90B0 : 0xE02040, c.add(0, 0.5 + j * 0.8, 0), new Vec3(Math.cos(a), 0, Math.sin(a)), 0.3 * (j - 1), 5.2 - j * 0.7, 10);
+                    }
+                    for (int j = 0; j < 40; j += 2) {
                         double a = j * Math.PI / 20 + n * 0.4, r = 1 + (j % 5);
                         l.sendParticles(j % 3 == 0 ? CRIMSON : PETAL, c.x + Math.cos(a) * r, c.y + 0.3 + (j % 7) * 0.4, c.z + Math.sin(a) * r, 1, 0.05, 0.05, 0.05, 0);
                     }
@@ -147,7 +153,11 @@ public final class RoyalSkills {
             }
             ServerScheduler.later(84, () -> {
                 if (!p.isAlive()) return;
-                l.sendParticles(ParticleTypes.SWEEP_ATTACK, c.x, c.y + 1, c.z, 20, 3, 1, 3, 0);
+                l.sendParticles(ParticleTypes.SWEEP_ATTACK, c.x, c.y + 1, c.z, 8, 3, 1, 3, 0);
+                com.xenowarriors.skill.UltFx.blast(l, 0xE02040, c, 6.5);
+                com.xenowarriors.skill.UltFx.pillar(l, 0xFF90B0, c, 2);
+                for (int j = 0; j < 4; j++) { double a = j * Math.PI / 2; com.xenowarriors.skill.UltFx.slash(l, 0xFF4060, c.add(0, 1.2, 0), new Vec3(Math.cos(a), 0, Math.sin(a)), j % 2 == 0 ? 0.5 : -0.5, 6, 16); }
+                com.xenowarriors.skill.UltFx.shake(l, 0xE02040, c, 7);
                 for (LivingEntity e : SpUtil.around(p, c, 6)) { hit(p, e, 18F, true); push(e, c, 1.8, 0.5); }
                 l.playSound(null, net.minecraft.core.BlockPos.containing(c), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1F, 0.7F);
             });
@@ -264,6 +274,9 @@ public final class RoyalSkills {
             p.setDeltaMovement(0, 1.6, 0); p.hurtMarked = true;
             effect(p, MobEffects.DAMAGE_RESISTANCE, 60, 4);
             ServerLevel l = p.serverLevel();
+            com.xenowarriors.skill.UltFx.nova(l, 0x3060FF, p.position(), 4);
+            com.xenowarriors.skill.UltFx.aura(l, 0x3060FF, p, 1.6, 26);
+            com.xenowarriors.skill.UltFx.circle(l, 0x3060FF, c, 7, 26);                 // (the spot she's picked)
             ServerScheduler.later(16, () -> {
                 if (!p.isAlive()) return;
                 tp(p, c.x, c.y + 6, c.z);
@@ -275,7 +288,12 @@ public final class RoyalSkills {
                 p.fallDistance = 0;
                 l.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 0.5, c.z, 1, 0, 0, 0, 0);
                 for (int j = 0; j < 60; j++) { double a = j * Math.PI / 30; l.sendParticles(QUEEN_BLUE, c.x + Math.cos(a) * 5, c.y + 0.3, c.z + Math.sin(a) * 5, 2, 0.1, 0.2, 0.1, 0); }
-                for (LivingEntity e : SpUtil.around(p, c, 7)) { hit(p, e, 24F, false); push(e, c, 2.4, 0.9); }
+                for (LivingEntity e : SpUtil.around(p, c, 7)) { hit(p, e, 36F, false); push(e, c, 2.4, 0.9); }
+                com.xenowarriors.skill.UltFx.blast(l, 0x3060FF, c, 8);
+                com.xenowarriors.skill.UltFx.nova(l, 0x80B0FF, c, 10);
+                com.xenowarriors.skill.UltFx.spikesRound(l, 0x606878, c, 10, 7, 1.5);        // (the ground thrown up round the crater)
+                com.xenowarriors.skill.UltFx.shake(l, 0x3060FF, c, 12);
+                com.xenowarriors.compat.Effeks.play(l, com.xenowarriors.compat.Effeks.ROCK, c, 2.6F, 0F);
                 l.playSound(null, net.minecraft.core.BlockPos.containing(c), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2F, 0.6F);
             });
             return true;
@@ -370,6 +388,9 @@ public final class RoyalSkills {
         @Override public int getKarmaCost() { return 60; }
         @Override public boolean use(ServerPlayer p) {
             say(p, "Let it out... DEMON UNBOUND!", ChatFormatting.DARK_RED);
+            com.xenowarriors.skill.UltFx.aura(p.serverLevel(), 0x40D060, p, 1.5, 164);
+            com.xenowarriors.skill.UltFx.nova(p.serverLevel(), 0xC01828, p.position(), 6);
+            com.xenowarriors.skill.UltFx.finishLater(p, 162, 0xC01828, 6, 14F);
             effect(p, MobEffects.DAMAGE_BOOST, 160, 2);
             effect(p, MobEffects.MOVEMENT_SPEED, 160, 2);
             effect(p, MobEffects.DAMAGE_RESISTANCE, 160, 1);
@@ -379,7 +400,7 @@ public final class RoyalSkills {
                 ServerScheduler.later(n * 10, () -> {
                     if (!p.isAlive()) return;
                     p.swing(n % 2 == 0 ? net.minecraft.world.InteractionHand.MAIN_HAND : net.minecraft.world.InteractionHand.OFF_HAND, true);
-                    for (int j = 0; j < 16; j++) { double a = j * Math.PI / 8 + n; l.sendParticles(j % 2 == 0 ? BLOOD : DEMON_GREEN, p.getX() + Math.cos(a) * 3, p.getY() + 1, p.getZ() + Math.sin(a) * 3, 1, 0, 0.2, 0, 0); }
+                    for (int j = 0; j < 2; j++) { double a = Math.toRadians(p.getYRot()) + n * 2.1 + j * Math.PI; com.xenowarriors.skill.UltFx.slash(l, j == 0 ? 0xE02030 : 0x40D060, p.position().add(0, 1, 0), new Vec3(Math.cos(a), 0, Math.sin(a)), n % 2 == 0 ? 0.5 : -0.5, 3.6, 10); }
                     for (LivingEntity e : around(p, p.position(), 4)) { hit(p, e, 6F, false); }
                     l.playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.8F);
                 });
