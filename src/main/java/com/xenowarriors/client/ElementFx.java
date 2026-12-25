@@ -94,11 +94,6 @@ public final class ElementFx {
         got++;
         if (LIVE.size() >= MAX) LIVE.remove(0);
         LIVE.add(new Fx(m, mc.level.getGameTime()));
-        if (m.kind() == BLAST && com.xenowarriors.compat.DmzFx.on() && com.xenowarriors.client.compat.DmzKiParticles.available())
-            for (int i = 0; i < Math.min(16, 4 + m.size() * 2); i++) {               // (DragonMineZ: its ki sparks thrown off it)
-                var r = mc.level.random;
-                com.xenowarriors.client.compat.DmzKiParticles.spawn(i % 3 == 0 ? "ki_shedding" : "ki_splash", m.a().x, m.a().y + 0.6, m.a().z, r.nextGaussian() * 0.12 * m.size(), r.nextDouble() * 0.12 * m.size(), r.nextGaussian() * 0.12 * m.size(), look(m.element(), m.color()).body, 1.4F);
-            }
     }
 
     /** One made here, on this client only (an ultimate's show). */
@@ -143,8 +138,7 @@ public final class ElementFx {
 
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
-        // (after the clouds, or they'd be drawn over a tall column; "Fabulous" graphics keep their own order)
-        if (LIVE.isEmpty() || event.getStage() != (Minecraft.useShaderTransparency() ? RenderLevelStageEvent.Stage.AFTER_PARTICLES : RenderLevelStageEvent.Stage.AFTER_WEATHER)) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || LIVE.isEmpty()) return;   // (not after the weather: what's more than a few blocks off is lost there)
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         float pt = event.getPartialTick();

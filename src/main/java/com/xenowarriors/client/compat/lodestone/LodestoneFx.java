@@ -29,6 +29,15 @@ public final class LodestoneFx {
                 .setLifetime(life).enableNoClip();
     }
 
+    /** A thin wisp that keeps its colour where many overlap. */
+    private static WorldParticleBuilder faint(int rgb, float size, int life, float alpha) {
+        return WorldParticleBuilder.create(LodestoneParticleRegistry.WISP_PARTICLE)
+                .setScaleData(GenericParticleData.create(size, size * 0.2F, 0F).build())
+                .setTransparencyData(GenericParticleData.create(alpha, 0F).build())
+                .setColorData(ColorParticleData.create(c(rgb), c(rgb)).build())
+                .setLifetime(life).enableNoClip();
+    }
+
     private static WorldParticleBuilder spark(int rgb, float size, int life) {
         return WorldParticleBuilder.create(LodestoneParticleRegistry.SPARK_PARTICLE)
                 .setScaleData(GenericParticleData.create(size, 0F).build())
@@ -49,11 +58,11 @@ public final class LodestoneFx {
 
     /** An ultimate / big hit: an expanding ring on the ground, a bright column, screen shake. */
     public static void shockwave(Level l, double x, double y, double z, int rgb, float radius) {
-        for (int i = 0; i < 48; i++) {
-            double a = i * Math.PI * 2 / 48;
-            wisp(rgb, 0.6F, 22).setMotion(Math.cos(a) * radius * 0.06, 0.01, Math.sin(a) * radius * 0.06).spawn(l, x, y + 0.2, z);
+        for (int i = 0; i < 32; i++) {                                                 // (thin and in its own colour: 48 bright ones on top of each other were a plain white ring)
+            double a = i * Math.PI * 2 / 32;
+            faint(rgb, 0.45F, 20, 0.35F).setMotion(Math.cos(a) * radius * 0.06, 0.01, Math.sin(a) * radius * 0.06).spawn(l, x + Math.cos(a) * 0.9, y + 0.2, z + Math.sin(a) * 0.9);
         }
-        wisp(rgb, 1.2F, 16).setRandomOffset(0.3).setMotion(0, 0.25, 0).repeat(l, x, y, z, 12);
+        faint(rgb, 0.9F, 14, 0.3F).setRandomOffset(0.5).setMotion(0, 0.25, 0).repeat(l, x, y, z, 6);
         spark(rgb, 0.4F, 14).setRandomMotion(0.4, 0.3, 0.4).repeat(l, x, y + 1, z, 20);
     }
 
