@@ -72,7 +72,10 @@ final class PackElementTests {
                 }
                 p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0F, 6F);
             }), 12));
-            l.add(new Step(null, () -> PackTests.server(p -> PackTests.log("element: " + s.getId() + " used " + s.use(p))), at[i]));
+            l.add(new Step(null, () -> PackTests.server(p -> {
+                for (LivingEntity h : HUSK) { var tag = h.saveWithoutId(new net.minecraft.nbt.CompoundTag()); PackTests.log("element: dummy " + tag.getCompound("ForgeData") + " " + tag.getCompound("ForgeCaps").getAllKeys() + " " + tag.getList("ActiveEffects", 10)); }
+                PackTests.log("element: " + s.getId() + " used " + s.use(p));
+            }), at[i]));
             l.add(new Step("elemkit_" + i + "_" + s.getId(), () -> {}, more[i] > 0 ? more[i] : 2));
             if (more[i] > 0) l.add(new Step("elemkit_" + i + "_" + s.getId() + "_b", () -> {}, 2));
             l.add(new Step(null, () -> {}, s instanceof YouUltimates.Avatar ? 210 : 70));

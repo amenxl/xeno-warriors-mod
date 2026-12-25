@@ -23,7 +23,28 @@ final class PackButtonTests {
     private PackButtonTests() {}
 
     private static final String SKIP = "(?i).*(disconnect|quit|title|save and|folder|leave world|open to lan|options|statistics|advancements|feedback|bugs).*";
+    private static final java.util.Set<String> KNOWN = java.util.Set.of("youfeature", "youskin", "youlook", "youcreator", "distortionlook");
     private static int pressed, crashed;
+
+    /** A screen drawing its own buttons: clicked all over, a fresh copy each time. How many of the clicks did something. */
+    private static int all(Minecraft mc, String name, Supplier<Screen> make, int row) {
+        int did = 0;
+        for (int x = 8; x < mc.getWindow().getGuiScaledWidth(); x += 26) {
+            String what = name + " clicked at " + x + "," + row;
+            try {
+                Screen s = make.get();
+                mc.setScreen(s);
+                if (mc.screen != s) return did;
+                String before = state(mc, s);
+                int sent = ModNetwork.sent;
+                s.mouseClicked(x, row, 0);
+                if (mc.screen == s) s.mouseReleased(x, row, 0);
+                if (mc.screen != s || ModNetwork.sent != sent || !state(mc, s).equals(before)) did++;
+                else { s.mouseScrolled(x, row, -1); s.mouseMoved(x, row); state(mc, s); }
+            } catch (Throwable t) { CRASH.add(what + ": " + t); com.xenowarriors.XenoWarriors.LOGGER.error("XW-TEST {}", what, t); }
+        }
+        return did;
+    }
     private static final List<String> DEAD = new ArrayList<>(), CRASH = new ArrayList<>();
 
     private static List<AbstractButton> buttons(Screen s) {
@@ -68,6 +89,7 @@ final class PackButtonTests {
                 s.mouseReleased(x, y, 0);
             }
             pressed++;
+            if (KNOWN.contains(name)) return;                                      // (theirs show in the preview or as a box round the pick, which aren't text)
             boolean did = mc.screen != s || ModNetwork.sent != sent || !state(mc, s).equals(before);
             if (!did) DEAD.add(what);
         } catch (Throwable t) {
@@ -104,7 +126,12 @@ final class PackButtonTests {
                     if (from == 0 || from < Math.max(n[0], n[1])) mc.setScreen(null);
                 }, 1));
             }
-            l.add(new Step(null, () -> { mc.setScreen(null); mc.options.hideGui = false; }, 2));
+            int[] hits = {0};
+            for (int y = 6; y < 260; y += 14) {
+                int row = y;
+                l.add(new Step(null, () -> { if (n[0] + n[1] == 0 && row < mc.getWindow().getGuiScaledHeight()) hits[0] += all(mc, e.getKey(), e.getValue(), row); }, 1));
+            }
+            l.add(new Step(null, () -> { if (n[0] + n[1] == 0) PackTests.log("buttons: " + e.getKey() + " clicked all over: " + hits[0] + " did something"); mc.setScreen(null); mc.options.hideGui = false; }, 2));
         }
         l.add(new Step(null, () -> {
             for (String d : DEAD) PackTests.log("buttons: NOTHING HAPPENS " + d);
