@@ -174,10 +174,10 @@ final class PackBakeTests {
 
     /** (focus "packbakechecks") A few skill poses: the original (vanilla mode) and the Epic Fight version (battle mode). */
     static void checkSkills(Minecraft mc, List<Step> l) {
-        int[][] who = {{3, 1}, {1, 1}, {6, 0}, {9, 0}, {20, 0}, {24, 0}, {25, 0}, {29, 0}};   // {skill, 0 Mikiko / 1 Rhalix}
+        int[][] who = {{3, 1}, {1, 1}, {6, 0}, {9, 0}, {20, 0}, {24, 0}, {25, 0}, {29, 0}, {40, 2}, {42, 2}, {44, 2}, {47, 2}, {49, 2}, {50, 2}, {51, 2}};   // {skill, 0 Mikiko / 1 Rhalix / 2 Kyle (made characters' moves)}
         for (int[] w : who) {
             int id = w[0], dur = com.xenowarriors.client.SkillAnimations.duration(id), at = Math.max(4, Math.round(dur * 0.45F));
-            l.add(new Step(null, () -> { battle(false); UiTest.character(w[1] == 0 ? CharacterType.MIKIKO : CharacterType.RHALIX); }, 30));
+            l.add(new Step(null, () -> { battle(false); UiTest.character(w[1] == 0 ? CharacterType.MIKIKO : w[1] == 2 ? CharacterType.KYLE : CharacterType.RHALIX); }, 30));
             l.add(new Step(null, () -> { PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.getInventory().setItem(0, net.minecraft.world.item.ItemStack.EMPTY);
                 p.setYRot(0); p.setYHeadRot(0); p.yBodyRot = 0; p.setXRot(0); });
                 mc.options.hideGui = true; mc.setScreen(null); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 20));
