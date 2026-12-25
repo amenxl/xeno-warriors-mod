@@ -2420,8 +2420,9 @@ final class PackDownTests {
                     && st.getDestroySpeed(p.level(), w) < 0;
             PackTests.check("story split: the wall is Karma energy - taller, in the storyline's colour, unbreakable", karma, "wall " + (st == null ? "none" : st.toString()));
             sp2[0] = com.xenowarriors.story.StoryRun.wallKeptBack;
+            com.xenowarriors.story.StoryCards.skipped(p, 0);                       // (the title cards clicked away: the fight, and the wall's guard, wait for them)
             if (w != null) p.connection.teleport(w.getX() + 3.5, p.getY(), p.getZ(), p.getYRot(), 0F);   // (as if dashed through)
-        }), 60));                                                                   // (the guard starts once the mission's title card is gone)
+        }), 12));
         l.add(new Step(null, () -> PackTests.server(p -> {
             var w = com.xenowarriors.story.StoryRun.wallForTest(p);
             PackTests.check("story split: nobody gets past the wall (put back on your side)", com.xenowarriors.story.StoryRun.wallKeptBack > sp2[0] && (w == null || p.getX() < w.getX() + 0.3),
