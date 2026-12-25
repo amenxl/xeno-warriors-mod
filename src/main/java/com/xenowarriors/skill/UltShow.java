@@ -20,7 +20,7 @@ import java.util.Map;
 public final class UltShow {
     private UltShow() {}
 
-    public static final int BURST = 0, SLASH = 1, BEAM = 2, RAIN = 3, SUMMON = 4, POWER = 5;
+    public static final int BURST = 0, SLASH = 1, BEAM = 2, RAIN = 3, SUMMON = 4, POWER = 5, OWN = 6;
     /** How long the show runs (ticks): the cutscene, and the caster held still (and shielded) for it. */
     public static final int LENGTH = 50;
 
@@ -38,6 +38,7 @@ public final class UltShow {
         Integer v = STYLES.get(s.getClass().getSimpleName());
         if (v != null) return v;
         String id = s.getId();
+        if (id.startsWith("you_") || id.equals("soul_rend")) return OWN;            // (a made character's: all its element's shapes already - the show is just the gathering and the camera)
         if (id.matches(".*(beam|blast|cannon|laser|ray).*")) return BEAM;
         if (id.matches(".*(rain|meteor|storm|thunder|barrage|volley).*")) return RAIN;
         if (id.matches(".*(slash|blade|cut|sword|rend|claw|slice|gale|judg).*")) return SLASH;

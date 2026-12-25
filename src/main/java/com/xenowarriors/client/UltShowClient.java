@@ -2,6 +2,7 @@ package com.xenowarriors.client;
 
 import com.xenowarriors.XenoWarriors;
 import com.xenowarriors.compat.Effeks;
+import com.xenowarriors.network.ElementFxPacket;
 import com.xenowarriors.network.UltShowPacket;
 import com.xenowarriors.skill.UltShow;
 import net.minecraft.client.CameraType;
@@ -41,6 +42,8 @@ public final class UltShowClient {
     /** The caster's own cutscene (null when none). */
     private static Show mine;
     private static CameraType saved;
+    /** The rain's meteors on their way down: {where, whose, when}. */
+    private static final List<Object[]> falling = new ArrayList<>();
     /** (Tests) shows started; the screen flash. */
     public static int started;
     private static float flash;
@@ -77,7 +80,7 @@ public final class UltShowClient {
         if (e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (flash > 0) flash = Math.max(0F, flash - 0.08F);
-        if (SHOWS.isEmpty()) return;
+        if (SHOWS.isEmpty()) { falling.clear(); return; }
         if (mc.level == null || mc.player == null) { SHOWS.clear(); mine = null; return; }
         if (mc.isPaused()) return;
         for (Show s : new ArrayList<>(SHOWS)) {
@@ -123,6 +126,8 @@ public final class UltShowClient {
             if (age % 3 == 0) l.addParticle(ParticleTypes.END_ROD, at.x + (rnd.nextDouble() - .5) * 2.4, at.y + rnd.nextDouble() * 2, at.z + (rnd.nextDouble() - .5) * 2.4, 0, 0.05, 0);
             if (age == 0) {
                 Effeks.play(l, Effeks.CHARGING, at, 1.4F, s.yaw, en);
+                ElementFx.local(ElementFxPacket.GATHER, s.color, en, at, Vec3.ZERO, 1.1F, RELEASE);           // (solid shapes: the power drawn into a ball, a magic circle under them)
+                ElementFx.local(ElementFxPacket.CIRCLE, s.color, en, at, Vec3.ZERO, 3F, UltShow.LENGTH - 4);
                 l.playLocalSound(at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.2F, 0.6F, false);
                 if (lode) com.xenowarriors.client.compat.lodestone.LodestoneFx.aura(l, at.x, at.y + 1, at.z, s.color, 2F);
             }
@@ -139,41 +144,46 @@ public final class UltShowClient {
                 if (near < 30 * 30) com.xenowarriors.client.compat.lodestone.LodestoneFx.shake((float) (0.9 * (1 - Math.sqrt(near) / 30)), 22);
             }
             l.addParticle(ParticleTypes.FLASH, at.x, at.y + 1, at.z, 0, 0, 0);
+            if (s.style != UltShow.OWN) {
+                ElementFx.local(ElementFxPacket.BLAST, s.color, null, at, Vec3.ZERO, 3.5F, 20);
+                ElementFx.local(ElementFxPacket.AVATAR, s.color, en, at, Vec3.ZERO, 1.1F, 34);
+            }
         }
         int t = age - RELEASE;
         switch (s.style) {
             case UltShow.BURST -> {
                 if (t == 0) { Effeks.play(l, burstFor(s.color), at.add(0, 1, 0), 2.6F, s.yaw); Effeks.play(l, Effeks.ROCK, at, 1.6F, s.yaw); }
-                if (t < 12) ring(l, at.add(0, 0.15, 0), 1.5 + t * 0.9, 28, bright);
+                if (t == 0) { ElementFx.local(ElementFxPacket.NOVA, s.color, null, at, Vec3.ZERO, 11F, 26); ElementFx.local(ElementFxPacket.PILLAR, s.color, null, at, Vec3.ZERO, 2.2F, 28); }
+                if (t == 6) ElementFx.local(ElementFxPacket.BLAST, s.color, null, at, Vec3.ZERO, 7F, 24);
                 if (t == 6) Effeks.play(l, Effeks.DISORDER, at.add(0, 1, 0), 1.8F, s.yaw);
             }
             case UltShow.SLASH -> {
                 if (t % 4 == 0 && t < 16) {
                     float yaw = s.yaw + (t / 4 % 2 == 0 ? -35 : 35);
                     Effeks.play(l, Effeks.CLAW, at.add(fwd.scale(2)).add(0, 1.1, 0), 1.8F, yaw);
-                    arc(l, at.add(0, 1.1, 0), fwd, 3.2, t / 4 % 2 == 0 ? 0.6 : -0.6, bright);
+                    ElementFx.local(ElementFxPacket.SLASH, s.color, null, at.add(0, 1.1, 0), new Vec3(fwd.x, t / 4 % 2 == 0 ? 0.7 : -0.7, fwd.z), 3.4F + t * 0.12F, 11);
                     l.playLocalSound(at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.2F, 0.7F + t * 0.03F, false);
+                }
+                if (t == 16) {                                                    // the last: a great one that flies off ahead
+                    for (int i = 0; i < 3; i++) ElementFx.local(ElementFxPacket.SLASH, s.color, null, at.add(fwd.scale(1.5 + i * 1.6)).add(0, 1.2, 0), new Vec3(fwd.x, 0.15 * (i - 1), fwd.z), 5F - i * 0.6F, 14 + i * 3);
+                    ElementFx.local(ElementFxPacket.SPIKES, s.color, null, at.add(fwd.scale(2)), fwd.scale(10), 1.2F, 34);
                 }
                 if (t == 16) Effeks.play(l, Effeks.DRAGON_FLASH, at.add(fwd.scale(3)).add(0, 1, 0), 1.6F, s.yaw);
             }
             case UltShow.BEAM -> {
-                if (t < 14) {
-                    Vec3 from = at.add(0, 1.3, 0);
-                    for (int i = 1; i < 44; i++) {
-                        Vec3 p = from.add(fwd.scale(i * 0.5));
-                        double w = 0.25 + 0.15 * Math.sin(t + i * 0.4);
-                        l.addParticle(i % 2 == 0 ? bright : dust, p.x + (rnd.nextDouble() - .5) * w, p.y + (rnd.nextDouble() - .5) * w, p.z + (rnd.nextDouble() - .5) * w, 0, 0, 0);
-                        if (i % 6 == t % 6) l.addParticle(ParticleTypes.END_ROD, p.x, p.y, p.z, fwd.x * 0.2, 0, fwd.z * 0.2);
-                    }
+                if (t == 0) ElementFx.local(ElementFxPacket.BEAM, s.color, null, at.add(0, 1.3, 0).add(fwd.scale(0.9)), fwd.scale(21), 0.95F, 22);
+                if (t < 14) for (int i = 1; i < 11; i++) {
+                    Vec3 p = at.add(0, 1.3, 0).add(fwd.scale(i * 2));
+                    l.addParticle(ParticleTypes.END_ROD, p.x + (rnd.nextDouble() - .5), p.y + (rnd.nextDouble() - .5), p.z + (rnd.nextDouble() - .5), fwd.x * 0.3, 0, fwd.z * 0.3);
                 }
                 if (t == 0) Effeks.play(l, Effeks.SPARK2, at.add(fwd.scale(1.2)).add(0, 1.3, 0), 1.6F, s.yaw);
-                if (t == 6) { Vec3 end = at.add(fwd.scale(20)).add(0, 1, 0); Effeks.play(l, burstFor(s.color), end, 2.4F, s.yaw); l.addParticle(ParticleTypes.EXPLOSION_EMITTER, end.x, end.y, end.z, 0, 0, 0); }
+                if (t == 6) { Vec3 end = at.add(fwd.scale(20)).add(0, 1, 0); ElementFx.local(ElementFxPacket.BLAST, s.color, null, end, Vec3.ZERO, 6F, 24); Effeks.play(l, burstFor(s.color), end, 2.4F, s.yaw); l.addParticle(ParticleTypes.EXPLOSION_EMITTER, end.x, end.y, end.z, 0, 0, 0); }
             }
             case UltShow.RAIN -> {
                 if (t < 20 && t % 2 == 0) {
                     Vec3 hit = at.add(fwd.scale(4 + rnd.nextDouble() * 9)).add((rnd.nextDouble() - .5) * 9, 0, (rnd.nextDouble() - .5) * 9);
-                    for (int y = 0; y < 14; y++) l.addParticle(y % 2 == 0 ? bright : dust, hit.x, hit.y + y * 0.9, hit.z, 0, -0.6, 0);
-                    l.addParticle(ParticleTypes.EXPLOSION, hit.x, hit.y + 0.3, hit.z, 0, 0, 0);
+                    ElementFx.local(ElementFxPacket.METEOR, s.color, null, hit.add(5, 13, 4), hit, 0.7F + rnd.nextFloat() * 0.5F, 8);
+                    falling.add(new Object[]{hit, s, age + 8});
                     if (t % 6 == 0) { Effeks.play(l, Effeks.SPARK, hit, 1.4F, s.yaw); l.playLocalSound(hit.x, hit.y, hit.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6F, 1.2F, false); }
                 }
             }
@@ -181,43 +191,37 @@ public final class UltShowClient {
                 if (t < 18) for (int k = 0; k < 5; k++) {
                     double a = k * Math.PI * 2 / 5 + t * 0.05;
                     Vec3 c = at.add(Math.cos(a) * 3.5, 0, Math.sin(a) * 3.5);
-                    l.addParticle(bright, c.x, c.y + t * 0.25, c.z, 0, 0.05, 0);
+                    if (t == 0) ElementFx.local(ElementFxPacket.CIRCLE, s.color, null, c, Vec3.ZERO, 1.2F, 34);
+                    if (t == 8 + k) ElementFx.local(ElementFxPacket.PILLAR, s.color, null, c, Vec3.ZERO, 0.8F, 22);
                     l.addParticle(ParticleTypes.PORTAL, c.x, c.y + 1, c.z, (rnd.nextDouble() - .5), 0.3, (rnd.nextDouble() - .5));
                 }
                 if (t == 0) Effeks.play(l, Effeks.BREAKOUT, at, 2F, s.yaw);
-                if (t == 8) ring(l, at.add(0, 0.2, 0), 3.5, 40, bright);
+                if (t == 8) ElementFx.local(ElementFxPacket.NOVA, s.color, null, at, Vec3.ZERO, 7F, 22);
             }
+            case UltShow.OWN -> {}
             default -> { // POWER: a pillar of light, flames wrapping them
-                if (t < 22) for (int y = 0; y < 16; y++) {
-                    double a = t * 0.4 + y * 0.5, r = 0.9 + 0.2 * Math.sin(t * 0.3);
-                    l.addParticle(y % 3 == 0 ? ParticleTypes.END_ROD : bright, at.x + Math.cos(a) * r, at.y + y * 0.8, at.z + Math.sin(a) * r, 0, 0.08, 0);
+                if (t == 0) {
+                    ElementFx.local(ElementFxPacket.PILLAR, s.color, null, at, Vec3.ZERO, 2.4F, 34);
+                    ElementFx.local(ElementFxPacket.NOVA, s.color, null, at, Vec3.ZERO, 6F, 20);
+                    ElementFx.local(ElementFxPacket.AVATAR, s.color, en, at, Vec3.ZERO, 1.5F, 90);
+                }
+                if (t < 22) for (int y = 0; y < 5; y++) {
+                    double a = t * 0.4 + y * 1.5;
+                    l.addParticle(ParticleTypes.END_ROD, at.x + Math.cos(a) * 1.2, at.y + y * 2, at.z + Math.sin(a) * 1.2, 0, 0.08, 0);
                 }
                 if (t == 0) { Effeks.play(l, Effeks.FLAME2, at, 1.8F, s.yaw, en); Effeks.play(l, Effeks.BREAKOUT, at, 1.6F, s.yaw); }
                 if (lode && t % 5 == 0 && t < 25) com.xenowarriors.client.compat.lodestone.LodestoneFx.aura(l, at.x, at.y + 1, at.z, s.color, 2.5F);
             }
         }
+        falling.removeIf(o -> {                                                  // (each meteor of the rain landing)
+            if (o[1] != s || (int) o[2] > age) return false;
+            ElementFx.local(ElementFxPacket.BLAST, s.color, null, (Vec3) o[0], Vec3.ZERO, 2.4F, 14);
+            return true;
+        });
         // what lingers
         if (t > 10 && t < 30 && t % 3 == 0) {
             for (int i = 0; i < 4; i++) l.addParticle(dust, at.x + (rnd.nextDouble() - .5) * 6, at.y + rnd.nextDouble() * 0.5, at.z + (rnd.nextDouble() - .5) * 6, 0, 0.06, 0);
             if (lode && t % 9 == 0) com.xenowarriors.client.compat.lodestone.LodestoneFx.spinRing(l, at.x, at.y + 0.1, at.z, s.color, 1F);
-        }
-    }
-
-    private static void ring(Level l, Vec3 c, double r, int n, DustParticleOptions d) {
-        for (int i = 0; i < n; i++) {
-            double a = i * Math.PI * 2 / n;
-            l.addParticle(d, c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r, Math.cos(a) * 0.08, 0.01, Math.sin(a) * 0.08);
-        }
-    }
-
-    /** A slash's arc in front: {@code tilt} leans it one way or the other. */
-    private static void arc(Level l, Vec3 c, Vec3 fwd, double r, double tilt, DustParticleOptions d) {
-        Vec3 side = new Vec3(-fwd.z, 0, fwd.x);
-        for (int i = -10; i <= 10; i++) {
-            double a = i / 10.0 * 1.2;
-            Vec3 p = c.add(fwd.scale(Math.cos(a) * r)).add(side.scale(Math.sin(a) * r)).add(0, Math.sin(a) * tilt * r * 0.5, 0);
-            l.addParticle(d, p.x, p.y, p.z, 0, 0, 0);
-            if (i % 3 == 0) l.addParticle(ParticleTypes.SWEEP_ATTACK, p.x, p.y, p.z, 0, 0, 0);
         }
     }
 
