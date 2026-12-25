@@ -146,31 +146,8 @@ final class PackUiTests {
         return t;
     }
 
-    static void build(Minecraft mc, List<Step> l) {
-        l.add(new Step(null, () -> { close(mc); mc.options.hideGui = false; com.xenowarriors.client.UiTest.character(CharacterType.MIKIKO); PackTests.server(p -> {
-            PackTests.arena(p); PackTests.clear(p);
-            com.xenowarriors.character.Seasons.set(p.server, 5);
-            p.getPersistentData().remove("xw_bot_rejoin_garry");
-            bot = PartyBots.spawn(p, CharacterType.GARRY, null);
-            if (bot != null) { bot.setNoAi(true); bot.moveTo(p.getX() + 2, p.getY(), p.getZ() + 2, 0, 0); }
-        }); }, 40));
-
-        // Kaeru on the Orenji Clan tab (the user couldn't pick her there)
-        l.add(new Step(null, () -> { CharacterSelectScreen.groupForTest(CharacterSelectScreen.Group.ORENJI); mc.setScreen(new CharacterSelectScreen()); }, 10));
-        l.add(new Step(null, () -> { if (mc.screen instanceof CharacterSelectScreen c) c.clickCardForTest(CharacterType.KAERU); }, 5));
-        l.add(new Step("ui_select_orenji_kaeru", () -> {
-            var c = mc.screen instanceof CharacterSelectScreen cs ? cs : null;
-            PackTests.check("select: Kaeru can be picked on the Orenji Clan tab", c != null && c.focusForTest() == CharacterType.KAERU && c.selectActiveForTest(),
-                    c == null ? "no screen" : "shown " + c.focusForTest() + ", SELECT " + (c.selectActiveForTest() ? "on" : "off"));
-        }, 3));
-        l.add(new Step(null, () -> { if (mc.screen instanceof CharacterSelectScreen c) c.clickCardForTest(CharacterType.MIKIKO); }, 5));
-        l.add(new Step(null, () -> {
-            var c = mc.screen instanceof CharacterSelectScreen cs ? cs : null;
-            PackTests.check("select: Mikiko too (Orenji Clan tab)", c != null && c.focusForTest() == CharacterType.MIKIKO, c == null ? "no screen" : "shown " + c.focusForTest());
-        }, 3));
-        for (CharacterSelectScreen.Group g : CharacterSelectScreen.Group.values())
-            client(mc, l, "select_" + g.name().toLowerCase(), () -> { CharacterSelectScreen.groupForTest(g); return new CharacterSelectScreen(); });
-
+    /** Every screen that can be made here, with something in it. */
+    static Map<String, Supplier<Screen>> screens(Minecraft mc) {
         Map<String, Supplier<Screen>> C = new LinkedHashMap<>();
         C.put("mainmenu", com.xenowarriors.client.menu.MainMenuScreen::new);
         C.put("stats", com.xenowarriors.client.PlayerStatsScreen::new);
@@ -209,6 +186,35 @@ final class PackUiTests {
         C.put("foxname", () -> new com.xenowarriors.client.fox.FoxNameScreen(UUID.randomUUID(), "Foxy", true));
         C.put("inventory", () -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
         C.put("pause", () -> new net.minecraft.client.gui.screens.PauseScreen(true));
+        return C;
+    }
+
+    static void build(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> { close(mc); mc.options.hideGui = false; com.xenowarriors.client.UiTest.character(CharacterType.MIKIKO); PackTests.server(p -> {
+            PackTests.arena(p); PackTests.clear(p);
+            com.xenowarriors.character.Seasons.set(p.server, 5);
+            p.getPersistentData().remove("xw_bot_rejoin_garry");
+            bot = PartyBots.spawn(p, CharacterType.GARRY, null);
+            if (bot != null) { bot.setNoAi(true); bot.moveTo(p.getX() + 2, p.getY(), p.getZ() + 2, 0, 0); }
+        }); }, 40));
+
+        // Kaeru on the Orenji Clan tab (the user couldn't pick her there)
+        l.add(new Step(null, () -> { CharacterSelectScreen.groupForTest(CharacterSelectScreen.Group.ORENJI); mc.setScreen(new CharacterSelectScreen()); }, 10));
+        l.add(new Step(null, () -> { if (mc.screen instanceof CharacterSelectScreen c) c.clickCardForTest(CharacterType.KAERU); }, 5));
+        l.add(new Step("ui_select_orenji_kaeru", () -> {
+            var c = mc.screen instanceof CharacterSelectScreen cs ? cs : null;
+            PackTests.check("select: Kaeru can be picked on the Orenji Clan tab", c != null && c.focusForTest() == CharacterType.KAERU && c.selectActiveForTest(),
+                    c == null ? "no screen" : "shown " + c.focusForTest() + ", SELECT " + (c.selectActiveForTest() ? "on" : "off"));
+        }, 3));
+        l.add(new Step(null, () -> { if (mc.screen instanceof CharacterSelectScreen c) c.clickCardForTest(CharacterType.MIKIKO); }, 5));
+        l.add(new Step(null, () -> {
+            var c = mc.screen instanceof CharacterSelectScreen cs ? cs : null;
+            PackTests.check("select: Mikiko too (Orenji Clan tab)", c != null && c.focusForTest() == CharacterType.MIKIKO, c == null ? "no screen" : "shown " + c.focusForTest());
+        }, 3));
+        for (CharacterSelectScreen.Group g : CharacterSelectScreen.Group.values())
+            client(mc, l, "select_" + g.name().toLowerCase(), () -> { CharacterSelectScreen.groupForTest(g); return new CharacterSelectScreen(); });
+
+        Map<String, Supplier<Screen>> C = screens(mc);
 
         for (var e : C.entrySet()) client(mc, l, e.getKey(), e.getValue());
         server(mc, l, "botmenu", p -> { if (bot != null) PartyBots.interact(bot, p); });

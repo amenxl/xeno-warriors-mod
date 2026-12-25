@@ -660,9 +660,13 @@ public final class ModNetwork {
                 .encoder(ElementFxPacket::encode).decoder(ElementFxPacket::decode).consumerMainThread(ElementFxPacket::handle).add();
     }
 
+    /** (Tests) messages this client has sent. */
+    public static int sent;
+
     public static void sendToServer(Object msg) {
         // (no connection - leaving a world, the integrated server gone after a crash: nothing to send to; it used to crash the game)
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient() && !ClientConn.connected()) return;
+        sent++;
         CHANNEL.sendToServer(msg);
     }
 

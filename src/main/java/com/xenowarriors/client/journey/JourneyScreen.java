@@ -40,6 +40,11 @@ public abstract class JourneyScreen extends Screen {
         g.pose().popPose();
     }
 
+    /** (Tests) how many clickable things the last frame had; presses one; where it was. */
+    public int buttonsForTest() { return btns.size(); }
+    public void pressForTest(int i) { btns.get(i).run.run(); }
+    public String whereForTest(int i) { Btn b = btns.get(i); return Math.round(b.x0) + "," + Math.round(b.y0) + "-" + Math.round(b.x1) + "," + Math.round(b.y1); }
+
     protected abstract void draw(GuiGraphics g);
 
     @Override

@@ -169,6 +169,7 @@ public final class PackTests {
             return;
         }
         if (focus.startsWith("packshowults")) { PackElementTests.ultimates(mc, l); return; }      // (every show character's ultimate)
+        if (focus.startsWith("packbuttons")) { PackButtonTests.build(mc, l); return; }      // (every button pressed)
         if (focus.startsWith("packelement")) { PackElementTests.build(mc, l); return; }      // (the elements' solid shapes)
         if (focus.startsWith("packfaces")) { PackFacesTests.build(mc, l); return; }      // (your own warriors' faces, ways back, the G wheel)
         if (focus.startsWith("packdisco")) { PackDiscoTests.build(mc, l); return; }      // (Komatsu's lessons)
