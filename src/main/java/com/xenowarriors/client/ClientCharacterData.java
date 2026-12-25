@@ -21,6 +21,8 @@ public final class ClientCharacterData {
 
     /** The You character this player is playing, or null. */
     public static com.xenowarriors.you.YouSlot you(Player player) {
+        if (preview != null && player == Minecraft.getInstance().player)              // (a preview: the character in the picture, never the one being played)
+            return preview != CharacterType.YOU ? null : previewSlot != null ? previewSlot : YOU.get(player.getUUID());
         return get(player) == CharacterType.YOU ? YOU.get(player.getUUID()) : null;
     }
 
@@ -28,7 +30,7 @@ public final class ClientCharacterData {
     public static boolean winged(Player player) {
         CharacterType t = get(player);
         if (t != CharacterType.YOU) return t.skylander();
-        var s = YOU.get(player.getUUID());
+        var s = you(player);
         return s != null && s.wingsNow();
     }
 
@@ -110,7 +112,17 @@ public final class ClientCharacterData {
 
     /** Used by the selection screen to draw the local player as each character. */
     public static void beginPreview(CharacterType type) { preview = type; PreviewPose.strip(); }   // (none of the player's armor / held items)
-    public static void endPreview() { preview = null; PreviewPose.restore(); }
+    public static void endPreview() { preview = null; previewSlot = null; com.xenowarriors.client.compat.DmzSlotLooks.end(); PreviewPose.restore(); }
+    private static com.xenowarriors.you.YouSlot previewSlot;
+    private static int previewIndex;
+    /** Draws the local player as one of their own characters: this slot's skin, features, face and Dragon Ball look. */
+    public static void beginSlotPreview(com.xenowarriors.you.YouSlot slot, int index) {
+        beginPreview(CharacterType.YOU);
+        previewSlot = slot; previewIndex = index;
+        com.xenowarriors.client.compat.DmzSlotLooks.begin(index);
+    }
+    /** A slot drawn right now that wears its DragonMineZ look (and that look is known). */
+    public static boolean previewDmzLook() { return preview != null && previewSlot != null && previewSlot.dmzLook && com.xenowarriors.client.compat.DmzSlotLooks.known(previewIndex); }
     public static boolean isPreviewing() { return preview != null; }
     /** The character being previewed (null: none). */
     public static CharacterType previewType() { return preview; }
@@ -124,7 +136,8 @@ public final class ClientCharacterData {
         CHARACTERS.clear();
         OUTFITS.clear();
         YOU.clear();
-        preview = null;
+        com.xenowarriors.client.compat.DmzSlotLooks.clear();
+        preview = null; previewSlot = null;
         PreviewPose.restore();
     }
 }

@@ -163,8 +163,12 @@ public class CharacterSelectScreen extends Screen {
 
     private void choose(CharacterType type) {
         ModNetwork.sendToServer(new SelectCharacterPacket(type));
-        onClose();
+        minecraft.setScreen(null);                                              // (picked: into the game)
     }
+
+    /** Not picking: back to the menu it was opened from. */
+    @Override
+    public void onClose() { com.xenowarriors.client.menu.CameFrom.back(com.xenowarriors.client.menu.CameFrom.SELECT, null); }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {

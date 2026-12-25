@@ -28,7 +28,7 @@ public class YouSlotsScreen extends JourneyScreen {
             box(g, x, y, x + cw, y + ch, 0xFF000000 | (cur ? ACCENT : col));
             sc(g, "SLOT " + (i + 1), x + 4, y + 3, 0.55F, 0x7A8898);
             if (has) {
-                face(g, x + cw / 2 - 14, y + 11, 28, col, s);
+                face(g, x + cw / 2 - 14, y + 11, 28, col, s, i);
                 // its colour: click the head to change it (a little swatch in the corner says so)
                 g.fill(x + cw / 2 + 9, y + 34, x + cw / 2 + 15, y + 40, 0xFF000000 | col); box(g, x + cw / 2 + 8, y + 33, x + cw / 2 + 16, y + 41, 0xFFFFFFFF);
                 if (hover(x + cw / 2 - 14, y + 11, x + cw / 2 + 16, y + 41)) box(g, x + cw / 2 - 15, y + 10, x + cw / 2 + 15, y + 40, 0xFFFFFFFF);
@@ -36,7 +36,7 @@ public class YouSlotsScreen extends JourneyScreen {
                     YouSlot d = new YouSlot(); d.name = s.name; d.colour = picked;
                     ModNetwork.sendToServer(new YouActionPacket(YouActionPacket.COLOUR, i, d));
                     minecraft.setScreen(this);
-                })));
+                }).of(s, i)));
                 if (s.styleable()) {                                                 // a Fox Kin's tail / a Skylander's wings
                     boolean fresh = !s.featuresSet || s.restyles > 0;
                     button(g, x + 2, y + 18, x + cw / 2 - 16, y + 30, s.foxTail() ? "TAIL" : "WING", fresh ? 0xFFD24A : 0x9AB8D8, true,
@@ -63,7 +63,7 @@ public class YouSlotsScreen extends JourneyScreen {
                     minecraft.setScreen(this);
                 }));
                 if (dk != null) button(g, x + 3, y + ch - 26, x + cw - 3, y + ch - 16, "LOOK", 0xB080FF, true,   // (a Distortion: its face, colours and hair)
-                        () -> minecraft.setScreen(new com.xenowarriors.client.distortion.DistortionLookScreen(s, this, l -> {
+                        () -> minecraft.setScreen(new com.xenowarriors.client.distortion.DistortionLookScreen(s, i, this, l -> {
                             ModNetwork.sendToServer(new YouActionPacket(YouActionPacket.DLOOK, i, l));
                             minecraft.setScreen(this);
                         })));
@@ -98,7 +98,13 @@ public class YouSlotsScreen extends JourneyScreen {
                 button(g, x + 8, y + ch - 30, x + cw - 8, y + ch - 8, "+ CREATE", 0x60D080, true, () -> minecraft.setScreen(new YouCreatorScreen(i)));
             }
         }
-        button(g, VW - 70, 8, VW - 10, 22, "BACK", /* (top right: at the bottom it sat on the last slot's card) */ 0x9AA8B8, true, () -> minecraft.setScreen(new com.xenowarriors.client.screen.CharacterSelectScreen()));
+        button(g, VW - 70, 8, VW - 10, 22, "BACK", /* (top right: at the bottom it sat on the last slot's card) */ 0x9AA8B8, true, () -> onClose());
+    }
+
+    /** Back to the menu it was opened from (Character Select, Story...). */
+    @Override
+    public void onClose() {
+        com.xenowarriors.client.menu.CameFrom.back(com.xenowarriors.client.menu.CameFrom.YOU, new com.xenowarriors.client.screen.CharacterSelectScreen());
     }
 
     static String shortSkin(String skin) {
@@ -107,17 +113,10 @@ public class YouSlotsScreen extends JourneyScreen {
     }
 
     /** Your own head (your real skin), on a colour. */
-    static void face(GuiGraphics g, int x, int y, int size, int col) { face(g, x, y, size, col, (String) null); }
+    static void face(GuiGraphics g, int x, int y, int size, int col) { face(g, x, y, size, col, null, -1); }
 
-    /** That character's head - its skin, or a made Distortion's painted look. */
-    public static void face(GuiGraphics g, int x, int y, int size, int col, com.xenowarriors.you.YouSlot s) {
-        if (s != null && s.distortion()) com.xenowarriors.client.distortion.DistortionLooks.preview = s;
-        try { face(g, x, y, size, col, s == null ? null : s.skin); }
-        finally { com.xenowarriors.client.distortion.DistortionLooks.preview = null; }
-    }
-
-    /** That head in this character's own skin (null: as it is). */
-    public static void face(GuiGraphics g, int x, int y, int size, int col, String skin) {
+    /** That character's head (index: its slot) - its skin, or a made Distortion's painted look. */
+    public static void face(GuiGraphics g, int x, int y, int size, int col, com.xenowarriors.you.YouSlot s, int index) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         g.fillGradient(x, y, x + size, y + size, 0xFF000000 | mix(col, 0.55F), 0xFF000000 | mix(col, 0.2F));
         var e = mc.player;
@@ -128,14 +127,16 @@ public class YouSlotsScreen extends JourneyScreen {
         float yb = e.yBodyRot, ybo = e.yBodyRotO, yr = e.getYRot(), xr = e.getXRot(), yh = e.yHeadRot, yho = e.yHeadRotO;
         e.yBodyRot = 180F; e.yBodyRotO = 180F; e.setYRot(180F); e.setXRot(0F); e.yHeadRot = 180F; e.yHeadRotO = 180F;
         g.enableScissor((int) Math.floor(a.x), (int) Math.floor(a.y), (int) Math.ceil(b.x), (int) Math.ceil(b.y));
-        com.xenowarriors.client.ClientCharacterData.beginPreview(com.xenowarriors.character.CharacterType.YOU);
-        YouLooks.previewSkin = skin;
+        boolean still = com.xenowarriors.client.ClientCharacterData.standStill;
+        com.xenowarriors.client.ClientCharacterData.standStill = true;
+        if (s != null) com.xenowarriors.client.ClientCharacterData.beginSlotPreview(s, index);   // (all of it that slot's: skin, face, features, Dragon Ball hair)
+        else com.xenowarriors.client.ClientCharacterData.beginPreview(com.xenowarriors.character.CharacterType.YOU);
         try {
-            org.joml.Quaternionf pose = new org.joml.Quaternionf().rotateZ((float) Math.PI).mul(new org.joml.Quaternionf().rotateY(-0.35F));
+            org.joml.Quaternionf pose = new org.joml.Quaternionf().rotateZ((float) Math.PI).mul(new org.joml.Quaternionf().rotateY(-0.2F));
             net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventory(g, x + size / 2, Math.round(y + size * 0.55F + 1.55F * scale), scale, pose, null, e);
         } catch (Throwable ignored) {
         } finally {
-            YouLooks.previewSkin = null;
+            com.xenowarriors.client.ClientCharacterData.standStill = still;
             com.xenowarriors.client.ClientCharacterData.endPreview();
             g.disableScissor();
             e.yBodyRot = yb; e.yBodyRotO = ybo; e.setYRot(yr); e.setXRot(xr); e.yHeadRot = yh; e.yHeadRotO = yho;

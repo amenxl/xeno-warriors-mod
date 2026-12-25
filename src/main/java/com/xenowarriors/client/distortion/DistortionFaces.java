@@ -259,21 +259,67 @@ public final class DistortionFaces {
         if (src == null && expr != null) src = load(id, null);
         if (src == null) { paintedEyes("hollow", mood, 0xF2F0FF, darkHead ? 0x3A3448 : 0x15121A, false); return; }
         try {
-            int skin = src.getPixelRGBA(5, 26);                                      // (the cheek, low and to the side - clear of the mouth and any marks: their skin)
-            int skinRgb = rgbOf(skin);
-            for (int y = 9; y <= 22; y++) for (int x = 2; x <= 29; x++) {
+            // their skin: the commonest colour of the upper face (a cheek pixel was Lexy's mask - so all her skin came along as "eyes")
+            Map<Integer, Integer> seen = new HashMap<>();
+            for (int y = 6; y <= 21; y++) for (int x = 2; x <= 29; x++) { int c = src.getPixelRGBA(x, y); if (alphaOf(c) >= 128) seen.merge(rgbOf(c), 1, Integer::sum); }
+            int skin = 0, most = 0;
+            for (var e : seen.entrySet()) if (e.getValue() > most) { most = e.getValue(); skin = e.getKey(); }
+            int[][] eye = new int[32][32];                                           // (0: nothing; else the colour, with alpha)
+            for (int y = 9; y <= 20; y++) for (int x = 3; x <= 28; x++) {
+                if (x > 12 && x < 19) continue;                                       // (between the eyes: the nose)
                 int c = src.getPixelRGBA(x, y);
-                if (alphaOf(c) < 128) continue;
-                int rgb = rgbOf(c);
-                if (Math.abs(lum(rgb) - lum(skinRgb)) < 14 && dist(rgb, skinRgb) < 40) continue;   // (their skin and its shading)
-                int l = lum(rgb);
-                boolean lineDark = l < 60, white = l > 215 && dist(rgb, 0xFFFFFF) < 60;
-                if (lineDark) { px(x, y, darkHead ? 0x3A3448 : rgb); continue; }      // (eye lines and brows: visible on a black head)
+                if (alphaOf(c) < 128 || skinLike(rgbOf(c), skin, y)) continue;
+                eye[x][y] = 0xFF000000 | rgbOf(c);
+            }
+            marksOff(eye);                                                          // (tears, tattoos and scars under the eye: their marks, not their eyes)
+            for (int y = 9; y <= 20; y++) for (int x = 3; x <= 28; x++) {
+                if (eye[x][y] == 0) continue;
+                int rgb = eye[x][y] & 0xFFFFFF, l = lum(rgb);
+                int sat = Math.max((rgb >> 16) & 255, Math.max((rgb >> 8) & 255, rgb & 255)) - Math.min((rgb >> 16) & 255, Math.min((rgb >> 8) & 255, rgb & 255));
+                boolean white = l > 215 && dist(rgb, 0xFFFFFF) < 60;
+                if (y <= 13 && l < 110 || l < 60 && (sat < 34 || l < 12)) { px(x, y, darkHead ? 0x3A3448 : rgb); continue; }   // (eye lines and brows: visible on a black head)
                 int out = rgb;
-                if (tint >= 0 && !white) out = mix(rgb, tint, 0.65F);                // (the iris, in the picked colour)
+                if (darkHead && l < 60) {                                            // (a dark iris - Logan's deep red: brighter, or it's lost on the black)
+                    float k = Math.min(2.6F, 80F / Math.max(1, l));
+                    out = Math.min(255, Math.round(((rgb >> 16) & 255) * k)) << 16 | Math.min(255, Math.round(((rgb >> 8) & 255) * k)) << 8 | Math.min(255, Math.round((rgb & 255) * k));
+                }
+                if (tint >= 0 && !white) out = mix(out, tint, 0.65F);                // (the iris, in the picked colour)
                 if (darkHead) gl(x, y, out); else px(x, y, out);                     // (on a black head the eyes glow)
             }
         } finally { src.close(); }
+    }
+
+    /** Their skin, or a shade of it (under the eye: a darker one still). */
+    private static boolean skinLike(int c, int skin, int y) {
+        if (dist(c, skin) < 40) return true;
+        int cs = ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255), ss = ((skin >> 16) & 255) + ((skin >> 8) & 255) + (skin & 255);
+        float k = (cs + 1F) / (ss + 1F);
+        int off = y >= 19 ? 24 : 14;
+        return k > (y >= 19 ? 0.4F : 0.6F) && k < 1.2F && Math.abs(((c >> 16) & 255) - ((skin >> 16) & 255) * k) < off
+                && Math.abs(((c >> 8) & 255) - ((skin >> 8) & 255) * k) < off && Math.abs((c & 255) - (skin & 255) * k) < off;
+    }
+
+    /** Takes away every bit that's only under the eyes (joined to nothing above row 19). */
+    private static void marksOff(int[][] eye) {
+        boolean[][] been = new boolean[32][32];
+        for (int x = 3; x <= 28; x++) for (int y = 9; y <= 20; y++) {
+            if (eye[x][y] == 0 || been[x][y]) continue;
+            java.util.List<int[]> bit = new java.util.ArrayList<>();
+            bit.add(new int[]{x, y});
+            been[x][y] = true;
+            int top = 99;
+            for (int i = 0; i < bit.size(); i++) {
+                int[] q = bit.get(i);
+                top = Math.min(top, q[1]);
+                for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
+                    int a = q[0] + dx, b = q[1] + dy;
+                    if (a < 3 || a > 28 || b < 9 || b > 20 || eye[a][b] == 0 || been[a][b]) continue;
+                    been[a][b] = true;
+                    bit.add(new int[]{a, b});
+                }
+            }
+            if (top >= 19) for (int[] q : bit) eye[q[0]][q[1]] = 0;
+        }
     }
 
     private static int dist(int a, int b) {

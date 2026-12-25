@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Spell Crystals (opened from Kingdom Keys' equipment screen): a card per element - set (glowing), your character's
+ * Spell Crystals (opened from Kingdom Keys' equipment screen, or Character Customization > Abilities): a card per element - set (glowing), your character's
  * own element (no crystal needed), or how many of that crystal you carry. Click a card to set one from your
  * inventory, or to take it back out. Below each: the spells it opens.
  */
@@ -36,6 +36,9 @@ public class KhCrystalScreen extends Screen {
         last = t;
         if (Minecraft.getInstance().screen instanceof KhCrystalScreen s) s.state = t;
     }
+
+    /** What it was opened from. */
+    public Screen parent() { return parent; }
 
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onClose() { minecraft.setScreen(parent); }

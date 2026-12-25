@@ -26,9 +26,12 @@ final class PackDiscoTests {
         var l = SkillPool.of(p); int i = kick(l);
         return i >= 0 && SkillPool.available(l.get(i), com.xenowarriors.stats.Stats.characterLevel(p), false, Seasons.highest(p.server));
     }
-    static boolean equipped(ServerPlayer p) {
-        int k = kick(SkillPool.of(p));
-        return p.getCapability(ModCapabilities.PLAYER_CHARACTER).map(d -> { for (int v : d.loadout(CharacterType.MIKIKO)) if (v == k) return true; return false; }).orElse(false);
+    /** Middle click with it picked: does the kick go off (its cooldown starts)? */
+    static boolean kicks(ServerPlayer p) {
+        com.xenowarriors.karma.Karma.add(p, 1000F);
+        com.xenowarriors.toggle.Toggles.setRl(p, "dance_kick");
+        com.xenowarriors.toggle.Toggles.useRl(p);
+        return SkillManager.freeCooldownLeft(p, SkillPool.of(p).get(kick(SkillPool.of(p))).skill()) > 0;
     }
     static void talk(ServerPlayer p) {
         var h = com.xenowarriors.npc.ModNpcs.HUMAN.get().create(p.serverLevel());
@@ -52,8 +55,7 @@ final class PackDiscoTests {
         l.add(new Step(null, () -> PackTests.server(p -> {
             Seasons.set(p.server, 3);
             PackTests.check("disco: before the lessons the Dance Kick is locked", !has(p), "lv " + com.xenowarriors.stats.Stats.characterLevel(p));
-            SkillManager.setSlot(p, 1, kick(SkillPool.of(p)));
-            PackTests.check("disco: ...and can't be equipped", !equipped(p), "");
+            PackTests.check("disco: ...and middle click doesn't kick", !kicks(p), "");
         }), 40));
         l.add(new Step(null, () -> PackTests.server(PackDiscoTests::talk), 20));
         l.add(new Step("disco_lessons_new", () -> PackTests.check("disco: talking to Komatsu brings up his lessons", mc.screen instanceof DojoPracticeScreen, "screen " + mc.screen), 10));
@@ -82,10 +84,7 @@ final class PackDiscoTests {
         l.add(new Step("disco_learned", () -> {}, 40));
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("disco: all four - the Dance Kick is Mikiko's below Level 15", has(p) && com.xenowarriors.stats.Stats.characterLevel(p) < 15, "lv " + com.xenowarriors.stats.Stats.characterLevel(p));
-            SkillManager.setSlot(p, 1, kick(SkillPool.of(p)));
-            PackTests.check("disco: ...and it goes in a slot", equipped(p), "");
-            com.xenowarriors.karma.Karma.add(p, 1000F);
-            SkillManager.useSkill(p, 1);
+            PackTests.check("disco: ...and middle click does it", kicks(p), "");
             // saved and loaded again
             var d = p.getCapability(ModCapabilities.PLAYER_CHARACTER).resolve().orElseThrow();
             var c = new com.xenowarriors.character.PlayerCharacter(); c.load(d.save());

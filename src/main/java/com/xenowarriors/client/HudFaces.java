@@ -134,7 +134,7 @@ public final class HudFaces {
         var rm = Minecraft.getInstance().getResourceManager();
         String f = face;
         r = XenoWarriors.id(prefix + face + suffix);
-        for (int hops = 0; f != null && hops < 3; hops++, f = FALLBACK.get(f)) {
+        for (int hops = 0; f != null && hops < 3; hops++, f = f.equals("normal") ? null : FALLBACK.getOrDefault(f, "normal")) {
             ResourceLocation c = XenoWarriors.id(prefix + f + suffix);
             if (rm.getResource(c).isPresent()) { r = c; break; }
         }

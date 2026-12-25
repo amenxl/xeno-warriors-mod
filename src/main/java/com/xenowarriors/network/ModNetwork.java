@@ -654,6 +654,8 @@ public final class ModNetwork {
                 .encoder(KkBotDrivePacket::encode).decoder(KkBotDrivePacket::decode).consumerMainThread(KkBotDrivePacket::handle).add();
         CHANNEL.messageBuilder(DiscoTrainingPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(DiscoTrainingPacket::encode).decoder(DiscoTrainingPacket::decode).consumerMainThread(DiscoTrainingPacket::handle).add();
+        CHANNEL.messageBuilder(YouDmzLookPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(YouDmzLookPacket::encode).decoder(YouDmzLookPacket::decode).consumerMainThread(YouDmzLookPacket::handle).add();
     }
 
     public static void sendToServer(Object msg) {

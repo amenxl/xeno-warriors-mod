@@ -285,7 +285,7 @@ public class BotPickScreen extends Screen {
             g.fill(x - 1, y - 1, x + CW + 1, y + CH + 1, sel ? 0xFFFFE070 : hov && ok ? 0xFF000000 | col : 0xFF000000 | mix(col, 0.45F));
             g.fill(x, y, x + CW, y + CH, sel ? 0xF0262010 : 0xF0101016);
             g.fill(x, y, x + CW, y + 3, 0xFF000000 | col);
-            com.xenowarriors.client.you.YouSlotsScreen.face(g, x + CW / 2 - 20, y + 8, 40, col, o.data());
+            com.xenowarriors.client.you.YouSlotsScreen.face(g, x + CW / 2 - 20, y + 8, 40, col, o.data(), o.slot());
             g.drawCenteredString(font, o.data().name, x + CW / 2, y + 52, 0xFF000000 | col);
             g.drawCenteredString(font, "Lv " + Math.max(1, o.level()), x + CW / 2, y + 64, 0xFFD966);
             String sub = o.data().shown().title + " • " + o.data().element.title();

@@ -40,28 +40,9 @@ public class YouFeatureScreen extends JourneyScreen {
                 : "Set. Wish on the Dragon Balls (\"Restyle my tail or wings\") to change it again.";
         sc(g, note, 14, 21, 0.6F, locked ? 0xFF9A7A : 0x9AA8B8);
         int col = s.color();
-        // the preview (turn it with the mouse)
+        // the preview (drag to turn it)
         g.fill(14, 32, 124, 196, 0xE0101820); box(g, 14, 32, 124, 196, 0xFF000000 | col);
-        var p = minecraft.player;
-        if (p != null) {
-            org.joml.Matrix4f m = g.pose().last().pose();
-            org.joml.Vector4f a = m.transform(new org.joml.Vector4f(15, 33, 0, 1)), b = m.transform(new org.joml.Vector4f(123, 195, 0, 1));
-            g.enableScissor((int) Math.floor(a.x), (int) Math.floor(a.y), (int) Math.ceil(b.x), (int) Math.ceil(b.y));
-            com.xenowarriors.client.ClientCharacterData.beginPreview(com.xenowarriors.character.CharacterType.YOU);
-            YouLooks.previewSkin = s.skin;
-            YouFeatures.preview = s;
-            float yb = p.yBodyRot, ybo = p.yBodyRotO, yr = p.getYRot(), xr = p.getXRot(), yh = p.yHeadRot, yho = p.yHeadRotO;
-            p.yBodyRot = 180F; p.yBodyRotO = 180F; p.setYRot(180F); p.setXRot(0F); p.yHeadRot = 180F; p.yHeadRotO = 180F;
-            try {
-                float turn = (rear ? (float) Math.PI + 0.55F : -0.4F) + (float) ((vx - 69) / 120.0);   // (the mouse turns it a little more)
-                org.joml.Quaternionf q = new org.joml.Quaternionf().rotateZ((float) Math.PI).mul(new org.joml.Quaternionf().rotateY(turn));
-                InventoryScreen.renderEntityInInventory(g, 69, 186, 58, q, null, p);
-            } catch (Throwable ignored) {
-            } finally {
-                p.yBodyRot = yb; p.yBodyRotO = ybo; p.setYRot(yr); p.setXRot(xr); p.yHeadRot = yh; p.yHeadRotO = yho;
-                YouFeatures.preview = null; YouLooks.previewSkin = null; com.xenowarriors.client.ClientCharacterData.endPreview(); g.disableScissor();
-            }
-        }
+        YouPreview.draw(g, this, 14, 32, 124, 196, 69, 186, 58, vx, vy, rear ? (float) Math.PI + 0.55F : -0.4F, s, slot);
         button(g, 14, 198, 124, 210, rear ? "SHOW FRONT" : "SHOW BACK", 0x9AB8D8, true, () -> rear = !rear);
 
         int x = 136, w = 250;
@@ -110,7 +91,7 @@ public class YouFeatureScreen extends JourneyScreen {
         button(g, x + 170, y + 10, x + 250, y + 24, "PICK", 0x9AB8D8, !locked, () -> minecraft.setScreen(new YouColourScreen(s.name, c, usual, this, picked -> {
             set.accept(picked);
             minecraft.setScreen(this);
-        }).usual(usualName, usualName.toLowerCase(), label.charAt(0) + label.substring(1).toLowerCase())));
+        }).usual(usualName, usualName.toLowerCase(), label.charAt(0) + label.substring(1).toLowerCase()).of(s, slot)));
     }
 
     @Override

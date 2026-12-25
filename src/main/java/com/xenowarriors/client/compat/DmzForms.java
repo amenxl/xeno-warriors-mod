@@ -264,7 +264,7 @@ public final class DmzForms {
     /** This Xeno Warriors player is in a form DragonMineZ should draw (Oozaru, giant forms...). */
     public static boolean dmzDraws(Player p) {
         if (!ours(p) || giantFox(p)) return false;
-        if (ClientCharacterData.isPreviewing() && p == net.minecraft.client.Minecraft.getInstance().player) return false;   // previews: the character, not your form
+        if (ClientCharacterData.isPreviewing() && p == net.minecraft.client.Minecraft.getInstance().player) return ClientCharacterData.previewDmzLook();   // previews: the character, not your form (one set to its Dragon Ball look: that)
         // (Ai-oni is drawn like everyone else now: DragonMineZ used to draw her, with its own hair)
         // one of your own characters set to its DragonMineZ look (the You slots screen): DragonMineZ draws it
         var you = ClientCharacterData.you(p);

@@ -39,17 +39,9 @@ public class YouSkinScreen extends JourneyScreen {
         sc(g, "Now: " + YouSkins.describe(skin), 14, 21, 0.6F, 0x9AA8B8);
         // the preview: you, in the skin being picked
         g.fill(14, 30, 104, 180, 0xE0101820); box(g, 14, 30, 104, 180, 0xFF000000 | ACCENT);
-        var p = minecraft.player;
-        if (p != null) {
-            org.joml.Matrix4f m = g.pose().last().pose();
-            org.joml.Vector4f a = m.transform(new org.joml.Vector4f(15, 31, 0, 1)), b = m.transform(new org.joml.Vector4f(103, 179, 0, 1));
-            g.enableScissor((int) Math.floor(a.x), (int) Math.floor(a.y), (int) Math.ceil(b.x), (int) Math.ceil(b.y));
-            com.xenowarriors.client.ClientCharacterData.beginPreview(com.xenowarriors.character.CharacterType.YOU);
-            YouLooks.previewSkin = skin;
-            try { InventoryScreen.renderEntityInInventoryFollowsMouse(g, 59, 170, 60, (float) (59 - vx), (float) (170 - 60 * 1.6F - vy), p); }
-            catch (Throwable ignored) {}
-            finally { YouLooks.previewSkin = null; com.xenowarriors.client.ClientCharacterData.endPreview(); g.disableScissor(); }
-        }
+        com.xenowarriors.you.YouSlot shown = new com.xenowarriors.you.YouSlot();
+        shown.skin = skin;
+        YouPreview.draw(g, this, 14, 30, 104, 180, 59, 170, 60, vx, vy, -0.25F, shown, com.xenowarriors.client.compat.DmzSlotLooks.NEW);
         if (!skin.isEmpty() && YouSkinClient.look(skin) == null) sc(g, "loading...", 40, 172, 0.55F, 0x9AA8B8);
         int x = 114;
         // your own

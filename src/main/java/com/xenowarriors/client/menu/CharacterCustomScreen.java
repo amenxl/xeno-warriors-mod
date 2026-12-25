@@ -268,6 +268,12 @@ public class CharacterCustomScreen extends Screen {
         return x;
     }
 
+    /** The Kingdom Hearts button under the abilities at this spot: 0 abilities, 1 equipment, 2 Spell Crystals (-1: none). */
+    private static int khButton(double vx, double vy) {
+        for (int i = 0; i < 3; i++) if (inBox(vx, vy, 4 + i * 71, VH - 26, 70, 11)) return i;
+        return -1;
+    }
+
     private boolean overBack(double mx, double my) { float s = Math.max(1F, height / 240F); return mx < 26 * s && my < 22 * s; }
 
     // skills tab geometry (virtual units)
@@ -942,7 +948,7 @@ public class CharacterCustomScreen extends Screen {
             boolean up = open && levelBadge(g, sid, x, y, mx, my);
             scaled(g, ell(line, (int) ((x + CARD_W - 3 - tx - (up ? UP_W : 0)) / 0.75F)), tx, y + 12.5F, 0.75F, !open ? 0xAA5555 : at >= 0 ? 0x77DD88 : 0x99AABB);
             if (over) tip = !seasonOk ? List.of("???", "Season " + e.season() + " content (locked, no spoilers)")
-                    : lines(e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString(), SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel() + com.xenowarriors.skill.ffr.DiscoTraining.hint(e)));
+                    : lines(e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString(), SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel()));
         }
         // a choice of ultimates: one card each (gold edge), click to put it in the ULT slot
         List<SkillPool.Entry> ults = ultChoices();
@@ -967,7 +973,7 @@ public class CharacterCustomScreen extends Screen {
             boolean up = open && levelBadge(g, e.skill().getId(), x, y, mx, my);
             scaled(g, ell(line, (int) ((x + CARD_W - 3 - tx - (up ? UP_W : 0)) / 0.75F)), tx, y + 12.5F, 0.75F, !open ? 0xAA5555 : on ? 0xFFD24A : 0x99AABB);
             if (over) tip = !seasonOk ? List.of("???", "Season " + e.season() + " content (locked, no spoilers)")
-                    : lines(e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString() + " (ultimate)", SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel() + com.xenowarriors.skill.ffr.DiscoTraining.hint(e)));
+                    : lines(e.skill().getName(com.xenowarriors.client.ClientSkillLevels.tier(e.skill().getId())).getString() + " (ultimate)", SkillLoadoutScreen.desc(e.skill()) + (open ? "" : "\nUnlocks at Character Level " + e.unlockLevel()));
         }
         List<com.xenowarriors.compat.DbSkills.Tech> dbs = dbTechs();
         if (!dbs.isEmpty()) {
@@ -1249,15 +1255,18 @@ public class CharacterCustomScreen extends Screen {
         // Kingdom Keys: its abilities (they cost APL here too) and its equipment
         if (com.xenowarriors.compat.kk.Kk.loaded()) {
             int ky = VH - 26;
-            boolean o1 = inBox(mx, my, 4, ky, 100, 11), o2 = inBox(mx, my, 108, ky, 108, 11);
-            g.fill(4, ky, 104, ky + 11, o1 ? 0xFF3A4A8A : 0xFF26305A);
-            g.fill(108, ky, 216, ky + 11, o2 ? 0xFF3A4A8A : 0xFF26305A);
-            scaled(g, "KH ABILITIES", 54 - font.width("KH ABILITIES") * 0.3F, ky + 2.5F, 0.6F, 0xFFFFFF);
-            scaled(g, "KH EQUIPMENT", 162 - font.width("KH EQUIPMENT") * 0.3F, ky + 2.5F, 0.6F, 0xFFFFFF);
+            String[] kb = {"KH ABILITIES", "KH EQUIPMENT", "SPELL CRYSTALS"};
+            int over = khButton(mx, my);
+            for (int i = 0; i < 3; i++) {
+                int kx = 4 + i * 71;
+                g.fill(kx, ky, kx + 70, ky + 11, over == i ? 0xFF3A4A8A : 0xFF26305A);
+                scaled(g, kb[i], kx + 35 - font.width(kb[i]) * 0.29F, ky + 2.6F, 0.58F, 0xFFFFFF);
+            }
             int kh = com.xenowarriors.compat.kk.KkAp.spentApl(minecraft.player);
-            if (o1) tip = List.of("Kingdom Hearts abilities", "Opens Kingdom Keys' Abilities menu. Each AP an ability costs there is " + com.xenowarriors.compat.kk.KkAp.SCALE + " APL from here.",
+            if (over == 0) tip = List.of("Kingdom Hearts abilities", "Opens Kingdom Keys' Abilities menu. Each AP an ability costs there is " + com.xenowarriors.compat.kk.KkAp.SCALE + " APL from here.",
                     "On now: " + kh + " APL.");
-            if (o2) tip = List.of("Kingdom Hearts equipment", "Opens Kingdom Keys' equipment: Keyblades, armor, accessories, items.", "Their bonuses add to your stats (and accessories' AP to your APL).");
+            if (over == 1) tip = List.of("Kingdom Hearts equipment", "Opens Kingdom Keys' equipment: Keyblades, armor, accessories, items.", "Their bonuses add to your stats (and accessories' AP to your APL).");
+            if (over == 2) tip = List.of("Spell Crystals", "Set the elemental crystals that open Kingdom Hearts' spells for this character.", "Its own element needs none.");
         }
         // APL and the reset
         int fy = VH - 13;
@@ -1289,8 +1298,14 @@ public class CharacterCustomScreen extends Screen {
                 return true;
             }
         }
-        if (com.xenowarriors.compat.kk.Kk.loaded() && inBox(vx, vy, 4, VH - 26, 100, 11)) { com.xenowarriors.client.compat.kk.KkMenus.screen("menu.abilities.MenuAbilitiesScreen"); click(); return true; }
-        if (com.xenowarriors.compat.kk.Kk.loaded() && inBox(vx, vy, 108, VH - 26, 108, 11)) { com.xenowarriors.client.compat.kk.KkMenus.screen("menu.items.equipment.MenuEquipmentScreen"); click(); return true; }
+        int kb = com.xenowarriors.compat.kk.Kk.loaded() ? khButton(vx, vy) : -1;
+        if (kb >= 0) {
+            click();
+            if (kb == 0) com.xenowarriors.client.compat.kk.KkMenus.screen("menu.abilities.MenuAbilitiesScreen");
+            else if (kb == 1) com.xenowarriors.client.compat.kk.KkMenus.screen("menu.items.equipment.MenuEquipmentScreen");
+            else com.xenowarriors.client.compat.kk.KhCrystalScreen.open(this);
+            return true;
+        }
         if (inBox(vx, vy, VW - 62, VH - 13, 58, 10) && st.spent() > 0) {
             ModNetwork.sendToServer(com.xenowarriors.network.AplPacket.action(com.xenowarriors.network.AplPacket.RESET, -1));
             click();
@@ -1358,7 +1373,7 @@ public class CharacterCustomScreen extends Screen {
             if (over && e != null && tip == null) {
                 Skill sk = null;
                 for (SkillPool.Entry en : SkillPool.of(minecraft.player)) if (en.skill().getId().equals(e.id())) sk = en.skill();
-                tip = sk == null ? List.of(e.name()) : lines(e.name() + " (" + com.xenowarriors.client.TransformKeyClient.buttonName() + ")", SkillLoadoutScreen.desc(sk));
+                tip = sk == null ? List.of(e.name()) : lines(e.name() + " (" + com.xenowarriors.client.TransformKeyClient.buttonName() + ")", SkillLoadoutScreen.desc(sk) + (locked && e.locked().startsWith("Unlocks") ? com.xenowarriors.skill.ffr.DiscoTraining.hint(e.id()) : ""));
             }
         }
         return tip;

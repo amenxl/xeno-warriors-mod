@@ -30,6 +30,12 @@ public class YouColourScreen extends JourneyScreen {
     /** For another use (a tail, a wing): what its usual colour is called and what the colour is for. */
     public YouColourScreen usual(String label, String now, String forWhat) { this.usual = label; this.usualNow = now; this.forWhat = forWhat; return this; }
 
+    private com.xenowarriors.you.YouSlot slot;
+    private int index = com.xenowarriors.client.compat.DmzSlotLooks.NEW;
+
+    /** Whose colour it is: their face in the preview (it was always the character you're playing). */
+    public YouColourScreen of(com.xenowarriors.you.YouSlot slot, int index) { this.slot = slot; this.index = index; return this; }
+
     /** {@code current}: -1 for the element's colour; {@code element}: that colour. */
     public YouColourScreen(String who, int current, int element, Screen back, IntConsumer done) {
         super("Pick a colour");
@@ -70,7 +76,7 @@ public class YouColourScreen extends JourneyScreen {
         g.fill(15, 31, 123, 46, 0xFF000000 | YouSlotsScreen.mix(col, 0.45F));
         g.fill(15, 46, 123, 48, 0xFF000000 | col);
         sc(g, who, 20, 35, 0.8F, 0xFFFFFF);
-        YouSlotsScreen.face(g, 20, 54, 40, col, (String) null);
+        YouSlotsScreen.face(g, 20, 54, 40, col, slot, index);
         sc(g, "LV 1", 66, 56, 0.6F, 0xFF000000 | col);
         g.fill(66, 66, 118, 70, 0xFF20262E); g.fill(66, 66, 98, 70, 0xFF000000 | col);
         g.fill(20, 100, 118, 114, 0xF0161C24); box(g, 20, 100, 118, 114, 0xFF000000 | col);

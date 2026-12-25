@@ -38,7 +38,7 @@ public final class FormsClient {
     private static int held = -1, useHeld = -1, lastWhip = -100, ticks;
     private static boolean binding;
     /** Test counters. */
-    public static int whipsSent, mashesSent, bindsSent;
+    public static int whipsSent, mashesSent, bindsSent, wheels;
 
     private FormsClient() {}
 
@@ -50,7 +50,7 @@ public final class FormsClient {
 
     public static Form.Style style() { return state.style() < 0 ? null : Form.Style.values()[state.style()]; }
     public static int mask() { return state.mask(); }
-    public static boolean unlocked(Form f) { return (state.mask() & (1 << f.ordinal())) != 0; }
+    public static boolean unlocked(Form f) { return (state.mask() & (1 << f.ordinal())) != 0 || f.weaponLevel + f.miningLevel + f.gunLevel == 0; }
     public static int weaponLevel() { return state.level(); }
     public static float weaponProgress() { return state.progress(); }
 
@@ -65,8 +65,8 @@ public final class FormsClient {
     private static boolean wheelOn(Minecraft mc) {
         if (mc.player == null) return false;
         CharacterType t = ClientCharacterData.getLocal();
-        if (t == CharacterType.MIKIKO) return style() == Form.Style.HEKU && Integer.bitCount(state.mask()) > 1;
-        return t == CharacterType.RHALIX && style() == Form.Style.WIRE;
+        if (t == CharacterType.MIKIKO) return true;                               // (always the wheel: with only the blade unlocked, holding used to just call the blade)
+        return t == CharacterType.RHALIX && (style() == Form.Style.WIRE || com.xenowarriors.compat.kk.Kk.loaded());
     }
 
     /** Called first by the summon-key handling (BladeChannelClient); true = handled here. */
@@ -84,15 +84,25 @@ public final class FormsClient {
         return true;
     }
 
+    /** This character's own weapon, for the wheel (empty: none). */
+    static net.minecraft.world.item.ItemStack signature() {
+        CharacterType t = ClientCharacterData.getLocal();
+        if (t == CharacterType.KAERU) return new net.minecraft.world.item.ItemStack(com.xenowarriors.item.ModItems.HEKUBLADE.get());
+        return com.xenowarriors.forms.SignatureWeapons.has(t) ? com.xenowarriors.forms.SignatureWeapons.make(t) : net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
     private static void tap(Minecraft mc) {
-        if (ClientCharacterData.getLocal() == CharacterType.MIKIKO) ModNetwork.sendToServer(new com.xenowarriors.network.SummonBladePacket());
+        if (com.xenowarriors.compat.kk.Kk.loaded() && com.xenowarriors.client.compat.kk.KkSummonClient.keyblade()) com.xenowarriors.client.compat.kk.KkSummonClient.summonKeyblade();   // (the wheel's pick)
+        else if (style() == null && ClientCharacterData.getLocal() == CharacterType.RHALIX) mc.player.displayClientMessage(Component.literal("Nothing to summon yet - hold the key to pick the Keyblade").withStyle(ChatFormatting.GRAY), true);
+        else if (ClientCharacterData.getLocal() == CharacterType.MIKIKO) ModNetwork.sendToServer(new com.xenowarriors.network.SummonBladePacket());
         else ModNetwork.sendToServer(new FormPickPacket(FormPickPacket.TAP, -1));
     }
 
     public static void openWheel(Minecraft mc, boolean test) {
-        Form.Style s = style();
-        if (s == null) return;
-        ModNetwork.sendToServer(new FormPickPacket(FormPickPacket.OPEN, -1));
+        CharacterType t = ClientCharacterData.getLocal();
+        Form.Style s = t == CharacterType.MIKIKO ? Form.Style.HEKU : t == CharacterType.RHALIX ? style() : null;
+        if (s != null) ModNetwork.sendToServer(new FormPickPacket(FormPickPacket.OPEN, -1));
+        wheels++;
         mc.setScreen(new FormWheelScreen(s, test));
     }
 
@@ -204,6 +214,6 @@ public final class FormsClient {
     /** UI test: as if the summon key were held until the wheel opened. */
     public static void testOpenWheel() {
         Minecraft mc = Minecraft.getInstance();
-        if (style() != null) openWheel(mc, true);
+        openWheel(mc, true);
     }
 }

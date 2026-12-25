@@ -18,7 +18,7 @@ import net.minecraftforge.fml.common.Mod;
  * <ul>
  *   <li>{@link #open()}: the M menu's "Kingdom Hearts" - Kingdom Keys' own menu (what its menu key does: before you've
  *   chosen your path at the Dive to the Heart, its prompt to go there).</li>
- *   <li>Every Kingdom Keys screen gets a "◀ XW Menu" button, top left.</li>
+ *   <li>Every Kingdom Keys screen gets a way back, top left: to the Xeno Warriors menu it was opened from (the main menu otherwise).</li>
  *   <li>Its main menu's Party button is hidden (your party is Xeno Warriors' - the M menu's Party).</li>
  * </ul>
  */
@@ -74,7 +74,8 @@ public final class KkMenus {
     @SubscribeEvent
     public static void onInit(ScreenEvent.Init.Post e) {
         if (!available() || !kkScreen(e.getScreen())) return;
-        e.addListener(Button.builder(Component.literal("◀ XW Menu"), b -> Minecraft.getInstance().setScreen(new com.xenowarriors.client.menu.MainMenuScreen()))
+        e.addListener(Button.builder(Component.literal(com.xenowarriors.client.menu.CameFrom.label(com.xenowarriors.client.menu.CameFrom.KK)),
+                        b -> com.xenowarriors.client.menu.CameFrom.back(com.xenowarriors.client.menu.CameFrom.KK, new com.xenowarriors.client.menu.MainMenuScreen()))
                 .bounds(4, 4, 70, 16).build());
         backs++;
         if (e.getScreen().getClass().getName().endsWith(".MenuEquipmentScreen"))              // its equipment: our Spell Crystals section

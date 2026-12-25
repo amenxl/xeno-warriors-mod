@@ -20,9 +20,20 @@ public final class YouSlots {
     /** (Tests) a fixed wing roll for new Demons / Artificial Demons: true = wings (null = random). */
     public static Boolean testWings;
 
+    /** Each one's own Dragon Ball look (hair, race, colours), for its picture in the menus. */
+    public static void sendDmzLooks(ServerPlayer p, PlayerCharacter d) {
+        if (net.minecraftforge.fml.ModList.get().isLoaded("dragonminez")) for (int i = 0; i < YouSlot.SLOTS; i++) {
+            String k = PlayerCharacter.key(CharacterType.YOU, i);
+            if (!d.youSlots[i].exists() || com.xenowarriors.compat.DmzPerCharacter.isLive(p, k)) continue;
+            var saved = com.xenowarriors.compat.DmzPerCharacter.saved(p, k);
+            ModNetwork.sendToPlayer(new com.xenowarriors.network.YouDmzLookPacket(i, saved == null ? new net.minecraft.nbt.CompoundTag() : saved.getCompound("Character").copy()), p);
+        }
+    }
+
     public static void send(ServerPlayer p, boolean open) {
         PlayerCharacter d = p.getCapability(ModCapabilities.PLAYER_CHARACTER).orElse(null);
         if (d == null) return;
+        sendDmzLooks(p, d);
         int[] lv = new int[YouSlot.SLOTS];
         for (int i = 0; i < lv.length; i++) {
             if (!d.youSlots[i].exists()) continue;

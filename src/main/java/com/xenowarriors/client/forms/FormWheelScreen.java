@@ -28,22 +28,30 @@ import java.util.List;
  * The summon key's hold wheel: every form of the weapon round a ring (locked ones greyed out with what they need).
  * Point at one and let go of the key (or click) to summon it; power gathers in the middle while the key is held, and
  * a full charge makes it the powered-up summon. Let go in the middle to call it off.
+ * With Kingdom Keys the Keyblade has its own slice; a character with no forms gets a wheel of two, their Xeno Warriors
+ * weapon and the Keyblade. What's picked is also what a tap of the key summons from then on.
  */
 public class FormWheelScreen extends Screen {
     private static final int INNER = 40, OUTER = 100;
     private final Form.Style style;
-    private final List<Form> forms;
+    /** What's round the ring: a Form, WEAPON (their one Xeno Warriors weapon) or KEYBLADE. */
+    private final List<Object> forms = new java.util.ArrayList<>();
+    public static final String WEAPON = "weapon", KEYBLADE = "keyblade";
+    private final ItemStack weapon, keyblade;
     private final boolean test;
     private final long opened;
-    private Form hovered;
+    private Object hovered;
     private boolean done;
     /** UI test: point at this form. */
-    public static Form testHover;
+    public static Object testHover;
 
     public FormWheelScreen(Form.Style style, boolean test) {
         super(Component.literal("Weapon forms"));
         this.style = style;
-        this.forms = Form.wheel(style);
+        this.weapon = FormsClient.signature();
+        this.keyblade = com.xenowarriors.compat.kk.Kk.loaded() ? com.xenowarriors.client.compat.kk.KkSummonClient.icon() : ItemStack.EMPTY;
+        if (style != null) forms.addAll(Form.wheel(style)); else forms.add(WEAPON);
+        if (com.xenowarriors.compat.kk.Kk.loaded()) forms.add(KEYBLADE);
         this.test = test;
         var mc = net.minecraft.client.Minecraft.getInstance();
         this.opened = mc.level == null ? 0 : mc.level.getGameTime();
@@ -73,15 +81,35 @@ public class FormWheelScreen extends Screen {
     public void release() {
         if (done) return;
         done = true;
-        Form f = hovered;
-        if (f != null && FormsClient.unlocked(f) && !(f.gun() && FormsClient.gunCooldown() > 0)) ModNetwork.sendToServer(new FormPickPacket(FormPickPacket.PICK, f.ordinal()));
-        else ModNetwork.sendToServer(new FormPickPacket(FormPickPacket.CANCEL, -1));
+        boolean kk = com.xenowarriors.compat.kk.Kk.loaded();
+        if (hovered == null || !open(hovered)) cancel();
+        else if (hovered instanceof Form f) {
+            if (kk) com.xenowarriors.client.compat.kk.KkSummonClient.setKeyblade(false);
+            ModNetwork.sendToServer(new FormPickPacket(FormPickPacket.PICK, f.ordinal()));
+        } else {
+            cancel();
+            com.xenowarriors.client.compat.kk.KkSummonClient.setKeyblade(hovered == KEYBLADE);
+            if (hovered == KEYBLADE) com.xenowarriors.client.compat.kk.KkSummonClient.summonKeyblade();
+            else com.xenowarriors.client.compat.kk.KkSummonClient.xwWeapon(minecraft, com.xenowarriors.client.ClientCharacterData.getLocal());
+        }
         minecraft.setScreen(null);
     }
 
+    /** (only a wheel of forms started a charge on the server) */
+    private void cancel() { if (style != null) ModNetwork.sendToServer(new FormPickPacket(FormPickPacket.CANCEL, -1)); }
+
+    /** Can it be picked right now? */
+    private boolean open(Object o) {
+        if (o instanceof Form f) return FormsClient.unlocked(f) && !(f.gun() && FormsClient.gunCooldown() > 0);
+        return o == KEYBLADE || !weapon.isEmpty();
+    }
+
+    /** (Tests) what's round the ring. */
+    public List<Object> slicesForTest() { return forms; }
+
     @Override
     public void onClose() {
-        if (!done) { done = true; ModNetwork.sendToServer(new FormPickPacket(FormPickPacket.CANCEL, -1)); }
+        if (!done) { done = true; cancel(); }
         super.onClose();
     }
 
@@ -113,7 +141,7 @@ public class FormWheelScreen extends Screen {
         }
         if (testHover != null && test) hovered = testHover;
         boolean heku = style == Form.Style.HEKU;
-        int accent = heku ? 0xFF8A2A : 0xB05CFF;
+        int accent = style == null ? com.xenowarriors.client.ClientCharacterData.screenColor(com.xenowarriors.client.ClientCharacterData.getLocal()) & 0xFFFFFF : heku ? 0xFF8A2A : 0xB05CFF;
         g.fill(0, 0, width, height, 0x50000000);
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0);
@@ -121,8 +149,8 @@ public class FormWheelScreen extends Screen {
         float slice = (float) (Math.PI * 2 / forms.size());
         int gunCd = FormsClient.gunCooldown();
         for (int i = 0; i < forms.size(); i++) {
-            Form f = forms.get(i);
-            boolean open = FormsClient.unlocked(f) && !(f.gun() && gunCd > 0);
+            Object f = forms.get(i);
+            boolean open = open(f);
             float a0 = (float) angleOf(i) - slice / 2 + 0.02F, a1 = (float) angleOf(i) + slice / 2 - 0.02F;
             int col = f == hovered ? (open ? (0xD0000000 | accent) : 0xC0703030) : open ? 0xB0201820 : 0xB0101010;
             arc(g, 0, 0, INNER, OUTER, a0, a1, col);
@@ -130,15 +158,16 @@ public class FormWheelScreen extends Screen {
         }
         // the charge ring in the middle
         float ch = charge(pt);
-        arc(g, 0, 0, INNER - 10, INNER - 4, 0, (float) Math.PI * 2, 0x60000000);
-        arc(g, 0, 0, INNER - 10, INNER - 4, (float) -Math.PI / 2, (float) (-Math.PI / 2 + Math.PI * 2 * ch), 0xFF000000 | (ch >= 1F ? 0xFFD040 : accent));
+        if (style != null) arc(g, 0, 0, INNER - 10, INNER - 4, 0, (float) Math.PI * 2, 0x60000000);
+        if (style != null) arc(g, 0, 0, INNER - 10, INNER - 4, (float) -Math.PI / 2, (float) (-Math.PI / 2 + Math.PI * 2 * ch), 0xFF000000 | (ch >= 1F ? 0xFFD040 : accent));
         for (int i = 0; i < forms.size(); i++) {
-            Form f = forms.get(i);
-            boolean open = FormsClient.unlocked(f) && !(f.gun() && gunCd > 0);
+            Object o = forms.get(i);
+            Form f = o instanceof Form fo ? fo : null;
+            boolean open = open(o);
             double a = angleOf(i);
             float r = (INNER + OUTER) / 2F;
             int ix = Math.round((float) Math.cos(a) * r), iy = Math.round((float) Math.sin(a) * r);
-            ItemStack st = FormItems.stack(style, f);
+            ItemStack st = f != null ? FormItems.stack(style, f) : o == KEYBLADE ? keyblade : weapon;
             g.pose().pushPose();
             g.pose().translate(ix, iy - 5, 0);
             g.pose().scale(1.7F, 1.7F, 1F);
@@ -146,32 +175,36 @@ public class FormWheelScreen extends Screen {
             g.pose().popPose();
             if (!open) g.fill(ix - 14, iy - 19, ix + 14, iy + 9, 0x90000000);
             // the name fits its own slice (with 10 forms round the ring the longer ones ran into their neighbours)
-            String label = f == Form.BLADE ? "Hekublade" : f.label;
-            float room = (float) (2 * r * Math.sin(slice / 2)) - 6, lk = Math.min(1F, room / Math.max(1, font.width(label)));
+            String label = f == Form.BLADE ? "Hekublade" : f != null ? f.label : o == KEYBLADE ? "Keyblade" : weapon.isEmpty() ? "No weapon" : weapon.getHoverName().getString();
+            float room = Math.min(110F, (float) (2 * r * Math.sin(slice / 2)) - 6), lk = Math.min(1F, room / Math.max(1, font.width(label)));
             g.pose().pushPose();
             g.pose().translate(ix, iy + 13 + (1 - lk) * 4, 0);
             g.pose().scale(lk, lk, 1F);
             g.drawCenteredString(font, label, 0, 0, open ? 0xFFFFFF : 0x808080);
             g.pose().popPose();
-            if (f.gun() && gunCd > 0 && FormsClient.unlocked(f)) g.drawCenteredString(font, (gunCd + 19) / 20 + "s", ix, iy - 9, 0xFF6060);
-            else if (!FormsClient.unlocked(f)) padlock(g, ix + 8, iy - 18);       // (a padlock in the corner, not "locked" written over the icon)
+            if (f != null && f.gun() && gunCd > 0 && FormsClient.unlocked(f)) g.drawCenteredString(font, (gunCd + 19) / 20 + "s", ix, iy - 9, 0xFF6060);
+            else if (f != null && !FormsClient.unlocked(f)) padlock(g, ix + 8, iy - 18);       // (a padlock in the corner, not "locked" written over the icon)
         }
         String mid = ch >= 1F ? "POWERED" : "charging";
         boolean fresh = com.xenowarriors.client.NewLook.on(com.xenowarriors.client.NewLook.WHEELS);
         if (fresh) { arc(g, 0, 0, 0, INNER - 11, 0, (float) Math.PI * 2, 0xD8101018); mid = ch >= 1F ? "Powered up" : "Charging"; }
+        if (style == null) mid = "Summon";
         g.drawCenteredString(font, mid, 0, -4, ch >= 1F ? 0xFFD040 : fresh ? 0xFFFFFF : 0xC0C0C0);
         g.pose().popPose();
         // what's pointed at
-        String name = heku ? "Hekublade" : "Wires";
-        text(g, fresh, name + " Lv " + FormsClient.weaponLevel(), cx, Math.round(cy - (OUTER + 22) * scale), accent);
-        if (hovered != null) {
-            boolean un = FormsClient.unlocked(hovered);
-            String line = un ? (hovered.gun() && gunCd > 0 ? "Your last gun broke - a new one in " + (gunCd + 19) / 20 + "s"
-                    : "Let go to summon" + (ch >= 1F ? " (powered up)" : "") + (hovered.gun() ? " - infinite ammo" : ""))
-                    : "Locked - needs " + hovered.requirement(style);
+        String name = style == null ? "What to summon" : (heku ? "Hekublade" : "Wires") + " Lv " + FormsClient.weaponLevel();
+        text(g, fresh, name, cx, Math.round(cy - (OUTER + 22) * scale), accent);
+        if (hovered != null && !(hovered instanceof Form)) {
+            boolean un = open(hovered);
+            text(g, fresh, un ? "Let go to summon it - a tap of the key does the same from now on" : "They have no Xeno Warriors weapon to summon", cx, Math.round(cy + (OUTER + 12) * scale), un ? 0xFFFFFF : 0xFF8080);
+        } else if (hovered instanceof Form hf) {
+            boolean un = FormsClient.unlocked(hf);
+            String line = un ? (hf.gun() && gunCd > 0 ? "Your last gun broke - a new one in " + (gunCd + 19) / 20 + "s"
+                    : "Let go to summon" + (ch >= 1F ? " (powered up)" : "") + (hf.gun() ? " - infinite ammo" : ""))
+                    : "Locked - needs " + hf.requirement(style);
             text(g, fresh, line, cx, Math.round(cy + (OUTER + 12) * scale), un ? 0xFFFFFF : 0xFF8080);
         } else {
-            text(g, fresh, "Point at a form and let go of the key - let go here to cancel", cx, Math.round(cy + (OUTER + 12) * scale), 0xA0A0A0);
+            text(g, fresh, "Point at one and let go of the key - let go here to cancel", cx, Math.round(cy + (OUTER + 12) * scale), 0xA0A0A0);
         }
     }
 

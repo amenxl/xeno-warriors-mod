@@ -8,9 +8,6 @@ import com.xenowarriors.compat.kk.Kk;
 import com.xenowarriors.network.ModNetwork;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
@@ -23,10 +20,10 @@ import java.nio.file.Path;
 
 /**
  * The summon key with Kingdom Keys (the user: "hold G to choose between summoning a Keyblade or the XW weapon - the XW
- * weapon by default"): tap it to summon what you picked; hold it to pick (a little menu: your Xeno Warriors weapon or
- * your Keyblade). Kingdom Keys' own summon key, when it's on the same key, is left to this (so one press doesn't do
- * both). Mikiko and Rhalix keep their own summon key (holding it already channels her blade / opens the form wheel):
- * for them, sneak + tap summons the Keyblade.
+ * weapon by default"): tap it to summon what you picked; hold it for the weapon wheel (forms/FormWheelScreen), which
+ * has a slice for the Keyblade - Mikiko's and Rhalix's forms and everyone else's one weapon round the rest of it. The
+ * pick is kept per character. Kingdom Keys' own summon key, when it's on the same key, is left to this (so one press
+ * doesn't do both). Mikiko and Rhalix: sneak + tap summons the Keyblade too, whatever's picked.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class KkSummonClient {
@@ -34,23 +31,47 @@ public final class KkSummonClient {
 
     public static final int HOLD = 8;
     private static int held = -1;
-    private static Boolean keyblade;
     /** (Tests) Keyblade summons sent, choosers opened. */
     public static int summons, choosers;
 
     private static Path file() { return Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve("xenowarriors-summon.txt"); }
 
-    /** What a tap summons: the Keyblade (true) or the Xeno Warriors weapon (false, the default). */
+    private static java.util.Map<String, Boolean> picks;
+
+    private static String who() { return ClientCharacterData.getLocal().getId(); }
+
+    /** What a tap summons: the Keyblade (true) or the Xeno Warriors weapon (false, the default) - picked per character. */
     public static boolean keyblade() {
-        if (keyblade == null) {
-            try { keyblade = Files.exists(file()) && Files.readString(file()).trim().equals("keyblade"); } catch (Exception e) { keyblade = false; }
+        if (picks == null) {
+            picks = new java.util.TreeMap<>();
+            try {
+                if (Files.exists(file())) for (String l : Files.readAllLines(file())) {
+                    int k = l.indexOf('=');
+                    if (k > 0) picks.put(l.substring(0, k).trim(), l.substring(k + 1).trim().equals("keyblade"));
+                    else if (!l.isBlank()) picks.put("*", l.trim().equals("keyblade"));   // (the one pick for everybody there used to be: not Mikiko's or Rhalix's)
+                }
+            } catch (Exception e) { XenoWarriors.LOGGER.warn("Couldn't read the summon picks ({})", e.toString()); }
         }
-        return keyblade;
+        return picks.getOrDefault(who(), !ownKey(ClientCharacterData.getLocal()) && picks.getOrDefault("*", false));
     }
 
     public static void setKeyblade(boolean k) {
-        keyblade = k;
-        try { Files.createDirectories(file().getParent()); Files.writeString(file(), k ? "keyblade" : "xw"); } catch (Exception ignored) {}
+        if (keyblade() == k) return;
+        picks.put(who(), k);
+        StringBuilder b = new StringBuilder();
+        picks.forEach((c, v) -> b.append(c).append('=').append(v ? "keyblade" : "xw").append('\n'));
+        try { Files.createDirectories(file().getParent()); Files.writeString(file(), b.toString()); } catch (Exception ignored) {}
+    }
+
+    /** The equipped Keyblade, for the wheel (a Kingdom Key when none can be read). */
+    public static net.minecraft.world.item.ItemStack icon() {
+        try {
+            Object chain = Kk.call(Kk.cap(Minecraft.getInstance().player), "getEquippedKeychain", new Class<?>[]{net.minecraft.resources.ResourceLocation.class}, new net.minecraft.resources.ResourceLocation("kingdomkeys", "none"));
+            if (chain instanceof net.minecraft.world.item.ItemStack s && !s.isEmpty()
+                    && s.getItem().getClass().getMethod("toSummon").invoke(s.getItem()) instanceof net.minecraft.world.item.Item i) return new net.minecraft.world.item.ItemStack(i);
+        } catch (Throwable ignored) {}
+        var it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kingdomkeys", "kingdom_key"));
+        return it == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(it);
     }
 
     private static boolean ownKey(CharacterType t) { return t == CharacterType.MIKIKO || t == CharacterType.RHALIX; }
@@ -102,7 +123,7 @@ public final class KkSummonClient {
         }
         if (down) {
             if (held < 0) held = 0;
-            else if (++held == HOLD) { mc.setScreen(new Chooser()); choosers++; }
+            else if (++held == HOLD) { held = -1; com.xenowarriors.client.forms.FormsClient.openWheel(mc, false); choosers++; }
             return true;
         }
         if (held >= 0 && held < HOLD) {                                               // a tap
@@ -112,38 +133,13 @@ public final class KkSummonClient {
             return true;
         }
         held = -1;
-        return mc.screen instanceof Chooser;
+        return mc.screen instanceof com.xenowarriors.client.forms.FormWheelScreen;
     }
 
     /** The Xeno Warriors weapon's own tap (what the summon key did before). */
-    private static void xwWeapon(Minecraft mc, CharacterType t) {
+    public static void xwWeapon(Minecraft mc, CharacterType t) {
         if (t == CharacterType.KAERU) ModNetwork.sendToServer(new com.xenowarriors.network.SummonBladePacket());
         else if (com.xenowarriors.forms.SignatureWeapons.has(t)) ModNetwork.sendToServer(new com.xenowarriors.network.FormPickPacket(com.xenowarriors.network.FormPickPacket.TAP, -1));
         else mc.player.displayClientMessage(Component.literal("No Xeno Warriors weapon to summon - hold the summon key to pick the Keyblade").withStyle(ChatFormatting.GRAY), true);
-    }
-
-    /** Hold the summon key: pick what a tap summons. */
-    public static final class Chooser extends Screen {
-        Chooser() { super(Component.literal("Summon")); }
-
-        @Override protected void init() {
-            int cx = width / 2, cy = height / 2;
-            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal((keyblade() ? "" : "> ") + "Xeno Warriors weapon"), b -> pick(false)).bounds(cx - 130, cy - 10, 125, 20).build());
-            addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal((keyblade() ? "> " : "") + "Keyblade"), b -> pick(true)).bounds(cx + 5, cy - 10, 125, 20).build());
-        }
-
-        private void pick(boolean k) {
-            setKeyblade(k);
-            onClose();
-            if (minecraft.player != null) minecraft.player.displayClientMessage(Component.literal("The summon key now summons your " + (k ? "Keyblade" : "Xeno Warriors weapon")).withStyle(ChatFormatting.GOLD), true);
-        }
-
-        @Override public boolean isPauseScreen() { return false; }
-
-        @Override public void render(GuiGraphics g, int mx, int my, float pt) {
-            g.fill(0, 0, width, height, 0x60000000);
-            g.drawCenteredString(font, "What does the summon key summon?", width / 2, height / 2 - 30, 0xFFE070);
-            super.render(g, mx, my, pt);
-        }
     }
 }

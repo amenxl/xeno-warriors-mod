@@ -279,6 +279,7 @@ public final class PartyBots {
         if (fusedWith != null) { taken.add(fusedWith); waiting++; }
         int limit = Parties.limit();
         int free = Math.max(0, Math.min(limit - 1 - bots(p).size() - waiting, limit - partySize(p) - waiting));   // (you plus the rest makes a full party: 4 unless /xeno partylimit)
+        p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> com.xenowarriors.you.YouSlots.sendDmzLooks(p, d));   // (their pictures)
         ModNetwork.sendToPlayer(new com.xenowarriors.network.OpenBotPickPacket(taken.toArray(new String[0]), cooling.toArray(new String[0]), free, limit, OffDuty.forPick(p), ownForPick(p)), p);
     }
 

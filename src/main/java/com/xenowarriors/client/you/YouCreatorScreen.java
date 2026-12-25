@@ -36,18 +36,9 @@ public class YouCreatorScreen extends JourneyScreen {
         int col = colour < 0 ? element.color : colour;
         // the preview: you, in your own skin
         g.fill(14, 26, 104, 170, 0xE0101820); box(g, 14, 26, 104, 170, 0xFF000000 | col);
-        var p = minecraft.player;
-        if (p != null) {
-            org.joml.Matrix4f m = g.pose().last().pose();
-            org.joml.Vector4f a = m.transform(new org.joml.Vector4f(15, 27, 0, 1)), b = m.transform(new org.joml.Vector4f(103, 169, 0, 1));
-            g.enableScissor((int) Math.floor(a.x), (int) Math.floor(a.y), (int) Math.ceil(b.x), (int) Math.ceil(b.y));
-            com.xenowarriors.client.ClientCharacterData.beginPreview(com.xenowarriors.character.CharacterType.YOU);
-            YouLooks.previewSkin = skin;
-            if (race == Race.DISTORTION) com.xenowarriors.client.distortion.DistortionLooks.preview = distortionSlot();   // (a Distortion: its painted look)
-            try { InventoryScreen.renderEntityInInventoryFollowsMouse(g, 59, 160, 58, (float) (59 - vx), (float) (160 - 58 * 1.6F - vy), p); }
-            catch (Throwable ignored) {}
-            finally { YouLooks.previewSkin = null; com.xenowarriors.client.distortion.DistortionLooks.preview = null; com.xenowarriors.client.ClientCharacterData.endPreview(); g.disableScissor(); }
-        }
+        YouSlot shown = race == Race.DISTORTION ? distortionSlot() : new YouSlot();
+        shown.race = race; shown.element = element; shown.skin = skin;
+        YouPreview.draw(g, this, 14, 26, 104, 170, 59, 160, 58, vx, vy, -0.25F, shown, com.xenowarriors.client.compat.DmzSlotLooks.NEW);
         // its colour (a bar over the preview): menus, HUD and name in it
         boolean ch = hover(17, 29, 101, 41);
         g.fill(17, 29, 101, 41, 0xFF000000 | col); box(g, 17, 29, 101, 41, ch ? 0xFFFFFFFF : 0xFF000000);
@@ -56,7 +47,7 @@ public class YouCreatorScreen extends JourneyScreen {
         if (lum > 1400) com.xenowarriors.client.NewLook.print(g, font, cl, 59, 32.8F, 0.6F, 0xFF101418);   // (dark letters: no shadow - it smudged them)
         else sc(g, cl, 59 - font.width(cl) * 0.6F / 2F, 32.8F, 0.6F, 0xFFFFFF);
         area(17, 29, 101, 41, () -> minecraft.setScreen(new YouColourScreen(name.isBlank() ? "your warrior" : name.trim(), colour, element.color, this,
-                c -> { colour = c; minecraft.setScreen(this); })));
+                c -> { colour = c; minecraft.setScreen(this); }).of(shown, com.xenowarriors.client.compat.DmzSlotLooks.NEW)));
         // its skin (a Distortion: its look instead)
         if (race == Race.DISTORTION) {
             button(g, 14, 172, 104, 184, "LOOK: " + YouSlot.EYE_NAMES[java.util.Arrays.asList(YouSlot.EYES).indexOf(YouSlot.validEye(dlook.deye))], 0xB080FF, true,

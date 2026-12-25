@@ -32,18 +32,7 @@ public class YouLookScreen extends JourneyScreen {
         sc(g, "Outfits the show's characters gave you (ask them for their gear at bond 50) - worn over any armor.", 14, 21, 0.6F, 0x9AA8B8);
         int col = s.color();
         g.fill(14, 32, 124, 210, 0xE0101820); box(g, 14, 32, 124, 210, 0xFF000000 | col);
-        var p = minecraft.player;
-        if (p != null) {
-            org.joml.Matrix4f m = g.pose().last().pose();
-            org.joml.Vector4f a = m.transform(new org.joml.Vector4f(15, 33, 0, 1)), b = m.transform(new org.joml.Vector4f(123, 209, 0, 1));
-            g.enableScissor((int) Math.floor(a.x), (int) Math.floor(a.y), (int) Math.ceil(b.x), (int) Math.ceil(b.y));
-            com.xenowarriors.client.ClientCharacterData.beginPreview(com.xenowarriors.character.CharacterType.YOU);
-            YouLooks.previewSkin = s.skin;
-            YouFeatures.preview = s;
-            try { InventoryScreen.renderEntityInInventoryFollowsMouse(g, 69, 196, 62, (float) (69 - vx), (float) (196 - 62 * 1.6F - vy), p); }
-            catch (Throwable ignored) {}
-            finally { YouFeatures.preview = null; YouLooks.previewSkin = null; com.xenowarriors.client.ClientCharacterData.endPreview(); g.disableScissor(); }
-        }
+        YouPreview.draw(g, this, 14, 32, 124, 210, 69, 196, 62, vx, vy, -0.25F, s, slot);
         String[] looks = YouClient.looks;
         int x = 136, w = 250;
         boolean own = s.look == null || s.look.isEmpty();

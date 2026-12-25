@@ -69,8 +69,8 @@ public final class DiscoTraining {
         return l;
     }
 
-    /** For a locked skill's details: the other way to get it. */
-    public static String hint(SkillPool.Entry e) { return e.skill().getId().equals("dance_kick") ? " - or sooner: pass Komatsu Norio's lessons at the Disco Dojo (Pine Cone City)" : ""; }
+    /** For the locked move's details (Character Customization > Middle Click): the other way to get it. */
+    public static String hint(String skill) { return skill.equals("dance_kick") ? "\nOr learn it sooner: Komatsu Norio's lessons at the Disco Dojo (Pine Cone City)." : ""; }
 
     static boolean seasonOpen(ServerPlayer p) { return com.xenowarriors.character.Seasons.highest(p.server) >= SEASON; }
 
@@ -122,11 +122,11 @@ public final class DiscoTraining {
 
     private static void reward(ServerPlayer p) {
         com.xenowarriors.skill.SkillManager.syncLoadout(p);
-        com.xenowarriors.toggle.Toggles.send(p);                                 // (it's a middle click choice too)
+        com.xenowarriors.toggle.Toggles.send(p);                                 // (it's a middle click move)
         ModNetwork.sendToTrackingAndSelf(new SkillAnimPacket(p.getId(), SkillAnimPacket.DANCE_KICK, false), p);
         p.level().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8F, 1.1F);
-        boolean mikiko = ModCapabilities.getType(p) == CharacterType.MIKIKO;
-        String how = mikiko ? "Equip it in Character Customization." : "Play as Mikiko and equip it in Character Customization.";
+        boolean mikiko = com.xenowarriors.you.You.slot(p) == null && ModCapabilities.getType(p) == CharacterType.MIKIKO;
+        String how = mikiko ? "Pick it in Character Customization > Middle Click." : "Play as Mikiko and pick it in Character Customization > Middle Click.";
         PopupPacket.send(p, PopupPacket.GOOD, p.getUUID(), ModCapabilities.getType(p).ordinal(), -1, "Dance Kick learned!", "Mikiko can use it at any level now. " + how, "happy");
         p.sendSystemMessage(Component.literal("Dance Kick learned! ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal("Mikiko can use it at any level now. " + how).withStyle(ChatFormatting.GRAY)));

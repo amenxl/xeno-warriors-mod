@@ -168,6 +168,7 @@ public final class PackTests {
             PackDecTests.run(mc, l);
             return;
         }
+        if (focus.startsWith("packfaces")) { PackFacesTests.build(mc, l); return; }      // (your own warriors' faces, ways back, the G wheel)
         if (focus.startsWith("packdisco")) { PackDiscoTests.build(mc, l); return; }      // (Komatsu's lessons)
         if (focus.startsWith("packdownb")) { PackDownTests.buildB(mc, l); return; }    // (only the ones that failed last time, on their own)
         if (focus.startsWith("packdown")) { PackDownTests.build(mc, l); return; }      // (down: blade kneels, crawling, floating in water)

@@ -5,25 +5,29 @@ import com.xenowarriors.client.you.YouColourScreen;
 import com.xenowarriors.you.YouSlot;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
 import java.util.function.Consumer;
 
 /**
  * A made Distortion's look: its face (the corrupted ones and new ones), its body, arms and legs colours (pitch black to
  * start), its body and arm textures, its hair (a preset - or, with DragonMineZ, its DragonMineZ hair instead, the preset hidden) and the hair's
- * colour. The model turns to follow the mouse and tries the faces' expressions. Done: the look goes back to whoever asked.
+ * colour. The model stands still facing you (drag to turn it) and tries the faces' expressions. Done: the look goes back to whoever asked.
  */
 public class DistortionLookScreen extends JourneyScreen {
     private final YouSlot look;
     private final Screen back;
     private final Consumer<YouSlot> done;
+    private final int index;
     private int mood;
     private static final String[] MOODS = {"normal", "happy", "fierce", "hurt", "shut"};
     private static final String[] PARTS = {"BODY", "ARMS", "LEGS", "HAIR"};
 
-    public DistortionLookScreen(YouSlot start, Screen back, Consumer<YouSlot> done) {
+    public DistortionLookScreen(YouSlot start, Screen back, Consumer<YouSlot> done) { this(start, com.xenowarriors.client.compat.DmzSlotLooks.NEW, back, done); }
+
+    /** index: whose look it is (which slot), for its Dragon Ball hair. */
+    public DistortionLookScreen(YouSlot start, int index, Screen back, Consumer<YouSlot> done) {
         super("Distortion look");
+        this.index = index;
         this.look = start.copy();
         if (look.race != com.xenowarriors.character.Race.DISTORTION) look.race = com.xenowarriors.character.Race.DISTORTION;
         this.back = back;
@@ -46,24 +50,14 @@ public class DistortionLookScreen extends JourneyScreen {
         if (kind != null) sc(g, kind.title.toUpperCase(), VW - 14 - font.width(kind.title.toUpperCase()) * 0.7F, 12, 0.7F, kind.color);
         // the preview
         g.fill(14, 26, 134, 196, 0xE0101018); box(g, 14, 26, 134, 196, 0xFF7828AA);
-        var p = minecraft.player;
-        if (p != null) {
-            org.joml.Matrix4f m = g.pose().last().pose();
-            org.joml.Vector4f a = m.transform(new org.joml.Vector4f(15, 27, 0, 1)), b = m.transform(new org.joml.Vector4f(133, 195, 0, 1));
-            g.enableScissor((int) Math.floor(a.x), (int) Math.floor(a.y), (int) Math.ceil(b.x), (int) Math.ceil(b.y));
-            com.xenowarriors.client.ClientCharacterData.beginPreview(com.xenowarriors.character.CharacterType.YOU);
-            YouSlot shown = look.copy();
-            DistortionLooks.preview = shown;
-            previewMood = MOODS[mood];
-            try {
-                if (zoom) InventoryScreen.renderEntityInInventoryFollowsMouse(g, 74, 410, 190, (float) (74 - vx), (float) (110 - vy), p);   // (close on the face)
-                else InventoryScreen.renderEntityInInventoryFollowsMouse(g, 74, 186, 70, (float) (74 - vx), (float) (186 - 70 * 1.6F - vy), p);
-            }
-            catch (Throwable ignored) {}
-            finally { DistortionLooks.preview = null; previewMood = null; com.xenowarriors.client.ClientCharacterData.endPreview(); g.disableScissor(); }
-        }
+        previewMood = MOODS[mood];
+        try {
+            if (zoom) com.xenowarriors.client.you.YouPreview.draw(g, this, 14, 26, 134, 196, 74, 410, 190, vx, vy, 0F, look.copy(), index);   // (close on the face)
+            else com.xenowarriors.client.you.YouPreview.draw(g, this, 14, 26, 134, 196, 74, 186, 70, vx, vy, -0.25F, look.copy(), index);
+        } finally { previewMood = null; }
+        sc(g, "Drag to turn", 18, 188, 0.5F, 0x7A8898);
         button(g, 14, 199, 134, 211, "EXPRESSION: " + MOODS[mood].toUpperCase(), 0x9A80D0, true, () -> mood = (mood + 1) % MOODS.length);
-        button(g, 100, 29, 131, 40, zoom ? "BODY" : "FACE", 0x9A80D0, true, () -> zoom = !zoom);   // (a close look at the face, or the whole body)
+        button(g, 100, 29, 131, 40, zoom ? "BODY" : "FACE", 0x9A80D0, true, () -> { zoom = !zoom; com.xenowarriors.client.you.YouPreview.front(); });   // (a close look at the face, or the whole body)
         // face
         int x = 146, y = 30;
         sc(g, "FACE (MOUTH AND MARKS)", x, y, 0.65F, 0x9AA8B8);
@@ -86,7 +80,7 @@ public class DistortionLookScreen extends JourneyScreen {
         g.fill(x + 144, y + 8, x + 170, y + 22, 0xFF000000 | ec);
         box(g, x + 144, y + 8, x + 170, y + 22, hover(x + 144, y + 8, x + 170, y + 22) ? 0xFFFFFFFF : 0xFF7828AA);
         area(x + 144, y + 8, x + 170, y + 22, () -> minecraft.setScreen(new YouColourScreen("eye glow", look.deyeCol, DistortionFaces.eyeColour(look.deye), this,
-                col -> { look.deyeCol = col; minecraft.setScreen(this); }).usual("THE EYES' OWN", "their own", "eye glow")));
+                col -> { look.deyeCol = col; minecraft.setScreen(this); }).usual("THE EYES' OWN", "their own", "eye glow").of(look, index)));
         sc(g, look.deye.startsWith("char:") ? "Their shape; the glow tints the iris." : "Glow colour (click)", x + 144 - font.width(look.deye.startsWith("char:") ? "Their shape; the glow tints the iris." : "Glow colour (click)") * 0.5F, y + 24, 0.5F, 0x7A8898);
         // colours
         y = 90;
@@ -100,7 +94,7 @@ public class DistortionLookScreen extends JourneyScreen {
             sc(g, PARTS[k], bx + 27 - font.width(PARTS[k]) * 0.6F / 2F, by + 4, 0.6F, lum(shownC) > 1400 ? 0x101418 : 0xFFFFFF);
             sc(g, c < 0 ? "default" : "picked", bx + 27 - font.width(c < 0 ? "default" : "picked") * 0.5F / 2F, by + 15, 0.5F, lum(shownC) > 1400 ? 0x303438 : 0xA0A8B0);
             area(bx, by, bx + 54, by + 26, () -> minecraft.setScreen(new YouColourScreen(PARTS[k].toLowerCase(), part(k), k == 3 ? 0x101014 : DistortionLooks.BLACK, this,
-                    col -> { setPart(k, col); minecraft.setScreen(this); }).usual("BLACK", "black", PARTS[k].toLowerCase())));
+                    col -> { setPart(k, col); minecraft.setScreen(this); }).usual("BLACK", "black", PARTS[k].toLowerCase()).of(look, index)));
         }
         // body and arm textures
         y = 128;
