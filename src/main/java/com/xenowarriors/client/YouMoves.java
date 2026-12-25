@@ -153,10 +153,10 @@ public final class YouMoves {
     private static final float[][] DOMAIN = {
             {0, -0.9F, -0.3F, 0.1F, -0.9F, 0.3F, -0.1F, 0, 0.08F, 0, -0.08F, 0, 0, 0, 0, 0, 0, -0.4F, -0.4F, 0},
             {3, -1.45F, -0.6F, 0, -1.25F, 0.62F, 0, -0.35F, 0.14F, 0.3F, -0.14F, 0, 0.2F, 0, 0, 0, 3, -0.7F, -0.6F, 0},
-            {11, -1.5F, -0.62F, 0, -1.3F, 0.64F, 0, -0.35F, 0.14F, 0.3F, -0.14F, 0, 0.25F, 0, 0, 0, 4, -0.7F, -0.6F, 0},
-            {15, -0.9F, 0.4F, 1.5F, -0.9F, -0.4F, -1.5F, -0.4F, 0.24F, 0.4F, -0.24F, 0, -0.35F, 0.05F, 0, 0, -7, 0.1F, 0.1F, 0},
-            {25, -0.7F, 0.3F, 1.35F, -0.7F, -0.3F, -1.35F, -0.35F, 0.22F, 0.35F, -0.22F, 0, -0.25F, 0, 0, 0, -4, 0, 0, 0},
-            {36, 0, 0, 0.12F, 0, 0, -0.12F, 0, 0.05F, 0, -0.05F, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
+            {16.5F, -1.5F, -0.62F, 0, -1.3F, 0.64F, 0, -0.35F, 0.14F, 0.3F, -0.14F, 0, 0.25F, 0, 0, 0, 4, -0.7F, -0.6F, 0},
+            {20, -0.9F, 0.4F, 1.5F, -0.9F, -0.4F, -1.5F, -0.4F, 0.24F, 0.4F, -0.24F, 0, -0.35F, 0.05F, 0, 0, -7, 0.1F, 0.1F, 0},
+            {30, -0.7F, 0.3F, 1.35F, -0.7F, -0.3F, -1.35F, -0.35F, 0.22F, 0.35F, -0.22F, 0, -0.25F, 0, 0, 0, -4, 0, 0, 0},
+            {40, 0, 0, 0.12F, 0, 0, -0.12F, 0, 0.05F, 0, -0.05F, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
     /** An arm thrown up, then swept down to point at them: struck from above. */
     private static final float[][] CALL = {
             {0, -2.4F, 0, 0.3F, 0.2F, 0, -0.4F, 0.1F, 0.1F, -0.1F, -0.1F, 0.4F, -0.4F, 0, 0, 0, -6, 0, -0.3F, 0},
@@ -178,6 +178,8 @@ public final class YouMoves {
 
     /** Whether this is one of these moves, and how long it goes on (ticks). */
     public static boolean is(int anim) { return anim >= SkillAnimPacket.YOU_FIRST && anim <= SkillAnimPacket.YOU_LAST; }
+    /** In the middle of one. */
+    public static boolean now(LivingEntity e) { ClientSkillState.SkillAnim a = ClientSkillState.currentAnim(e); return a != null && is(a.anim()); }
     public static int duration(int anim) { float[][] k = keys(anim); return k == null ? 1 : Math.round(k[k.length - 1][0]); }
 
     private static float smooth(float x) { x = Mth.clamp(x, 0F, 1F); return x * x * (3F - 2F * x); }

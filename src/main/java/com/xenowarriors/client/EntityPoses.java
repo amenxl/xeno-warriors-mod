@@ -70,7 +70,7 @@ public final class EntityPoses {
         if (a != null) {
             float t = age - a.start;
             if (t > a.ticks || t < -2) { lastEnd = a + " at " + age; ACTION.remove(e.getId()); }
-            else action(m, a.pose, Math.max(0, t), a.ticks);
+            else if (a.pose < Poses.EL_THROW || a.pose > Poses.EL_CHARGE || !YouMoves.now(e)) action(m, a.pose, Math.max(0, t), a.ticks);   // (a made character's own move for the skill instead)
         }
     }
 
