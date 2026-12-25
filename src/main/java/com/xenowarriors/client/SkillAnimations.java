@@ -358,8 +358,8 @@ public final class SkillAnimations {
         if (w <= 0F) return;
         float shake = t < 26F ? (float) Math.sin(t * 3.5F) * 0.04F * smooth(t / 20F) : 0F;
         float up = smooth((t - 25F) / 3F);
-        pose(m.rightArm, w, lerp(0.25F + shake, -2.9F, up), 0F, lerp(0.35F, 0.45F, up));
-        pose(m.leftArm, w, lerp(0.25F - shake, -2.9F, up), 0F, lerp(-0.35F, -0.45F, up));
+        pose(m.rightArm, w, lerp(0.25F + shake, -2.9F, up), 0F, lerp(0.35F, -0.45F, up));
+        pose(m.leftArm, w, lerp(0.25F - shake, -2.9F, up), 0F, lerp(-0.35F, 0.45F, up));
         pose(m.rightLeg, w, 0F, 0F, lerp(0.12F, 0.2F, up));
         pose(m.leftLeg, w, 0F, 0F, lerp(-0.12F, -0.2F, up));
         m.head.xRot += lerp(0.35F, -0.45F, up) * w;
@@ -430,13 +430,13 @@ public final class SkillAnimations {
         pose(m.rightLeg, w, -0.2F, 0F, 0.1F); pose(m.leftLeg, w, 0.25F, 0F, -0.1F);
     }
 
-    /** Raise: both arms up and out, chest open to the sky - for ultimates and power-ups. */
+    /** Raise: both arms up and out, chest open to the sky - for ultimates and power-ups. (Over the head, z turns the other way: they used to cross in front of the face.) */
     private static void raise(HumanoidModel<?> m, float t) {
         float w = weight(t, 30, 5F, 22F); if (w <= 0F) return;
         float up = smooth(t / 8F);
         float shake = (float) Math.sin(t * 2.4F) * 0.03F * up;
-        pose(m.rightArm, w, lerp(-0.5F, -2.8F, up) + shake, 0F, lerp(0.3F, 0.55F, up));
-        pose(m.leftArm, w, lerp(-0.5F, -2.8F, up) - shake, 0F, lerp(-0.3F, -0.55F, up));
+        pose(m.rightArm, w, lerp(-0.5F, -2.8F, up) + shake, 0F, lerp(0.3F, -0.5F, up));
+        pose(m.leftArm, w, lerp(-0.5F, -2.8F, up) - shake, 0F, lerp(-0.3F, 0.5F, up));
         m.head.xRot = lerp(m.head.xRot, -0.45F * up, w);
         m.body.xRot = lerp(m.body.xRot, -0.1F * up, w);
         pose(m.rightLeg, w, 0F, 0F, 0.12F); pose(m.leftLeg, w, 0F, 0F, -0.12F);

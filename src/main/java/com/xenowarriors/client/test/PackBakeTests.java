@@ -91,6 +91,7 @@ final class PackBakeTests {
             l.add(new Step(null, () -> {}, 12));
         }
         skills(mc, l, CharacterType.KYLE, ids);
+        skills(mc, l, CharacterType.MIKIKO, new int[]{14, 24});
         l.add(new Step(null, () -> { mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); PackTests.log("bake: done"); }, 2));
     }
 
