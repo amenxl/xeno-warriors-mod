@@ -91,4 +91,37 @@ final class PackElementTests {
         l.add(new Step(null, () -> { PackTests.check("element: shapes arrived and were drawn", ElementFx.got > 60 && ElementFx.drawn > 200, "got " + ElementFx.got + " drawn " + ElementFx.drawn); mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); }, 5));
         l.add(new Step(null, () -> PackTests.server(p -> p.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.youSlots[7] = new YouSlot())), 5));
     }
+
+    /** (focus "packshowults") Every show character's ultimate on three dummies: it hits, how hard, and pictures of it going off. */
+    static void ultimates(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> PackTests.server(p -> { com.xenowarriors.character.Seasons.set(p.server, 3); PackTests.arena(p); PackTests.clear(p); p.setGameMode(GameType.SURVIVAL); p.serverLevel().setDayTime(13500); }), 20));
+        l.add(new Step(null, () -> { mc.setScreen(null); mc.options.hideGui = true; mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); }, 5));
+        for (var t : com.xenowarriors.character.CharacterType.PLAYABLE) {
+            if (t == com.xenowarriors.character.CharacterType.YOU || t == com.xenowarriors.character.CharacterType.MIKIKO) continue;
+            Skill s = com.xenowarriors.skill.SkillPool.ultimate(t);
+            if (s == null) continue;
+            l.add(new Step(null, () -> PackTests.server(p -> { PackTests.clear(p); PackTests.arena(p); com.xenowarriors.character.CharacterManager.setCharacter(p, t); }), 25));
+            l.add(new Step(null, () -> PackTests.server(p -> {
+                for (int h = 0; h < 3; h++) {
+                    HUSK[h] = PackTests.husk(p, (h - 1) * 2, 4.5);
+                    var a = HUSK[h].getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                    if (a != null) a.setBaseValue(1024); HUSK[h].setHealth(1024);
+                }
+                p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0F, 8F);
+            }), 10));
+            l.add(new Step(null, () -> PackTests.server(p -> {
+                boolean ok = s.use(p);
+                com.xenowarriors.skill.UltShow.play(p, s, t);
+                if (!ok) PackTests.log("ult " + t.getId() + " refused");
+            }), 18));
+            for (int k = 0; k < 6; k++) l.add(new Step("ult_" + t.getId() + "_" + k, () -> {}, k == 5 ? 60 : 14));
+            l.add(new Step(null, () -> PackTests.server(p -> {
+                float d = 0, one = 0;
+                for (LivingEntity h : HUSK) { float x = 1024 - (h.isAlive() ? h.getHealth() : 0); d += x; one = Math.max(one, x); }
+                PackTests.check("ult: " + t.getId() + " " + s.getId() + " hits", d > 0, "most on one " + Math.round(one) + ", all " + Math.round(d));
+                p.removeAllEffects(); p.setHealth(p.getMaxHealth());
+            }), 5));
+        }
+        l.add(new Step(null, () -> { mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); }, 5));
+    }
 }

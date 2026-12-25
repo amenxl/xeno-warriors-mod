@@ -76,7 +76,7 @@ public final class PackTests {
 
     // ------------------------------------------------------------------ the real Forge client: load the test world from the title screen
 
-    private static boolean loading, running, allowDmz;
+    static boolean loading, running, allowDmz;
 
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent event) {
@@ -168,6 +168,7 @@ public final class PackTests {
             PackDecTests.run(mc, l);
             return;
         }
+        if (focus.startsWith("packshowults")) { PackElementTests.ultimates(mc, l); return; }      // (every show character's ultimate)
         if (focus.startsWith("packelement")) { PackElementTests.build(mc, l); return; }      // (the elements' solid shapes)
         if (focus.startsWith("packfaces")) { PackFacesTests.build(mc, l); return; }      // (your own warriors' faces, ways back, the G wheel)
         if (focus.startsWith("packdisco")) { PackDiscoTests.build(mc, l); return; }      // (Komatsu's lessons)
