@@ -18,6 +18,7 @@ public final class JourneyClient {
     private JourneyClient() {}
 
     public static CompoundTag state = new CompoundTag();
+    private static final java.util.Map<CompoundTag, com.xenowarriors.you.YouSlot> HEADS = com.xenowarriors.client.ClientReset.track(new java.util.HashMap<>());
 
     public static boolean active() { return state.getBoolean("active"); }
     public static int phase() { return state.getInt("phase"); }
@@ -50,7 +51,7 @@ public final class JourneyClient {
         /** Their head: a show character as you, your own character in its skin. */
         public void face(GuiGraphics g, int code, int x, int y, int size) {
             if (!isOwn(code)) { JourneyScreen.face(g, type(code), x, y, size); return; }
-            com.xenowarriors.client.you.YouSlotsScreen.face(g, x, y, size, color(code), ownTag(code).getString("skin"));
+            com.xenowarriors.client.you.YouSlotsScreen.face(g, x, y, size, color(code), HEADS.computeIfAbsent(ownTag(code).getCompound("look"), com.xenowarriors.you.YouSlot::load), me ? code - com.xenowarriors.journey.Journey.OWN : com.xenowarriors.client.compat.DmzSlotLooks.NEW);
         }
         /** Your own created characters you could bring (the lobby, for you only). */
         public List<CompoundTag> mineList() { List<CompoundTag> l = new ArrayList<>(); for (int i = 0; i < mine.size(); i++) l.add(mine.getCompound(i)); return l; }

@@ -182,6 +182,7 @@ public final class Journey {
         t.putString("name", s.name);
         t.putInt("color", s.color());
         t.putString("skin", s.skin == null ? "" : s.skin);
+        t.put("look", s.save());                                                // (all of its look: a Distortion's painted face...)
         t.putInt("race", s.race.ordinal());
         return t;
     }
