@@ -387,7 +387,7 @@ public final class ElementFx {
         void v(double x, double y, double z, int rgb, float a) {
             if (solid ? pass != 2 : pass == 2) return;
             float dx = (float) (x - cam.x), dy = (float) (y - cam.y), dz = (float) (z - cam.z), near = dx * dx + dy * dy + dz * dz;
-            if (near < 6.25F) a *= Math.max(0.15F, Mth.sqrt(near) / 2.5F);           // (right in front of the camera: thinner, so it never fills the screen)
+            if (near < 12.25F) a *= Math.max(0.12F, Mth.sqrt(near) / 3.5F);           // (right in front of the camera: thinner, so it never fills the screen)
             bb.vertex(m, dx, dy, dz).color((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, Math.round(Mth.clamp(a, 0F, 1F) * 255)).endVertex();
         }
         void v(Vec3 q, int rgb, float a) { v(q.x, q.y, q.z, rgb, a); }
@@ -464,7 +464,7 @@ public final class ElementFx {
         /** A beam in layers. */
         void beam(Vec3 s, Vec3 e, float r0, float r1, Look k, float a) {
             if (!glow) { tube(s, e, r0 * 0.95F, r1 * 0.95F, k.body, 0.42F * a, 12, 0.06F); if (k.dark) { solid = true; tube(s, e, r0 * 0.55F, r1 * 0.55F, k.core, 0.95F * a, 10, 0.04F); solid = false; } return; }
-            if (!k.dark) tube(s, e, r0 * 0.4F, r1 * 0.4F, k.core, 0.7F * a, 10, 0F);
+            if (!k.dark) tube(s, e, r0 * 0.4F, r1 * 0.4F, k.core, 0.5F * a, 10, 0F);
             tube(s, e, r0 * 0.8F, r1 * 0.8F, k.body, 0.38F * a, 14, 0.06F);
             tube(s, e, r0, r1, k.glow, 0.28F * a, 16, 0.08F);
             tube(s, e, r0 * 1.4F, r1 * 1.4F, k.glow, 0.08F * a, 16, 0.1F);
@@ -541,7 +541,7 @@ public final class ElementFx {
             ring(c, new Vec3(0, 1, 0), r * 0.34F, 0.05F + r * 0.01F, k.body, 0.7F * a);
             for (int i = 0; i < 6; i++) {                                          // the star: two triangles
                 double a0 = turn + i * Math.PI / 3, a1 = a0 + Math.PI * 2 / 3;
-                flat(c.add(Math.cos(a0) * r * 0.82, 0, Math.sin(a0) * r * 0.82), c.add(Math.cos(a1) * r * 0.82, 0, Math.sin(a1) * r * 0.82), 0.03F + r * 0.012F, bright, 0.7F * a);
+                flat(c.add(Math.cos(a0) * r * 0.82, 0, Math.sin(a0) * r * 0.82), c.add(Math.cos(a1) * r * 0.82, 0, Math.sin(a1) * r * 0.82), Math.min(0.1F, 0.03F + r * 0.012F), bright, 0.6F * a);
             }
             for (int i = 0; i < 12; i++) {                                         // the marks
                 double q = -turn * 0.7 + i * Math.PI / 6;
