@@ -152,12 +152,12 @@ public final class ElementFx {
         RenderSystem.disableCull();
         RenderSystem.depthMask(false);
         RenderSystem.enableDepthTest();
-        for (int pass = 0; pass < 2; pass++) {                                    // the light (added), then what's solid or dark over it
-            if (pass == 1) RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        for (int pass = 0; pass < 3; pass++) {                                    // its colour laid on, the light (added) over that, then what's solid or dark on top
+            if (pass != 1) RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             else RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
             BufferBuilder bb = Tesselator.getInstance().getBuilder();
             bb.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            Pen p = new Pen(bb, m, cam, time % 24000 + pt, pass == 0);
+            Pen p = new Pen(bb, m, cam, time % 24000 + pt, pass);
             for (Fx f : LIVE) {
                 float age = time - f.start + pt;
                 if (age < 0 || age > f.m.life()) continue;
@@ -208,7 +208,7 @@ public final class ElementFx {
                 p.ball(c, size * (0.25F + 0.6F * o), k, fade * fade);
                 p.wall(m.a(), size * (0.3F + 1.1F * o), size * 0.35F * fade, k.body, k.glow, 0.7F * fade);
                 p.flatRing(m.a().add(0, 0.1, 0), size * (0.3F + 1.35F * o), size * 0.1F * fade, k.core == 0 || k.dark ? k.body : k.core, 0.8F * fade);
-                if (t < 0.45F && p.glow) { float q = 1 - t / 0.45F; p.tube(m.a(), m.a().add(0, size * (1.5 + 2.5 * o), 0), size * 0.4F * q, size * 0.12F * q, k.body, 0.55F * q, 12, 0.1F); }
+                if (t < 0.45F) { float q = 1 - t / 0.45F; p.tube(m.a(), m.a().add(0, size * (1.5 + 2.5 * o), 0), size * 0.4F * q, size * 0.12F * q, k.body, 0.55F * q, 12, 0.1F); }
                 for (int i = 0; i < 16; i++) {
                     double a = i * Math.PI / 8 + rnd(f.seed, i) * 0.4, sp = size * (0.7 + rnd(f.seed, i + 40) * 0.8);
                     float up = 0.6F + rnd(f.seed, i + 80);
@@ -255,7 +255,7 @@ public final class ElementFx {
                 float a = Math.min(1F, age / 5F);
                 p.dome(at, R, k.body, 0.13F * a, now);
                 p.dome(at, R * 0.985F, k.glow, 0.16F * a, now + 9);
-                if (!p.glow && k.dark) p.dome(at, R * 0.97F, k.core, 0.35F * a, now);
+                if (k.dark) { p.solid = true; p.dome(at, R * 0.97F, k.core, 0.35F * a, now); p.solid = false; }
                 for (int i = 0; i < 8; i++) p.rib(at, R, i * Math.PI / 4 + now * 0.012, 0.05F + 0.02F * Mth.sin(now * 0.3F + i), k.dark ? k.body : k.core, 0.8F * a);
                 for (int i = 0; i < 4; i++) { float ph = (now * 0.02F + i * 0.25F) % 1F; p.flatRing(at.add(0, R * Mth.sin(ph * Mth.HALF_PI), 0), R * Mth.cos(ph * Mth.HALF_PI), 0.07F, k.body, 0.75F * a * (1 - ph * 0.5F)); }
                 p.circle(at, R, k, 0.8F * a, now * 0.03F);
@@ -276,7 +276,7 @@ public final class ElementFx {
                         Vec3 b = at.add(Math.cos(q) * 0.62 * size, ph * h * 0.9, Math.sin(q) * 0.62 * size);
                         p.tongue(b, new Vec3(0, 1, 0), 0.13F * size, 0.85F * size * (1 - ph * 0.5F), k.body, k.glow, 0.7F * a * (1 - ph));
                     }
-                    for (int i = 0; i < 2; i++) p.band(at.add(0, h * (0.35 + 0.35 * i) + Mth.sin(now * 0.12F + i * 2) * 0.15, 0), 0.95F * size, i == 0 ? 0.5 : -0.5, now * (i == 0 ? 0.22F : -0.17F), k.dark ? k.body : k.core, 0.8F * a);
+                    for (int i = 0; i < 2; i++) p.band(at.add(0, h * (0.35 + 0.35 * i) + Mth.sin(now * 0.12F + i * 2) * 0.15, 0), 0.95F * size, i == 0 ? 1.1 : -1.1, now * (i == 0 ? 0.22F : -0.17F), k.dark ? k.body : mix(k.core, k.body, 0.5F), 0.7F * a);
                 }
                 for (int i = 0; i < 5; i++) { double q = i * 1.257 + now * 0.11; p.bit(k, at.add(Math.cos(q) * 1.25 * size, h * 0.5 + Math.sin(now * 0.1 + i) * 0.4, Math.sin(q) * 1.25 * size), 0.2F * size, a, i, new Vec3(0, 1, 0)); }
                 p.circle(at, 1.3F * size, k, 0.55F * a, now * 0.06F);
@@ -290,7 +290,7 @@ public final class ElementFx {
                     double a = rnd(f.seed, i + 9) * 6.28 + now * 0.03, b = (rnd(f.seed, i + 19) - 0.35) * 1.9;
                     Vec3 dir = new Vec3(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b));
                     double far = r + (1 - ph) * (3 + size * 2.4);
-                    if (p.glow) p.tube(c.add(dir.scale(far + 1.2)), c.add(dir.scale(far)), 0.01F, 0.07F, k.body, 0.75F * ph, 5, 0);
+                    p.tube(c.add(dir.scale(far + 1.2)), c.add(dir.scale(far)), 0.01F, 0.07F, k.body, 0.75F * ph, 5, 0);
                     if (i % 2 == 0) p.bit(k, c.add(dir.scale(far)), 0.22F, ph, i, dir);
                 }
                 for (int i = 0; i < 2; i++) p.band(c, r * 1.45F, 0.5 - i, now * (0.12F - 0.24F * i), k.dark ? k.body : k.core, 0.7F);
@@ -303,7 +303,7 @@ public final class ElementFx {
                 float head = -1.5F + 3.4F * out(t * 1.5F), fade = 1 - t * t;
                 p.crescent(m.a(), fwd, (float) m.b().y, size, head, 2.1F, size * 0.32F, k.glow, 0.5F * fade);
                 p.crescent(m.a(), fwd, (float) m.b().y, size, head, 1.8F, size * 0.2F, k.body, 0.75F * fade);
-                if (p.glow != k.dark) p.crescent(m.a(), fwd, (float) m.b().y, size * 1.01F, head, 1.5F, size * 0.07F, k.core, 0.95F * fade);
+                p.solid = k.dark; p.crescent(m.a(), fwd, (float) m.b().y, size * 1.01F, head, 1.5F, size * 0.07F, k.core, 0.95F * fade); p.solid = false;
                 Vec3 side = new Vec3(-fwd.z, 0, fwd.x);
                 for (int i = 0; i < 5; i++) { double q = head - i * 0.22; Vec3 o = fwd.scale(Math.cos(q)).add(side.scale(Math.sin(q))).add(0, Math.sin(q) * m.b().y, 0).scale(size * (1 + 0.25 * rnd(f.seed, i) + t * 0.4)); p.bit(k, m.a().add(o), size * 0.07F * fade, fade, i, o); }
             }
@@ -322,7 +322,7 @@ public final class ElementFx {
                 p.beam(a, e, w * 0.6F, w, k, fade);
                 p.ball(a, w * 1.05F, k, fade);
                 p.ball(e, w * 1.7F, k, fade);
-                for (int i = 0; i < 5; i++) { float ph = (now * 0.07F + i * 0.2F) % 1F; if (p.glow) p.ring(a.lerp(e, ph), d, w * (1.4F + ph), w * 0.14F, k.body, 0.5F * fade * (1 - ph)); }
+                for (int i = 0; i < 5; i++) { float ph = (now * 0.07F + i * 0.2F) % 1F; p.ring(a.lerp(e, ph), d, w * (1.4F + ph), w * 0.14F, k.body, 0.5F * fade * (1 - ph)); }
                 for (int i = 0; i < 12; i++) { float ph = (now * 0.05F + rnd(f.seed, i)) % 1F; double q = i * 1.7 + now * 0.3; p.bit(k, a.lerp(e, ph).add(Math.cos(q) * w * 1.3, Math.sin(q) * w * 1.3, Math.sin(q + 1) * w), w * 0.25F, fade * 0.9F, i, d); }
             }
             case CIRCLE -> p.circle(at, size * out(age / 8F), k, Math.min(1F, (life - age) / 8F), now * 0.05F);
@@ -379,10 +379,13 @@ public final class ElementFx {
 
     /** Draws into the buffer, positions taken from the camera (big coordinates would jitter). */
     private static final class Pen {
-        final BufferBuilder bb; final Matrix4f m; final Vec3 cam; final float now; final boolean glow;
-        Pen(BufferBuilder bb, Matrix4f m, Vec3 cam, float now, boolean glow) { this.bb = bb; this.m = m; this.cam = cam; this.now = now; this.glow = glow; }
+        final BufferBuilder bb; final Matrix4f m; final Vec3 cam; final float now; final boolean glow; final int pass;
+        /** Set while something solid (rock, spikes, black hearts) is drawn: only the last pass takes it, and only it. */
+        boolean solid;
+        Pen(BufferBuilder bb, Matrix4f m, Vec3 cam, float now, int pass) { this.bb = bb; this.m = m; this.cam = cam; this.now = now; this.pass = pass; this.glow = pass == 1; }
 
         void v(double x, double y, double z, int rgb, float a) {
+            if (solid ? pass != 2 : pass == 2) return;
             float dx = (float) (x - cam.x), dy = (float) (y - cam.y), dz = (float) (z - cam.z), near = dx * dx + dy * dy + dz * dz;
             if (near < 6.25F) a *= Math.max(0.15F, Mth.sqrt(near) / 2.5F);           // (right in front of the camera: thinner, so it never fills the screen)
             bb.vertex(m, dx, dy, dz).color((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, Math.round(Mth.clamp(a, 0F, 1F) * 255)).endVertex();
@@ -394,10 +397,10 @@ public final class ElementFx {
         void ball(Vec3 c, float r, Look k, float a) {
             if (a <= 0.01F || r <= 0.01F) return;
             if (r > 1.5F) a *= Math.max(0.45F, (float) Math.sqrt(1.5F / r));          // (a big one is seen through: its layers would add up to plain white)
-            if (c.distanceToSqr(cam) < r * r * 2.1) a *= 0.4F;                        // (the camera's inside it)
+            if (c.distanceToSqr(cam) < r * r * 2.1) a *= 0.18F;                        // (the camera's inside it)
             if (!glow) {                                                           // (its colour laid on as well: light alone washes out by day)
-                egg(c, r * 0.95F, r * 0.95F, k.body, 0.34F * a, 0.08F);
-                if (k.dark) egg(c, r * 0.66F, r * 0.66F, k.core, 0.96F * a, 0.05F);
+                egg(c, r * 0.95F, r * 0.95F, k.body, 0.42F * a, 0.08F);
+                if (k.dark) { solid = true; egg(c, r * 0.66F, r * 0.66F, k.core, 0.96F * a, 0.05F); solid = false; }
                 return;
             }
             if (!k.dark) egg(c, r * 0.5F, r * 0.5F, k.core, 0.6F * a, 0F);
@@ -421,6 +424,8 @@ public final class ElementFx {
 
         /** A lumpy, turning rock (flat faces, lit from above). */
         void rock(Vec3 c, float r, int rgb, int seed, float turn) {
+            if (pass != 2) return;
+            solid = true;
             int lat = 5, lon = 7;
             for (int i = 0; i < lat; i++) for (int j = 0; j < lon; j++) {
                 Vec3[] q = new Vec3[4];
@@ -431,6 +436,7 @@ public final class ElementFx {
                 }
                 quad(q[0], q[1], q[2], q[3], mix(rgb, i >= lat / 2 ? 0xFFFFFF : 0x000000, 0.08F + 0.18F * rnd(seed, i * 7 + j)), 0.92F);
             }
+            solid = false;
         }
 
         void tube(Vec3 s, Vec3 e, float r0, float r1, int rgb, float a, int sides, float wob) {
@@ -457,7 +463,7 @@ public final class ElementFx {
 
         /** A beam in layers. */
         void beam(Vec3 s, Vec3 e, float r0, float r1, Look k, float a) {
-            if (!glow) { tube(s, e, r0 * 0.95F, r1 * 0.95F, k.body, 0.32F * a, 12, 0.06F); if (k.dark) tube(s, e, r0 * 0.55F, r1 * 0.55F, k.core, 0.95F * a, 10, 0.04F); return; }
+            if (!glow) { tube(s, e, r0 * 0.95F, r1 * 0.95F, k.body, 0.42F * a, 12, 0.06F); if (k.dark) { solid = true; tube(s, e, r0 * 0.55F, r1 * 0.55F, k.core, 0.95F * a, 10, 0.04F); solid = false; } return; }
             if (!k.dark) tube(s, e, r0 * 0.4F, r1 * 0.4F, k.core, 0.7F * a, 10, 0F);
             tube(s, e, r0 * 0.8F, r1 * 0.8F, k.body, 0.38F * a, 14, 0.06F);
             tube(s, e, r0, r1, k.glow, 0.28F * a, 16, 0.08F);
@@ -468,7 +474,7 @@ public final class ElementFx {
         void column(Vec3 at, float h, float w, Look k, float a) {
             if (h < 0.05F) return;
             beam(at, at.add(0, h, 0), w, w * 0.75F, k, a);
-            if (!glow) return;
+            if (!glow) a *= 0.7F;
             for (int s = 0; s < 2; s++) for (int i = 0; i < 18; i++) {
                 double y0 = h * i / 18.0, y1 = h * (i + 1) / 18.0, a0 = i * 0.6 + s * Math.PI - now * 0.5, a1 = a0 + 0.6, r = w * 1.35;
                 Vec3 q0 = at.add(Math.cos(a0) * r, y0, Math.sin(a0) * r), q1 = at.add(Math.cos(a1) * r, y1, Math.sin(a1) * r);
@@ -476,7 +482,7 @@ public final class ElementFx {
             }
         }
 
-        void flatRing(Vec3 c, float r, float th, int rgb, float a) { ring(c, new Vec3(0, 1, 0), r, th, rgb, glow ? a : a * 0.35F); }
+        void flatRing(Vec3 c, float r, float th, int rgb, float a) { ring(c, new Vec3(0, 1, 0), r, th, rgb, glow ? a * 0.8F : a * 0.45F); }
 
         void ring(Vec3 c, Vec3 axis, float r, float th, int rgb, float a) {
             if (a <= 0.01F || r <= 0.01F) return;
@@ -583,14 +589,16 @@ public final class ElementFx {
             cone(b, dir, w, h, k.dark ? k.core : k.body, k.dark ? k.body : k.core, 0.92F * a);
         }
         private void cone(Vec3 b, Vec3 dir, float w, float h, int foot, int tip, float a) {
+            solid = !glow;                                                         // (its glow is light; the thing itself is solid)
             Vec3 up = Math.abs(dir.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0), u = dir.cross(up).normalize().scale(w), s = dir.cross(u).normalize().scale(w), top = b.add(dir.scale(h));
             Vec3[] q = {b.add(u), b.add(s), b.subtract(u), b.subtract(s)};
             for (int i = 0; i < 4; i++) { int c = mix(foot, i % 2 == 0 ? 0xFFFFFF : 0x000000, 0.15F); v(q[i], c, a); v(q[(i + 1) % 4], c, a); v(top, tip, a); v(top, tip, a); }
+            solid = false;
         }
 
         /** A lick of flame. */
         void tongue(Vec3 b, Vec3 dir, float w, float h, int foot, int top, float a) {
-            if (!glow) return;
+            if (!glow) a *= 0.6F;
             Vec3 up = Math.abs(dir.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0), u = dir.cross(up).normalize(), s = dir.cross(u).normalize();
             Vec3 tip = b.add(dir.scale(h)).add(u.scale(Math.sin(now * 0.7 + b.x * 3) * w)).add(s.scale(Math.cos(now * 0.6 + b.z * 3) * w));
             for (Vec3 o : new Vec3[]{u.scale(w), s.scale(w)}) {
@@ -599,11 +607,12 @@ public final class ElementFx {
             }
         }
 
-        void eye(Vec3 c, float r, float a) { if (!glow) egg(c, r, r, 0xFFFFFF, a, 0); }
+        void eye(Vec3 c, float r, float a) { solid = true; egg(c, r, r, 0xFFFFFF, a, 0); solid = false; }
 
         /** One of the element's bits, flying along dir. */
         void bit(Look k, Vec3 c, float s, float a, int i, Vec3 dir) {
             if (s <= 0.01F || a <= 0.02F) return;
+            s = Math.min(s, 0.75F);                                                // (a great blast has more reach, not bits the size of a house)
             int col = k.dark ? k.body : i % 3 == 0 ? k.core : k.body;
             Vec3 d = dir.lengthSqr() < 1e-4 ? new Vec3(0, 1, 0) : dir.normalize();
             switch (k.bit) {
@@ -617,7 +626,7 @@ public final class ElementFx {
                     cube(c, s * 0.5F, now * 0.2F + i, k.dark ? mix(k.glow, 0, 0.5F) : mix(k.glow, k.body, 0.4F), 0.95F * a);
                 }
                 case ARC -> {                                                      // a jagged little bolt
-                    if (!glow) return;
+                    if (!glow) a *= 0.6F;
                     int step = (int) (now * 0.7F) + i * 13;
                     Vec3 q = c;
                     for (int n = 0; n < 4; n++) {
@@ -626,9 +635,9 @@ public final class ElementFx {
                         q = to;
                     }
                 }
-                case DROP -> { if (glow) egg(c, s * 0.5F, s * 0.5F, col, 0.7F * a, 0); }
+                case DROP -> egg(c, s * 0.5F, s * 0.5F, glow ? col : k.body, (glow ? 0.45F : 0.5F) * a, 0);
                 default -> {                                                       // a four-pointed star
-                    if (!glow) return;
+                    if (!glow) a *= 0.5F;
                     double tw = now * 0.1 + i;
                     Vec3 x = new Vec3(Math.cos(tw), 0, Math.sin(tw)).scale(s), y = new Vec3(0, s * 1.5, 0), in = x.scale(0.16), iy = y.scale(0.12);
                     for (int h = 0; h < 2; h++) {
@@ -641,6 +650,8 @@ public final class ElementFx {
         }
 
         void cube(Vec3 c, float s, float turn, int rgb, float a) {
+            if (pass != 2) return;
+            solid = true;
             Vec3 x = new Vec3(Math.cos(turn), Math.sin(turn * 0.7) * 0.5, Math.sin(turn)).normalize(), t = new Vec3(0, 1, 0), z = x.cross(t).normalize(), y = z.cross(x).normalize();
             Vec3[] ax = {x.scale(s), y.scale(s), z.scale(s)};
             for (int i = 0; i < 3; i++) for (int g = -1; g <= 1; g += 2) {
@@ -648,6 +659,7 @@ public final class ElementFx {
                 int col = mix(rgb, i == 1 && g > 0 ? 0xFFFFFF : 0x000000, i == 1 ? 0.25F : 0.1F + 0.15F * i);
                 quad(o.add(u).add(w), o.add(u).subtract(w), o.subtract(u).subtract(w), o.subtract(u).add(w), col, a);
             }
+            solid = false;
         }
     }
 }
