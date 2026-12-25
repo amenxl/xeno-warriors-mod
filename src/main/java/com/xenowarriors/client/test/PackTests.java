@@ -120,6 +120,7 @@ public final class PackTests {
         if (focus.startsWith("packremote")) { PackEfBodyTests.remote(mc, l); return; }      // (another player, as your client sees them)
         if (focus.startsWith("packxenodragon")) { PackXenoDragonTests.build(mc, l); return; }      // (the Xeno Dragon alone)
         if (focus.startsWith("packmikikofight")) { PackMikikoFightTests.build(mc, l); return; }      // (Mikiko's own combo in battle mode)
+        if (focus.startsWith("packbakeyou")) { PackBakeTests.you(mc, l); return; }      // (made characters' moves)
         if (focus.startsWith("packbakechecks")) { PackBakeTests.checkSkills(mc, l); return; }      // (skill poses)
         if (focus.startsWith("packbakecheckr")) { PackBakeTests.checkRhalix(mc, l); return; }      // (Rhalix only)
         if (focus.startsWith("packbakecheck")) { PackBakeTests.check(mc, l); return; }      // (rebuilt moves vs the originals)

@@ -76,6 +76,24 @@ final class PackBakeTests {
             PackTests.log("bake: done"); }, 2));
     }
 
+    /** (focus "packbakeyou") The made characters' moves: pictures of each from the side and front, and recorded for Epic Fight. */
+    static void you(Minecraft mc, List<Step> l) {
+        l.add(new Step(null, () -> UiTest.character(CharacterType.KYLE), 30));
+        l.add(new Step(null, () -> { battle(false); PackTests.server(p -> { PackTests.arena(p); PackTests.clear(p); p.getInventory().selected = 0; p.getInventory().setItem(0, net.minecraft.world.item.ItemStack.EMPTY); p.serverLevel().setDayTime(6000);
+            p.setYRot(0); p.setYHeadRot(0); p.yBodyRot = 0; p.setXRot(0); }); mc.options.hideGui = true; mc.setScreen(null); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); }, 30));
+        int[] ids = new int[com.xenowarriors.network.SkillAnimPacket.YOU_LAST - com.xenowarriors.network.SkillAnimPacket.YOU_FIRST + 1];
+        for (int i = 0; i < ids.length; i++) ids[i] = com.xenowarriors.network.SkillAnimPacket.YOU_FIRST + i;
+        for (int id : ids) {
+            int dur = com.xenowarriors.client.SkillAnimations.duration(id), n = 6;
+            l.add(new Step(null, () -> { mc.player.setXRot(0); mc.player.xRotO = 0; com.xenowarriors.client.ClientSkillState.startAnim(mc.player.getId(), id, false); }, 1));
+            int at = 1;
+            for (int k = 0; k < n; k++) { int next = Math.max(at + 1, Math.round(dur * (k + 0.6F) / n)); l.add(new Step("youmove_" + id + "_" + k, () -> {}, next - at)); at = next; }
+            l.add(new Step(null, () -> {}, 12));
+        }
+        skills(mc, l, CharacterType.KYLE, ids);
+        l.add(new Step(null, () -> { mc.options.hideGui = false; mc.options.setCameraType(CameraType.FIRST_PERSON); PackTests.log("bake: done"); }, 2));
+    }
+
     static void skills(Minecraft mc, List<Step> l, CharacterType who, int[] ids) {
         l.add(new Step(null, () -> UiTest.character(who), 30));
         l.add(new Step(null, () -> PackTests.server(p -> { p.setYRot(0); p.setYHeadRot(0); p.yBodyRot = 0; p.setXRot(0); }), 20));

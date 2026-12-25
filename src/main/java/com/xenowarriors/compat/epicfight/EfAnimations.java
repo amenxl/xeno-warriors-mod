@@ -61,7 +61,7 @@ public final class EfAnimations {
                 float d = Integer.parseInt(m[1]) / 20F;
                 MIKIKO.put(m[0], b.nextAccessor("biped/xw/mikiko_" + m[0], acc -> attack(acc, 0.05F, d * 0.24F, d * 0.44F, d * 0.8F)));
             }
-            for (int id = 0; id < 40; id++) {
+            for (int id = 0; id <= com.xenowarriors.network.SkillAnimPacket.YOU_LAST; id++) {
                 if (EfAnimations.class.getResource("/assets/xenowarriors/animmodels/animations/biped/xw/skill_" + id + ".json") == null) continue;
                 SKILLS.put(id, b.nextAccessor("biped/xw/skill_" + id, acc -> new StaticAnimation(0.1F, false, acc, Armatures.BIPED)));
             }

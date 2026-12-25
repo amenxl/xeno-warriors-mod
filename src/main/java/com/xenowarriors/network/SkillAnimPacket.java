@@ -26,6 +26,9 @@ public record SkillAnimPacket(int entityId, int anim, boolean airborne) {
     public static final int CAST = 20, SLASH = 21, DASH = 22, SHOOT = 23, RAISE = 24, GROUND = 25, TYPE = 26, SWING = 27, GUARD = 28, PUNCH = 29;
     /** Kaeru fights with her legs: a front kick, and a spinning kick for her finale. */
     public static final int KICK = 30, SPIN_KICK = 31;
+    /** The moves of a made character's skills and ultimates (client.YouMoves). */
+    public static final int YOU_FIRST = 40, YOU_BOLT = 40, YOU_BOLT2 = 41, YOU_WAVE = 42, YOU_NOVA = 43, YOU_ERUPT = 44, YOU_MANTLE = 45, YOU_STORM = 46, YOU_METEOR = 47, YOU_PRISON = 48,
+            YOU_DRAGON = 49, YOU_AVATAR = 50, YOU_CATACLYSM = 51, YOU_REND = 52, YOU_STRIKE = 53, YOU_FOCUS = 54, YOU_DOMAIN = 55, YOU_CALL = 56, YOU_LAST = 56;
 
     /** The general move each of the newer skills plays (skills with their own animation aren't listed). */
     public static final java.util.Map<String, Integer> GENERIC = new java.util.HashMap<>();
@@ -58,6 +61,12 @@ public record SkillAnimPacket(int entityId, int anim, boolean airborne) {
                 case "TYPE" -> TYPE; case "SWING" -> SWING; case "GUARD" -> GUARD; case "PUNCH" -> PUNCH; case "KICK" -> KICK; case "SPIN_KICK" -> SPIN_KICK; default -> DANCE_KICK; };
             for (int i = 1; i < row.length; i++) GENERIC.put(row[i], a);
         }
+        Object[][] you = {{"you_bolt", YOU_BOLT}, {"you_bolt2", YOU_BOLT2}, {"you_capture", YOU_BOLT}, {"you_wave", YOU_WAVE}, {"you_wave2", YOU_WAVE}, {"you_nova", YOU_NOVA}, {"you_bloom", YOU_NOVA},
+                {"you_eruption", YOU_ERUPT}, {"you_roots", GROUND}, {"you_mantle", YOU_MANTLE}, {"you_overclock", YOU_MANTLE}, {"you_second_wind", YOU_MANTLE}, {"you_solar", YOU_AVATAR}, {"you_lunar", YOU_AVATAR},
+                {"you_storm", YOU_STORM}, {"you_light", YOU_CALL}, {"you_suppress", YOU_PRISON}, {"you_strike", YOU_STRIKE}, {"you_step", DASH}, {"you_focus", YOU_FOCUS}, {"you_scan", EMPATHY}, {"you_angel_eye", EMPATHY},
+                {"you_domain", YOU_DOMAIN}, {"soul_dark_blade", SLASH}, {"soul_possess", CAST}, {"soul_rend", YOU_REND},
+                {"you_ult_meteor", YOU_METEOR}, {"you_ult_prison", YOU_PRISON}, {"you_ult_dragon", YOU_DRAGON}, {"you_ult_avatar", YOU_AVATAR}, {"you_ult_cataclysm", YOU_CATACLYSM}};
+        for (Object[] y : you) GENERIC.putIfAbsent((String) y[0], (Integer) y[1]);
     }
 
     public static void encode(SkillAnimPacket msg, FriendlyByteBuf buf) {

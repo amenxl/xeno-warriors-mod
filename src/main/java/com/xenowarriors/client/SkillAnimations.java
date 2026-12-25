@@ -32,6 +32,7 @@ public final class SkillAnimations {
     private SkillAnimations() {}
 
     public static int duration(int anim) {
+        if (YouMoves.is(anim)) return YouMoves.duration(anim);
         return switch (anim) {
             case SkillAnimPacket.STOMP -> STOMP_DURATION;
             case SkillAnimPacket.COMPRESS -> COMPRESS_DURATION;
@@ -65,6 +66,7 @@ public final class SkillAnimations {
         if (anim == null || entity.isPassenger() || entity.isVisuallySwimming()) return false;
         float t = ageInTicks - anim.startTick();
         if (t < 0F) return false;
+        if (YouMoves.is(anim.anim())) { YouMoves.apply(model, entity, anim.anim(), t); return true; }
         switch (anim.anim()) {
             case SkillAnimPacket.STOMP -> stomp(model, t);
             case SkillAnimPacket.COMPRESS -> compress(model, t);
