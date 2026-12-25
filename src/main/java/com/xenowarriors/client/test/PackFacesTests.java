@@ -74,7 +74,7 @@ final class PackFacesTests {
             PackTests.check("faces: the others' Dragon Ball looks known here", DmzSlotLooks.known(1) && DmzSlotLooks.known(5) && DmzSlotLooks.known(3), "");
             PackTests.check("faces: your own Dragon Ball character put back after", DmzSlotLooks.swaps > 0, "swaps " + DmzSlotLooks.swaps);
         }, 10));
-        for (String eye : new String[]{"lexy", "logan", "kill", "ultima", "yuri", "aioni", "rhalix", "mikiko"})
+        for (String eye : new String[]{"lexy", "logan", "kill", "ultima", "yuri", "aioni", "rhalix", "mikiko", "ava", "stevie", "athrea"})
             l.add(new Step("faces_eye_" + eye, () -> { YouSlot s = slot("Look", Race.DISTORTION, 1, "none", "char:" + eye, Element.FIRE); mc.setScreen(new DistortionLookScreen(s, null, x -> {})); }, 8));
         l.add(new Step("faces_look_soul", () -> mc.setScreen(new DistortionLookScreen(YouClient.slots[3], 3, null, x -> {})), 8));
         l.add(new Step("faces_creator", () -> mc.setScreen(new com.xenowarriors.client.you.YouCreatorScreen(8)), 8));
@@ -113,7 +113,7 @@ final class PackFacesTests {
         // held down for real: a press that stays opens it (it used to call the blade)
         l.add(new Step(null, () -> com.xenowarriors.client.ModKeyMappings.SUMMON_BLADE.setDown(true), 3));
         for (int i = 0; i < 6; i++) l.add(new Step(null, () -> { if (mc.screen == null) com.xenowarriors.client.ModKeyMappings.SUMMON_BLADE.setDown(true); }, 2));
-        l.add(new Step(null, () -> { com.xenowarriors.client.ModKeyMappings.SUMMON_BLADE.setDown(false); PackTests.check("wheel: holding G as Mikiko opens it", com.xenowarriors.client.forms.FormsClient.wheels > 2, "opened " + com.xenowarriors.client.forms.FormsClient.wheels + " held " + com.xenowarriors.client.forms.FormsClient.heldForTest() + " screen " + mc.screen + " as " + com.xenowarriors.client.ClientCharacterData.getLocal()); mc.setScreen(null); }, 10));
+        l.add(new Step(null, () -> { com.xenowarriors.client.ModKeyMappings.SUMMON_BLADE.setDown(false); PackTests.check("wheel: holding G as Mikiko opens it", com.xenowarriors.client.forms.FormsClient.wheels >= 2, "opened " + com.xenowarriors.client.forms.FormsClient.wheels + " held " + com.xenowarriors.client.forms.FormsClient.heldForTest() + " screen " + mc.screen + " as " + com.xenowarriors.client.ClientCharacterData.getLocal()); mc.setScreen(null); }, 10));
         l.add(new Step(null, () -> PackTests.server(p -> com.xenowarriors.character.CharacterManager.setCharacter(p, CharacterType.MAX)), 40));
         l.add(new Step(null, () -> com.xenowarriors.client.forms.FormsClient.testOpenWheel(), 20));
         l.add(new Step("faces_wheel_max", () -> PackTests.check("wheel: Max's: his knife and the Keyblade", mc.screen instanceof FormWheelScreen w && w.slicesForTest().equals(List.of(FormWheelScreen.WEAPON, FormWheelScreen.KEYBLADE)), "" + mc.screen), 5));

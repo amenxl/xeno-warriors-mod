@@ -264,29 +264,62 @@ public final class DistortionFaces {
             for (int y = 6; y <= 21; y++) for (int x = 2; x <= 29; x++) { int c = src.getPixelRGBA(x, y); if (alphaOf(c) >= 128) seen.merge(rgbOf(c), 1, Integer::sum); }
             int skin = 0, most = 0;
             for (var e : seen.entrySet()) if (e.getValue() > most) { most = e.getValue(); skin = e.getKey(); }
+            // (nearly every face is painted with the same two whites and the same line colour: then what's what is certain -
+            //  Kill's dark brown irises were taken for lines, and the pale characters' whites for skin)
+            int lines = 0;
+            for (int y = 14; y <= 20; y++) for (int x = 3; x <= 28; x++) if (dist(rgbOf(src.getPixelRGBA(x, y)), EYE_LINE) < 3) lines++;
+            boolean painted = lines >= 8;
             int[][] eye = new int[32][32];                                           // (0: nothing; else the colour, with alpha)
             for (int y = 9; y <= 20; y++) for (int x = 3; x <= 28; x++) {
                 if (x > 12 && x < 19) continue;                                       // (between the eyes: the nose)
                 int c = src.getPixelRGBA(x, y);
-                if (alphaOf(c) < 128 || skinLike(rgbOf(c), skin, y)) continue;
-                eye[x][y] = 0xFF000000 | rgbOf(c);
+                if (alphaOf(c) < 128) continue;
+                int rgb = rgbOf(c);
+                boolean sure = painted && (eyeWhite(rgb) || dist(rgb, EYE_LINE) < 6);
+                if (!sure && (painted ? skinShade(rgb, skin) : skinLike(rgb, skin, y))) continue;
+                eye[x][y] = 0xFF000000 | rgb;
             }
             marksOff(eye);                                                          // (tears, tattoos and scars under the eye: their marks, not their eyes)
+            int lo = 255, hi = 0;                                                     // (the pupil: the darkest of the iris, when there's a lighter part)
+            if (painted) for (int y = 14; y <= 20; y++) for (int x = 3; x <= 28; x++) {
+                int rgb = eye[x][y] & 0xFFFFFF;
+                if (eye[x][y] == 0 || eyeWhite(rgb) || dist(rgb, EYE_LINE) < 6) continue;
+                lo = Math.min(lo, lum(rgb)); hi = Math.max(hi, lum(rgb));
+            }
+            boolean pupil = painted && lo < 45 && hi > lo * 1.6F + 8;
             for (int y = 9; y <= 20; y++) for (int x = 3; x <= 28; x++) {
                 if (eye[x][y] == 0) continue;
-                int rgb = eye[x][y] & 0xFFFFFF, l = lum(rgb);
-                int sat = Math.max((rgb >> 16) & 255, Math.max((rgb >> 8) & 255, rgb & 255)) - Math.min((rgb >> 16) & 255, Math.min((rgb >> 8) & 255, rgb & 255));
+                int rgb = eye[x][y] & 0xFFFFFF, l = lum(rgb), r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+                int max = Math.max(r, Math.max(g, b)), sat = max - Math.min(r, Math.min(g, b));
                 boolean white = l > 215 && dist(rgb, 0xFFFFFF) < 60;
-                if (y <= 13 && l < 110 || l < 60 && (sat < 34 || l < 12)) { px(x, y, darkHead ? 0x3A3448 : rgb); continue; }   // (eye lines and brows: visible on a black head)
+                boolean line = painted ? dist(rgb, EYE_LINE) < 6 : l < 60 && (sat < 34 || l < 12);
+                if (line || y <= 13 && l < 110) { px(x, y, darkHead ? 0x3A3448 : rgb); continue; }   // (eye lines and brows: visible on a black head)
+                if (pupil && y >= 14 && l <= lo + 2) { px(x, y, darkHead ? 0x1C1824 : rgb); continue; }
                 int out = rgb;
-                if (darkHead && l < 60) {                                            // (a dark iris - Logan's deep red: brighter, or it's lost on the black)
-                    float k = Math.min(2.6F, 80F / Math.max(1, l));
-                    out = Math.min(255, Math.round(((rgb >> 16) & 255) * k)) << 16 | Math.min(255, Math.round(((rgb >> 8) & 255) * k)) << 8 | Math.min(255, Math.round((rgb & 255) * k));
+                if (darkHead && l < 60) {                                            // (a dark iris: brighter, or it's lost on the black)
+                    if (painted) {
+                        float t = 78 + l, k = Math.max(1F, t * 1.35F / Math.max(1, max));
+                        out = max < 24 || sat < 10 ? rgb(t, t - 6, t + 14) : rgb(r * k, g * k, b * k);
+                    } else {
+                        float k = Math.min(2.6F, 80F / Math.max(1, l));
+                        out = rgb(r * k, g * k, b * k);
+                    }
                 }
                 if (tint >= 0 && !white) out = mix(out, tint, 0.65F);                // (the iris, in the picked colour)
                 if (darkHead) gl(x, y, out); else px(x, y, out);                     // (on a black head the eyes glow)
             }
         } finally { src.close(); }
+    }
+
+    /** The colours nearly every character's eyes are painted with: the white (shaded) and the lines. */
+    private static final int EYE_WHITE = 0xF4F0EE, EYE_LINE = 0x191212;
+    private static boolean eyeWhite(int c) { return dist(c, EYE_WHITE) < 7 || dist(c, 0xFFFFFF) < 7; }
+    private static int rgb(float r, float g, float b) { return Math.min(255, Math.round(r)) << 16 | Math.min(255, Math.round(g)) << 8 | Math.min(255, Math.round(b)); }
+    /** Skin, or barely a shade off it. */
+    private static boolean skinShade(int c, int skin) {
+        if (dist(c, skin) < 40) return true;
+        float k = (((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) + 1F) / (((skin >> 16) & 255) + ((skin >> 8) & 255) + (skin & 255) + 1F);
+        return k > 0.72F && k < 1.2F && Math.abs(((c >> 16) & 255) - ((skin >> 16) & 255) * k) < 14 && Math.abs(((c >> 8) & 255) - ((skin >> 8) & 255) * k) < 14 && Math.abs((c & 255) - (skin & 255) * k) < 14;
     }
 
     /** Their skin, or a shade of it (under the eye: a darker one still). */
