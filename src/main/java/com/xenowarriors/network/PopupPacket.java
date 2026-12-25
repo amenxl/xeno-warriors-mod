@@ -33,7 +33,7 @@ public record PopupPacket(int style, UUID subject, int type, int pet, String tit
 
     public static void encode(PopupPacket m, FriendlyByteBuf b) {
         b.writeVarInt(m.style); b.writeUUID(m.subject); b.writeVarInt(m.type); b.writeVarInt(m.pet + 1);
-        b.writeUtf(m.title, 64); b.writeUtf(m.text, 160); b.writeUtf(m.face, 24);
+        b.writeUtf(fit(m.title, 64), 64); b.writeUtf(fit(m.text, 160), 160); b.writeUtf(fit(m.face, 24), 24);
     }
 
     public static PopupPacket decode(FriendlyByteBuf b) {
@@ -43,4 +43,7 @@ public record PopupPacket(int style, UUID subject, int type, int pet, String tit
     public static void handle(PopupPacket m, Supplier<NetworkEvent.Context> ctx) {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.xenowarriors.client.PopupFeed.push(m.style, m.subject, m.type, m.pet, m.title, m.text, m.face));
     }
+
+    /** Too long to send: cut short (it used to throw, and whatever was being done stopped halfway). */
+    public static String fit(String s, int max) { return s == null ? "" : s.length() <= max ? s : s.substring(0, max - 3) + "..."; }
 }

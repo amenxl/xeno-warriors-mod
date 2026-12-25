@@ -125,6 +125,10 @@ final class PackDiscoTests {
                 if (!up) p.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> { for (int i = 0; i < 3; i++) d.statLevel[i] = 40; });
             }), 15));
         }
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            com.xenowarriors.network.PopupPacket.send(p, com.xenowarriors.network.PopupPacket.GOOD, p.getUUID(), 0, -1, "T".repeat(90), "x".repeat(400), "happy");
+            PackTests.check("disco: a pop-up that's too long is cut short, not an error", com.xenowarriors.network.PopupPacket.fit("x".repeat(400), 160).length() == 160, "");
+        }), 5));
         // finishing the lessons as a Mikiko who has the kick already
         l.add(new Step(null, () -> PackTests.server(p -> {
             p.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> d.discoLessons = 3);
