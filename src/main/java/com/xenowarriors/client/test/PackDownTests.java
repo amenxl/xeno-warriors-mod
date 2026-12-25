@@ -2406,7 +2406,7 @@ final class PackDownTests {
             }
             sp[0] = com.xenowarriors.story.StoryRun.splitBarsOpened;
             com.xenowarriors.story.StoryRun.testStep(p, "rhalix", "r2", 5);
-        }); }, 80));
+        }); }, 30));                                                                // (soon: at 80 ticks the other room could be cleared already, and the wall gone)
         l.add(new Step("down_split_help", () -> PackTests.server(p -> {
             int bots = 0, withYou = 0;
             var roomB = com.xenowarriors.story.StoryRun.roomBForTest(p);

@@ -457,7 +457,7 @@ final class PackDecTests {
             for (int k = 0; k < 6; k++) {                                         // (tick by tick after the click: does an attack start and get cut off?)
                 final int kk = k;
                 l.add(new Step(null, () -> {
-                    if (kk == 1) click(mc, false);
+                    if (kk == 0) click(mc, false);             // (a quick click: two ticks can count as holding it, which is the special attack)
                     PackTests.log("gun to sword " + r + " tick " + kk + ": client " + efNow(yesman.epicfight.client.ClientEngine.getInstance().getPlayerPatch()) + " packets " + queued()
                             + " swing " + mc.player.swinging + " strength " + String.format("%.2f", mc.player.getAttackStrengthScale(0F)) + " | trace " + com.xenowarriors.compat.epicfight.EfTrace.summary());
                     PackTests.server(p -> PackTests.log("gun to sword " + r + " tick " + kk + ": server " + efNow(yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(p, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class))));
