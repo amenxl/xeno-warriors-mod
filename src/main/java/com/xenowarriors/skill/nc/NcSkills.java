@@ -191,6 +191,22 @@ public final class NcSkills {
         return p.position().add(dir.scale(d));
     }
 
+    /** Where an ultimate that strikes a place should land: on who they're aiming at, else the nearest enemy in front, else as far as they look (it used to fly over whoever was right there). */
+    static Vec3 foeSpot(ServerPlayer p, double range) {
+        LivingEntity t = com.xenowarriors.skill.SkillTargeting.aimed(p, range, 14);
+        if (t == null) {
+            Vec3 look = p.getLookAngle().multiply(1, 0, 1).normalize();
+            double best = range * range;
+            for (LivingEntity e : SpUtil.around(p, p.position(), range)) {
+                Vec3 to = e.position().subtract(p.position()).multiply(1, 0, 1);
+                double d = to.lengthSqr();
+                if (d < best && (d < 4 || to.normalize().dot(look) > 0.6) && p.hasLineOfSight(e)) { best = d; t = e; }
+            }
+        }
+        if (t == null) return lookSpot(p, range);
+        return t.onGround() || t.getY() - p.getY() < 2.5 ? t.position() : new Vec3(t.getX(), p.getY(), t.getZ());
+    }
+
     static void blink(ServerPlayer p, Vec3 to, ParticleOptions o) {
         ServerLevel l = p.serverLevel();
         l.sendParticles(o, p.getX(), p.getY() + 1, p.getZ(), 25, 0.3, 0.6, 0.3, 0.02);
@@ -1480,7 +1496,7 @@ public final class NcSkills {
         @Override public int getCooldownTicks() { return 80 * 20; }
         @Override public int getKarmaCost() { return 60; }
         @Override public boolean use(ServerPlayer p) {
-            Vec3 c = lookSpot(p, 16);
+            Vec3 c = foeSpot(p, 16);
             say(p, "Athrea Mall - GRAND OPENING!", ChatFormatting.RED);
             ServerLevel l = p.serverLevel();
             com.xenowarriors.skill.UltFx.circle(l, 0xFF4060, c, 6.5, 70);

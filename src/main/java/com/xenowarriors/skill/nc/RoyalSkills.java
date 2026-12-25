@@ -131,7 +131,7 @@ public final class RoyalSkills {
         @Override public int getCooldownTicks() { return 80 * 20; }
         @Override public int getKarmaCost() { return 60; }
         @Override public boolean use(ServerPlayer p) {
-            Vec3 c = lookSpot(p, 14);
+            Vec3 c = foeSpot(p, 14);
             ServerLevel l = p.serverLevel();
             say(p, "Behold - the Majesty of Elegance.", ChatFormatting.DARK_RED);
             com.xenowarriors.skill.UltFx.circle(l, 0xE02040, c, 6, 86);
@@ -269,7 +269,7 @@ public final class RoyalSkills {
         @Override public int getCooldownTicks() { return 80 * 20; }
         @Override public int getKarmaCost() { return 60; }
         @Override public boolean use(ServerPlayer p) {
-            Vec3 c = lookSpot(p, 14);
+            Vec3 c = foeSpot(p, 14);
             say(p, "MAJESTY OF STRENGTH!", ChatFormatting.BLUE);
             p.setDeltaMovement(0, 1.6, 0); p.hurtMarked = true;
             effect(p, MobEffects.DAMAGE_RESISTANCE, 60, 4);
@@ -401,7 +401,7 @@ public final class RoyalSkills {
                     if (!p.isAlive()) return;
                     p.swing(n % 2 == 0 ? net.minecraft.world.InteractionHand.MAIN_HAND : net.minecraft.world.InteractionHand.OFF_HAND, true);
                     for (int j = 0; j < 2; j++) { double a = Math.toRadians(p.getYRot()) + n * 2.1 + j * Math.PI; com.xenowarriors.skill.UltFx.slash(l, j == 0 ? 0xE02030 : 0x40D060, p.position().add(0, 1, 0), new Vec3(Math.cos(a), 0, Math.sin(a)), n % 2 == 0 ? 0.5 : -0.5, 3.6, 10); }
-                    for (LivingEntity e : around(p, p.position(), 4)) { hit(p, e, 6F, false); }
+                    for (LivingEntity e : around(p, p.position(), 5)) { hit(p, e, 6F, false); }
                     l.playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.8F);
                 });
             }

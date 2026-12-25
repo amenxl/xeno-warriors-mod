@@ -29,7 +29,7 @@ public class FullOutputBeamSkill implements Skill {
     public boolean use(ServerPlayer p) {
         ServerLevel l = p.serverLevel();
         int t = UltimaOutput.overloaded(p) ? 4 : UltimaOutput.tier(p);
-        float dmg = 10F + 6F * t;
+        float dmg = 20F + 6F * t;
         double width = 1.0 + 0.4 * t;
         com.xenowarriors.anim.Poses.play(p, com.xenowarriors.anim.Poses.EL_CHARGE, 20);
         l.playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2F, 0.7F);
