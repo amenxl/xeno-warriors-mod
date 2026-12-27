@@ -128,7 +128,7 @@ final class PackBonusTests {
                     && !BonusSends.away(p, "rhalix") && com.xenowarriors.bot.OffDuty.act(p, CharacterType.RHALIX) == com.xenowarriors.bot.OffDuty.Act.NONE, "bots " + com.xenowarriors.bot.PartyBots.bots(p).size());
             PackTests.check("sending: not ticked off for you", !BonusQuests.done(p, 10), "");
             n[0] = inBag(p); m[0] = com.xenowarriors.economy.Money.get(p);
-            BonusSends.testRoll = 99;
+            BonusSends.testRoll = 100;                                                // (never under the chance)
             boolean ok = BonusSends.send(p, 30, List.of("rhalix"));
             BonusSends.finishForTest(p, 30);
             PackTests.check("sending: a loss - no Money, no drops, and they have to recover", ok && com.xenowarriors.economy.Money.get(p) == m[0] && inBag(p) == n[0] && "Recovering".equals(BonusSends.why(p, "rhalix")), "sent " + ok + " why " + BonusSends.why(p, "rhalix"));

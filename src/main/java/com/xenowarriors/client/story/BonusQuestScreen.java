@@ -124,9 +124,9 @@ public class BonusQuestScreen extends Screen {
         if (q != null && w > 60) {
             boolean dn = BonusQuests.done(done, sel), locked = karma() < q.need() && !creative();
             g.drawString(font, "Bonus " + q.n() + ": " + q.name(), x, y + 2, 0xFFE8B030, true);
-            int ly = y + 18;
+            java.util.List<Object[]> lines = new java.util.ArrayList<>();             // (text, colour)
             CompoundTag o = out(q.n());
-            if (o != null) { for (var part : font.split(Component.literal(outLine(o)), w)) { g.drawString(font, part, x, ly, 0xFF7FE8FF, false); ly += 11; } ly += 3; }
+            if (o != null) lines.add(new Object[]{outLine(o), 0xFF7FE8FF});
             for (String line : new String[]{
                     "Where: " + q.area(),
                     "Karma Level needed: " + com.xenowarriors.karma.KarmaLevel.fmt(q.need()) + (locked ? "  (not yet)" : ""),
@@ -137,10 +137,20 @@ public class BonusQuestScreen extends Screen {
                     dn ? "Cleared - play it again as often as you like" : "First clear: double rewards",
                     "15 minutes. Your party comes along (the leader starts it).",
                     "Or send up to " + com.xenowarriors.story.BonusSends.MAX_TEAM + " other characters: about " + com.xenowarriors.story.BonusSends.minutes(q) + " minutes, drops in the Mission Bag"}) {
-                if (line == null) continue;
-                for (var part : font.split(Component.literal(line), w)) { if (ly > height - 50) break; g.drawString(font, part, x, ly, 0xFFDDDDDD, false); ly += 11; }
+                if (line != null) lines.add(new Object[]{line, 0xFFDDDDDD});
+            }
+            int room = height - 42 - (y + 18) - (st().getInt("bonusOn") > 0 ? 10 : 0);
+            float k = 1F;                                                            // (all of it, always: smaller when it doesn't fit)
+            for (; k > 0.5F; k -= 0.05F) { float h = 0; for (Object[] li : lines) h += (font.split(Component.literal((String) li[0]), (int) (w / k)).size() * 11 + 3) * k; if (h <= room) break; }
+            g.pose().pushPose();
+            g.pose().translate(x, y + 18, 0);
+            g.pose().scale(k, k, 1F);
+            int ly = 0;
+            for (Object[] li : lines) {
+                for (var part : font.split(Component.literal((String) li[0]), (int) (w / k))) { g.drawString(font, part, 0, ly, (Integer) li[1], false); ly += 11; }
                 ly += 3;
             }
+            g.pose().popPose();
         }
         if (st().getInt("bonusOn") > 0) g.drawString(font, "On Bonus " + st().getInt("bonusOn") + " now", x, height - 50, 0xFFFFD060, false);
         super.render(g, mx, my, pt);

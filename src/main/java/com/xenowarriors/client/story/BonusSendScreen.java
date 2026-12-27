@@ -165,7 +165,7 @@ public class BonusSendScreen extends Screen {
             small(g, c.name, x + CW / 2, y + 36, CW - 4, 0.9F, 0xFF000000 | col);
             small(g, "Lv " + c.lv, x + CW / 2, y + 46, CW - 4, 0.8F, 0xFFFFD966);
             small(g, ok ? "Karma " + KarmaLevel.fmt(c.kl) : c.why, x + CW / 2, y + 56, CW - 4, 0.75F, ok ? 0xFFB0C8FF : 0xFFFF9090);
-            if (c.with && ok) small(g, "With you", x + CW - 15, y + 5, 26, 0.6F, 0xFF80E080);
+            if (c.with && ok) small(g, "With you", x + CW - 10, y + 5, 19, 0.6F, 0xFF80E080);
             if (sel) g.drawString(font, "✔", x + 4, y + 5, 0xFFFFE070, true);
             if (!ok) g.fill(x, y + 2, x + CW, y + 35, 0x90000000);
         }
