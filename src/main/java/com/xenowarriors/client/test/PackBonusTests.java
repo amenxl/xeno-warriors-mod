@@ -4,6 +4,7 @@ import com.xenowarriors.character.CharacterType;
 import com.xenowarriors.client.UiTest;
 import com.xenowarriors.client.UiTest.Step;
 import com.xenowarriors.story.BonusQuests;
+import com.xenowarriors.story.BonusSends;
 import net.minecraft.client.Minecraft;
 
 import java.util.List;
@@ -73,6 +74,75 @@ final class PackBonusTests {
             mc.setScreen(null);
             PackTests.server(p -> { com.xenowarriors.karma.KarmaLevel.testLevel = -1; BonusQuests.setDoneForTest(p, 5, false); PackTests.arena(p); });
         }, 10));
+        sends(mc, l);
         l.add(new Step(null, () -> PackTests.log("done"), 5));
+    }
+
+    private static void level(net.minecraft.server.level.ServerPlayer p, String key, int lv) {
+        p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> {
+            var c = d.charStats.getCompound(key);
+            c.putIntArray("lv", new int[]{lv, lv, lv});
+            d.charStats.put(key, c);
+        });
+    }
+
+    private static int inBag(net.minecraft.server.level.ServerPlayer p) { return com.xenowarriors.compat.MissionBag.count(p, s -> true); }
+
+    /** Sending characters on them (story.BonusSends). */
+    private static void sends(Minecraft mc, List<Step> l) {
+        final int[] n = new int[4];
+        final long[] m = new long[2];
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            long need = BonusQuests.quest(10).need();
+            int none = BonusSends.chance(1, 1, BonusQuests.quest(200).need()), low = BonusSends.chance(need / 4, 1, need), half = BonusSends.chance(need / 2, 1, need), even = BonusSends.chance(need, 1, need), sure = BonusSends.chance(need * 3 / 2 + 1, 1, need), two = BonusSends.chance(need / 2, 2, need);
+            PackTests.check("sending: the chance goes up with Karma Level, and with more characters", none == 0 && low > 0 && low < half && half < even && even == 80 && sure == 100 && two > half, none + " " + low + " " + half + " " + even + " " + sure + " two " + two);
+            boolean loot = true; int most = 0;
+            for (int i : new int[]{1, 7, 60, 130, 200}) { var a = BonusSends.lootForTest(p, i); loot &= !a.isEmpty() && a.stream().noneMatch(net.minecraft.world.item.ItemStack::isEmpty); most = Math.max(most, a.size()); PackTests.log("loot " + i + ": " + a); }
+            PackTests.check("sending: every kind of mission has drops, and they fit the bag", loot && most < 54, "most stacks " + most);
+            for (var b : com.xenowarriors.bot.PartyBots.bots(p)) b.discard();
+            level(p, "kaeru", 60); level(p, "rhalix", 40); level(p, "zane", 1);
+            for (String k : new String[]{"kaeru", "rhalix", "zane"}) com.xenowarriors.bot.OffDuty.setForTest(p, CharacterType.byId(k), com.xenowarriors.bot.OffDuty.Act.NONE, p.level().getGameTime() + 100000, null);
+            com.xenowarriors.bot.PartyBots.add(p, new String[]{"kaeru"});
+            n[0] = inBag(p); m[0] = com.xenowarriors.economy.Money.get(p);
+        }), 40));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            boolean me = !BonusSends.send(p, 10, List.of("mikiko")), weak = !BonusSends.send(p, 200, List.of("zane"));
+            boolean ok = BonusSends.send(p, 10, List.of("kaeru", "rhalix"));
+            boolean twice = !BonusSends.send(p, 11, List.of("rhalix")), same = !BonusSends.send(p, 10, List.of("zane"));
+            PackTests.check("sending: not who you're playing, not with no chance, not someone already away", me && weak && ok && twice && same, me + " " + weak + " " + ok + " " + twice + " " + same + " why rhalix: " + BonusSends.why(p, "rhalix"));
+            PackTests.check("sending: a teammate leaves the team, and both are away", com.xenowarriors.bot.PartyBots.bots(p).isEmpty() && BonusSends.away(p, "kaeru") && BonusSends.away(p, "rhalix")
+                    && com.xenowarriors.bot.OffDuty.act(p, CharacterType.RHALIX) == com.xenowarriors.bot.OffDuty.Act.BONUS, com.xenowarriors.bot.OffDuty.status(p, CharacterType.RHALIX));
+            com.xenowarriors.bot.PartyBots.add(p, new String[]{"rhalix"});
+            com.xenowarriors.bot.OffDuty.simulate(p, CharacterType.RHALIX, 30, p.level().getGameTime(), p.getRandom());
+            PackTests.check("sending: they can't join in the middle of it, and stay on it", com.xenowarriors.bot.PartyBots.bots(p).isEmpty() && com.xenowarriors.bot.OffDuty.act(p, CharacterType.RHALIX) == com.xenowarriors.bot.OffDuty.Act.BONUS, "");
+            com.xenowarriors.story.Story.sync(p);
+        }), 20));
+        l.add(new Step(null, () -> { var s = new com.xenowarriors.client.story.BonusQuestScreen(null); mc.setScreen(s); s.selectForTest(10); }, 10));
+        l.add(new Step("bonus_team_out", () -> {}, 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            n[1] = com.xenowarriors.bot.PartyBots.statLevel(p, CharacterType.RHALIX, com.xenowarriors.stats.Stat.ATTACK);
+            BonusSends.testRoll = 0;
+            BonusSends.finishForTest(p, 10);
+            PackTests.check("sending: a win - Money for you and its drops in the Mission Bag", com.xenowarriors.economy.Money.get(p) - m[0] >= BonusQuests.quest(10).money() && inBag(p) > n[0], "money +" + (com.xenowarriors.economy.Money.get(p) - m[0]) + " bag +" + (inBag(p) - n[0]));
+            PackTests.check("sending: the one who was with you is back with you, the other is free", com.xenowarriors.bot.PartyBots.bots(p).size() == 1 && com.xenowarriors.bot.PartyBots.bots(p).get(0).character() == CharacterType.KAERU
+                    && !BonusSends.away(p, "rhalix") && com.xenowarriors.bot.OffDuty.act(p, CharacterType.RHALIX) == com.xenowarriors.bot.OffDuty.Act.NONE, "bots " + com.xenowarriors.bot.PartyBots.bots(p).size());
+            PackTests.check("sending: not ticked off for you", !BonusQuests.done(p, 10), "");
+            n[0] = inBag(p); m[0] = com.xenowarriors.economy.Money.get(p);
+            BonusSends.testRoll = 99;
+            boolean ok = BonusSends.send(p, 30, List.of("rhalix"));
+            BonusSends.finishForTest(p, 30);
+            PackTests.check("sending: a loss - no Money, no drops, and they have to recover", ok && com.xenowarriors.economy.Money.get(p) == m[0] && inBag(p) == n[0] && "Recovering".equals(BonusSends.why(p, "rhalix")), "sent " + ok + " why " + BonusSends.why(p, "rhalix"));
+            BonusSends.testRoll = null;
+            boolean again = BonusSends.send(p, 10, List.of("kaeru"));
+            BonusSends.recall(p, 10);
+            PackTests.check("sending: called back - they're with you again, nothing earned", again && !BonusSends.away(p, "kaeru") && com.xenowarriors.bot.PartyBots.bots(p).size() == 1 && inBag(p) == n[0], "sent " + again);
+            com.xenowarriors.story.Story.sync(p);
+        }), 30));
+        l.add(new Step(null, () -> mc.setScreen(new com.xenowarriors.client.story.BonusSendScreen(new com.xenowarriors.client.story.BonusQuestScreen(null), 30)), 20));
+        l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.story.BonusSendScreen s) s.toggle("zane"); }, 30));
+        l.add(new Step("bonus_send_weak", () -> { if (mc.screen instanceof com.xenowarriors.client.story.BonusSendScreen s) PackTests.check("sending: the screen lists everyone, and shows the chance", s.cardsForTest() > 5 && s.pickedForTest() == 1, "cards " + s.cardsForTest() + " chance " + s.chance()); }, 5));
+        l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.story.BonusSendScreen s) { int was = s.chance(); s.bestForTest(); PackTests.check("sending: Best team has the better chance", s.chance() > was && s.pickedForTest() <= BonusSends.MAX_TEAM, was + " -> " + s.chance()); } }, 30));
+        l.add(new Step("bonus_send_best", () -> {}, 5));
+        l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> { for (var b : com.xenowarriors.bot.PartyBots.bots(p)) b.discard(); }); }, 5));
     }
 }

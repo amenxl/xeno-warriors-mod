@@ -274,6 +274,7 @@ public final class PartyBots {
         for (CharacterType t : CharacterType.PLAYABLE) if (p.getPersistentData().getLong(REJOIN + t.getId()) > now) cooling.add(t.getId());
         for (int i = 0; i < com.xenowarriors.you.YouSlot.SLOTS; i++) { String k = com.xenowarriors.character.PlayerCharacter.key(CharacterType.YOU, i); if (p.getPersistentData().getLong(REJOIN + k) > now) cooling.add(k); }
         for (var e : LEFT_BEHIND) if (e.getKey().equals(p.getUUID())) taken.add(e.getValue().getString("char"));   // (one waiting outside the Hekublade is still on the team)
+        for (int i = 0; i < com.xenowarriors.you.YouSlot.SLOTS; i++) { String k = com.xenowarriors.character.PlayerCharacter.key(CharacterType.YOU, i); if (com.xenowarriors.story.BonusSends.away(p, k)) taken.add(k); }   // (off on a bonus mission)
         int waiting = waitingFor(p.getUUID());
         String fusedWith = com.xenowarriors.compat.DmzFusion.fusedChar(p);     // (the bot you're fused with is still on the team)
         if (fusedWith != null) { taken.add(fusedWith); waiting++; }
@@ -304,6 +305,7 @@ public final class PartyBots {
                 if (free <= 0) { p.sendSystemMessage(Component.literal("Your party is full (" + Parties.limit() + " people and bots).").withStyle(ChatFormatting.RED)); return; }
                 if (taken.contains(id) || !ownExists(p, id)) continue;
                 var s = ownSlot(p, id);
+                if (com.xenowarriors.story.BonusSends.away(p, id)) { p.sendSystemMessage(Component.literal(s.name + " is away: " + com.xenowarriors.story.BonusSends.label(p, id) + ".").withStyle(ChatFormatting.RED)); continue; }
                 if (p.getPersistentData().getLong(REJOIN + id) > p.level().getGameTime()) { p.sendSystemMessage(Component.literal(s.name + " is still recovering - try again later.").withStyle(ChatFormatting.RED)); continue; }
                 if (!canFollowTo(CharacterType.YOU, p.level())) { p.sendSystemMessage(Component.literal(s.name + " can't come into the Hekublade (only Kaeru can).").withStyle(ChatFormatting.RED)); continue; }
                 if (spawnKey(p, id, null) != null) { taken.add(id); free--; }
@@ -458,6 +460,36 @@ public final class PartyBots {
                 if (b.botLevel() > before) o.displayClientMessage(Component.literal("").append(b.label()).append(" reached level " + b.botLevel() + "!").withStyle(ChatFormatting.GOLD), true);
             }
         });
+    }
+
+    /** XP for a character that isn't out as a bot (back from a bonus mission): into its saved stats - or yours, if you're playing it. */
+    public static void addXpKey(ServerPlayer o, String key, Stat stat, float amount) {
+        if (amount <= 0 || key.startsWith("you") && slotGone(o, key)) return;
+        if (myKey(o).equals(key)) { com.xenowarriors.stats.Stats.addXp(o, stat, amount); return; }
+        for (PartyBotEntity b : bots(o)) if (b.charKey().equals(key)) { addXp(b, stat, amount); return; }
+        o.getCapability(ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> {
+            CompoundTag c = d.charStats.getCompound(key);
+            int[] lv = c.getIntArray("lv"); if (lv.length != 3) lv = new int[3];
+            int i = stat.ordinal();
+            float xp = c.getFloat("x" + i) + amount;
+            while (lv[i] < Stat.MAX_LEVEL && xp >= stat.needed(lv[i])) { xp -= stat.needed(lv[i]); lv[i]++; }
+            c.putIntArray("lv", lv); c.putFloat("x" + i, xp);
+            d.charStats.put(key, c);
+        });
+    }
+
+    private static boolean slotGone(ServerPlayer o, String key) { return com.xenowarriors.character.PlayerCharacter.slotOfKey(key) >= 0 && !ownExists(o, key); }
+
+    /** Beaten a moment ago: it can't join (or be sent anywhere) till it has recovered. */
+    public static boolean recovering(ServerPlayer p, String key) { return p.getPersistentData().getLong(REJOIN + key) > p.level().getGameTime(); }
+
+    /** Beaten away from you (a bonus mission): it has to recover, like one that bled out. */
+    public static void recover(ServerPlayer p, String key) { p.getPersistentData().putLong(REJOIN + key, p.level().getGameTime() + REJOIN_COOLDOWN); }
+
+    /** Still on the team, but not out as a bot: waiting outside the Hekublade, or fused with you. */
+    public static boolean elsewhere(ServerPlayer p, String key) {
+        for (var e : LEFT_BEHIND) if (e.getKey().equals(p.getUUID()) && key.equals(e.getValue().getString("char"))) return true;
+        return key.equals(com.xenowarriors.compat.DmzFusion.fusedChar(p));
     }
 
     /** Whether a bot of this character may come along to a dimension (only Kaeru follows Mikiko into the Hekublade). */

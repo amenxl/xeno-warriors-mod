@@ -15,14 +15,14 @@ import net.minecraft.world.item.Items;
 public final class OffDutyIcons {
     private OffDutyIcons() {}
 
-    public static final int TRAINING = 1, RELAX_DOWNED = 2, RELAX_LONG = 3, RELAX = 4, PARTY = 5, DMZ = 6, MINING = 7, WOOD = 8, BUILDING = 9, DRAGON_BALLS = 10, HUNTING = 11, SPACE = 12;
+    public static final int TRAINING = 1, RELAX_DOWNED = 2, RELAX_LONG = 3, RELAX = 4, PARTY = 5, DMZ = 6, MINING = 7, WOOD = 8, BUILDING = 9, DRAGON_BALLS = 10, HUNTING = 11, SPACE = 12, ERRAND = 13, BONUS = 14;
     public static final int SIZE = 20;
 
     /** The label's colour for an activity. */
     public static int color(int act) {
         return switch (act) {
             case TRAINING -> 0xFFFF9A5A; case RELAX_DOWNED, RELAX_LONG, RELAX -> 0xFF9FC8FF; case PARTY -> 0xFFFF7FD8;
-            case DMZ -> 0xFFFFE04A; case MINING -> 0xFFD8C090; case WOOD -> 0xFFB98A50; case BUILDING -> 0xFF8BE07A; case HUNTING -> 0xFFD07A4A; case SPACE -> 0xFFB0A0FF; default -> 0xFFAAAAAA;
+            case DMZ -> 0xFFFFE04A; case MINING -> 0xFFD8C090; case WOOD -> 0xFFB98A50; case BUILDING -> 0xFF8BE07A; case HUNTING -> 0xFFD07A4A; case SPACE -> 0xFFB0A0FF; case ERRAND -> 0xFF8FD0E0; case BONUS -> 0xFFE8B030; default -> 0xFFAAAAAA;
         };
     }
 
@@ -43,6 +43,8 @@ public final class OffDutyIcons {
             case BUILDING -> cyc < 14 ? "thinking" : cyc < 28 ? "whistle" : cyc < 37 ? "focused" : "blink";
             case DRAGON_BALLS -> cyc < 16 ? "thinking" : cyc < 20 ? "glance_l" : cyc < 24 ? "glance_r" : cyc < 34 ? "focused" : "sparkle";
             case HUNTING -> cyc < 18 ? "focused" : cyc < 22 ? "blink" : cyc < 32 ? "glance_l" : "smug";
+            case ERRAND -> cyc < 20 ? "whistle" : cyc < 30 ? "happy" : "focused";
+            case BONUS -> cyc < 12 ? "fierce" : cyc < 18 ? "shout" : cyc < 34 ? "determined" : "focused";
             case SPACE -> weights ? "strained" : (cyc < 12 ? "fierce" : cyc < 18 ? "shout" : cyc < 32 ? "strained" : "determined");
             default -> null;
         };
@@ -67,6 +69,8 @@ public final class OffDutyIcons {
             case HUNTING -> { swing(g, new ItemStack(Items.BOW), x, y, t, 1F); chips(g, x, y, t, 0xFFB04A3A); }
             case DRAGON_BALLS -> radar(g, x, y, t);
             case SPACE -> pod(g, x, y, t);
+            case ERRAND -> item(g, new ItemStack(Items.CHEST), x + 10, y + 10 + Mth.sin(t * 5F) * 1.5F, Mth.sin(t * 3F) * 8F, 0.8F);
+            case BONUS -> clash(g, x, y, t);
             default -> {}
         }
         g.disableScissor();

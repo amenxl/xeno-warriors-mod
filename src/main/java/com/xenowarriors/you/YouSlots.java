@@ -74,6 +74,8 @@ public final class YouSlots {
         switch (action) {
             case YouActionPacket.PLAY -> {
                 if (d.getType() == CharacterType.YOU && d.youSlot == slot) { send(p, false); return; }   // already playing it (re-picking used to reset every cooldown)
+                String key = com.xenowarriors.character.PlayerCharacter.key(CharacterType.YOU, slot);
+                if (com.xenowarriors.story.BonusSends.away(p, key)) { p.displayClientMessage(Component.literal(d.youSlots[slot].name + " is away: " + com.xenowarriors.story.BonusSends.label(p, key)).withStyle(ChatFormatting.RED), true); return; }
                 if (!CharacterManager.setYou(p, slot)) { if (!d.youSlots[slot].exists()) p.displayClientMessage(Component.literal("That slot is empty").withStyle(ChatFormatting.RED), true); }
                 else send(p, false);
             }

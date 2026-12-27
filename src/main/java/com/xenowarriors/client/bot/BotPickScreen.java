@@ -69,7 +69,7 @@ public class BotPickScreen extends Screen {
     private int actCode(CharacterType t) { OpenBotPickPacket.Act a = act(t); return a == null ? 0 : a.act(); }
     private int bond(CharacterType t) { OpenBotPickPacket.Act a = act(t); return a == null ? 0 : a.bond(); }
     /** Busy off duty and your bond's too low to call them anyway (your own orders never block). */
-    public boolean busyBlocked(CharacterType t) { OpenBotPickPacket.Act a = act(t); return a != null && a.act() > 0 && !a.ordered() && a.bond() < OVERRIDE_BOND; }
+    public boolean busyBlocked(CharacterType t) { OpenBotPickPacket.Act a = act(t); return a != null && a.act() > 0 && !a.ordered() && (a.bond() < OVERRIDE_BOND || a.act() == OffDutyIcons.SPACE || a.act() == OffDutyIcons.BONUS); }
     private int level(CharacterType t) { return Math.max(1, com.xenowarriors.network.CharLevelsPacket.CLIENT[t.ordinal()]); }
 
     private int gridTop() { return 56; }
@@ -262,7 +262,7 @@ public class BotPickScreen extends Screen {
             if (actCode(choices.get(i)) > 0 && mx >= a[0] && mx < a[0] + CW && my >= a[1] && my < a[1] + CH && my >= gridTop() && my < gridBottom()) hover = choices.get(i);
         }
         if (hover != null) {
-            String extra = actCode(hover) > 0 ? "\n" + act(hover).label() + (busyBlocked(hover) ? "\nBusy - a bond of " + OVERRIDE_BOND + "+ calls them anyway" : act(hover).ordered() ? "" : "\nYour bond (" + bond(hover) + ") calls them anyway") : "";
+            String extra = actCode(hover) > 0 ? "\n" + act(hover).label() + (busyBlocked(hover) ? bond(hover) >= OVERRIDE_BOND ? "\nAway - wait till they're back" : "\nBusy - a bond of " + OVERRIDE_BOND + "+ calls them anyway" : act(hover).ordered() ? "" : "\nYour bond (" + bond(hover) + ") calls them anyway") : "";
             List<net.minecraft.util.FormattedCharSequence> lines = new ArrayList<>(font.split(Component.literal(hover.getFullName().getString() + "\n" + hover.getTitle().getString() + "\n" + hover.getElements().getString() + extra + "\nBond " + bond(hover)), 160));
             g.renderTooltip(font, lines, mx, my);
         }

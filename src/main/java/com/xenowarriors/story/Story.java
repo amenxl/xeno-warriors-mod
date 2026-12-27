@@ -367,6 +367,7 @@ public final class Story {
         t.putBoolean("kids", kids(p));
         t.putLongArray("bonusDone", BonusQuests.doneBits(p));                  // (bonus missions: which are cleared, and the one going on)
         t.putInt("bonusOn", BonusQuests.current(p));
+        BonusSends.state(p, t);                                                 // (who could be sent on one, and the teams that are out)
         t.putBoolean("s2done", root(p).getBoolean("s2beat") || done(p).contains("s2_finale"));
         t.putInt("diff", difficulty(p));
         t.putInt("diffMax", unlockedDifficulty(p));

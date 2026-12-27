@@ -12,10 +12,12 @@ public record StoryActionPacket(int action, String arg, int choice) {
             /** the host moved the scene on to line {@code choice} (everyone else follows) */
             LINE = 9,
             /** a bonus mission: start number {@code choice} (-1: leave the one you're on) */
-            BONUS = 10;
+            BONUS = 10,
+            /** a bonus mission: send the characters in {@code arg} (save keys, commas between) on number {@code choice}; call that team back */
+            BONUS_SEND = 11, BONUS_RECALL = 12;
 
-    public static void encode(StoryActionPacket m, FriendlyByteBuf b) { b.writeVarInt(m.action); b.writeUtf(m.arg, 64); b.writeVarInt(m.choice); }
-    public static StoryActionPacket decode(FriendlyByteBuf b) { return new StoryActionPacket(b.readVarInt(), b.readUtf(64), b.readVarInt()); }
+    public static void encode(StoryActionPacket m, FriendlyByteBuf b) { b.writeVarInt(m.action); b.writeUtf(m.arg, 256); b.writeVarInt(m.choice); }
+    public static StoryActionPacket decode(FriendlyByteBuf b) { return new StoryActionPacket(b.readVarInt(), b.readUtf(256), b.readVarInt()); }
 
     public static void handle(StoryActionPacket m, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer p = ctx.get().getSender();
@@ -32,6 +34,8 @@ public record StoryActionPacket(int action, String arg, int choice) {
                 case PLAY_AS -> com.xenowarriors.story.StoryRun.pickForMission(p, m.arg);
                 case LINE -> { com.xenowarriors.story.StoryRun.hostLine(p, m.arg, m.choice); ctx.get().setPacketHandled(true); return; }   // (no sync needed: just the line)
                 case BONUS -> { if (m.choice < 0) com.xenowarriors.story.BonusQuests.quit(p); else com.xenowarriors.story.BonusQuests.start(p, m.choice); }
+                case BONUS_SEND -> com.xenowarriors.story.BonusSends.send(p, m.choice, java.util.Arrays.stream(m.arg.split(",")).filter(s -> !s.isEmpty()).toList());
+                case BONUS_RECALL -> com.xenowarriors.story.BonusSends.recall(p, m.choice);
                 case START -> { if (!com.xenowarriors.story.Story.active(p)) com.xenowarriors.story.Story.start(p); }
                 default -> {}
             }

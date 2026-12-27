@@ -63,7 +63,9 @@ public final class OffDuty {
         /** Off in their Saiyan Space Pod, training on another planet (always the last: the saved records hold the number). */
         SPACE("Training on another planet"),
         /** (Kingdom Keys) Out on an errand you sent them on: Kingdom Hearts materials and Munny (appended: the saved records hold the number). */
-        ERRAND("Running an errand");
+        ERRAND("Running an errand"),
+        /** On a bonus mission you sent them on (story.BonusSends keeps the team, the time and the chance; appended: the saved records hold the number). */
+        BONUS("On a bonus mission");
         public final String label;
         Act(String label) { this.label = label; }
         public boolean relaxing() { return this == RELAX || this == RELAX_DOWNED || this == RELAX_LONG; }
@@ -146,6 +148,7 @@ public final class OffDuty {
         Act a = act(p, t);
         if (a == Act.NONE) return "";
         String s = a.label;
+        if (a == Act.BONUS) { String l = com.xenowarriors.story.BonusSends.label(p, t.getId()); if (!l.isEmpty()) s = l; }
         if (a == Act.SPACE && !rec(p, t).getString("planet").isEmpty()) s = "Training on " + rec(p, t).getString("planet");
         if (a == Act.PARTY) { List<CharacterType> g = group(p, t); if (!g.isEmpty()) s += " with " + names(g); }
         if ((a == Act.MINING || a == Act.WOOD) && rec(p, t).getBoolean("full")) s += " - bag's full";
@@ -192,6 +195,11 @@ public final class OffDuty {
         CompoundTag c = rec(p, t);
         if (locked(p.server, t)) { if (c.getInt("a") != 0 || !c.getString("t").isEmpty()) { c.putInt("a", 0); c.remove("t"); c.remove("g"); } return; }
         Act a = Act.of(c.getInt("a"));
+        if (a == Act.BONUS) {                                                        // (BonusSends brings them back - and if it doesn't know them any more, they're free)
+            if (com.xenowarriors.story.BonusSends.away(p, t.getId())) return;
+            a = Act.NONE;
+            c.putInt("a", 0);
+        }
         String task = c.getString("t");
         if (!task.isEmpty()) {
             Act want = TASKS.getOrDefault(task, Act.NONE);
@@ -671,6 +679,35 @@ public final class OffDuty {
     /** (Tests) brings this character back from its errand now. */
     public static void finishErrandForTest(ServerPlayer p, CharacterType t) { errandDone(p, t, rec(p, t)); }
 
+    // ---------------------------------------------------------------- bonus missions (story.BonusSends)
+
+    /** Why this off-duty character can't be sent on a bonus mission (null: they can): as for joining - busy ones only with a high bond, or when it's your job for them. */
+    public static String whyNotSend(ServerPlayer p, CharacterType t) {
+        if (onTeam(p, t)) return "Busy";                                            // (on the team, but not out as a bot)
+        Act a = act(p, t);
+        if (a == Act.NONE || !task(p, t).isEmpty()) return null;
+        if (a == Act.SPACE || a == Act.DRAGON_BALLS || a == Act.ERRAND || Bonds.level(p, t.getId()) < OVERRIDE_BOND) return status(p, t);
+        return null;
+    }
+
+    /** Off on a bonus mission until then (whatever they were doing is dropped). */
+    public static void bonusSent(ServerPlayer p, CharacterType t, long until) {
+        CompoundTag c = rec(p, t);
+        leaveGroup(p, t);
+        c.putInt("a", Act.BONUS.ordinal()); c.putLong("u", until);
+        c.remove("t"); c.remove("full");
+    }
+
+    /** Back from it: free for a while - and with you again if they were on your team (or you phoned them meanwhile). */
+    public static void bonusBack(ServerPlayer p, CharacterType t, boolean join) {
+        CompoundTag c = rec(p, t);
+        if (Act.of(c.getInt("a")) != Act.BONUS) return;
+        c.putInt("a", 0); c.putLong("u", p.server.overworld().getGameTime() + 10 * MINUTE);
+        if (PartyBots.recovering(p, t.getId())) { c.remove(BotCalls.CALLED); return; }
+        if (join) c.putBoolean(BotCalls.CALLED, true);
+        BotCalls.done(p, t);
+    }
+
     /** A bot on your team with a Saiyan Space Pod blasts off to another planet to train (it leaves the team until it's back). */
     public static String sendToSpace(ServerPlayer p, PartyBotEntity b) {
         String name = b.shownName();
@@ -742,6 +779,10 @@ public final class OffDuty {
             p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " is away: " + what + " - they'll be back when their pod returns.").withStyle(ChatFormatting.RED));
             return false;
         }
+        if (a == Act.BONUS) {                                                       // (in the middle of a mission: call the whole team back, or wait)
+            p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " is away: " + what + " - wait till they're back, or call their team back from Bonus Missions.").withStyle(ChatFormatting.RED));
+            return false;
+        }
         if (bond >= OVERRIDE_BOND) {
             p.sendSystemMessage(Component.literal(t.getDisplayName().getString() + " stops " + verb(a) + " to join you (bond " + bond + ").").withStyle(ChatFormatting.LIGHT_PURPLE));
             return true;
@@ -756,7 +797,7 @@ public final class OffDuty {
         return switch (a) {
             case TRAINING -> "training"; case PARTY -> "partying"; case DMZ -> "their DMZ mission"; case MINING -> "mining";
             case WOOD -> "chopping wood"; case BUILDING -> "building"; case DRAGON_BALLS -> "searching for the Dragon Balls"; case HUNTING -> "hunting for food";
-            case SPACE -> "training on another planet"; case ERRAND -> "running an errand"; default -> "relaxing";
+            case SPACE -> "training on another planet"; case ERRAND -> "running an errand"; case BONUS -> "on a bonus mission"; default -> "relaxing";
         };
     }
 
@@ -791,6 +832,7 @@ public final class OffDuty {
         if (locked(p.server, t)) return t.getDisplayName().getString() + " is Season " + t.season() + " content.";
         if (onTeam(p, t)) return t.getDisplayName().getString() + " is with you right now.";
         CompoundTag c = rec(p, t);
+        if (Act.of(c.getInt("a")) == Act.BONUS && com.xenowarriors.story.BonusSends.away(p, t.getId())) return t.getDisplayName().getString() + " is on a bonus mission - call the team back from Bonus Missions.";
         if (job.equals("recall")) {
             leaveGroup(p, t);
             c.remove("t"); c.putInt("a", 0); c.putLong("u", p.level().getGameTime() + 10 * MINUTE);

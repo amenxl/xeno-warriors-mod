@@ -50,8 +50,29 @@ public class BonusQuestScreen extends Screen {
             start.active = can;
             if (!can && q != null) start.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Needs Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(q.need()))));
             addRenderableWidget(start);
+            CompoundTag out = out(sel);                                              // (or someone else does it: story.BonusSends)
+            int sw = Math.min(120, width - 172 - 6 - 78);
+            Button team = com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal(out != null ? sw < 90 ? "Call back" : "Call team back" : sw < 90 ? "Send team" : "Send characters"), b -> {
+                if (out(sel) != null) StoryClient.act(StoryActionPacket.BONUS_RECALL, "", sel); else minecraft.setScreen(new BonusSendScreen(this, sel));
+            }).bounds(width - 172 - 6 - sw, by, sw, 20).build();
+            team.active = out != null || st().getBoolean("sendOn");
+            team.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(out != null ? "They give the mission up and come back - nothing earned"
+                    : st().getBoolean("sendOn") ? "Send other characters to do it while you do something else. Their drops go into the Mission Bag" : "Off-duty time is turned off in this world")));
+            addRenderableWidget(team);
         }
         addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Back"), b -> onClose()).bounds(LIST_X, by, 60, 20).build());
+    }
+
+    /** The team you've sent on mission n (null: none). */
+    private static CompoundTag out(int n) {
+        for (net.minecraft.nbt.Tag t : st().getList("sendOut", net.minecraft.nbt.Tag.TAG_COMPOUND)) if (((CompoundTag) t).getInt("n") == n) return (CompoundTag) t;
+        return null;
+    }
+
+    private static String outLine(CompoundTag o) {
+        var l = net.minecraft.client.Minecraft.getInstance().level;
+        long left = l == null ? 0 : Math.max(0, o.getLong("until") - l.getGameTime());
+        return o.getString("names") + " - on it now: " + o.getInt("ch") + "% to win, " + (left <= 1200 ? "back in a moment" : "back in about " + (left + 1199) / 1200 + " min");
     }
 
     @Override
@@ -89,8 +110,9 @@ public class BonusQuestScreen extends Screen {
             boolean locked = karma() < q.need() && !creative(), dn = BonusQuests.done(done, n);
             if (n == sel) g.fill(LIST_X, y, LIST_X + LIST_W, y + ROW - 1, 0xC0384870);
             else if (mx >= LIST_X && mx < LIST_X + LIST_W && my >= y && my < y + ROW) g.fill(LIST_X, y, LIST_X + LIST_W, y + ROW - 1, 0x60384870);
-            String label = (dn ? "✔ " : "   ") + n + ". " + q.name();
-            g.drawString(font, font.plainSubstrByWidth(label, LIST_W - 8), LIST_X + 4, y + 3, locked ? 0xFF707070 : dn ? 0xFF8AF0A0 : 0xFFFFFFFF, false);
+            boolean team = out(n) != null;
+            String label = (team ? "» " : dn ? "✔ " : "   ") + n + ". " + q.name();
+            g.drawString(font, font.plainSubstrByWidth(label, LIST_W - 8), LIST_X + 4, y + 3, team ? 0xFF7FE8FF : locked ? 0xFF707070 : dn ? 0xFF8AF0A0 : 0xFFFFFFFF, false);
         }
         // scroll bar
         int bh = rows * ROW, th = Math.max(10, bh * rows / BonusQuests.COUNT), ty = LIST_Y + (bh - th) * scroll / Math.max(1, BonusQuests.COUNT - rows);
@@ -103,6 +125,8 @@ public class BonusQuestScreen extends Screen {
             boolean dn = BonusQuests.done(done, sel), locked = karma() < q.need() && !creative();
             g.drawString(font, "Bonus " + q.n() + ": " + q.name(), x, y + 2, 0xFFE8B030, true);
             int ly = y + 18;
+            CompoundTag o = out(q.n());
+            if (o != null) { for (var part : font.split(Component.literal(outLine(o)), w)) { g.drawString(font, part, x, ly, 0xFF7FE8FF, false); ly += 11; } ly += 3; }
             for (String line : new String[]{
                     "Where: " + q.area(),
                     "Karma Level needed: " + com.xenowarriors.karma.KarmaLevel.fmt(q.need()) + (locked ? "  (not yet)" : ""),
@@ -111,7 +135,8 @@ public class BonusQuestScreen extends Screen {
                     q.rivals() > 0 ? (q.rivals() == 1 ? "A Parallel character fights you too: a version of someone you've unlocked - or one of your own characters" : q.rivals() + " Parallel characters fight you too: versions of people you've unlocked - or your own characters") : null,
                     "Reward: " + com.xenowarriors.economy.Money.fmt(q.money()) + " Money and about " + String.format(java.util.Locale.ROOT, "%.1f", q.xpLevels()) + " levels of XP in every stat",
                     dn ? "Cleared - play it again as often as you like" : "First clear: double rewards",
-                    "15 minutes. Your party comes along (the leader starts it)."}) {
+                    "15 minutes. Your party comes along (the leader starts it).",
+                    "Or send up to " + com.xenowarriors.story.BonusSends.MAX_TEAM + " other characters: about " + com.xenowarriors.story.BonusSends.minutes(q) + " minutes, drops in the Mission Bag"}) {
                 if (line == null) continue;
                 for (var part : font.split(Component.literal(line), w)) { if (ly > height - 50) break; g.drawString(font, part, x, ly, 0xFFDDDDDD, false); ly += 11; }
                 ly += 3;

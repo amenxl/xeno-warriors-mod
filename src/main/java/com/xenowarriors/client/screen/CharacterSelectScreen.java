@@ -245,6 +245,7 @@ public class CharacterSelectScreen extends Screen {
                         : busy.queued() ? "Queued: you'll switch when they're done (out of combat)"
                         : busy.act() == com.xenowarriors.client.bot.OffDutyIcons.DRAGON_BALLS ? "Hunting the Dragon Balls - wait till they're done (QUEUE)"
                         : busy.act() == com.xenowarriors.client.bot.OffDutyIcons.SPACE ? "On another planet - wait till their pod is back (QUEUE)"
+                        : busy.act() == com.xenowarriors.client.bot.OffDutyIcons.BONUS ? "On a bonus mission - QUEUE, or call the team back"
                         : "Busy - QUEUE to switch when they're done";
                 int sw = Math.min(width * 42 / 100, Math.max(font.width(s), font.width(s2)) + 8);
                 g.fill(12, height - 80, 12 + sw, height - 59, 0xD0000000);
