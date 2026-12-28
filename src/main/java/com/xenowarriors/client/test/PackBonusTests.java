@@ -58,12 +58,10 @@ final class PackBonusTests {
                     rival == null ? "gone" : "alive " + rival.isAlive() + " ticks " + rival.tickCount + " target " + rival.getTarget());
             n[3] = rival == null ? 0 : 1;
             n[0] = inBag(p);
-            for (var m : BonusQuests.foesForTest(p)) {                                 // (each with something to drop - beaten by you)
+            for (var m : BonusQuests.foesForTest(p)) {                                 // (each with something to drop)
                 m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.HEART_OF_THE_SEA));
-                if (m instanceof net.minecraft.world.entity.Mob mob) mob.setDropChance(net.minecraft.world.entity.EquipmentSlot.OFFHAND, 2F);
-                m.invulnerableTime = 0;
-                m.die(p.damageSources().playerAttack(p));
-                m.discard();
+                m.setDropChance(net.minecraft.world.entity.EquipmentSlot.OFFHAND, 2F);
+                m.kill();
             }
             int lying = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(64)).size();
             int hearts = com.xenowarriors.compat.MissionBag.count(p, s -> s.is(net.minecraft.world.item.Items.HEART_OF_THE_SEA));
