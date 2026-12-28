@@ -67,7 +67,7 @@ final class PackBonusTests {
             int hearts = com.xenowarriors.compat.MissionBag.count(p, s -> s.is(net.minecraft.world.item.Items.HEART_OF_THE_SEA));
             PackTests.check("bonus missions: what its enemies drop goes into the Mission Bag", hearts > 0 && inBag(p) > n[0] && lying == 0, "bag +" + (inBag(p) - n[0]) + " hearts " + hearts + " on the ground " + lying);
             com.xenowarriors.compat.MissionBag.take(p, s -> s.is(net.minecraft.world.item.Items.HEART_OF_THE_SEA), 64);
-        }), 10));
+        }), 60));     // (it looks once a second)
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("bonus missions: beat the finale and it's cleared - first time double pay, back where you were",
                     !BonusQuests.in(p) && BonusQuests.cleared > n[2] && BonusQuests.done(p, 5) && com.xenowarriors.economy.Money.get(p) - money[0] >= 2 * BonusQuests.quest(5).money() && !com.xenowarriors.story.SideArenas.is(p.level()),
