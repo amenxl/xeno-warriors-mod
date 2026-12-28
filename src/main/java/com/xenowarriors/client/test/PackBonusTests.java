@@ -57,15 +57,28 @@ final class PackBonusTests {
             PackTests.check("bonus missions: a Parallel character stays (nobody's bot, it isn't sent away) and goes for you", rival != null && rival.isAlive() && rival.tickCount > 100 && rival.getTarget() == p,
                     rival == null ? "gone" : "alive " + rival.isAlive() + " ticks " + rival.tickCount + " target " + rival.getTarget());
             n[3] = rival == null ? 0 : 1;
-            n[0] = inBag(p);
-            for (var m : BonusQuests.foesForTest(p)) {                                 // (each with something to drop)
+        }), 5));
+        for (String kind : BonusQuests.bossesForTest()) {                              // (every boss there can be, one at a time: beaten, its drops in the bag)
+            final int[] h = new int[2];
+            l.add(new Step(null, () -> PackTests.server(p -> {
+                h[0] = inBag(p); h[1] = 0;
+                var m = BonusQuests.bossForTest(p, kind);
+                if (m == null) { PackTests.log("bonus boss " + kind + ": not made"); return; }
                 m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.HEART_OF_THE_SEA));
                 m.setDropChance(net.minecraft.world.entity.EquipmentSlot.OFFHAND, 2F);
+                h[1] = m.getId();
                 m.kill();
-            }
-            int lying = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(64)).size();
-            int hearts = com.xenowarriors.compat.MissionBag.count(p, s -> s.is(net.minecraft.world.item.Items.HEART_OF_THE_SEA));
-            PackTests.check("bonus missions: what its enemies drop goes into the Mission Bag", hearts > 0 && inBag(p) > n[0] && lying == 0, "bag +" + (inBag(p) - n[0]) + " hearts " + hearts + " on the ground " + lying);
+                PackTests.log("bonus boss " + kind + ": right after, hp " + m.getHealth() + " removed " + m.isRemoved() + " bag +" + (inBag(p) - h[0]));
+            }), 30));
+            l.add(new Step(null, () -> PackTests.server(p -> {
+                if (h[1] == 0) return;
+                var m = p.serverLevel().getEntity(h[1]);
+                int lying = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(64)).size();
+                PackTests.check("bonus missions: what " + kind + " drops goes into the Mission Bag", BonusQuests.in(p) && inBag(p) > h[0] && lying == 0, "bag +" + (inBag(p) - h[0]) + " on the ground " + lying + " still there " + (m != null && m.isAlive()));
+            }), 3));
+        }
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            for (var m : BonusQuests.foesForTest(p)) { PackTests.log("bonus finale: beating " + m.getName().getString()); m.kill(); }
             com.xenowarriors.compat.MissionBag.take(p, s -> s.is(net.minecraft.world.item.Items.HEART_OF_THE_SEA), 64);
         }), 60));     // (it looks once a second)
         l.add(new Step(null, () -> PackTests.server(p -> {

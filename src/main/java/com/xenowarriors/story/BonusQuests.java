@@ -521,6 +521,19 @@ public final class BonusQuests {
         return l;
     }
 
+    /** (Tests) every boss a finale can have, and one more brought into the mission that's on. */
+    public static List<String> bossesForTest() {
+        List<String> l = new ArrayList<>();
+        for (String[] b : new String[][]{BOSSES, S2_BOSSES, KH_BOSSES, KH_LATE_BOSSES}) for (String k : b) if (!l.contains(k)) l.add(k);
+        return l;
+    }
+    public static Mob bossForTest(ServerPlayer p, String kind) {
+        Run r = runOf(p);
+        Mob m = r == null ? null : foe(p.serverLevel(), r, List.of(p), kind, true);
+        if (m != null) { r.alive.add(m.getUUID()); r.finaleLeft++; }
+        return m;
+    }
+
     public static boolean finaleForTest(ServerPlayer p) { Run r = runOf(p); return r != null && r.finale; }
 
     /** (Tests) every regular enemy counted beaten: straight to the finale. */
