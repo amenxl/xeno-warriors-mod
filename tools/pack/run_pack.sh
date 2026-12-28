@@ -83,6 +83,8 @@ $PMC start --dry "forge:$MC-$FORGE" > "$OUT/forge-install-client.log" 2>&1 || { 
 SCREEN="1280x720x24"
 echo "PACK starting the client"
 case "${XW_UITEST_FOCUS:-pack}" in *uinew*) export XW_NEWLOOK=all;; esac   # (client/NewLook: the looks not picked yet, on)
+# (voice chat's or Epic Fight's native files sometimes take the JVM down while it starts, before the test begins: try again)
+for TRY in 1 2 3; do
 XW_UITEST=1 XW_UITEST_FOCUS=${XW_UITEST_FOCUS:-pack} XW_UITEST_WORLD=uitest XW_PACKTEST=1 LIBGL_ALWAYS_SOFTWARE=1 \
   timeout 2400 xvfb-run -a -s "-screen 0 $SCREEN" $PMC start "forge:$MC-$FORGE" --jvm "$JAVA" --jvm-args="-Xmx4G -XX:+UseG1GC" \
   --resolution 1280x720 -u XwTester > "$ROOT/client.log" 2>&1 &
@@ -93,6 +95,10 @@ while kill -0 $CPID 2>/dev/null; do
   sleep 10
 done
 wait $CPID 2>/dev/null || true
+  if grep -q "XW-UITEST start" "$ROOT/client.log" || ls "$C"/crash-reports/*.txt > /dev/null 2>&1 || ! ls "$C"/hs_err_pid*.log > /dev/null 2>&1; then break; fi
+  echo "PACK the client JVM died while starting (try $TRY)"
+  [ "$TRY" = 3 ] || rm -f "$C"/hs_err_pid*.log
+done
 cp "$C/logs/latest.log" "$OUT/client-latest.log" 2>/dev/null || true
 cp "$C/logs/debug.log" "$OUT/client-debug.log" 2>/dev/null || true
 for f in "$C"/crash-reports/*.txt; do [ -f "$f" ] && cp "$f" "$OUT/client-$(basename "$f")"; done
