@@ -87,8 +87,8 @@ final class PackEpisodeTests {
                 {"dojo", Recarnet.VILLAGE_X - 46, Recarnet.VILLAGE_Y + 1, Recarnet.VILLAGE_Z + 24, 180F, "garry,stevie"},
                 {"yuri_hq", -165, Recarnet.BASE_Y - 24, 160, 90F, "yuri,ultima"},
                 {"hotel", 48 + 27, Recarnet.BASE_Y + 1, -2 * 48 + 27 + 3, 0F, "npc:gale"},
-                {"sp_hideout", 0, 253, -96, 180F, "rhalix,sam,max,technica,kyrie"},
-                {"palace", 0, 253, -8, 180F, "athrea,ranrea,sainea,koixea"}};
+                {"sp_hideout", -1, 253, -100, 180F, "rhalix,sam,max,technica,kyrie"},
+                {"palace", 0, 253, -9, 180F, "athrea,ranrea,sainea,koixea"}};
         for (Object[] a : at) {
             double x = (Integer) a[1] + 0.5, y = (Integer) a[2], z = (Integer) a[3] + 0.5;
             float yaw = (Float) a[4];
@@ -108,6 +108,10 @@ final class PackEpisodeTests {
                 }
                 PackTests.check("at home: " + a[0], all, s.toString());
             }), 5));
+            l.add(new Step(null, () -> {
+                if (mc.level != null) for (var e : mc.level.entitiesForRendering()) if (e instanceof com.xenowarriors.bot.PartyBotEntity b && b.distanceTo(mc.player) < 9)
+                    PackTests.log("facing " + b.character().getId() + " yaw " + (int) b.getYRot() + " head " + (int) b.getYHeadRot() + " body " + (int) b.yBodyRot + " to you " + (int) Math.toDegrees(Math.atan2(-(mc.player.getX() - b.getX()), mc.player.getZ() - b.getZ())));
+            }, 2));
         }
         final int[] n = new int[2];
         // a bot of someone: not at home; then back

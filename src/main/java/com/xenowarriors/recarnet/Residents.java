@@ -74,8 +74,8 @@ public final class Residents {
             new Resident("technica", null, "Sky Patrol Hideout", 2, SX + 8, SY, SZ - 3, 90F, "Don't stand there! That's where it explodes!", "Mushroom pizza and a deadline. This is the life.", "I beat Sintrie at that game forty times in a row. He says it's rigged. It is."),
             new Resident("kyrie", null, "Sky Patrol Hideout", 2, SX - 3, SY, SZ + 6, 180F, "A Queen may visit her friends. Don't make it strange.", "Rhalix hasn't slept. Again. I'm going to throw him at a bed.", "You may speak normally to me. Please do."),
             // the palace's throne room
-            new Resident("athrea", null, "The Royal Palace", 2, -5, 253, -14, 180F, "You walked in here wearing THAT?", "My mall's open till sunset. You need it.", "I'd make an excellent Queen. Ask anyone. Ask me."),
-            new Resident("ranrea", null, "The Royal Palace", 2, 5, 253, -14, 180F, "...zz. Hm? Hola.", "Queen training is very hard. I've slept through all of it.", "Five more minutes. Then I'll be royal."),
+            new Resident("athrea", null, "The Royal Palace", 2, -5, 253, -14, 0F, "You walked in here wearing THAT?", "My mall's open till sunset. You need it.", "I'd make an excellent Queen. Ask anyone. Ask me."),
+            new Resident("ranrea", null, "The Royal Palace", 2, 5, 253, -14, 0F, "...zz. Hm? Hola.", "Queen training is very hard. I've slept through all of it.", "Five more minutes. Then I'll be royal."),
             new Resident("sainea", null, "The Royal Palace", 2, -6, 254, -24, 0F, "Stand up straight. You're in a palace.", "Elegance is a weapon. Mine happens to open into a parasol.", "My daughter tells me you're useful. We'll see."),
             new Resident("koixea", null, "The Royal Palace", 2, 6, 254, -24, 0F, "Welcome, welcome! Have you eaten?", "Strength isn't loud, little one. It just doesn't move.", "Ranrea is asleep somewhere, isn't she."));
 
