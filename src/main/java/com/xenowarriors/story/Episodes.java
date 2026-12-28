@@ -45,12 +45,14 @@ public final class Episodes {
     public static boolean done(Player p, String ch) { return Story.episodes(p).contains(ch); }
 
     /** Why this character's episode can't be played yet (null: it can). Karma Level aside. */
-    public static String why(ServerPlayer p, String ch) {
+    public static String why(ServerPlayer p, String ch) { return why(p, ch, p.isCreative()); }
+
+    private static String why(ServerPlayer p, String ch, boolean creative) {
         CharacterType t = CharacterType.byId(ch);
         if (of(ch) == null || t == CharacterType.NONE) return "No episode";
         if (!com.xenowarriors.character.Seasons.unlocked(p.server, t.season())) return "Season " + t.season() + " is locked";
         if (Story.active(p) && !Story.finished(p) && !Story.met(p, ch) && !Story.unlocked(p).contains(ch)) return "Story mode: you haven't met them yet";
-        if (done(p, ch) || p.isCreative()) return null;
+        if (done(p, ch) || creative) return null;
         int bond = Story.bond(p, t), lv = PartyBots.levelFor(p, ch);
         if (bond < BOND && lv < LEVEL) return "Needs bond " + BOND + " with them (now " + bond + "), or them at Level " + LEVEL + " (now " + lv + ")";
         return null;
@@ -59,7 +61,7 @@ public final class Episodes {
     /** What they'd say about it when you talk to them (null: not open, or done already). */
     static String offer(ServerPlayer p, String ch) {
         StoryDefs.Mission m = of(ch);
-        return m == null || done(p, ch) || why(p, ch) != null ? null : "Their episode: \"" + m.title() + "\" - " + m.desc();
+        return m == null || done(p, ch) || why(p, ch, false) != null ? null : "Their episode: \"" + m.title() + "\" - " + m.desc();
     }
 
     public static void start(ServerPlayer p, String ch) {
