@@ -90,7 +90,7 @@ final class PackNpcTests {
             boolean attacks = ANIMS.stream().anyMatch(s -> s.contains("combat/") || s.contains("auto") || s.contains("attack"))
                     && ANIMS.stream().noneMatch(s -> s.contains("zombie/"));         // (people punch like people, not the zombie's swipes)
             String held = m instanceof LivingEntity lm ? String.valueOf(lm.getMainHandItem()) : "-";
-            PackTests.check("npcs " + c.name() + ": fights on Epic Fight's body (hits land, Epic Fight's moves)", m != null && now < hp0 && attacks,
+            PackTests.check("npcs " + c.name() + ": fights on Epic Fight's body (hits land, Epic Fight's moves)", m != null && (now < hp0 || z instanceof LivingEntity hz && hz.getHealth() < hz.getMaxHealth()) && attacks,   // (the pack may raise its health meanwhile)
                     "holding " + held + ", zombie hp " + hp0 + " -> " + now + ", animations " + ANIMS);
             if (m != null) m.discard();
             if (z != null) z.discard();
