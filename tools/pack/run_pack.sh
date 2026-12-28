@@ -45,7 +45,12 @@ echo "eula=true" > "$S/eula.txt"
 printf "online-mode=false\nlevel-seed=xenowarriors\nspawn-protection=0\nmax-tick-time=-1\n" > "$S/server.properties"
 echo "-Xmx3G" > "$S/user_jvm_args.txt"
 echo "PACK starting the dedicated server"
-(cd "$S" && XW_SELFTEST=1 XW_PACKTEST=1 timeout 1500 bash ./run.sh nogui < /dev/null > "$ROOT/server.log" 2>&1) || true
+# (DragonMineZ now and then refuses Epic Fight here - the pack's bridge mod can't be downloaded: try again)
+for TRY in 1 2 3; do
+  (cd "$S" && XW_SELFTEST=1 XW_PACKTEST=1 timeout 1500 bash ./run.sh nogui < /dev/null > "$ROOT/server.log" 2>&1) || true
+  if [ "$TRY" = 3 ] || ! grep -q "Incompatibility Error" "$S"/crash-reports/*-fml.txt 2>/dev/null; then break; fi
+  echo "PACK the server didn't load (DragonMineZ beside Epic Fight), try $TRY"; rm -f "$S"/crash-reports/*-fml.txt
+done
 cp "$S/logs/latest.log" "$OUT/server-latest.log" 2>/dev/null || true
 cp "$S/logs/debug.log" "$OUT/server-debug.log" 2>/dev/null || true
 for f in "$S"/crash-reports/*.txt; do [ -f "$f" ] && cp "$f" "$OUT/server-$(basename "$f")"; done
