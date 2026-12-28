@@ -749,6 +749,9 @@ public final class StoryRun {
         return l;
     }
 
+    /** (Tests) this step's done: on to the next (a rap battle, say). */
+    public static void skipStepForTest(ServerPlayer p) { Run r = runOf(p); if (r != null && !r.hub) next(p.server, r); }
+
     /** (Tests) the people standing around in this player's story place. */
     public static List<PartyBotEntity> testNpcs(ServerPlayer p) {
         Run r = runOf(p);

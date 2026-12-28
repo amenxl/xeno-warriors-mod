@@ -143,6 +143,18 @@ final class PackBonusTests {
         l.add(new Step("bonus_send_weak", () -> { if (mc.screen instanceof com.xenowarriors.client.story.BonusSendScreen s) PackTests.check("sending: the screen lists everyone, and shows the chance", s.cardsForTest() > 5 && s.pickedForTest() == 1, "cards " + s.cardsForTest() + " chance " + s.chance()); }, 5));
         l.add(new Step(null, () -> { if (mc.screen instanceof com.xenowarriors.client.story.BonusSendScreen s) { int was = s.chance(); s.bestForTest(); PackTests.check("sending: Best team has the better chance", s.chance() > was && s.pickedForTest() <= BonusSends.MAX_TEAM, was + " -> " + s.chance()); } }, 30));
         l.add(new Step("bonus_send_best", () -> {}, 5));
+        l.add(new Step(null, () -> PackTests.server(p -> {
+            var q = BonusQuests.quest(4);                                       // (the Floating Isles: Skylanders)
+            var log = com.xenowarriors.client.story.StoryClient.state.getList("sendLog", 10);
+            PackTests.check("sending: a place suits some characters more", BonusSends.suitsText(q).contains("Skylanders") && BonusSends.chance(BonusSends.counts(q, q.need() / 2, 8), 1, q.need()) > BonusSends.chance(BonusSends.counts(q, q.need() / 2, 0), 1, q.need()),
+                    q.area() + ": " + BonusSends.suitsText(q));
+            PackTests.check("sending: the board has how the last ones went", log.size() >= 3 && log.stream().anyMatch(t -> ((net.minecraft.nbt.CompoundTag) t).getString("how").equals("win")) && log.stream().anyMatch(t -> ((net.minecraft.nbt.CompoundTag) t).getString("how").equals("loss")), "log " + log.size());
+            BonusSends.send(p, 11, List.of("kaeru")); BonusSends.send(p, 12, List.of("zane", "sam", "ultima"));
+            com.xenowarriors.story.Story.sync(p);
+        }), 20));
+        l.add(new Step(null, () -> mc.setScreen(new com.xenowarriors.client.story.MissionBoardScreen(null)), 20));
+        l.add(new Step("bonus_board", () -> {}, 5));
+        l.add(new Step(null, () -> PackTests.server(p -> { for (int k : new int[]{11, 12}) BonusSends.recall(p, k); }), 10));
         l.add(new Step(null, () -> { mc.setScreen(null); PackTests.server(p -> { for (var b : com.xenowarriors.bot.PartyBots.bots(p)) b.discard(); }); }, 5));
     }
 }
