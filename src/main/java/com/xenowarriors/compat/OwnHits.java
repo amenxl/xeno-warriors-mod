@@ -16,7 +16,6 @@ public final class OwnHits {
     public static int hand, soon;
     /** (Tests) true = DragonMineZ's own rules, to compare. */
     public static boolean off;
-    public static volatile boolean traceYaw;
 
     /** (Tests) swings let through with a weapon DragonMineZ doesn't know. */
     public static int weapons;
