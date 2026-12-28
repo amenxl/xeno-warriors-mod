@@ -81,6 +81,17 @@ final class PackSeatGunTests {
             walk(how, new LivingHurtEvent(h, src, 10F));
             walk(how, new LivingDamageEvent(h, src, 10F));
         }
+        if (lost <= 0) {
+            h.invulnerableTime = 0;
+            boolean gen = h.hurt(p.damageSources().generic(), 10F); float g1 = h.getHealth();
+            h.invulnerableTime = 0;
+            boolean magic = h.hurt(p.damageSources().indirectMagic(p, p), 10F); float g2 = h.getHealth();
+            h.invulnerableTime = 0;
+            var held = p.getMainHandItem().copy(); p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            boolean bare = h.hurt(p.damageSources().playerAttack(p), 10F); float g3 = h.getHealth();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
+            PackTests.log("seat gun " + how + ": 10 generic " + gen + " -> " + g1 + ", 10 magic " + magic + " -> " + g2 + ", 10 as a punch, nothing held " + bare + " -> " + g3 + ", absorption " + h.getAbsorptionAmount());
+        }
         h.discard();
         return lost;
     }
@@ -88,12 +99,19 @@ final class PackSeatGunTests {
     /** Runs an event's listeners one at a time: who cancels it, who changes its amount. */
     private static void walk(String how, LivingEvent e) {
         try {
-            for (var x : e.getListenerList().getListeners(0)) {
+            for (var x : e.getListenerList().getListeners(bus())) {
                 float a = amount(e); boolean c = e.isCanceled();
                 x.invoke(e);
                 if (e.isCanceled() != c || amount(e) != a) PackTests.log("seat gun " + how + " " + e.getClass().getSimpleName() + ": " + x + " cancelled " + c + " -> " + e.isCanceled() + ", amount " + a + " -> " + amount(e));
             }
         } catch (Throwable t) { PackTests.log("seat gun walk: " + t); }
+    }
+
+    /** The Forge bus's number (an event's listeners are kept per bus). */
+    private static int bus() throws Exception {
+        var f = net.minecraftforge.eventbus.EventBus.class.getDeclaredField("busID");
+        f.setAccessible(true);
+        return f.getInt(net.minecraftforge.common.MinecraftForge.EVENT_BUS);
     }
 
     private static float amount(LivingEvent e) {
