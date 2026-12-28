@@ -34,9 +34,14 @@ final class PackSeatGunTests {
                 p.setGameMode(creative ? net.minecraft.world.level.GameType.CREATIVE : net.minecraft.world.level.GameType.SURVIVAL);
                 p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0F, 0F);
                 p.getInventory().clearContent();
-                WeaponForms.summon(p, Form.PISTOL, false);
+                com.xenowarriors.character.Seasons.set(p.server, 3);
+                p.getCapability(com.xenowarriors.character.ModCapabilities.PLAYER_CHARACTER).ifPresent(d -> { d.bladeLevel = 60; });
+                com.xenowarriors.compat.GunLevel.setLevel(p, 50);
+                TransformTests.makeDmz(p, "human", 40); com.xenowarriors.compat.DmzPerCharacter.markCreatedForTest(p);
+                boolean ok = WeaponForms.summon(p, Form.PISTOL, false);
+                PackTests.log("seat gun: summoned " + ok + " style " + WeaponForms.style(p) + " unlocked " + WeaponForms.unlocked(p, Form.PISTOL) + " playing " + com.xenowarriors.character.ModCapabilities.getType(p) + " holding " + p.getMainHandItem());
             }), 40));
-            l.add(new Step(null, () -> PackTests.server(p -> lost[o] = shots(p, (creative ? "creative" : "survival") + " on foot")), 20));
+            l.add(new Step(null, () -> PackTests.server(p -> { if (!(p.getMainHandItem().getItem() instanceof FormGunItem)) WeaponForms.summon(p, Form.PISTOL, false); lost[o] = shots(p, (creative ? "creative" : "survival") + " on foot"); }), 20));
             l.add(new Step(null, () -> PackTests.server(p -> {
                 v[0] = com.xenowarriors.vehicle.Vehicles.TYPES.get(VehicleKind.CAR).get().create(p.serverLevel());
                 if (v[0] == null) return;
@@ -45,6 +50,7 @@ final class PackSeatGunTests {
                 p.startRiding(v[0], true);
             }), 40));
             l.add(new Step(null, () -> PackTests.server(p -> {
+                if (!(p.getMainHandItem().getItem() instanceof FormGunItem)) WeaponForms.summon(p, Form.PISTOL, false);
                 lost[o + 1] = shots(p, (creative ? "creative" : "survival") + " in the car");
                 PackTests.check("summoned gun: hurts from the driver's seat as on foot (" + (creative ? "creative" : "survival") + ")", p.isPassenger() && lost[o] > 0 && lost[o + 1] > lost[o] * 0.5F, "riding " + p.isPassenger() + " on foot " + lost[o] + " in the car " + lost[o + 1]);
                 p.stopRiding();

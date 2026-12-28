@@ -398,7 +398,8 @@ public final class VehicleV2Tests {
                     "view vs car " + f(d) + " deg, car yaw " + (v == null ? "?" : f(v.getYRot())) + " (it was parked at 0; you looked at 90)"); }, 2);
         step(null, () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); setView(mc, 40F); }, 30);
         float[] y = new float[2];
-        step(null, () -> { VehicleEntity v = clientVehicle(mc); y[0] = view(mc); y[1] = v == null ? 0 : v.getYRot(); server(Entity::stopRiding); }, 10);
+        step(null, () -> { VehicleEntity v = clientVehicle(mc); y[0] = view(mc); y[1] = v == null ? 0 : v.getYRot(); server(Entity::stopRiding); }, 1);
+        for (int i = 0; i < 9; i++) step(null, () -> { if (mc.player != null) log("getting out: yRot " + f(mc.player.getYRot()) + " head " + f(mc.player.getYHeadRot()) + " body " + f(mc.player.yBodyRot) + " view " + f(view(mc)) + " riding " + mc.player.isPassenger()); }, 1);
         step("dismounted", () -> { VehicleEntity v = clientVehicle(mc);
             check("getting out keeps your look, car stays put", Math.abs(Mth.wrapDegrees(view(mc) - y[0])) < 3F && v != null && Math.abs(Mth.wrapDegrees(v.getYRot() - y[1])) < 2F,
                     "view " + f(y[0]) + " -> " + f(view(mc)) + ", car " + f(y[1]) + " -> " + (v == null ? "?" : f(v.getYRot())) + ", riding " + mc.player.isPassenger()); }, 2);
