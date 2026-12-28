@@ -26,7 +26,7 @@ public final class OwnHits {
                 String m = f.getMethodName();
                 boolean hurt = m.equals("m_6469_") || m.equals("hurt");
                 if (hurt) { in[0] = true; return false; }
-                return in[0] && !m.contains("$") ;      // (the first plain method outside hurt(): who dealt it)
+                return in[0] && !(m.contains("$") && f.getClassName().startsWith("net.minecraft."));   // (past the mixins inside hurt(): who dealt it)
             }).findFirst();
             return caller.isPresent() && caller.get().getClassName().startsWith("com.xenowarriors.");
         });
