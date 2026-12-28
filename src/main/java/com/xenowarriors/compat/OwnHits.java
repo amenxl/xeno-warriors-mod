@@ -17,6 +17,17 @@ public final class OwnHits {
     /** (Tests) true = DragonMineZ's own rules, to compare. */
     public static boolean off;
 
+    /** (Tests) swings let through with a weapon DragonMineZ doesn't know. */
+    public static int weapons;
+
+    /** A real weapon or tool (it adds attack damage) DragonMineZ just has no entry for: Keyblades, Epic Fight's weapons, Sam's bat... */
+    public static boolean weapon(net.minecraft.world.item.ItemStack s) {
+        if (off || s.isEmpty()) return false;
+        for (var m : s.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND).get(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE))
+            if (m.getAmount() > 0) return true;
+        return false;
+    }
+
     /** Whether the hurt() being handled right now was called by this mod's own code (not by a swing or another mod). */
     public static boolean ours(DamageSource src) {
         if (off || src == null || !(src.getEntity() instanceof Player) || !"player".equals(src.getMsgId())) return false;

@@ -100,6 +100,25 @@ final class PackSeatGunTests {
         p.attack(z);                                               // (a swing with the cookie stays DragonMineZ's business)
         PackTests.check("own hits: a plain swing isn't taken for one", com.xenowarriors.compat.OwnHits.hand == c0, "let through " + (com.xenowarriors.compat.OwnHits.hand - c0));
         z.discard();
+        for (String id : new String[]{"minecraft:iron_sword", "kingdomkeys:kingdom_key", "wom:agony", "epicfight:glove", "xenowarriors:sam_bat", "xenowarriors:zane_broom", "xenowarriors:cynic_tsume", "minecraft:iron_pickaxe", "minecraft:cookie"}) {
+            var it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(id));
+            float[] d = new float[2];
+            for (int i = 0; i < 2; i++) {
+                com.xenowarriors.compat.OwnHits.off = i == 0;
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(it));
+                var h = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
+                if (h == null) return;
+                h.moveTo(p.getX(), p.getY(), p.getZ() + 2, 180F, 0F); h.setNoAi(true);
+                h.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100000); h.setHealth(100000);
+                p.serverLevel().addFreshEntity(h);
+                p.attack(h);
+                d[i] = 100000 - h.getHealth();
+                h.discard();
+            }
+            com.xenowarriors.compat.OwnHits.off = false;
+            boolean food = id.endsWith("cookie");
+            PackTests.check("swing with " + id + (food ? " (not a weapon): DragonMineZ's own rule" : " does damage"), food ? d[1] == d[0] : d[1] > 0, "before " + d[0] + ", now " + d[1]);
+        }
     }
 
     private static float shots(ServerPlayer p, String how) {

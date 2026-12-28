@@ -24,11 +24,12 @@ public abstract class DragonMineZOwnHitsMixin {
         return 0L;
     }
 
-    /** "Something in the hand that isn't a weapon": as if the hand were empty. */
+    /** "Something in the hand that isn't a weapon": as if the hand were empty (it only decides whether the hit counts; the weapon's own damage stays). */
     @Redirect(method = "lambda$onLivingHurt$3", remap = false, require = 0,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;m_41619_()Z", ordinal = 0, remap = false))
     private static boolean xenowarriors$anyHand(ItemStack held, LivingHurtEvent event) {
         if (held.isEmpty()) return true;
+        if (OwnHits.weapon(held)) { OwnHits.weapons++; return true; }
         if (!OwnHits.ours(event.getSource())) return false;
         OwnHits.hand++;
         return true;
