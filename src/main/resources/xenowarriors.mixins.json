@@ -33,6 +33,7 @@
     "compat.DragonMineZQuestItemsMixin",
     "compat.DragonMineZQuestServiceItemsMixin",
     "compat.DragonMineZMeleeApprovalMixin",
+    "compat.DragonMineZOwnHitsMixin",
     "compat.DragonMineZMovieLookoutMixin",
     "compat.DragonMineZMovieConditionMixin",
     "compat.DragonMineZStructurePlanMixin",

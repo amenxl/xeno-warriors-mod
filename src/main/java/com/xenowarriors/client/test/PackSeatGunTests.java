@@ -57,7 +57,49 @@ final class PackSeatGunTests {
                 if (v[0] != null) v[0].discard();
             }), 20));
         }
+        l.add(new Step(null, () -> PackTests.server(PackSeatGunTests::ownHits), 20));
         l.add(new Step(null, () -> PackTests.log("done"), 5));
+    }
+
+    /** Our own blows (a skill's kick) with something in the hand DragonMineZ doesn't take for a weapon, and three at once. */
+    private static void ownHits(ServerPlayer p) {
+        String[] none = new String[2]; none[0] = none[1] = "";
+        try {
+            var get = Class.forName("com.dragonminez.common.combat.logic.weapon.WeaponRegistry").getMethod("getAttributes", net.minecraft.world.item.ItemStack.class);
+            for (var it : net.minecraftforge.registries.ForgeRegistries.ITEMS) {
+                var st = new net.minecraft.world.item.ItemStack(it);
+                var key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(it);
+                boolean dmg = !st.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE).isEmpty();
+                if (!dmg || get.invoke(null, st) != null) continue;
+                none[key.getNamespace().equals("xenowarriors") ? 0 : 1] += " " + key;
+            }
+        } catch (Throwable t) { PackTests.log("own hits: " + t); }
+        PackTests.log("own hits: our weapons DragonMineZ doesn't know:" + none[0]);
+        for (int i = 0; i < none[1].length(); i += 380) PackTests.log("own hits: others' it doesn't know:" + none[1].substring(i, Math.min(none[1].length(), i + 380)));
+        float[] r = new float[6];
+        for (int i = 0; i < 6; i++) {                              // 0-2 DragonMineZ's rules, 3-5 ours: one with an empty hand, one with a cookie, three at once with a cookie
+            com.xenowarriors.compat.OwnHits.off = i < 3;
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, i % 3 == 0 ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKIE));
+            var h = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
+            if (h == null) return;
+            h.moveTo(p.getX(), p.getY(), p.getZ() + 4, 180F, 0F); h.setNoAi(true);
+            h.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100000); h.setHealth(100000);
+            p.serverLevel().addFreshEntity(h);
+            for (int k = 0; k < (i % 3 == 2 ? 3 : 1); k++) { h.invulnerableTime = 0; h.hurt(p.damageSources().playerAttack(p), 10F); }
+            r[i] = 100000 - h.getHealth();
+            h.discard();
+        }
+        com.xenowarriors.compat.OwnHits.off = false;
+        String t = "DragonMineZ's rules: empty hand " + r[0] + ", cookie " + r[1] + ", three at once " + r[2] + "; ours: " + r[3] + ", " + r[4] + ", " + r[5];
+        PackTests.check("own hits: a blow of ours lands whatever is in the hand", r[4] > r[3] * 0.5F && r[4] > 0, t);
+        PackTests.check("own hits: three at once all land", r[5] > r[4] * 2F, t);
+        var z = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
+        if (z == null) return;
+        z.moveTo(p.getX(), p.getY(), p.getZ() + 2, 180F, 0F); z.setNoAi(true); p.serverLevel().addFreshEntity(z);
+        int c0 = com.xenowarriors.compat.OwnHits.hand;
+        p.attack(z);                                               // (a swing with the cookie stays DragonMineZ's business)
+        PackTests.check("own hits: a plain swing isn't taken for one", com.xenowarriors.compat.OwnHits.hand == c0, "let through " + (com.xenowarriors.compat.OwnHits.hand - c0));
+        z.discard();
     }
 
     private static float shots(ServerPlayer p, String how) {

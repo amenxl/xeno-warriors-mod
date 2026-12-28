@@ -228,7 +228,7 @@ public class FormGunItem extends Item implements FormItems.Summoned, com.xenowar
             LivingEntity t = (LivingEntity) e;
             t.invulnerableTime = 0;
             float hpBefore = t.getHealth() + t.getAbsorptionAmount();
-            if (t.hurt(p.damageSources().playerAttack(p), dmg)) {
+            if (t.hurt(com.xenowarriors.damage.ModDamageTypes.source(level, com.xenowarriors.damage.ModDamageTypes.GUN_SHOT, p, p), dmg)) {
                 hits++;
                 WeaponForms.HITS++;
                 // XP for the damage really done (a hit that does nothing - resistance, shields - trains nothing)

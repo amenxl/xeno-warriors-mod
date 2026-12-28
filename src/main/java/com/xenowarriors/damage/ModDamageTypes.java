@@ -32,6 +32,9 @@ public final class ModDamageTypes {
     /** Kamatsu Norio Style of Life: a note's hit (a strike - it scales with DragonMineZ strike damage, not its melee rules). */
     public static final ResourceKey<DamageType> STYLE_OF_LIFE = key("style_of_life");
 
+    /** A summoned gun's bullet (the Hekublade and wire guns): like any gun's, never a punch - DragonMineZ throws punches with a gun in hand away. */
+    public static final ResourceKey<DamageType> GUN_SHOT = key("gun_shot");
+
     private static ResourceKey<DamageType> key(String id) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, XenoWarriors.id(id));
     }

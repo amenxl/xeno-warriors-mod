@@ -105,6 +105,7 @@ public final class Allies {
 
     /** Whether this hit came from one of the mod's skills (a skill damage type, a skill entity, or a skill's own task). */
     public static boolean skillHit(net.minecraft.world.damagesource.DamageSource src) {
+        if (src.is(com.xenowarriors.damage.ModDamageTypes.GUN_SHOT)) return false;      // (a bullet isn't a skill: it keeps to the gun's own damage)
         if (SkillContext.active()) return true;
         var key = src.typeHolder().unwrapKey().orElse(null);
         if (key != null && key.location().getNamespace().equals(XenoWarriors.MOD_ID)) return true;
