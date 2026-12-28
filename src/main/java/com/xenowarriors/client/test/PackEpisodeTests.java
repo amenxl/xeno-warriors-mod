@@ -138,25 +138,26 @@ final class PackEpisodeTests {
 
     private static void perk(List<Step> l) {
         l.add(new Step(null, () -> PackTests.server(p -> {
-            var foe = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
-            if (foe == null) return;
-            foe.getPersistentData().putInt("xw_lvl", 1);
-            foe.moveTo(p.getX() + 3, p.getY(), p.getZ());
-            foe.setNoAi(true);
-            p.serverLevel().addFreshEntity(foe);
             String ult = com.xenowarriors.skill.SkillPool.ultimates(CharacterType.LOGAN).get(0).skill().getId();
-            int b0 = Episodes.boosted;
-            com.xenowarriors.combat.SkillContext.callSkill(p, ult, () -> foe.hurt(p.damageSources().playerAttack(p), 2F));
-            int before = Episodes.boosted - b0;
+            int before = hit(p, ult);
             Episodes.finishForTest(p, "logan");
-            foe.invulnerableTime = 0;
-            com.xenowarriors.combat.SkillContext.callSkill(p, ult, () -> foe.hurt(p.damageSources().playerAttack(p), 2F));
-            foe.invulnerableTime = 0;
-            int ultHits = Episodes.boosted - b0;
-            com.xenowarriors.combat.SkillContext.callSkill(p, "some_other_skill", () -> foe.hurt(p.damageSources().playerAttack(p), 2F));
-            PackTests.check("episodes: once it's done their ultimate hits harder - and only that", before == 0 && ultHits == 1 && Episodes.boosted - b0 == 1, ult + " before " + before + " after " + ultHits + " other " + (Episodes.boosted - b0 - ultHits));
-            foe.discard();
+            int after = hit(p, ult), other = hit(p, "some_other_skill");
+            PackTests.check("episodes: once it's done their ultimate hits harder - and only that", before == 0 && after == 1 && other == 0, ult + " before " + before + " after " + after + " other " + other + " playing " + ModCapabilities.getType(p));
         }), 10));
+    }
+
+    /** One hit of this skill on a new target: how many times it was made stronger. */
+    private static int hit(ServerPlayer p, String skill) {
+        var foe = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
+        if (foe == null) return -1;
+        foe.getPersistentData().putInt("xw_lvl", 1);
+        foe.moveTo(p.getX() + 3, p.getY(), p.getZ());
+        foe.setNoAi(true);
+        p.serverLevel().addFreshEntity(foe);
+        int was = Episodes.boosted;
+        com.xenowarriors.combat.SkillContext.callSkill(p, skill, () -> foe.hurt(p.damageSources().playerAttack(p), 2F));
+        foe.discard();
+        return Episodes.boosted - was;
     }
 
     // ------------------------------------------------------------------ all of them, played
