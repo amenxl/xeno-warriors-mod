@@ -86,12 +86,12 @@ final class PackSeatGunTests {
             h.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100000); h.setHealth(100000);
             p.serverLevel().addFreshEntity(h);
             for (int k = 0; k < (i % 3 == 2 ? 3 : 1); k++) { h.invulnerableTime = 0; h.hurt(p.damageSources().playerAttack(p), 10F); }
-            r[i] = 100000 - h.getHealth();
+            r[i] = h.getMaxHealth() - h.getHealth();
             h.discard();
         }
         com.xenowarriors.compat.OwnHits.off = false;
         String t = "DragonMineZ's rules: empty hand " + r[0] + ", cookie " + r[1] + ", three at once " + r[2] + "; ours: " + r[3] + ", " + r[4] + ", " + r[5];
-        PackTests.check("own hits: a blow of ours lands whatever is in the hand", r[4] > r[3] * 0.5F && r[4] > 0, t);
+        PackTests.check("own hits: a blow of ours lands whatever is in the hand", r[4] > 5F, t);
         PackTests.check("own hits: three at once all land", r[5] > r[4] * 2F, t);
         var z = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
         if (z == null) return;
@@ -112,7 +112,7 @@ final class PackSeatGunTests {
                 h.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100000); h.setHealth(100000);
                 p.serverLevel().addFreshEntity(h);
                 p.attack(h);
-                d[i] = 100000 - h.getHealth();
+                d[i] = h.getMaxHealth() - h.getHealth();         // (the pack may raise its health on the way in)
                 h.discard();
             }
             com.xenowarriors.compat.OwnHits.off = false;

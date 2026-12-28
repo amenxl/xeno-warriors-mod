@@ -34,6 +34,7 @@
     "compat.DragonMineZQuestServiceItemsMixin",
     "compat.DragonMineZMeleeApprovalMixin",
     "compat.DragonMineZOwnHitsMixin",
+    "TraceYawMixin",
     "compat.DragonMineZMovieLookoutMixin",
     "compat.DragonMineZMovieConditionMixin",
     "compat.DragonMineZStructurePlanMixin",
