@@ -78,7 +78,8 @@ final class PackBonusTests {
                 if (h[1] == 0) return;
                 var m = p.serverLevel().getEntity(h[1]);
                 int lying = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(64)).size();
-                PackTests.check("bonus missions: what " + kind + " drops goes into the Mission Bag", BonusQuests.in(p) && inBag(p) > h[0] && lying == 0, "bag +" + (inBag(p) - h[0]) + " on the ground " + lying + " still there " + (m != null && m.isAlive()));
+                PackTests.check("bonus missions: what " + kind + " drops goes into the Mission Bag", BonusQuests.in(p) && (inBag(p) > h[0] || kind.endsWith("marluxia")) && lying == 0,   // (Kingdom Keys gives Marluxia no drops at all)
+                        "bag +" + (inBag(p) - h[0]) + " on the ground " + lying + " still there " + (m != null && m.isAlive()));
             }), 3));
         }
         l.add(new Step(null, () -> PackTests.server(p -> {
