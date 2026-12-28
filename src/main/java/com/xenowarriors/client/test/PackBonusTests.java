@@ -70,6 +70,10 @@ final class PackBonusTests {
                 m.kill();
                 PackTests.log("bonus boss " + kind + ": right after, hp " + m.getHealth() + " removed " + m.isRemoved() + " bag +" + (inBag(p) - h[0]));
             }), 30));
+            if (kind.endsWith("marluxia")) for (int again = 0; again < 3; again++)     // (he hangs on at 1 HP the first time: his second phase)
+                l.add(new Step(null, () -> PackTests.server(p -> {
+                    if (p.serverLevel().getEntity(h[1]) instanceof net.minecraft.world.entity.LivingEntity m && m.isAlive() && m.getHealth() > 0) { m.invulnerableTime = 0; m.kill(); PackTests.log("bonus boss " + kind + ": again, hp " + m.getHealth()); }
+                }), 30));
             l.add(new Step(null, () -> PackTests.server(p -> {
                 if (h[1] == 0) return;
                 var m = p.serverLevel().getEntity(h[1]);
