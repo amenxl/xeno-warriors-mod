@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -161,6 +162,7 @@ public final class BonusQuests {
 
     static final class Run {
         final UUID host; final Quest q; final List<UUID> members = new ArrayList<>(); final Set<UUID> alive = new HashSet<>();
+        final Map<String, Integer> got = new LinkedHashMap<>();                      // (what its enemies dropped into the Mission Bag)
         int total, killed, spawned, slot = -1; long until; boolean finale; int finaleLeft;
         Run(UUID host, Quest q) { this.host = host; this.q = q; }
     }
@@ -251,14 +253,20 @@ public final class BonusQuests {
             ServerPlayer m = server.getPlayerList().getPlayer(id);
             if (m == null) continue;
             SideArenas.leave(m);
-            if (won) reward(m, r.q);
+            if (won) reward(m, r);
             else m.displayClientMessage(Component.literal("Bonus mission over: " + r.q.name()).withStyle(ChatFormatting.GRAY), false);
+            if (!r.got.isEmpty()) {
+                List<String> parts = new ArrayList<>();
+                r.got.forEach((name, n) -> parts.add(n + " " + name));
+                m.sendSystemMessage(Component.literal("In the Mission Bag: " + String.join(", ", parts)).withStyle(ChatFormatting.YELLOW));
+            }
             Story.sync(m);
         }
         if (won) cleared++;
     }
 
-    private static void reward(ServerPlayer m, Quest q) {
+    private static void reward(ServerPlayer m, Run r) {
+        Quest q = r.q;
         boolean first = !done(m, q.n());
         long money = q.money() * (first ? 2 : 1);
         com.xenowarriors.economy.Money.add(m, money, true);
@@ -268,7 +276,8 @@ public final class BonusQuests {
         markDone(m, q.n());
         if (m.getRandom().nextFloat() < com.xenowarriors.bot.EventItems.BONUS_CHANCE) {   // (now and then a Party Popper or a Picnic Basket)
             net.minecraft.world.item.ItemStack ev = com.xenowarriors.bot.EventItems.random(m.getRandom());
-            if (!m.getInventory().add(ev)) m.drop(ev, false);
+            ItemStack left = toBag(m, r, ev);
+            if (!left.isEmpty() && !m.getInventory().add(left)) m.drop(left, false);
             com.xenowarriors.bot.EventItems.dropped++;
         }
         m.sendSystemMessage(Component.literal("Bonus Mission " + q.n() + " cleared" + (first ? " for the first time (double rewards)" : "") + "! +" + com.xenowarriors.economy.Money.fmt(money)
@@ -446,6 +455,42 @@ public final class BonusQuests {
             if (r.finale) r.finaleLeft = Math.max(0, r.finaleLeft - 1); else r.killed++;
         } catch (IllegalArgumentException x) {
             XenoWarriors.LOGGER.debug("Bonus mission: bad tag", x);
+        }
+    }
+
+    /** The run this enemy belongs to, still going (null: none). */
+    private static Run runOf(LivingEntity foe) {
+        if (!foe.getTags().contains(TAG)) return null;
+        try { return RUNS.get(UUID.fromString(foe.getPersistentData().getString(TAG))); }
+        catch (IllegalArgumentException x) { return null; }
+    }
+
+    /** Its drops all go into the Mission Bag (below), needed or not. */
+    public static boolean bagged(LivingEntity foe) { return runOf(foe) != null; }
+
+    /** Into that player's party's Mission Bag, and onto the mission's list; returns what didn't fit. */
+    private static ItemStack toBag(ServerPlayer p, Run r, ItemStack s) {
+        String name = s.getHoverName().getString();
+        int had = s.getCount();
+        ItemStack left = com.xenowarriors.compat.MissionBag.add(p, s);
+        if (left.getCount() < had) r.got.merge(name, had - left.getCount(), Integer::sum);
+        return left;
+    }
+
+    /** What the mission's enemies drop goes into the Mission Bag, whoever beat them (after everything that adds drops; a full bag: on the ground as usual). */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void onDrops(net.minecraftforge.event.entity.living.LivingDropsEvent e) {
+        LivingEntity d = e.getEntity();
+        if (d.level().isClientSide) return;
+        Run r = runOf(d);
+        ServerPlayer host = r == null ? null : d.level().getServer().getPlayerList().getPlayer(r.host);
+        if (host == null) return;
+        var it = e.getDrops().iterator();
+        while (it.hasNext()) {
+            var drop = it.next();
+            if (drop.getItem().isEmpty()) continue;
+            ItemStack left = toBag(host, r, drop.getItem());
+            if (left.isEmpty()) it.remove(); else drop.setItem(left);
         }
     }
 

@@ -236,6 +236,7 @@ public final class MissionBag {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onDrops(LivingDropsEvent event) {
         if (!on() || event.getEntity().level().isClientSide) return;
+        if (com.xenowarriors.story.BonusQuests.bagged(event.getEntity())) return;    // (all of it goes in: BonusQuests.onDrops)
         ServerPlayer p = killer(event.getSource().getEntity());
         if (p == null) return;
         int took = 0;

@@ -57,7 +57,18 @@ final class PackBonusTests {
             PackTests.check("bonus missions: a Parallel character stays (nobody's bot, it isn't sent away) and goes for you", rival != null && rival.isAlive() && rival.tickCount > 100 && rival.getTarget() == p,
                     rival == null ? "gone" : "alive " + rival.isAlive() + " ticks " + rival.tickCount + " target " + rival.getTarget());
             n[3] = rival == null ? 0 : 1;
-            for (var m : BonusQuests.foesForTest(p)) m.kill();
+            n[0] = inBag(p);
+            for (var m : BonusQuests.foesForTest(p)) {                                 // (each with something to drop - beaten by you)
+                m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.HEART_OF_THE_SEA));
+                if (m instanceof net.minecraft.world.entity.Mob mob) mob.setDropChance(net.minecraft.world.entity.EquipmentSlot.OFFHAND, 2F);
+                m.invulnerableTime = 0;
+                m.die(p.damageSources().playerAttack(p));
+                m.discard();
+            }
+            int lying = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(64)).size();
+            int hearts = com.xenowarriors.compat.MissionBag.count(p, s -> s.is(net.minecraft.world.item.Items.HEART_OF_THE_SEA));
+            PackTests.check("bonus missions: what its enemies drop goes into the Mission Bag", hearts > 0 && inBag(p) > n[0] && lying == 0, "bag +" + (inBag(p) - n[0]) + " hearts " + hearts + " on the ground " + lying);
+            com.xenowarriors.compat.MissionBag.take(p, s -> s.is(net.minecraft.world.item.Items.HEART_OF_THE_SEA), 64);
         }), 10));
         l.add(new Step(null, () -> PackTests.server(p -> {
             PackTests.check("bonus missions: beat the finale and it's cleared - first time double pay, back where you were",
@@ -103,6 +114,7 @@ final class PackBonusTests {
             level(p, "kaeru", 60); level(p, "rhalix", 40); level(p, "zane", 1);
             for (String k : new String[]{"kaeru", "rhalix", "zane"}) com.xenowarriors.bot.OffDuty.setForTest(p, CharacterType.byId(k), com.xenowarriors.bot.OffDuty.Act.NONE, p.level().getGameTime() + 100000, null);
             com.xenowarriors.bot.PartyBots.add(p, new String[]{"kaeru"});
+            BonusQuests.setDoneForTest(p, 10, false);
             n[0] = inBag(p); m[0] = com.xenowarriors.economy.Money.get(p);
         }), 40));
         l.add(new Step(null, () -> PackTests.server(p -> {
@@ -123,10 +135,14 @@ final class PackBonusTests {
             n[1] = com.xenowarriors.bot.PartyBots.statLevel(p, CharacterType.RHALIX, com.xenowarriors.stats.Stat.ATTACK);
             BonusSends.testRoll = 0;
             BonusSends.finishForTest(p, 10);
-            PackTests.check("sending: a win - Money for you and its drops in the Mission Bag", com.xenowarriors.economy.Money.get(p) - m[0] >= BonusQuests.quest(10).money() && inBag(p) > n[0], "money +" + (com.xenowarriors.economy.Money.get(p) - m[0]) + " bag +" + (inBag(p) - n[0]));
+            PackTests.check("sending: a win - Money for you and its drops in the Mission Bag", com.xenowarriors.economy.Money.get(p) - m[0] >= 2 * BonusQuests.quest(10).money() && inBag(p) > n[0], "money +" + (com.xenowarriors.economy.Money.get(p) - m[0]) + " bag +" + (inBag(p) - n[0]));
             PackTests.check("sending: the one who was with you is back with you, the other is free", com.xenowarriors.bot.PartyBots.bots(p).size() == 1 && com.xenowarriors.bot.PartyBots.bots(p).get(0).character() == CharacterType.KAERU
                     && !BonusSends.away(p, "rhalix") && com.xenowarriors.bot.OffDuty.act(p, CharacterType.RHALIX) == com.xenowarriors.bot.OffDuty.Act.NONE, "bots " + com.xenowarriors.bot.PartyBots.bots(p).size());
-            PackTests.check("sending: not ticked off for you", !BonusQuests.done(p, 10), "");
+            PackTests.check("sending: their win is your clear", BonusQuests.done(p, 10), "");
+            long had = com.xenowarriors.economy.Money.get(p);
+            BonusSends.send(p, 10, List.of("rhalix")); BonusSends.finishForTest(p, 10);
+            long paid = com.xenowarriors.economy.Money.get(p) - had, one = BonusQuests.quest(10).money();
+            PackTests.check("sending: only the first clear pays double", paid >= one && paid < 2 * one, "second win +" + paid + ", a clear pays " + one);
             n[0] = inBag(p); m[0] = com.xenowarriors.economy.Money.get(p);
             BonusSends.testRoll = 100;                                                // (never under the chance)
             boolean ok = BonusSends.send(p, 30, List.of("rhalix"));

@@ -37,7 +37,7 @@ import java.util.*;
  * Sending other characters on a bonus mission (the user's idea): pick one to five of them - the show's or your own - and
  * they're away for a few minutes while you do something else. Their chance of winning is their Karma Levels added up
  * against what the mission needs, a little more for each one that goes along; it's shown before they leave and settled
- * when they're back. A win: the mission's Money for you, XP for them, and what its enemies dropped in the Mission Bag.
+ * when they're back. A win counts as your own clear: the mission's Money for you, XP for them, and what its enemies dropped in the Mission Bag.
  * A loss: a quarter of the XP, no Money, no drops, and they need five minutes to recover. Kept in your own save.
  */
 @Mod.EventBusSubscriber(modid = XenoWarriors.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -308,12 +308,15 @@ public final class BonusSends {
         boolean win = (testRoll != null ? testRoll : r.nextInt(100)) < t.getInt("ch");
         String names = names(p, who);
         String title = "Bonus Mission " + q.n() + " (" + q.name() + ")";
-        float lv = q.xpLevels() * (win ? 1F : LOSS_XP);
+        boolean first = win && !BonusQuests.done(p, q.n());                          // (their win is your clear - the user's choice: the first one pays double, as if you had been there)
+        long money = q.money() * (first ? 2 : 1);
+        float lv = q.xpLevels() * (win ? first ? 2F : 1F : LOSS_XP);
         for (String k : who) for (Stat st : Stat.values()) PartyBots.addXpKey(p, k, st, st.needed(PartyBots.statLevel(p, k, st)) * lv);
         String xp = String.format(Locale.ROOT, "%.1f", lv);
         if (win) {
             won++;
-            com.xenowarriors.economy.Money.add(p, q.money(), true);
+            BonusQuests.markDone(p, q.n());
+            com.xenowarriors.economy.Money.add(p, money, true);
             Map<String, Integer> got = new LinkedHashMap<>();
             int over = 0;
             for (ItemStack s : loot(p, q, r)) {
@@ -324,11 +327,11 @@ public final class BonusSends {
                 over += left.getCount();                                             // (the bag's full: to you instead)
                 if (!p.getInventory().add(left)) p.drop(left, false);
             }
-            p.sendSystemMessage(Component.literal(names + " cleared " + title + "! +" + com.xenowarriors.economy.Money.fmt(q.money()) + " Money for you, about " + xp + " levels of XP in every stat for them.").withStyle(ChatFormatting.GOLD));
+            p.sendSystemMessage(Component.literal(names + " cleared " + title + (first ? " for the first time (double rewards)" : "") + "! +" + com.xenowarriors.economy.Money.fmt(money) + " Money for you, about " + xp + " levels of XP in every stat for them.").withStyle(ChatFormatting.GOLD));
             List<String> parts = new ArrayList<>();
             for (var g : got.entrySet()) parts.add(g.getValue() + " " + g.getKey());
             if (!parts.isEmpty()) p.sendSystemMessage(Component.literal("In the Mission Bag: " + String.join(", ", parts) + (over > 0 ? " (the bag's full - " + over + " went to you instead)" : "")).withStyle(ChatFormatting.GREEN));
-            logged(p, t, q, "win", com.xenowarriors.economy.Money.fmt(q.money()) + " Money" + (parts.isEmpty() ? "" : ", " + String.join(", ", parts)));
+            logged(p, t, q, "win", com.xenowarriors.economy.Money.fmt(money) + " Money" + (first ? " (first clear)" : "") + (parts.isEmpty() ? "" : ", " + String.join(", ", parts)));
             p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.2F);
         } else {
             lost++;

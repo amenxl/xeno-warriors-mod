@@ -144,9 +144,9 @@ public class BonusQuestScreen extends Screen {
                     foeLv(q.n()) > 0 ? "Enemies about Lv " + foeLv(q.n()) + " - recommended Lv " + foeLv(q.n()) + "+" : null,
                     q.rivals() > 0 ? (q.rivals() == 1 ? "A Parallel character fights you too: a version of someone you've unlocked - or one of your own characters" : q.rivals() + " Parallel characters fight you too: versions of people you've unlocked - or your own characters") : null,
                     "Reward: " + com.xenowarriors.economy.Money.fmt(q.money()) + " Money and about " + String.format(java.util.Locale.ROOT, "%.1f", q.xpLevels()) + " levels of XP in every stat",
-                    dn ? "Cleared - play it again as often as you like" : "First clear: double rewards",
-                    "15 minutes. Your party comes along (the leader starts it).",
-                    "Or send up to " + com.xenowarriors.story.BonusSends.MAX_TEAM + " other characters: about " + com.xenowarriors.story.BonusSends.minutes(q) + " minutes, drops in the Mission Bag",
+                    dn ? "Cleared - play it again as often as you like" : "First clear, by you or a team you send: double rewards",
+                    "15 minutes. Your party comes along (the leader starts it). Drops go into the Mission Bag",
+                    "Or send up to " + com.xenowarriors.story.BonusSends.MAX_TEAM + " other characters: about " + com.xenowarriors.story.BonusSends.minutes(q) + " minutes, and a win counts as your clear",
                     "It suits " + com.xenowarriors.story.BonusSends.suitsText(q) + " (sent ones count half as much again)"}) {
                 if (line != null) lines.add(new Object[]{line, 0xFFDDDDDD});
             }
