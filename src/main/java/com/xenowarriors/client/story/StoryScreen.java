@@ -75,7 +75,16 @@ public class StoryScreen extends Screen {
         int bx = width - 132, by = height - 30;
         {                                                                           // Bonus Missions: any time, story mode on or off (in the footer's left corner - right of the Karma Level when that's there)
             int bxl = LIST_X + (karmaLow() ? font.width(karmaText()) + 18 : 0);                               // (as render() places it)
-            int bonusW = Math.max(60, Math.min(110, (st.getBoolean("active") ? bx - 126 : bx - 120) - 6 - bxl));   // (never into the buttons on the right)
+            int footRoom = (st.getBoolean("active") ? bx - 126 : bx - 120) - 6 - bxl;
+            boolean epsToo = footRoom >= 126;                                    // (room for both; the Episodes are in the main menu too)
+            if (epsToo) {
+                int ew = Math.min(80, (footRoom - 4) / 2);
+                addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal("Episodes"), b -> minecraft.setScreen(new EpisodesScreen(this)))
+                        .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("A short story of their own for each character")))
+                        .bounds(bxl + Math.min(110, footRoom - ew - 4) + 4, by, ew, 20).build());
+                footRoom -= ew + 4;
+            }
+            int bonusW = Math.max(60, Math.min(110, footRoom));   // (never into the buttons on the right)
             addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(() -> 0xC08A1C, Component.literal(bonusW < font.width("Bonus Missions") + 6 ? "Bonus" : "Bonus Missions"), b -> minecraft.setScreen(new BonusQuestScreen(this)))
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("200 optional missions to grind Money and XP - random enemies, bosses and Parallel versions of characters. They need high Karma Levels.")))
                     .bounds(bxl, by, bonusW, 20).build());

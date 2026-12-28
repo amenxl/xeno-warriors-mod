@@ -192,7 +192,7 @@ public final class StoryRun {
 
     /** A storyline's villains: the characters you fight in it ("sr:kill", "sr:ava@kyrie" - Ava, not Kyrie; Ultima's prototype and VR self are him too). */
     static Set<String> villains(String path) {
-        if (path == null) return Set.of();
+        if (path == null || path.equals(StoryDefs.EPISODES)) return Set.of();       // (episodes are separate stories: one's villain can be another's hero)
         return VILLAINS.computeIfAbsent(path, pp -> {
             Set<String> out = new HashSet<>();
             StoryDefs.Path pd = StoryDefs.path(pp);
@@ -506,13 +506,26 @@ public final class StoryRun {
         if (why != null) { host.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.RED), true); return; }
         StoryDefs.Mission m = Story.mission(host);
         if (m == null) { host.displayClientMessage(Component.literal("Pick a storyline first").withStyle(ChatFormatting.RED), true); return; }
+        begin(host, Story.current(host), m);
+    }
+
+    /** Starts a character's episode (story.Episodes) - story mode on or off. */
+    static void beginEpisode(ServerPlayer host, StoryDefs.Mission m) {
+        if (runOf(host) != null) { host.displayClientMessage(Component.literal("You're already on a story mission").withStyle(ChatFormatting.RED), true); return; }
+        String why = blocked(host);
+        if (why != null) { host.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.RED), true); return; }
+        StoryLevels.raise(host, m.as(), StoryLevels.floor(m));                 // (before they're played: up to their episode's level)
+        begin(host, StoryDefs.EPISODES, m);
+    }
+
+    private static void begin(ServerPlayer host, String path, StoryDefs.Mission m) {
         long kl = com.xenowarriors.karma.KarmaLevel.of(host);
         int need = Story.karmaFor(host, m);                                    // (more on the harder difficulties)
         if (kl < need && !host.isCreative()) {
             host.displayClientMessage(Component.literal("\"" + m.title() + "\" needs Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(need) + " (yours: " + com.xenowarriors.karma.KarmaLevel.fmt(kl) + ")").withStyle(ChatFormatting.RED), false);
             return;
         }
-        Run r = new Run(host.getUUID(), Story.current(host), m, freeSlot(), false);
+        Run r = new Run(host.getUUID(), path, m, freeSlot(), false);
         r.diff = Story.difficulty(host);
         r.anyone = com.xenowarriors.character.CharacterLock.freePick(host);     // (creative: they play whoever they picked)
         playAs(host, m, r);                                                    // (a protagonist's mission: the host plays them for it - below Hard)
@@ -919,6 +932,7 @@ public final class StoryRun {
      */
     static ServerPlayer chooser(MinecraftServer s, Run r) {
         ServerPlayer h = s.getPlayerList().getPlayer(r.host);
+        if (h != null && StoryDefs.EPISODES.equals(r.path)) return h;              // (a character's episode: whoever plays them decides for them)
         if (h != null && com.xenowarriors.character.ModCapabilities.getType(h) == CharacterType.YOU) return h;
         for (ServerPlayer p : players(s, r)) if (com.xenowarriors.character.ModCapabilities.getType(p) == CharacterType.YOU) return p;
         return null;
@@ -1764,6 +1778,7 @@ public final class StoryRun {
             }
             if (!m.bond().isEmpty()) p.sendSystemMessage(Component.literal("Bonds: " + String.join(", ", m.bond().entrySet().stream()
                     .map(e -> CharacterType.byId(e.getKey()).getDisplayName().getString() + " +" + e.getValue()).toList())).withStyle(ChatFormatting.LIGHT_PURPLE));
+            if (StoryDefs.EPISODES.equals(r.path)) { Episodes.finished(p, m); continue; }
             Story.completeMission(p, r.path, m.id());              // (the host's own; a member on the same mission moves on too)
         }
     }

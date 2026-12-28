@@ -75,7 +75,11 @@ public final class StoryDefs {
     public static final Map<String, Path> PATHS = new LinkedHashMap<>();
     public static final Map<String, Side> SIDES = new LinkedHashMap<>();
 
-    public static Path path(String id) { return id == null ? null : PATHS.get(id); }
+    /** The character episodes (episodes.json; story.Episodes): one mission each - not a storyline, so not in {@link #PATHS}. */
+    public static final String EPISODES = "episodes";
+    private static Path episodes;
+
+    public static Path path(String id) { return id == null ? null : id.equals(EPISODES) ? episodes : PATHS.get(id); }
 
     // ------------------------------------------------------------------ reading
 
@@ -164,6 +168,7 @@ public final class StoryDefs {
                 XenoWarriors.LOGGER.error("Story: couldn't read {}", e.getKey(), x);
             }
         }
+        episodes = paths.remove(EPISODES);
         PATHS.clear();
         for (String id : ORDER) if (paths.containsKey(id)) PATHS.put(id, paths.get(id));
         for (var en : paths.entrySet()) PATHS.putIfAbsent(en.getKey(), en.getValue());

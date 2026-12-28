@@ -19,6 +19,7 @@ public final class StoryClient {
         else if (Minecraft.getInstance().screen instanceof BonusQuestScreen b) b.refresh();
         else if (Minecraft.getInstance().screen instanceof BonusSendScreen b) b.refresh();
         else if (Minecraft.getInstance().screen instanceof MissionBoardScreen b) b.refresh();
+        else if (Minecraft.getInstance().screen instanceof EpisodesScreen b) b.refresh();
     }
 
     public static boolean active() { return state.getBoolean("active") && !state.getBoolean("all"); }

@@ -49,6 +49,7 @@ public final class ServerReset {
         run(com.xenowarriors.you.BeatboxFans::serverReset);
         run(com.xenowarriors.party.Duels::serverReset);
         run(com.xenowarriors.party.Parties::serverReset);
+        run(com.xenowarriors.recarnet.Residents::serverReset);
     }
 
     private static void run(Runnable r) {

@@ -1,0 +1,3608 @@
+{
+ "path": "episodes",
+ "title": "Character Episodes",
+ "hub": "farm",
+ "npcs": [],
+ "missions": [
+  {
+   "id": "rhalix",
+   "as": "rhalix",
+   "title": "Can't Sleep",
+   "karma": 9000,
+   "lvl": 7,
+   "desc": "Nobody asked Rhalix to patrol at three in the morning. He's going anyway.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "sp_hideout",
+     "npcs": [
+      "rhalix",
+      "sam"
+     ],
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "Three in the morning. The hideout is quiet. Rhalix has his boots on."
+      },
+      {
+       "s": "sam",
+       "t": "...Rhalix? Where are you going?"
+      },
+      {
+       "s": "rhalix",
+       "t": "Patrol. Go back to sleep, Sam."
+      },
+      {
+       "s": "sam",
+       "t": "There's no patrol tonight. I made the list."
+      },
+      {
+       "s": "rhalix",
+       "t": "...",
+       "choice": [
+        {
+         "text": "Tell him the truth",
+         "reply": [
+          {
+           "s": "rhalix",
+           "t": "When it's quiet I start thinking. So I go find somewhere that isn't quiet."
+          },
+          {
+           "s": "sam",
+           "t": "Then I'm coming. I'm loud."
+          }
+         ]
+        },
+        {
+         "text": "\"I heard something outside\"",
+         "reply": [
+          {
+           "s": "sam",
+           "t": "You're a bad liar. I'm coming anyway."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "sky_island",
+     "obj": "Clear the Sky Haters off the island",
+     "waves": [
+      [
+       {
+        "e": "sky_hater",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "sky_hater",
+        "n": 4,
+        "captain": true
+       },
+       {
+        "e": "sky_hater",
+        "boss": true,
+        "name": "Night Raid Leader"
+       }
+      ]
+     ],
+     "allies": [
+      "sam"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "sky_island",
+     "npcs": [
+      "rhalix",
+      "sam"
+     ],
+     "lines": [
+      {
+       "s": "sam",
+       "t": "HA! Did you see that last one? He flew! And he doesn't even have wings!"
+      },
+      {
+       "s": "rhalix",
+       "t": "Keep your voice down. People are sleeping."
+      },
+      {
+       "s": "sam",
+       "t": "So... same time tomorrow?"
+      },
+      {
+       "s": "rhalix",
+       "t": "...Yeah. Bring your bat."
+      },
+      {
+       "s": "narrator",
+       "t": "He slept till noon. Nobody woke him."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "rhalix": 10,
+     "sam": 5
+    }
+   }
+  },
+  {
+   "id": "mikiko",
+   "as": "mikiko",
+   "title": "Too Many Flyers",
+   "karma": 9000,
+   "lvl": 7,
+   "desc": "Mikiko printed ten thousand flyers. Somebody stole all of them. And the cash box.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "farm",
+     "npcs": [
+      "mikiko",
+      "zane"
+     ],
+     "lines": [
+      {
+       "s": "zane",
+       "t": "They took the flyers! All ten thousand!"
+      },
+      {
+       "s": "mikiko",
+       "t": "Who steals FLYERS?!"
+      },
+      {
+       "s": "zane",
+       "t": "...They also took the cash box."
+      },
+      {
+       "s": "mikiko",
+       "t": "Fox Girl's going to throw me into the next mountain."
+      },
+      {
+       "s": "zane",
+       "t": "She'd have to find you first. I vote we get it back before lunch."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "mountain_village",
+     "obj": "Get the cash box back from the gang",
+     "waves": [
+      [
+       {
+        "e": "gang",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "gang",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "gang",
+        "n": 3,
+        "captain": true
+       },
+       {
+        "e": "gang",
+        "boss": true,
+        "name": "The Flyer Thief"
+       }
+      ]
+     ],
+     "allies": [
+      "zane"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "mountain_village",
+     "npcs": [
+      "mikiko",
+      "zane"
+     ],
+     "lines": [
+      {
+       "s": "zane",
+       "t": "Got the box! It's all here. ...They read the flyers, by the way."
+      },
+      {
+       "s": "mikiko",
+       "t": "And?"
+      },
+      {
+       "s": "zane",
+       "t": "They want to know if we're hiring."
+      },
+      {
+       "s": "mikiko",
+       "t": "...",
+       "choice": [
+        {
+         "text": "\"Can they cut grass?\"",
+         "reply": [
+          {
+           "s": "zane",
+           "t": "One of them said yes. One of them asked what grass was."
+          },
+          {
+           "s": "mikiko",
+           "t": "Hire the first one."
+          }
+         ]
+        },
+        {
+         "text": "\"Absolutely not\"",
+         "reply": [
+          {
+           "s": "zane",
+           "t": "I'll tell them we'll call."
+          },
+          {
+           "s": "mikiko",
+           "t": "We don't have a phone, Zane."
+          },
+          {
+           "s": "zane",
+           "t": "Exactly."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "narrator",
+       "t": "The farm had its best week ever. Fox Girl never asked why."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "mikiko": 10,
+     "zane": 5
+    }
+   }
+  },
+  {
+   "id": "kyrie",
+   "as": "kyrie",
+   "title": "Not a Royal Today",
+   "karma": 10000,
+   "lvl": 7,
+   "desc": "One day. No crown, no knights, no council. Kyrie just wants to win at one arcade game.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "capital_arcade",
+     "npcs": [
+      "kyrie",
+      "max"
+     ],
+     "lines": [
+      {
+       "s": "kyrie",
+       "t": "One afternoon. Nobody bows, nobody calls me anything. I win a game, and I go home."
+      },
+      {
+       "s": "max",
+       "t": "You've lost eleven times."
+      },
+      {
+       "s": "kyrie",
+       "t": "The machine is broken."
+      },
+      {
+       "s": "max",
+       "t": "(cough) It's the machine. Sure."
+      },
+      {
+       "s": "narrator",
+       "t": "Outside, someone screams. People run past the windows."
+      },
+      {
+       "s": "kyrie",
+       "t": "...Of course. Hold my place in line."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "royal_capital",
+     "obj": "Protect the people in the square",
+     "waves": [
+      [
+       {
+        "e": "sr",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "sr",
+        "n": 4
+       },
+       {
+        "e": "sr",
+        "boss": true,
+        "name": "SR Squad Leader"
+       }
+      ]
+     ],
+     "allies": [
+      "max"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "capital_arcade",
+     "npcs": [
+      "kyrie",
+      "max"
+     ],
+     "lines": [
+      {
+       "s": "max",
+       "t": "They all saw you. They know who you are now."
+      },
+      {
+       "s": "kyrie",
+       "t": "They do. And nobody bowed. One of them said \"nice kick\"."
+      },
+      {
+       "s": "kyrie",
+       "t": "...",
+       "choice": [
+        {
+         "text": "Try the game once more",
+         "reply": [
+          {
+           "s": "narrator",
+           "t": "NEW HIGH SCORE."
+          },
+          {
+           "s": "max",
+           "t": "...Huh. You're smiling."
+          },
+          {
+           "s": "kyrie",
+           "t": "I am not. Tell anyone and I'll have you arrested."
+          }
+         ]
+        },
+        {
+         "text": "Leave the line to the kids",
+         "reply": [
+          {
+           "s": "narrator",
+           "t": "She paid for every kid in the line. The arcade closed late that night."
+          },
+          {
+           "s": "max",
+           "t": "That's the most royal thing I've ever seen."
+          },
+          {
+           "s": "kyrie",
+           "t": "Be quiet, Sintrie."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "kyrie": 10,
+     "max": 5
+    }
+   }
+  },
+  {
+   "id": "lexy",
+   "as": "lexy",
+   "title": "Loud",
+   "karma": 9000,
+   "lvl": 7,
+   "desc": "Lexy has something to say. She's been practising it all week.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "sp_hideout",
+     "npcs": [
+      "lexy",
+      "sam"
+     ],
+     "lines": [
+      {
+       "s": "lexy",
+       "t": "Um. Sam? Can I... tell you something?"
+      },
+      {
+       "s": "sam",
+       "t": "WHAT? SPEAK UP!"
+      },
+      {
+       "s": "lexy",
+       "t": "...Never mind."
+      },
+      {
+       "s": "narrator",
+       "t": "She has been practising one sentence for a week. This wasn't the time either."
+      },
+      {
+       "s": "sam",
+       "t": "Hey, we're out of juice. Walk with me?"
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "aurora_street",
+     "obj": "Sky Haters - they followed you from the shop",
+     "waves": [
+      [
+       {
+        "e": "sky_hater",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "sky_hater",
+        "n": 5,
+        "captain": true
+       }
+      ],
+      [
+       {
+        "e": "sky_hater",
+        "boss": true,
+        "name": "Wing Collector"
+       },
+       {
+        "e": "sky_hater",
+        "n": 3
+       }
+      ]
+     ],
+     "allies": [
+      "sam"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "aurora_street",
+     "npcs": [
+      "lexy",
+      "sam"
+     ],
+     "lines": [
+      {
+       "s": "sam",
+       "t": "That big one had me, Lex. I was done. Then you YELLED at him."
+      },
+      {
+       "s": "lexy",
+       "t": "I'm sorry. I didn't mean to be so..."
+      },
+      {
+       "s": "sam",
+       "t": "Are you kidding? He dropped his weapon! Do it again!"
+      },
+      {
+       "s": "lexy",
+       "t": "...",
+       "choice": [
+        {
+         "text": "Say it",
+         "reply": [
+          {
+           "s": "lexy",
+           "t": "I LIKE BEING ON THIS TEAM!"
+          },
+          {
+           "s": "narrator",
+           "t": "Windows open all down the street."
+          },
+          {
+           "s": "sam",
+           "t": "...Lexy. That was the best thing I've ever heard."
+          }
+         ]
+        },
+        {
+         "text": "Whisper it",
+         "reply": [
+          {
+           "s": "lexy",
+           "t": "...I like being on this team."
+          },
+          {
+           "s": "sam",
+           "t": "Heard you that time."
+          },
+          {
+           "s": "narrator",
+           "t": "He really had."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "lexy": 10,
+     "sam": 5
+    }
+   }
+  },
+  {
+   "id": "sam",
+   "as": "sam",
+   "title": "Detective Sam",
+   "karma": 9500,
+   "lvl": 7,
+   "desc": "The apple juice is gone. All of it. There's only one man for this case.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "sp_hideout",
+     "npcs": [
+      "sam",
+      "max",
+      "lexy"
+     ],
+     "lines": [
+      {
+       "s": "sam",
+       "t": "Nobody leaves this room. Detective Sam is on the case."
+      },
+      {
+       "s": "max",
+       "t": "It's juice."
+      },
+      {
+       "s": "sam",
+       "t": "It was MY juice. Lexy! Where were you last night?"
+      },
+      {
+       "s": "lexy",
+       "t": "A-asleep."
+      },
+      {
+       "s": "sam",
+       "t": "...Good alibi. Max! There's a footprint. Somebody climbed in through the window!"
+      },
+      {
+       "s": "max",
+       "t": "(cough) ...Huh. He's right."
+      }
+     ]
+    },
+    {
+     "type": "run",
+     "place": "run_rooftops",
+     "seconds": 75,
+     "obj": "Chase the juice thief over the rooftops"
+    },
+    {
+     "type": "fight",
+     "place": "aurora_street",
+     "obj": "The thieves' gang - beat some heads!",
+     "waves": [
+      [
+       {
+        "e": "gang",
+        "n": 6
+       }
+      ],
+      [
+       {
+        "e": "gang",
+        "n": 4,
+        "captain": true
+       },
+       {
+        "e": "gang",
+        "boss": true,
+        "name": "The Juice Bandit"
+       }
+      ]
+     ],
+     "allies": [
+      "max"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "sp_hideout",
+     "npcs": [
+      "sam",
+      "max",
+      "lexy"
+     ],
+     "lines": [
+      {
+       "s": "sam",
+       "t": "Case closed! Twelve bottles, recovered by Detective Sam!"
+      },
+      {
+       "s": "max",
+       "t": "There's a note on this one. \"For my little brother. He's never had any.\""
+      },
+      {
+       "s": "sam",
+       "t": "...",
+       "choice": [
+        {
+         "text": "Take them back to him",
+         "reply": [
+          {
+           "s": "sam",
+           "t": "...Change of plans. The case is closed, but the detective's got a delivery."
+          },
+          {
+           "s": "lexy",
+           "t": "I'll carry some."
+          }
+         ]
+        },
+        {
+         "text": "Keep one, send eleven",
+         "reply": [
+          {
+           "s": "sam",
+           "t": "A detective's got to keep his strength up. The rest go to the kid."
+          },
+          {
+           "s": "max",
+           "t": "That's fair."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "narrator",
+       "t": "The kid asked if he was a real detective. Sam said yes."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "sam": 10,
+     "max": 5
+    }
+   }
+  },
+  {
+   "id": "max",
+   "as": "max",
+   "title": "One Quiet Smoke",
+   "karma": 10000,
+   "lvl": 7,
+   "desc": "Max steps outside for five minutes. The Government has been waiting outside for six.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "underclass_city",
+     "npcs": [
+      "max"
+     ],
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "The underclass city, just past midnight. Max finds a wall to lean on."
+      },
+      {
+       "s": "max",
+       "t": "(cough) ...Five minutes. That's all I'm asking for."
+      },
+      {
+       "s": "narrator",
+       "t": "Six cars. No lights on."
+      },
+      {
+       "s": "max",
+       "t": "...You're early."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "underclass_city",
+     "obj": "Lose the Government agents",
+     "waves": [
+      [
+       {
+        "e": "gov",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "gov",
+        "n": 4
+       },
+       {
+        "e": "gov_elite",
+        "n": 1
+       }
+      ],
+      [
+       {
+        "e": "gov_elite",
+        "boss": true,
+        "name": "Agent 4417"
+       },
+       {
+        "e": "gov",
+        "n": 3
+       }
+      ]
+     ],
+     "allies": [
+      "sam"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "underclass_city",
+     "npcs": [
+      "max",
+      "sam"
+     ],
+     "lines": [
+      {
+       "s": "sam",
+       "t": "MAX! You could've CALLED!"
+      },
+      {
+       "s": "max",
+       "t": "You were asleep. How'd you find me?"
+      },
+      {
+       "s": "sam",
+       "t": "You always go to the same wall."
+      },
+      {
+       "s": "max",
+       "t": "...",
+       "choice": [
+        {
+         "text": "\"Thanks for coming\"",
+         "reply": [
+          {
+           "s": "sam",
+           "t": "You'd do it for me. You DO do it for me."
+          }
+         ]
+        },
+        {
+         "text": "\"I had it handled\"",
+         "reply": [
+          {
+           "s": "sam",
+           "t": "You had a car on top of you."
+          },
+          {
+           "s": "max",
+           "t": "...It was handled."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "narrator",
+       "t": "He put the cigarette back in the box. Just for tonight."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "max": 10,
+     "sam": 5
+    }
+   }
+  },
+  {
+   "id": "technica",
+   "as": "technica",
+   "title": "Patch Notes",
+   "karma": 22000,
+   "lvl": 9,
+   "desc": "Version 1 of the new wings threw her into a wall. Version 2 is going to be fine.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "vr_room",
+     "npcs": [
+      "technica",
+      "yuri"
+     ],
+     "lines": [
+      {
+       "s": "technica",
+       "t": "Okay! Wings two-point-oh! I fixed the thing where they explode."
+      },
+      {
+       "s": "yuri",
+       "t": "You said that about the last pair."
+      },
+      {
+       "s": "technica",
+       "t": "I fixed the OTHER thing where they explode. Start the course!"
+      }
+     ]
+    },
+    {
+     "type": "flight",
+     "place": "fly_vr",
+     "seconds": 100,
+     "obj": "Test the new wings: through the rings to the gold ring"
+    },
+    {
+     "type": "fight",
+     "place": "vr_room",
+     "obj": "Weapons test - the VR agents fight back",
+     "waves": [
+      [
+       {
+        "e": "gov",
+        "n": 6
+       }
+      ],
+      [
+       {
+        "e": "gov",
+        "n": 4
+       },
+       {
+        "e": "gov_elite",
+        "boss": true,
+        "name": "VR Boss (Level: Unfair)"
+       }
+      ]
+     ],
+     "allies": [
+      "yuri"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "vr_room",
+     "npcs": [
+      "technica",
+      "yuri"
+     ],
+     "lines": [
+      {
+       "s": "technica",
+       "t": "HE HAD A SECOND HEALTH BAR! WHO GIVES THE BOSS A SECOND HEALTH BAR?!"
+      },
+      {
+       "s": "yuri",
+       "t": "I do."
+      },
+      {
+       "s": "technica",
+       "t": "...",
+       "choice": [
+        {
+         "text": "\"...Again. Harder.\"",
+         "reply": [
+          {
+           "s": "yuri",
+           "t": "I like you."
+          },
+          {
+           "s": "narrator",
+           "t": "They played until the generator gave out."
+          }
+         ]
+        },
+        {
+         "text": "\"I'm telling Sintrie\"",
+         "reply": [
+          {
+           "s": "yuri",
+           "t": "He's the one who asked for it."
+          },
+          {
+           "s": "technica",
+           "t": "HE WHAT?!"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "narrator",
+       "t": "Patch notes, wings 2.0: they don't explode. They're beautiful."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "technica": 10,
+     "yuri": 5
+    }
+   }
+  },
+  {
+   "id": "garry",
+   "as": "garry",
+   "title": "Green Means Go",
+   "karma": 9000,
+   "lvl": 7,
+   "desc": "Garry wants one battle with his own name on it. The guy he has to beat is his brother.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "disco_dojo",
+     "npcs": [
+      "garry",
+      "stevie"
+     ],
+     "lines": [
+      {
+       "s": "garry",
+       "t": "Yo. Every time we win, they yell \"Purple Stevie\". What about Green Garry?"
+      },
+      {
+       "s": "stevie",
+       "t": "Then beat me, yo! Right here! Loser says the winner's name!"
+      },
+      {
+       "s": "garry",
+       "t": "Okay. Okay! For real this time."
+      }
+     ]
+    },
+    {
+     "type": "rhythm",
+     "place": "disco_dojo",
+     "npcs": [
+      "stevie"
+     ],
+     "seconds": 2,
+     "obj": "Rap battle! Beat Stevie's bars with your own"
+    },
+    {
+     "type": "scene",
+     "place": "disco_dojo",
+     "npcs": [
+      "garry",
+      "stevie"
+     ],
+     "lines": [
+      {
+       "s": "stevie",
+       "t": "...Green Garry. GREEN GARRY!"
+      },
+      {
+       "s": "narrator",
+       "t": "The doors slam open. A crew nobody knows walks in. They want the floor."
+      },
+      {
+       "s": "garry",
+       "t": "Wrong night. Wrong brothers."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "disco_dojo",
+     "obj": "Throw them out of the Dojo",
+     "waves": [
+      [
+       {
+        "e": "gang",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "gang",
+        "n": 4,
+        "captain": true
+       },
+       {
+        "e": "gang",
+        "boss": true,
+        "name": "MC Trespass"
+       }
+      ]
+     ],
+     "allies": [
+      "stevie"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "disco_dojo",
+     "npcs": [
+      "garry",
+      "stevie"
+     ],
+     "lines": [
+      {
+       "s": "stevie",
+       "t": "You slammed that dude into the DJ booth!"
+      },
+      {
+       "s": "garry",
+       "t": "I learned it on you, yo."
+      },
+      {
+       "s": "stevie",
+       "t": "...That explains my back."
+      },
+      {
+       "s": "narrator",
+       "t": "Somebody wrote GREEN GARRY on the wall outside. It looks a lot like Stevie's handwriting."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "garry": 10,
+     "stevie": 5
+    }
+   }
+  },
+  {
+   "id": "stevie",
+   "as": "stevie",
+   "title": "What Comes After One",
+   "karma": 9000,
+   "lvl": 7,
+   "desc": "Stevie can count beats in his sleep. Counting enemies is another story.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "village_city",
+     "npcs": [
+      "stevie",
+      "garry"
+     ],
+     "lines": [
+      {
+       "s": "garry",
+       "t": "How many of them are there?"
+      },
+      {
+       "s": "stevie",
+       "t": "One!"
+      },
+      {
+       "s": "garry",
+       "t": "I see way more than one."
+      },
+      {
+       "s": "stevie",
+       "t": "One... and then... yo, what comes after one?"
+      },
+      {
+       "s": "garry",
+       "t": "Just hit all of them!"
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "village_city",
+     "obj": "Hit all of them",
+     "waves": [
+      [
+       {
+        "e": "gang",
+        "n": 1
+       }
+      ],
+      [
+       {
+        "e": "gang",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "gang",
+        "n": 7,
+        "captain": true
+       }
+      ],
+      [
+       {
+        "e": "gang",
+        "boss": true,
+        "name": "Number One"
+       }
+      ]
+     ],
+     "allies": [
+      "garry"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "village_city",
+     "npcs": [
+      "stevie",
+      "garry"
+     ],
+     "lines": [
+      {
+       "s": "stevie",
+       "t": "Fourteen. There were fourteen, and the boss."
+      },
+      {
+       "s": "garry",
+       "t": "...You counted? In the middle of it?"
+      },
+      {
+       "s": "stevie",
+       "t": "I don't count numbers, yo. I count beats. Every punch is a beat."
+      },
+      {
+       "s": "garry",
+       "t": "So what comes after one?",
+       "choice": [
+        {
+         "text": "\"You do\"",
+         "reply": [
+          {
+           "s": "garry",
+           "t": "...Man. Don't make me cry in the street."
+          }
+         ]
+        },
+        {
+         "text": "\"Another one\"",
+         "reply": [
+          {
+           "s": "garry",
+           "t": "That's... that's actually deep, yo."
+          },
+          {
+           "s": "stevie",
+           "t": "Is it? I was guessing."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "stevie": 10,
+     "garry": 5
+    }
+   }
+  },
+  {
+   "id": "logan",
+   "as": "logan",
+   "title": "The Old Oath",
+   "karma": 12000,
+   "lvl": 8,
+   "desc": "Logan swore something to the Capital once. Some knights still remember it.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "training_grounds",
+     "npcs": [
+      "logan",
+      "keita"
+     ],
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "The old training grounds. Logan's name is still scratched on the third post."
+      },
+      {
+       "s": "keita",
+       "t": "...zz. Hm? Why are we here?"
+      },
+      {
+       "s": "logan",
+       "t": "I trained here. Before. I wanted to see if it got smaller."
+      },
+      {
+       "s": "narrator",
+       "t": "Boots on the gravel. A whole patrol, swords out."
+      },
+      {
+       "s": "logan",
+       "t": "They've seen me. Good. Let them come in order."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "training_grounds",
+     "obj": "Beat the knights who remember you",
+     "waves": [
+      [
+       {
+        "e": "knight",
+        "n": 4
+       }
+      ],
+      [
+       {
+        "e": "knight",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "knight",
+        "boss": true,
+        "name": "Your Old Instructor"
+       },
+       {
+        "e": "knight",
+        "n": 2
+       }
+      ]
+     ],
+     "allies": [
+      "keita"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "training_grounds",
+     "npcs": [
+      "logan",
+      "keita"
+     ],
+     "lines": [
+      {
+       "s": "logan",
+       "t": "He dropped his guard on the left. He taught me never to do that."
+      },
+      {
+       "s": "keita",
+       "t": "He let you win?"
+      },
+      {
+       "s": "logan",
+       "t": "...",
+       "choice": [
+        {
+         "text": "\"No. He got old.\"",
+         "reply": [
+          {
+           "s": "keita",
+           "t": "...Mm. That's sadder."
+          },
+          {
+           "s": "logan",
+           "t": "Yes."
+          }
+         ]
+        },
+        {
+         "text": "\"Maybe he did\"",
+         "reply": [
+          {
+           "s": "logan",
+           "t": "He asked if I was eating properly."
+          },
+          {
+           "s": "keita",
+           "t": "...Are you?"
+          },
+          {
+           "s": "logan",
+           "t": "Be quiet, Keita."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "narrator",
+       "t": "On the way out, he scratched a second line under his name."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "logan": 10,
+     "keita": 5
+    }
+   }
+  },
+  {
+   "id": "kill",
+   "as": "kill",
+   "title": "Not the Weakest",
+   "karma": 12000,
+   "lvl": 8,
+   "desc": "Everyone in the SR has beaten Kill at something. He keeps a list.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "sr_barracks",
+     "npcs": [
+      "kill",
+      "keita"
+     ],
+     "lines": [
+      {
+       "s": "kill",
+       "t": "Logan beats me with a sword. Senju beats me with one hand. Keita beats me ASLEEP."
+      },
+      {
+       "s": "keita",
+       "t": "...zz."
+      },
+      {
+       "s": "kill",
+       "t": "Today I cross a name off. Any name."
+      },
+      {
+       "s": "keita",
+       "t": "There are knights at the gate. ...zz."
+      },
+      {
+       "s": "kill",
+       "t": "How does he DO that?"
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "sr_hideout",
+     "obj": "Hold the gate - on your own terms",
+     "waves": [
+      [
+       {
+        "e": "knight",
+        "n": 4
+       }
+      ],
+      [
+       {
+        "e": "gov",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "gov_elite",
+        "boss": true,
+        "name": "The One Who Laughed"
+       },
+       {
+        "e": "gov",
+        "n": 3
+       }
+      ]
+     ],
+     "allies": [
+      "keita"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "sr_barracks",
+     "npcs": [
+      "kill",
+      "keita"
+     ],
+     "lines": [
+      {
+       "s": "keita",
+       "t": "You held the gate. I counted. You got eleven, I got two."
+      },
+      {
+       "s": "kill",
+       "t": "You're lying to make me feel better."
+      },
+      {
+       "s": "keita",
+       "t": "Too much work. Lying."
+      },
+      {
+       "s": "kill",
+       "t": "...",
+       "choice": [
+        {
+         "text": "Cross Keita off the list",
+         "reply": [
+          {
+           "s": "narrator",
+           "t": "He crossed it off. Keita, asleep again, gave a thumbs up."
+          }
+         ]
+        },
+        {
+         "text": "Throw the list away",
+         "reply": [
+          {
+           "s": "kill",
+           "t": "...It was a stupid list."
+          },
+          {
+           "s": "keita",
+           "t": "Mm. I liked that I was on it."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "kill": 10,
+     "keita": 5
+    }
+   }
+  },
+  {
+   "id": "keita",
+   "as": "keita",
+   "title": "Five More Minutes",
+   "karma": 12000,
+   "lvl": 8,
+   "desc": "Keita found the best napping spot in the whole hideout. Something else found it too.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "sr_hideout",
+     "npcs": [
+      "keita",
+      "logan"
+     ],
+     "lines": [
+      {
+       "s": "keita",
+       "t": "...Here. No wind. No Logan. Perfect."
+      },
+      {
+       "s": "logan",
+       "t": "I'm right here."
+      },
+      {
+       "s": "keita",
+       "t": "Almost perfect."
+      },
+      {
+       "s": "narrator",
+       "t": "The shadows under the wall start to move."
+      },
+      {
+       "s": "keita",
+       "t": "...Five more minutes. Please."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "sr_hideout",
+     "obj": "Clear the Corrupted Souls - quietly",
+     "waves": [
+      [
+       {
+        "e": "corrupted_soul",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "corrupted_soul",
+        "n": 4
+       },
+       {
+        "e": "dark_possessed",
+        "n": 2
+       }
+      ],
+      [
+       {
+        "e": "csoul_boss",
+        "boss": true,
+        "name": "The Thing Under the Bed"
+       }
+      ]
+     ],
+     "allies": [
+      "logan"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "sr_hideout",
+     "npcs": [
+      "keita",
+      "logan"
+     ],
+     "lines": [
+      {
+       "s": "logan",
+       "t": "You fought with your eyes closed."
+      },
+      {
+       "s": "keita",
+       "t": "They're loud. You just listen."
+      },
+      {
+       "s": "logan",
+       "t": "Your father would be proud, if you'd let him see it."
+      },
+      {
+       "s": "keita",
+       "t": "...",
+       "choice": [
+        {
+         "text": "\"Don't tell him\"",
+         "reply": [
+          {
+           "s": "logan",
+           "t": "Why not?"
+          },
+          {
+           "s": "keita",
+           "t": "Then he'd give me work."
+          }
+         ]
+        },
+        {
+         "text": "\"...Would he?\"",
+         "reply": [
+          {
+           "s": "logan",
+           "t": "Yes."
+          },
+          {
+           "s": "narrator",
+           "t": "Keita didn't fall asleep for almost an hour."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "keita": 10,
+     "logan": 5
+    }
+   }
+  },
+  {
+   "id": "ava",
+   "as": "ava",
+   "title": "Ring Rules",
+   "karma": 12000,
+   "lvl": 8,
+   "desc": "Ava found a fighting ring in the underclass city. The crowd doesn't believe the poster.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "underclass_city",
+     "npcs": [
+      "ava",
+      "persephone"
+     ],
+     "lines": [
+      {
+       "s": "ava",
+       "t": "Look at the poster! \"Beat the whole crew, win the pot.\" That's basically free money!"
+      },
+      {
+       "s": "persephone",
+       "t": "You don't need the money."
+      },
+      {
+       "s": "ava",
+       "t": "No! I need the FIGHT!"
+      },
+      {
+       "s": "persephone",
+       "t": "...I'll hold your coat."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "underclass_city",
+     "obj": "One against the whole crew",
+     "waves": [
+      [
+       {
+        "e": "gang",
+        "n": 6
+       }
+      ],
+      [
+       {
+        "e": "gang",
+        "n": 7,
+        "captain": true
+       }
+      ],
+      [
+       {
+        "e": "gang",
+        "boss": true,
+        "name": "The Champion"
+       },
+       {
+        "e": "gang",
+        "n": 3
+       }
+      ]
+     ],
+     "allies": []
+    },
+    {
+     "type": "scene",
+     "place": "underclass_city",
+     "npcs": [
+      "ava",
+      "persephone"
+     ],
+     "lines": [
+      {
+       "s": "ava",
+       "t": "HAHAHA! Again! Who's next?!"
+      },
+      {
+       "s": "persephone",
+       "t": "They all left, Ava."
+      },
+      {
+       "s": "ava",
+       "t": "...Oh. That went fast."
+      },
+      {
+       "s": "persephone",
+       "t": "What do we do with the pot?",
+       "choice": [
+        {
+         "text": "\"Medicine. For the kids here.\"",
+         "reply": [
+          {
+           "s": "persephone",
+           "t": "...I hoped you'd say that."
+          },
+          {
+           "s": "narrator",
+           "t": "They left it on the clinic's step. No note."
+          }
+         ]
+        },
+        {
+         "text": "\"Dinner! The big one!\"",
+         "reply": [
+          {
+           "s": "persephone",
+           "t": "You'll invite the whole street, won't you."
+          },
+          {
+           "s": "ava",
+           "t": "HAHA! Obviously!"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "ava": 10,
+     "persephone": 5
+    }
+   }
+  },
+  {
+   "id": "persephone",
+   "as": "persephone",
+   "title": "Quiet Company",
+   "karma": 12000,
+   "lvl": 8,
+   "desc": "Persephone goes to the old cells every year on the same night. This year somebody follows her.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "sr_cells",
+     "npcs": [
+      "persephone"
+     ],
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "The old cells. Every year, the same night. She brings one candle."
+      },
+      {
+       "s": "persephone",
+       "t": "I'm late. I'm sorry."
+      },
+      {
+       "s": "narrator",
+       "t": "Something answers. It isn't who she came for."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "sr_cells",
+     "obj": "Put them to rest",
+     "waves": [
+      [
+       {
+        "e": "dark_possessed",
+        "n": 4
+       }
+      ],
+      [
+       {
+        "e": "dark_possessed",
+        "n": 4
+       },
+       {
+        "e": "corrupted_soul",
+        "n": 2
+       }
+      ],
+      [
+       {
+        "e": "dark_possessed",
+        "boss": true,
+        "name": "The One Who Never Left"
+       }
+      ]
+     ],
+     "allies": [
+      "ava"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "sr_cells",
+     "npcs": [
+      "persephone",
+      "ava"
+     ],
+     "lines": [
+      {
+       "s": "persephone",
+       "t": "You followed me."
+      },
+      {
+       "s": "ava",
+       "t": "You go out alone every year and come back sad. I can count to one year, you know."
+      },
+      {
+       "s": "persephone",
+       "t": "...",
+       "choice": [
+        {
+         "text": "Tell her who it's for",
+         "reply": [
+          {
+           "s": "persephone",
+           "t": "There was a girl in the next cell. She sang so I could sleep."
+          },
+          {
+           "s": "ava",
+           "t": "...Then we sing. I'm terrible at it. Ready?"
+          }
+         ]
+        },
+        {
+         "text": "Hand her the candle",
+         "reply": [
+          {
+           "s": "narrator",
+           "t": "Ava held it with both hands and didn't say a word. That was new."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "narrator",
+       "t": "Next year there were two candles."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "persephone": 10,
+     "ava": 5
+    }
+   }
+  },
+  {
+   "id": "yuri",
+   "as": "yuri",
+   "title": "Do Not Touch",
+   "karma": 22000,
+   "lvl": 9,
+   "desc": "Yuri's laptop says DO NOT TOUCH. Somebody touched it.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "vr_room",
+     "npcs": [
+      "yuri",
+      "mikiko"
+     ],
+     "lines": [
+      {
+       "s": "yuri",
+       "t": "Who touched it."
+      },
+      {
+       "s": "mikiko",
+       "t": "...What's \"it\"?"
+      },
+      {
+       "s": "yuri",
+       "t": "MIKIKO."
+      },
+      {
+       "s": "mikiko",
+       "t": "It had a button! It was GLOWING!"
+      },
+      {
+       "s": "yuri",
+       "t": "You started every training program at once. The room won't open until they're all beaten."
+      },
+      {
+       "s": "mikiko",
+       "t": "...So we fight? That's the punishment?"
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "vr_room",
+     "obj": "Beat every training program",
+     "waves": [
+      [
+       {
+        "e": "dummy",
+        "n": 6
+       }
+      ],
+      [
+       {
+        "e": "gov",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "corrupted_soul",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "vr_ultima",
+        "boss": true,
+        "name": "VR Ultima (20%)"
+       }
+      ]
+     ],
+     "allies": [
+      "mikiko"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "vr_room",
+     "npcs": [
+      "yuri",
+      "mikiko"
+     ],
+     "lines": [
+      {
+       "s": "mikiko",
+       "t": "That was the best punishment I've ever had."
+      },
+      {
+       "s": "yuri",
+       "t": "I had it under control the whole time."
+      },
+      {
+       "s": "mikiko",
+       "t": "You were screaming."
+      },
+      {
+       "s": "yuri",
+       "t": "...",
+       "choice": [
+        {
+         "text": "\"Tactically.\"",
+         "reply": [
+          {
+           "s": "mikiko",
+           "t": "Can you teach me tactical screaming?"
+          },
+          {
+           "s": "yuri",
+           "t": "...Get out of my lab."
+          }
+         ]
+        },
+        {
+         "text": "\"...Thanks for staying\"",
+         "reply": [
+          {
+           "s": "mikiko",
+           "t": "Of course! Wait, your face is red."
+          },
+          {
+           "s": "yuri",
+           "t": "It's the MONITORS."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "narrator",
+       "t": "The new sign says DO NOT TOUCH (MIKIKO)."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "yuri": 10,
+     "mikiko": 5
+    }
+   }
+  },
+  {
+   "id": "ultima",
+   "as": "ultima",
+   "title": "Something Normal",
+   "karma": 24000,
+   "lvl": 10,
+   "desc": "Yuri gives her brother a shopping list. No blasting, no flying, no scanning people.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "aurora_mall",
+     "npcs": [
+      "ultima",
+      "yuri"
+     ],
+     "lines": [
+      {
+       "s": "yuri",
+       "t": "Milk, bread, batteries. You walk in, you pay, you walk out. Like a person."
+      },
+      {
+       "s": "ultima",
+       "t": "I have fought armies."
+      },
+      {
+       "s": "yuri",
+       "t": "And you've never bought milk."
+      },
+      {
+       "s": "narrator",
+       "t": "Aisle four. A man in a suit talks into his sleeve."
+      },
+      {
+       "s": "ultima",
+       "t": "...Yuri. Take the bread and get behind me."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "aurora_mall",
+     "obj": "Finish the shopping",
+     "waves": [
+      [
+       {
+        "e": "gov",
+        "n": 6
+       }
+      ],
+      [
+       {
+        "e": "gov",
+        "n": 4
+       },
+       {
+        "e": "gov_elite",
+        "n": 2
+       }
+      ],
+      [
+       {
+        "e": "gov_elite",
+        "boss": true,
+        "name": "Retrieval Officer"
+       },
+       {
+        "e": "gov",
+        "n": 3
+       }
+      ]
+     ],
+     "allies": [
+      "yuri"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "aurora_mall",
+     "npcs": [
+      "ultima",
+      "yuri"
+     ],
+     "lines": [
+      {
+       "s": "ultima",
+       "t": "The milk survived."
+      },
+      {
+       "s": "yuri",
+       "t": "You held it the whole time. You fought one-handed."
+      },
+      {
+       "s": "ultima",
+       "t": "You said to buy milk."
+      },
+      {
+       "s": "yuri",
+       "t": "...",
+       "choice": [
+        {
+         "text": "\"Good job, Aniri\"",
+         "reply": [
+          {
+           "s": "ultima",
+           "t": "...Say that again and I'm leaving you here."
+          },
+          {
+           "s": "narrator",
+           "t": "He didn't leave her there."
+          }
+         ]
+        },
+        {
+         "text": "\"We forgot the batteries\"",
+         "reply": [
+          {
+           "s": "ultima",
+           "t": "...I will hold the milk. You get the batteries."
+          },
+          {
+           "s": "narrator",
+           "t": "He paid with exact change."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "ultima": 10,
+     "yuri": 5
+    }
+   }
+  },
+  {
+   "id": "kaeru",
+   "as": "kaeru",
+   "title": "A Day Outside the Blade",
+   "karma": 24000,
+   "lvl": 10,
+   "desc": "Fox Girl gives Kaeru a day off. Kaeru has no idea what that is.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "farm",
+     "npcs": [
+      "kaeru",
+      "fox_girl",
+      "mikiko"
+     ],
+     "lines": [
+      {
+       "s": "fox_girl",
+       "t": "You've done your push-ups. All five thousand. Take the day off."
+      },
+      {
+       "s": "kaeru",
+       "t": "Yes, Master! ...What do I guard on a day off?"
+      },
+      {
+       "s": "mikiko",
+       "t": "Nothing! You eat something! You look at stuff!"
+      },
+      {
+       "s": "kaeru",
+       "t": "That sounds hard, dummy."
+      }
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "village_city",
+     "npcs": [
+      "kaeru",
+      "mikiko"
+     ],
+     "lines": [
+      {
+       "s": "kaeru",
+       "t": "This \"ice cream\" is attacking my teeth."
+      },
+      {
+       "s": "mikiko",
+       "t": "You're not supposed to bite it!"
+      },
+      {
+       "s": "narrator",
+       "t": "She stops. Her ears turn. She can hear them before anyone can see them."
+      },
+      {
+       "s": "kaeru",
+       "t": "Mikiko-senpai. Hold my ice cream."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "village_city",
+     "obj": "Guard the village - day off or not",
+     "waves": [
+      [
+       {
+        "e": "corrupted_villager",
+        "n": 4
+       },
+       {
+        "e": "corrupted_soul",
+        "n": 2
+       }
+      ],
+      [
+       {
+        "e": "corrupted_soul",
+        "n": 6
+       }
+      ],
+      [
+       {
+        "e": "csoul_boss",
+        "boss": true,
+        "name": "Hollow Howler"
+       }
+      ]
+     ],
+     "allies": [
+      "mikiko"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "village_city",
+     "npcs": [
+      "kaeru",
+      "mikiko"
+     ],
+     "lines": [
+      {
+       "s": "mikiko",
+       "t": "Sorry. That wasn't much of a day off."
+      },
+      {
+       "s": "kaeru",
+       "t": "...",
+       "choice": [
+        {
+         "text": "\"It was perfect\"",
+         "reply": [
+          {
+           "s": "kaeru",
+           "t": "I guarded something because I wanted to. Not because I live in it."
+          },
+          {
+           "s": "mikiko",
+           "t": "...Kaeru."
+          }
+         ]
+        },
+        {
+         "text": "\"You ate my ice cream\"",
+         "reply": [
+          {
+           "s": "mikiko",
+           "t": "It was melting!"
+          },
+          {
+           "s": "kaeru",
+           "t": "DUM DUM!"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "narrator",
+       "t": "She did push-ups that night anyway. Only four thousand."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "kaeru": 10,
+     "mikiko": 5
+    }
+   }
+  },
+  {
+   "id": "athrea",
+   "as": "athrea",
+   "title": "Fashion Emergency",
+   "karma": 22000,
+   "lvl": 9,
+   "desc": "Athrea's new collection opens in an hour. The Sky Rebellion picked the same hour.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "capital_arcade",
+     "npcs": [
+      "athrea",
+      "ranrea"
+     ],
+     "lines": [
+      {
+       "s": "athrea",
+       "t": "One hour until the show. Nobody breathe on the dresses."
+      },
+      {
+       "s": "ranrea",
+       "t": "...zz. Que pasa?"
+      },
+      {
+       "s": "athrea",
+       "t": "You're wearing yours backwards!"
+      },
+      {
+       "s": "narrator",
+       "t": "Glass breaks downstairs. Someone laughs through a megaphone."
+      },
+      {
+       "s": "athrea",
+       "t": "In MY mall? In THOSE shoes?"
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "aurora_mall",
+     "obj": "Protect the collection",
+     "waves": [
+      [
+       {
+        "e": "sr",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "sr",
+        "n": 6
+       }
+      ],
+      [
+       {
+        "e": "sr",
+        "boss": true,
+        "name": "The Worst Dressed"
+       },
+       {
+        "e": "sr",
+        "n": 3
+       }
+      ]
+     ],
+     "allies": [
+      "ranrea"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "capital_arcade",
+     "npcs": [
+      "athrea",
+      "ranrea"
+     ],
+     "lines": [
+      {
+       "s": "ranrea",
+       "t": "One dress got burned. The white one."
+      },
+      {
+       "s": "athrea",
+       "t": "...",
+       "choice": [
+        {
+         "text": "Turn it into a new design",
+         "reply": [
+          {
+           "s": "athrea",
+           "t": "...The burn goes up the side like smoke. Nobody move. This is the BEST one."
+          },
+          {
+           "s": "narrator",
+           "t": "It sold out in four minutes."
+          }
+         ]
+        },
+        {
+         "text": "Wear it herself",
+         "reply": [
+          {
+           "s": "athrea",
+           "t": "Then I'll walk last, and I'll walk in that one."
+          },
+          {
+           "s": "narrator",
+           "t": "The whole room stood up."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "ranrea",
+       "t": "Muy bonita, hermana."
+      },
+      {
+       "s": "athrea",
+       "t": "...Your dress is still backwards."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "athrea": 10,
+     "ranrea": 5
+    }
+   }
+  },
+  {
+   "id": "ranrea",
+   "as": "ranrea",
+   "title": "Siesta",
+   "karma": 22000,
+   "lvl": 9,
+   "desc": "Queen training starts at dawn. Ranrea starts at noon. The knights have opinions.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "training_grounds",
+     "npcs": [
+      "ranrea",
+      "athrea"
+     ],
+     "lines": [
+      {
+       "s": "athrea",
+       "t": "You're six hours late."
+      },
+      {
+       "s": "ranrea",
+       "t": "I was training. In my sleep. ...Mucho trabajo."
+      },
+      {
+       "s": "athrea",
+       "t": "The knights bet you can't last three rounds."
+      },
+      {
+       "s": "ranrea",
+       "t": "...They bet? How much?"
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "training_grounds",
+     "obj": "Last three rounds against the knights",
+     "waves": [
+      [
+       {
+        "e": "knight",
+        "n": 4
+       }
+      ],
+      [
+       {
+        "e": "knight",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "knight",
+        "boss": true,
+        "name": "Captain of the Watch"
+       },
+       {
+        "e": "knight",
+        "n": 3
+       }
+      ]
+     ],
+     "allies": []
+    },
+    {
+     "type": "scene",
+     "place": "training_grounds",
+     "npcs": [
+      "ranrea",
+      "athrea"
+     ],
+     "lines": [
+      {
+       "s": "athrea",
+       "t": "You didn't even get up for the first one. You fought him lying DOWN."
+      },
+      {
+       "s": "ranrea",
+       "t": "He came to me. It was polite."
+      },
+      {
+       "s": "athrea",
+       "t": "What will you do with the money?",
+       "choice": [
+        {
+         "text": "\"New pillows. For the barracks.\"",
+         "reply": [
+          {
+           "s": "athrea",
+           "t": "...For the knights?"
+          },
+          {
+           "s": "ranrea",
+           "t": "They look tired. A Queen notices."
+          }
+         ]
+        },
+        {
+         "text": "\"A bigger bed\"",
+         "reply": [
+          {
+           "s": "athrea",
+           "t": "You HAVE the biggest bed in the Capital."
+          },
+          {
+           "s": "ranrea",
+           "t": "Not yet."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "ranrea": 10,
+     "athrea": 5
+    }
+   }
+  },
+  {
+   "id": "kyle",
+   "as": "kyle",
+   "title": "Controlled Variables",
+   "karma": 22000,
+   "lvl": 9,
+   "desc": "Kyle runs an experiment on the only subject he trusts. Himself.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "kyle_office",
+     "npcs": [
+      "kyle"
+     ],
+     "lines": [
+      {
+       "s": "kyle",
+       "t": "Log forty-one. If my clones split when they're beaten, do they stay loyal when they split?"
+      },
+      {
+       "s": "narrator",
+       "t": "He closes the door. He locks it. He counts himself."
+      },
+      {
+       "s": "kyle",
+       "t": "Seven. I made six."
+      },
+      {
+       "s": "kyle",
+       "t": "...Marvelous."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "gov_hall",
+     "obj": "Find out which one is the extra",
+     "waves": [
+      [
+       {
+        "e": "kyle_clone",
+        "n": 3
+       }
+      ],
+      [
+       {
+        "e": "gov",
+        "n": 4
+       },
+       {
+        "e": "kyle_clone",
+        "n": 2
+       }
+      ],
+      [
+       {
+        "e": "kyle_clone",
+        "boss": true,
+        "name": "Subject Seven"
+       }
+      ]
+     ],
+     "allies": []
+    },
+    {
+     "type": "scene",
+     "place": "kyle_office",
+     "npcs": [
+      "kyle"
+     ],
+     "lines": [
+      {
+       "s": "narrator",
+       "t": "The last one smiles before it falls apart. It's his mother's smile."
+      },
+      {
+       "s": "kyle",
+       "t": "...Log forty-one. Result:"
+      },
+      {
+       "s": "kyle",
+       "t": "...",
+       "choice": [
+        {
+         "text": "\"Inconclusive.\"",
+         "reply": [
+          {
+           "s": "narrator",
+           "t": "He sat in the dark for a while. Then he made six more."
+          }
+         ]
+        },
+        {
+         "text": "Tear out the page",
+         "reply": [
+          {
+           "s": "narrator",
+           "t": "He burned it in the ashtray. There is no log forty-one."
+          },
+          {
+           "s": "kyle",
+           "t": "Your will is your greatest weapon. ...Yes, Mother."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "kyle": 10
+    }
+   }
+  },
+  {
+   "id": "zack",
+   "as": "zack",
+   "title": "Off the Clock",
+   "karma": 24000,
+   "lvl": 10,
+   "desc": "Zack's one night off. He told nobody where he'd be. Kaitlyn found him in ten minutes.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "akuma_hq",
+     "npcs": [
+      "zack",
+      "kaitlyn"
+     ],
+     "lines": [
+      {
+       "s": "kaitlyn",
+       "t": "Zaaaack! You forgot to say where you're going!"
+      },
+      {
+       "s": "zack",
+       "t": "I didn't forget."
+      },
+      {
+       "s": "kaitlyn",
+       "t": "Is it a secret? Is it a GIRL? Is it a secret girl?"
+      },
+      {
+       "s": "zack",
+       "t": "It's a grave, Kaitlyn."
+      },
+      {
+       "s": "kaitlyn",
+       "t": "...Oh. Can I bring flowers?"
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "underclass_city",
+     "obj": "Someone's waiting at the cemetery gate",
+     "waves": [
+      [
+       {
+        "e": "gov",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "gov_elite",
+        "n": 3
+       },
+       {
+        "e": "gov",
+        "n": 2
+       }
+      ],
+      [
+       {
+        "e": "gov_elite",
+        "boss": true,
+        "name": "The Man Who Kept the File"
+       }
+      ]
+     ],
+     "allies": [
+      "kaitlyn"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "underclass_city",
+     "npcs": [
+      "zack",
+      "kaitlyn"
+     ],
+     "lines": [
+      {
+       "s": "zack",
+       "t": "He had my parents' file. Names, address. What they were paid for their house."
+      },
+      {
+       "s": "kaitlyn",
+       "t": "Does it say who did it?"
+      },
+      {
+       "s": "zack",
+       "t": "...",
+       "choice": [
+        {
+         "text": "Read the last page",
+         "reply": [
+          {
+           "s": "zack",
+           "t": "...It's blacked out. All but one word. \"Brother\"."
+          },
+          {
+           "s": "kaitlyn",
+           "t": "I'm holding your hand now. You don't get a say."
+          }
+         ]
+        },
+        {
+         "text": "Leave it on the grave",
+         "reply": [
+          {
+           "s": "zack",
+           "t": "Not tonight. Tonight I came to say hi."
+          },
+          {
+           "s": "kaitlyn",
+           "t": "Hi, Zack's mom and dad! He eats okay! Mostly!"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "narrator",
+       "t": "She'd brought far too many flowers. He carried half."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "zack": 10,
+     "kaitlyn": 5
+    }
+   }
+  },
+  {
+   "id": "kaitlyn",
+   "as": "kaitlyn",
+   "title": "Big Girl Job",
+   "karma": 24000,
+   "lvl": 10,
+   "desc": "Ai Oni gives Kaitlyn a mission of her own. No Zack. No crying.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "akuma_hq",
+     "npcs": [
+      "kaitlyn",
+      "aioni",
+      "zack"
+     ],
+     "lines": [
+      {
+       "s": "aioni",
+       "t": "You go alone. You come back with the crate. You do not cry."
+      },
+      {
+       "s": "kaitlyn",
+       "t": "I NEVER cry!"
+      },
+      {
+       "s": "zack",
+       "t": "..."
+      },
+      {
+       "s": "kaitlyn",
+       "t": "I never cry on MISSIONS!"
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "aurora_street",
+     "obj": "Get the crate back - by yourself",
+     "waves": [
+      [
+       {
+        "e": "gang",
+        "n": 6
+       }
+      ],
+      [
+       {
+        "e": "gang",
+        "n": 5
+       },
+       {
+        "e": "sky_hater",
+        "n": 3
+       }
+      ],
+      [
+       {
+        "e": "gang",
+        "boss": true,
+        "name": "Crate Guy"
+       },
+       {
+        "e": "gang",
+        "n": 4
+       }
+      ]
+     ],
+     "allies": []
+    },
+    {
+     "type": "scene",
+     "place": "akuma_hq",
+     "npcs": [
+      "kaitlyn",
+      "aioni",
+      "zack"
+     ],
+     "lines": [
+      {
+       "s": "kaitlyn",
+       "t": "One crate! No crying! ...There was a puppy and I cried a little."
+      },
+      {
+       "s": "aioni",
+       "t": "What puppy."
+      },
+      {
+       "s": "narrator",
+       "t": "The crate barks."
+      },
+      {
+       "s": "aioni",
+       "t": "...No.",
+       "choice": [
+        {
+         "text": "\"PLEASE\"",
+         "reply": [
+          {
+           "s": "aioni",
+           "t": "...It sleeps in the hall. If it sleeps on my bed, you both sleep in the hall."
+          },
+          {
+           "s": "narrator",
+           "t": "It slept on her bed. Nobody said anything."
+          }
+         ]
+        },
+        {
+         "text": "Cry",
+         "reply": [
+          {
+           "s": "narrator",
+           "t": "It took four seconds."
+          },
+          {
+           "s": "aioni",
+           "t": "FINE."
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "zack",
+       "t": "Good job, Kaitlyn."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "kaitlyn": 10,
+     "zack": 5
+    }
+   }
+  },
+  {
+   "id": "zane",
+   "as": "zane",
+   "title": "The Mage's Exam",
+   "karma": 26000,
+   "lvl": 10,
+   "desc": "The final exam at the Elementalist School. Everyone else has an element. Zane has a wand.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "school",
+     "npcs": [
+      "zane",
+      "mikiko",
+      "npc:teacher"
+     ],
+     "lines": [
+      {
+       "s": "teacher",
+       "n": "Teacher",
+       "t": "Zane. The exam is on elements. You don't have one."
+      },
+      {
+       "s": "zane",
+       "t": "I am Zane the Magical Mage! I have MAGIC!"
+      },
+      {
+       "s": "teacher",
+       "n": "Teacher",
+       "t": "That's not on the form."
+      },
+      {
+       "s": "mikiko",
+       "t": "Come on, Zane! Show him!"
+      },
+      {
+       "s": "teacher",
+       "n": "Teacher",
+       "t": "...Very well. Survive the class. That's the exam."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "school",
+     "obj": "Pass the exam",
+     "waves": [
+      [
+       {
+        "e": "elementalist",
+        "n": 2
+       },
+       {
+        "e": "dummy",
+        "n": 3
+       }
+      ],
+      [
+       {
+        "e": "elementalist",
+        "n": 3
+       }
+      ],
+      [
+       {
+        "e": "elementalist",
+        "boss": true,
+        "name": "The Examiner"
+       }
+      ]
+     ],
+     "allies": [
+      "mikiko"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "school",
+     "npcs": [
+      "zane",
+      "mikiko",
+      "npc:teacher"
+     ],
+     "lines": [
+      {
+       "s": "teacher",
+       "n": "Teacher",
+       "t": "In thirty years nobody has turned my own fire into butterflies."
+      },
+      {
+       "s": "zane",
+       "t": "I was aiming for ice."
+      },
+      {
+       "s": "teacher",
+       "n": "Teacher",
+       "t": "What should I write on the form?",
+       "choice": [
+        {
+         "text": "\"Magic\"",
+         "reply": [
+          {
+           "s": "narrator",
+           "t": "He crossed out ELEMENT, and wrote MAGIC in pen."
+          }
+         ]
+        },
+        {
+         "text": "\"Whatever you want, I passed!\"",
+         "reply": [
+          {
+           "s": "teacher",
+           "n": "Teacher",
+           "t": "...I haven't said that yet."
+          },
+          {
+           "s": "mikiko",
+           "t": "HE PASSED!"
+          },
+          {
+           "s": "teacher",
+           "n": "Teacher",
+           "t": "...He passed."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "zane": 10,
+     "mikiko": 5
+    }
+   }
+  },
+  {
+   "id": "senju",
+   "as": "senju",
+   "title": "What a Leader Carries",
+   "karma": 26000,
+   "lvl": 10,
+   "desc": "Senju sends everyone home and walks the wall alone. That's what the leader is for.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "sr_hideout",
+     "npcs": [
+      "senju",
+      "keita"
+     ],
+     "lines": [
+      {
+       "s": "senju",
+       "t": "Everyone inside. I'll take the wall tonight."
+      },
+      {
+       "s": "keita",
+       "t": "All of it?"
+      },
+      {
+       "s": "senju",
+       "t": "They've marched all week. They need sleep."
+      },
+      {
+       "s": "keita",
+       "t": "...So do you."
+      },
+      {
+       "s": "senju",
+       "t": "That's an order, Keita."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "sr_hideout",
+     "obj": "Hold the wall",
+     "waves": [
+      [
+       {
+        "e": "gov",
+        "n": 6
+       }
+      ],
+      [
+       {
+        "e": "gov_elite",
+        "n": 3
+       },
+       {
+        "e": "gov",
+        "n": 3
+       }
+      ],
+      [
+       {
+        "e": "gov_elite",
+        "boss": true,
+        "name": "Commander 0001"
+       },
+       {
+        "e": "gov_elite",
+        "n": 2
+       }
+      ]
+     ],
+     "allies": [
+      "keita"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "sr_hideout",
+     "npcs": [
+      "senju",
+      "keita"
+     ],
+     "lines": [
+      {
+       "s": "senju",
+       "t": "I gave you an order."
+      },
+      {
+       "s": "keita",
+       "t": "Mm. I was asleep. I sleepwalk."
+      },
+      {
+       "s": "senju",
+       "t": "With a weapon."
+      },
+      {
+       "s": "keita",
+       "t": "...Dad. You can sit down.",
+       "choice": [
+        {
+         "text": "Sit down",
+         "reply": [
+          {
+           "s": "narrator",
+           "t": "He sat. Keita took the next watch. He even stayed awake for it."
+          }
+         ]
+        },
+        {
+         "text": "\"After sunrise\"",
+         "reply": [
+          {
+           "s": "keita",
+           "t": "Then I'm staying till sunrise."
+          },
+          {
+           "s": "narrator",
+           "t": "Neither of them said anything else. It was a good sunrise."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "senju": 10,
+     "keita": 5
+    }
+   }
+  },
+  {
+   "id": "chase",
+   "as": "chase",
+   "title": "The Quiet Hire",
+   "karma": 26000,
+   "lvl": 10,
+   "desc": "The new worker at Kitsune's Farm doesn't talk much. He's very good with a rake.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "farm",
+     "npcs": [
+      "chase",
+      "fox_girl"
+     ],
+     "lines": [
+      {
+       "s": "fox_girl",
+       "t": "You raked the whole field. In a minute."
+      },
+      {
+       "s": "chase",
+       "t": "You said rake it."
+      },
+      {
+       "s": "fox_girl",
+       "t": "You've still got a Keeper's hands. What are you really doing on my farm?"
+      },
+      {
+       "s": "narrator",
+       "t": "The scarecrow turns its head."
+      },
+      {
+       "s": "chase",
+       "t": "...Working."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "farm",
+     "obj": "Weed the field",
+     "waves": [
+      [
+       {
+        "e": "corrupted_soul",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "corrupted_soul",
+        "n": 4
+       },
+       {
+        "e": "dark_possessed",
+        "n": 2
+       }
+      ],
+      [
+       {
+        "e": "csoul_boss",
+        "boss": true,
+        "name": "The Scarecrow"
+       }
+      ]
+     ],
+     "allies": [
+      "fox_girl"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "farm",
+     "npcs": [
+      "chase",
+      "fox_girl"
+     ],
+     "lines": [
+      {
+       "s": "fox_girl",
+       "t": "You pulled the souls out without cutting anything. Not one tomato."
+      },
+      {
+       "s": "chase",
+       "t": "They're almost ripe."
+      },
+      {
+       "s": "fox_girl",
+       "t": "You like it here.",
+       "choice": [
+        {
+         "text": "\"...It's quiet.\"",
+         "reply": [
+          {
+           "s": "fox_girl",
+           "t": "Then stay till it isn't."
+          }
+         ]
+        },
+        {
+         "text": "Go back to raking",
+         "reply": [
+          {
+           "s": "narrator",
+           "t": "She watched him for a while. Then she got a second rake."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "chase": 10,
+     "fox_girl": 5
+    }
+   }
+  },
+  {
+   "id": "aioni",
+   "as": "aioni",
+   "title": "House Rules",
+   "karma": 26000,
+   "lvl": 10,
+   "desc": "Rule one: nobody wakes Ai Oni. Rule two: nobody breaks into her house.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "akuma_hq",
+     "npcs": [
+      "aioni",
+      "zack",
+      "kaitlyn"
+     ],
+     "lines": [
+      {
+       "s": "aioni",
+       "t": "Who left the door open."
+      },
+      {
+       "s": "zack",
+       "t": "Not me."
+      },
+      {
+       "s": "kaitlyn",
+       "t": "I was going to close it! Later!"
+      },
+      {
+       "s": "narrator",
+       "t": "Heavy boots in the hall. A lot of them."
+      },
+      {
+       "s": "aioni",
+       "t": "Kaitlyn. Get the mop."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "akuma_hq",
+     "obj": "Teach them the house rules",
+     "waves": [
+      [
+       {
+        "e": "gov",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "dark_possessed",
+        "n": 4
+       },
+       {
+        "e": "gov",
+        "n": 2
+       }
+      ],
+      [
+       {
+        "e": "gov_elite",
+        "boss": true,
+        "name": "Uninvited Guest"
+       },
+       {
+        "e": "gov",
+        "n": 3
+       }
+      ]
+     ],
+     "allies": [
+      "zack",
+      "kaitlyn"
+     ]
+    },
+    {
+     "type": "scene",
+     "place": "akuma_hq",
+     "npcs": [
+      "aioni",
+      "zack",
+      "kaitlyn"
+     ],
+     "lines": [
+      {
+       "s": "kaitlyn",
+       "t": "All clean! Mostly!"
+      },
+      {
+       "s": "zack",
+       "t": "You fought in slippers."
+      },
+      {
+       "s": "aioni",
+       "t": "...",
+       "choice": [
+        {
+         "text": "\"New rule. Close the door.\"",
+         "reply": [
+          {
+           "s": "kaitlyn",
+           "t": "YES MA'AM!"
+          },
+          {
+           "s": "narrator",
+           "t": "It was open again by morning."
+          }
+         ]
+        },
+        {
+         "text": "\"You both did well\"",
+         "reply": [
+          {
+           "s": "narrator",
+           "t": "Nobody spoke for ten seconds."
+          },
+          {
+           "s": "kaitlyn",
+           "t": "Zack. ZACK. She said it. Write down the DATE."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "aioni": 10,
+     "kaitlyn": 5
+    }
+   }
+  },
+  {
+   "id": "fox_girl",
+   "as": "fox_girl",
+   "title": "Boss of the Farm",
+   "karma": 30000,
+   "lvl": 11,
+   "desc": "Bears in the north field. Fox Girl has thrown bigger things.",
+   "steps": [
+    {
+     "type": "scene",
+     "place": "farm",
+     "npcs": [
+      "fox_girl",
+      "mikiko",
+      "zane"
+     ],
+     "lines": [
+      {
+       "s": "zane",
+       "t": "There are bears in the north field! Big ones!"
+      },
+      {
+       "s": "mikiko",
+       "t": "I'll handle it!"
+      },
+      {
+       "s": "fox_girl",
+       "t": "You'll handle the register. You're on shift."
+      },
+      {
+       "s": "mikiko",
+       "t": "But..."
+      },
+      {
+       "s": "fox_girl",
+       "t": "Watch the store, Mikiko. I haven't stretched in years."
+      }
+     ]
+    },
+    {
+     "type": "fight",
+     "place": "farm",
+     "obj": "Clear the north field",
+     "waves": [
+      [
+       {
+        "e": "wolf",
+        "n": 5
+       }
+      ],
+      [
+       {
+        "e": "bear",
+        "n": 4
+       }
+      ],
+      [
+       {
+        "e": "csoul_boss",
+        "boss": true,
+        "name": "What the Bears Ran From"
+       },
+       {
+        "e": "bear",
+        "n": 1
+       }
+      ]
+     ],
+     "allies": []
+    },
+    {
+     "type": "scene",
+     "place": "farm",
+     "npcs": [
+      "fox_girl",
+      "mikiko",
+      "zane"
+     ],
+     "lines": [
+      {
+       "s": "mikiko",
+       "t": "You don't even have your fox blood anymore! How did you..."
+      },
+      {
+       "s": "fox_girl",
+       "t": "I had arms before I had blood, Mikiko."
+      },
+      {
+       "s": "zane",
+       "t": "That makes no sense and I'm writing it down."
+      },
+      {
+       "s": "mikiko",
+       "t": "Can you teach me that throw?",
+       "choice": [
+        {
+         "text": "\"I've been teaching you. You kept landing.\"",
+         "reply": [
+          {
+           "s": "mikiko",
+           "t": "...OH. That's what that was?!"
+          }
+         ]
+        },
+        {
+         "text": "Demonstrate",
+         "reply": [
+          {
+           "s": "narrator",
+           "t": "He landed in the Disco Dojo. Komatsu gave it an eight."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "money": 600,
+    "bond": {
+     "fox_girl": 10,
+     "mikiko": 5
+    }
+   }
+  }
+ ]
+}

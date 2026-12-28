@@ -14,7 +14,11 @@ public record StoryActionPacket(int action, String arg, int choice) {
             /** a bonus mission: start number {@code choice} (-1: leave the one you're on) */
             BONUS = 10,
             /** a bonus mission: send the characters in {@code arg} (save keys, commas between) on number {@code choice}; call that team back */
-            BONUS_SEND = 11, BONUS_RECALL = 12;
+            BONUS_SEND = 11, BONUS_RECALL = 12,
+            /** start the episode of the character in {@code arg} (story.Episodes) */
+            EPISODE = 13,
+            /** nothing but the menu's state again */
+            SYNC = 14;
 
     public static void encode(StoryActionPacket m, FriendlyByteBuf b) { b.writeVarInt(m.action); b.writeUtf(m.arg, 256); b.writeVarInt(m.choice); }
     public static StoryActionPacket decode(FriendlyByteBuf b) { return new StoryActionPacket(b.readVarInt(), b.readUtf(256), b.readVarInt()); }
@@ -36,6 +40,7 @@ public record StoryActionPacket(int action, String arg, int choice) {
                 case BONUS -> { if (m.choice < 0) com.xenowarriors.story.BonusQuests.quit(p); else com.xenowarriors.story.BonusQuests.start(p, m.choice); }
                 case BONUS_SEND -> com.xenowarriors.story.BonusSends.send(p, m.choice, java.util.Arrays.stream(m.arg.split(",")).filter(s -> !s.isEmpty()).toList());
                 case BONUS_RECALL -> com.xenowarriors.story.BonusSends.recall(p, m.choice);
+                case EPISODE -> com.xenowarriors.story.Episodes.start(p, m.arg);
                 case START -> { if (!com.xenowarriors.story.Story.active(p)) com.xenowarriors.story.Story.start(p); }
                 default -> {}
             }

@@ -121,6 +121,15 @@ public final class StorySides {
         talk(p, ch);
     }
 
+    /** Talked to at home in the Recarnet (recarnet.Residents): what they've got for you, as at a hub - else just something they say. */
+    public static void talkAtHome(ServerPlayer p, String ch, String says) {
+        boolean known = !Story.active(p) || Story.finished(p) || Story.met(p, ch) || Story.unlocked(p).contains(ch);
+        boolean more = false;
+        for (StoryDefs.Side x : sidesOf(ch)) if (!doneOnce(p, x.id())) more = true;
+        if (known && !StoryRun.inRun(p) && sideOf(p) == null && (more || Episodes.offer(p, ch) != null)) { p.displayClientMessage(Component.literal("\"" + says + "\""), true); talk(p, ch); }
+        else send(p, List.of(line(ch, says)), "side:end", null);
+    }
+
     /** Right-clicked someone at a hub. */
     static void talk(ServerPlayer p, String ch) {
         if (ch.equals("fox_girl") && FoxGirlFarm.here(p) && !FARM_USUAL.remove(p.getUUID())) {   // (Kusini's Farm, at Mikiko's hub: her farm first)
@@ -140,6 +149,11 @@ public final class StorySides {
         boolean race = canRace(p, ch);
         long topWait = StoryRaces.racer(ch) ? StoryRaces.topWait(p, ch) : 0;
         if (topWait > 0) status += " (Race rematch in " + (topWait / 1200 + 1) + " min.)";
+        String epi = Episodes.offer(p, ch);                                       // (their episode's open: ask them about it)
+        if (epi != null && sideOf(p) == null && (all.isEmpty() || open.isEmpty()) && !race) {
+            offer(p, ch, List.of(line(ch, "Hey. You got a minute? There's something I want to do."), line("narrator", epi + " " + status)), List.of("ep"), List.of("Play their episode", "Not now"));
+            return;
+        }
         if (all.isEmpty()) {
             if (race) { offer(p, ch, List.of(line(ch, "Hey. ...You look fast. Wanna race?"), line("narrator", status)), List.of("race"), List.of(raceLabel(p, ch, name), "Not now")); return; }
             send(p, List.of(line(ch, "Hey."), line("narrator", status)), "side:" + ch, null); return;
@@ -159,6 +173,7 @@ public final class StorySides {
             kinds.add("go:" + x.id()); labels.add((x.rap() ? "Practise (" : x.as() ? "Play as " + name + " (" : "Accept (") + x.title() + ")");
         }
         if (race) { kinds.add("race"); labels.add(raceLabel(p, ch, name)); }
+        if (epi != null) { l.add(line("narrator", "Or - " + epi)); kinds.add("ep"); labels.add("Play their episode"); }
         labels.add("Not now");
         offer(p, ch, l, kinds, labels);
     }
@@ -256,6 +271,12 @@ public final class StorySides {
         String kind = kinds == null ? (choice == 0 ? "side" : "no") : choice >= 0 && choice < kinds.size() ? kinds.get(choice) : "no";
         if ((kind.equals("race") || kind.equals("side") || kind.startsWith("go:")) && com.xenowarriors.modes.Travel.why(p) != null) {   // (somewhere that holds you - Aurora City, a Room...)
             p.displayClientMessage(net.minecraft.network.chat.Component.literal(com.xenowarriors.modes.Travel.why(p)).withStyle(net.minecraft.ChatFormatting.RED), true);
+            return;
+        }
+        if (kind.equals("ep")) {
+            StoryRun.Run hub = StoryRun.runOf(p);
+            if (hub != null) StoryRun.close(p.server, hub, null);                  // (out of the hub first)
+            Episodes.start(p, ch);
             return;
         }
         if (kind.equals("race")) {

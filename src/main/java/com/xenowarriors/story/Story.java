@@ -130,6 +130,9 @@ public final class Story {
     public static Set<String> done(Player p) { return set(p, "done"); }
     public static boolean pathDone(Player p, String path) { return done(p).contains(path); }
     public static Set<String> met(Player p) { return set(p, "met"); }
+    /** The character episodes finished (story.Episodes), by character. */
+    public static Set<String> episodes(Player p) { return set(p, "eps"); }
+    static void episodeDone(Player p, String ch) { add(p, "eps", ch); }
     public static boolean met(Player p, String charId) { return met(p).contains(charId); }
     public static Set<String> unlocked(Player p) { return set(p, "unlocked"); }
     public static Set<String> flags(Player p) { return set(p, "flags"); }
@@ -367,6 +370,7 @@ public final class Story {
         t.putBoolean("kids", kids(p));
         t.putLongArray("bonusDone", BonusQuests.doneBits(p));                  // (bonus missions: which are cleared, and the one going on)
         t.putInt("bonusOn", BonusQuests.current(p));
+        Episodes.state(p, t);                                                   // (the character episodes: which are open, and done)
         BonusSends.state(p, t);                                                 // (who could be sent on one, and the teams that are out)
         t.putBoolean("s2done", root(p).getBoolean("s2beat") || done(p).contains("s2_finale"));
         t.putInt("diff", difficulty(p));
