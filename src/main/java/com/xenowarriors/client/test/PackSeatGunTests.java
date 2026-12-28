@@ -33,6 +33,7 @@ final class PackSeatGunTests {
                 PackTests.arena(p); PackTests.clear(p);
                 p.setGameMode(creative ? net.minecraft.world.level.GameType.CREATIVE : net.minecraft.world.level.GameType.SURVIVAL);
                 p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0F, 0F);
+                p.getInventory().clearContent();
                 WeaponForms.summon(p, Form.PISTOL, false);
             }), 40));
             l.add(new Step(null, () -> PackTests.server(p -> lost[o] = shots(p, (creative ? "creative" : "survival") + " on foot")), 20));
