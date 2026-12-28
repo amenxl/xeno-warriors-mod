@@ -72,6 +72,69 @@ public final class BonusSends {
         return (int) Math.max(0, Math.min(100, Math.floor(c + 1e-6)));
     }
 
+    // ------------------------------------------------------------------ who each place suits
+
+    /** A character on a mission in their kind of place: their Karma Level counts this many times. */
+    public static final double SUITED = 1.5;
+    /** Who each place suits (as BonusQuests.THEMES), in words. */
+    private static final String[] SUITS = {"street fighters: Garry, Stevie, Sam, Zack, Kaitlyn, Chase", "tech and Government people: Yuri, Technica, Ultima, Kyle, Max - and Modified Humans",
+            "the farm's people and demons: Fox Girl, Mikiko, Kaeru, Ai-oni - and Fox Kin and Demons", "Skylanders - and Angels", "the Sky Rebellion: Senju, Logan, Kill, Keita, Ava, Persephone - and Lexy",
+            "mages and royals: Zane, Kyrie, Athrea, Ranrea, the Queens - and Seedlings", "all-round fighters: Rhalix, Mikiko, Logan, Demon Barry - and your own characters"};
+    private static final List<Set<String>> SUITED_CHARS = List.of(Set.of("garry", "stevie", "sam", "zack", "kaitlyn", "chase"), Set.of("yuri", "technica", "ultima", "kyle", "max"),
+            Set.of("fox_girl", "mikiko", "kaeru", "aioni"), Set.of(), Set.of("senju", "logan", "kill", "keita", "ava", "persephone", "lexy"),
+            Set.of("zane", "kyrie", "athrea", "ranrea", "sainea", "koixea"), Set.of("rhalix", "mikiko", "logan", "demon_barry", "kid_goku", "kid_krillin"));
+
+    private static int theme(BonusQuests.Quest q) { return Math.max(0, Arrays.asList(BonusQuests.THEMES).indexOf(q.theme())); }
+
+    /** Who does better on this mission, in words. */
+    public static String suitsText(BonusQuests.Quest q) { return SUITS[theme(q)]; }
+
+    /** The places that suit a character: a bit for each of BonusQuests.THEMES. */
+    static int suitBits(ServerPlayer p, String key) {
+        CharacterType t = PlayerCharacter.typeOfKey(key);
+        var own = t == CharacterType.YOU ? PartyBots.ownSlot(p, key) : null;
+        com.xenowarriors.character.Race race = own != null ? own.shown() : com.xenowarriors.character.Race.of(t);
+        int bits = 0;
+        for (int i = 0; i < SUITED_CHARS.size(); i++) if (SUITED_CHARS.get(i).contains(key)) bits |= 1 << i;
+        if (race.skylanderKind() || race == com.xenowarriors.character.Race.ANGEL) bits |= 1 << 3;
+        if (t == CharacterType.YOU) {
+            bits |= 1 << 6;
+            switch (race) {
+                case MODIFIED_HUMAN -> bits |= 1 << 1;
+                case FOX_KIN, DEMON, DEVIL, ARTIFICIAL_DEMON -> bits |= 1 << 2;
+                case SEEDLING -> bits |= 1 << 5;
+                default -> {}
+            }
+        }
+        return bits;
+    }
+
+    /** Whether this mission suits someone with these bits. */
+    public static boolean suits(BonusQuests.Quest q, int bits) { return (bits >> theme(q) & 1) != 0; }
+
+    /** What their Karma Level counts for on this mission. */
+    public static long counts(BonusQuests.Quest q, long karma, int bits) { return suits(q, bits) ? Math.round(karma * SUITED) : karma; }
+
+    // ------------------------------------------------------------------ what they brought back (the last few teams)
+
+    private static final String LOG = "xw_bonus_log";
+    private static final int LOG_MAX = 12;
+
+    private static ListTag log(Player p) { return p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getList(LOG, Tag.TAG_COMPOUND); }
+
+    /** Kept for the Mission Board, the newest first. */
+    private static void logged(ServerPlayer p, CompoundTag team, BonusQuests.Quest q, String how, String got) {
+        CompoundTag e = new CompoundTag();
+        e.putInt("n", q.n()); e.putString("how", how); e.putString("who", team.getString("who")); e.putString("names", names(p, keys(team)));
+        e.putInt("ch", team.getInt("ch")); e.putString("got", got); e.putLong("at", System.currentTimeMillis());
+        ListTag l = log(p);
+        l.add(0, e);
+        while (l.size() > LOG_MAX) l.remove(l.size() - 1);
+        CompoundTag pers = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        pers.put(LOG, l);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, pers);
+    }
+
     /** Minutes it takes them. */
     public static int minutes(BonusQuests.Quest q) { return 5 + q.n() / 20; }
 
@@ -165,7 +228,7 @@ public final class BonusSends {
         for (String k : who) {
             String w = why(p, k);
             if (w != null) return name(p, k) + " can't go: " + w + ".";
-            karma += karma(p, k);
+            karma += counts(q, karma(p, k), suitBits(p, k));
         }
         if (who.contains(CharacterType.AIONI.getId()) && who.contains(CharacterType.RHALIX.getId())) return "Ai-oni and Rhalix can never be on the same team.";
         int ch = chance(karma, who.size(), q.need());
@@ -187,6 +250,7 @@ public final class BonusSends {
         t.putInt("n", n);
         t.putLong("until", until);
         t.putInt("ch", ch);
+        t.putLong("len", minutes(q) * MINUTE);
         t.putString("who", String.join(",", who));
         t.putString("team", String.join(",", team));
         ListTag l = teams(p);
@@ -203,6 +267,8 @@ public final class BonusSends {
         if (t == null) return;
         remove(p, t);
         List<String> who = keys(t);
+        BonusQuests.Quest q = BonusQuests.quest(n);
+        if (q != null) logged(p, t, q, "back", "Called back early");
         p.sendSystemMessage(Component.literal(names(p, who) + (who.size() == 1 ? " gives" : " give") + " up Bonus Mission " + n + " and " + (who.size() == 1 ? "comes" : "come") + " back.").withStyle(ChatFormatting.GRAY));
         back(p, t, false);
     }
@@ -262,10 +328,12 @@ public final class BonusSends {
             List<String> parts = new ArrayList<>();
             for (var g : got.entrySet()) parts.add(g.getValue() + " " + g.getKey());
             if (!parts.isEmpty()) p.sendSystemMessage(Component.literal("In the Mission Bag: " + String.join(", ", parts) + (over > 0 ? " (the bag's full - " + over + " went to you instead)" : "")).withStyle(ChatFormatting.GREEN));
+            logged(p, t, q, "win", com.xenowarriors.economy.Money.fmt(q.money()) + " Money" + (parts.isEmpty() ? "" : ", " + String.join(", ", parts)));
             p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.2F);
         } else {
             lost++;
             p.sendSystemMessage(Component.literal(names + (who.size() == 1 ? " was" : " were") + " beaten on " + title + " (they had a " + t.getInt("ch") + "% chance). No Money or drops, and they need 5 minutes to recover - but about " + xp + " levels of XP in every stat for trying.").withStyle(ChatFormatting.RED));
+            logged(p, t, q, "loss", "Beaten - about " + xp + " levels of XP for trying");
             p.playNotifySound(SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.8F, 0.6F);
         }
         back(p, t, !win);
@@ -341,6 +409,7 @@ public final class BonusSends {
             c.putLong("kl", karma(p, k));
             c.putString("why", why == null ? "" : why);
             c.putBoolean("with", with.contains(k));
+            c.putInt("suit", suitBits(p, k));
             who.add(c);
             if (PlayerCharacter.typeOfKey(k) == CharacterType.YOU) { var s = PartyBots.ownSlot(p, k); if (s != null) c.put("you", s.save()); }
         }
@@ -350,9 +419,12 @@ public final class BonusSends {
             CompoundTag a = (CompoundTag) x, c = new CompoundTag();
             c.putInt("n", a.getInt("n")); c.putLong("until", a.getLong("until")); c.putInt("ch", a.getInt("ch"));
             c.putString("names", names(p, keys(a)));
+            c.putString("who", a.getString("who")); c.putLong("len", a.contains("len") ? a.getLong("len") : 5 * MINUTE);
             out.add(c);
         }
         t.put("sendOut", out);
+        t.put("sendLog", log(p).copy());
+        t.putLong("sendNow", System.currentTimeMillis());
     }
 
     // ------------------------------------------------------------------ tests

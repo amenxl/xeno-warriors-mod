@@ -61,6 +61,18 @@ public class BonusQuestScreen extends Screen {
             addRenderableWidget(team);
         }
         addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal("Back"), b -> onClose()).bounds(LIST_X, by, 60, 20).build());
+        int tx = 12 + font.width("BONUS MISSIONS") + 10, tw = Math.min(96, width - 18 - font.width(head()) - tx);   // (the Mission Board: every team that's out)
+        if (tw >= 40) addRenderableWidget(com.xenowarriors.client.menu.Flat.orGrey(null, Component.literal(tw < 90 ? "Teams" : "Teams out: " + st().getList("sendOut", net.minecraft.nbt.Tag.TAG_COMPOUND).size() + "/" + com.xenowarriors.story.BonusSends.MAX_OUT),
+                b -> minecraft.setScreen(new MissionBoardScreen(this))).bounds(tx, 5, tw, 18)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("The Mission Board: every team that's out, and what the last ones brought back"))).build());
+    }
+
+    /** The header's right side: your Karma Level, and how many are cleared. */
+    private static String head() {
+        long[] done = st().getLongArray("bonusDone");
+        int cleared = 0;
+        for (int i = 1; i <= BonusQuests.COUNT; i++) if (BonusQuests.done(done, i)) cleared++;
+        return "Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(karma()) + "   Cleared " + cleared + "/" + BonusQuests.COUNT;
     }
 
     /** The team you've sent on mission n (null: none). */
@@ -95,9 +107,7 @@ public class BonusQuestScreen extends Screen {
         renderBackground(g);
         g.drawString(font, "BONUS MISSIONS", 12, 10, 0xFFE8B030, true);
         long[] done = st().getLongArray("bonusDone");
-        int cleared = 0;
-        for (int i = 1; i <= BonusQuests.COUNT; i++) if (BonusQuests.done(done, i)) cleared++;
-        String kl = "Karma Level " + com.xenowarriors.karma.KarmaLevel.fmt(karma()) + "   Cleared " + cleared + "/" + BonusQuests.COUNT;
+        String kl = head();
         g.drawString(font, kl, width - 12 - font.width(kl), 10, 0xFFB0C8FF, false);
         // the list
         int rows = rows();
@@ -136,7 +146,8 @@ public class BonusQuestScreen extends Screen {
                     "Reward: " + com.xenowarriors.economy.Money.fmt(q.money()) + " Money and about " + String.format(java.util.Locale.ROOT, "%.1f", q.xpLevels()) + " levels of XP in every stat",
                     dn ? "Cleared - play it again as often as you like" : "First clear: double rewards",
                     "15 minutes. Your party comes along (the leader starts it).",
-                    "Or send up to " + com.xenowarriors.story.BonusSends.MAX_TEAM + " other characters: about " + com.xenowarriors.story.BonusSends.minutes(q) + " minutes, drops in the Mission Bag"}) {
+                    "Or send up to " + com.xenowarriors.story.BonusSends.MAX_TEAM + " other characters: about " + com.xenowarriors.story.BonusSends.minutes(q) + " minutes, drops in the Mission Bag",
+                    "It suits " + com.xenowarriors.story.BonusSends.suitsText(q) + " (sent ones count half as much again)"}) {
                 if (line != null) lines.add(new Object[]{line, 0xFFDDDDDD});
             }
             int room = height - 42 - (y + 18) - (st().getInt("bonusOn") > 0 ? 10 : 0);

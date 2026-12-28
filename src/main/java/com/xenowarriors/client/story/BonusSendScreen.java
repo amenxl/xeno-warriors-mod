@@ -32,7 +32,7 @@ public class BonusSendScreen extends Screen {
     private int cols, scroll;
     private float shown;
 
-    private record Card(String key, String name, int lv, long kl, String why, boolean with, YouSlot you) {}
+    private record Card(String key, String name, int lv, long kl, String why, boolean with, int suit, YouSlot you) {}
 
     public BonusSendScreen(Screen parent, int n) { super(Component.literal("Send characters")); this.parent = parent; this.n = n; load(); }
 
@@ -46,9 +46,9 @@ public class BonusSendScreen extends Screen {
         cards.clear();
         for (Tag x : StoryClient.state.getList("sendWho", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) x;
-            cards.add(new Card(c.getString("k"), c.getString("name"), c.getInt("lv"), c.getLong("kl"), c.getString("why"), c.getBoolean("with"), c.contains("you") ? YouSlot.load(c.getCompound("you")) : null));
+            cards.add(new Card(c.getString("k"), c.getString("name"), c.getInt("lv"), c.getLong("kl"), c.getString("why"), c.getBoolean("with"), c.getInt("suit"), c.contains("you") ? YouSlot.load(c.getCompound("you")) : null));
         }
-        cards.sort(Comparator.comparing((Card c) -> !c.why.isEmpty()).thenComparing(c -> -c.kl));
+        cards.sort(Comparator.comparing((Card c) -> !c.why.isEmpty()).thenComparing(c -> -counts(c)));
         picked.removeIf(k -> cards.stream().noneMatch(c -> c.key.equals(k) && c.why.isEmpty()));
     }
 
@@ -56,7 +56,9 @@ public class BonusSendScreen extends Screen {
     private int left() { return (width - (cols * (CW + GAP) - GAP)) / 2; }
     private int maxScroll() { return Math.max(0, (cards.size() + cols - 1) / cols * (CH + GAP) - GAP - (gridBottom() - TOP)); }
 
-    private long karma() { long s = 0; for (Card c : cards) if (picked.contains(c.key)) s += c.kl; return s; }
+    /** What a card's Karma Level counts for here (half as much again where the place suits them). */
+    private long counts(Card c) { BonusQuests.Quest q = BonusQuests.quest(n); return q == null ? c.kl : BonusSends.counts(q, c.kl, c.suit); }
+    private long karma() { long s = 0; for (Card c : cards) if (picked.contains(c.key)) s += counts(c); return s; }
     /** The picked team's chance of winning, in percent. */
     public int chance() { BonusQuests.Quest q = BonusQuests.quest(n); return q == null ? 0 : BonusSends.chance(karma(), picked.size(), q.need()); }
 
@@ -164,8 +166,10 @@ public class BonusSendScreen extends Screen {
             else JourneyScreen.face(g, t, x + CW / 2 - 14, y + 5, 28);
             small(g, c.name, x + CW / 2, y + 36, CW - 4, 0.9F, 0xFF000000 | col);
             small(g, "Lv " + c.lv, x + CW / 2, y + 46, CW - 4, 0.8F, 0xFFFFD966);
-            small(g, ok ? "Karma " + KarmaLevel.fmt(c.kl) : c.why, x + CW / 2, y + 56, CW - 4, 0.75F, ok ? 0xFFB0C8FF : 0xFFFF9090);
+            small(g, ok ? "Karma " + KarmaLevel.fmt(c.kl) + (BonusSends.suits(q, c.suit) ? " x1.5" : "") : c.why, x + CW / 2, y + 56, CW - 4, 0.75F, !ok ? 0xFFFF9090 : BonusSends.suits(q, c.suit) ? 0xFF7FE8FF : 0xFFB0C8FF);
             if (c.with && ok) small(g, "With you", x + CW - 10, y + 5, 19, 0.6F, 0xFF80E080);
+            boolean suits = BonusSends.suits(q, c.suit);
+            if (suits) g.drawString(font, "★", x + 4, y + 25, 0xFF7FE8FF, true);
             if (sel) g.drawString(font, "✔", x + 4, y + 5, 0xFFFFE070, true);
             if (!ok) g.fill(x, y + 2, x + CW, y + 35, 0x90000000);
         }
@@ -195,7 +199,7 @@ public class BonusSendScreen extends Screen {
         if (over >= 0) {
             Card c = cards.get(over);
             String tip = c.name + "\nLv " + c.lv + " - Karma Level " + KarmaLevel.fmt(c.kl) + "\n" + (!c.why.isEmpty() ? "Can't go: " + c.why
-                    : "On their own: " + BonusSends.chance(c.kl, 1, q.need()) + "% to win" + (c.with ? "\nWith you now - they leave your team till they're back" : ""));
+                    : (BonusSends.suits(q, c.suit) ? "★ This place suits them: their Karma Level counts half as much again\n" : "") + "On their own: " + BonusSends.chance(counts(c), 1, q.need()) + "% to win" + (c.with ? "\nWith you now - they leave your team till they're back" : ""));
             g.renderTooltip(font, font.split(Component.literal(tip), 180), mx, my);
         }
     }
